@@ -14,6 +14,7 @@ const journal = require('./journal.js');
 const recovery = require('./recovery.js');
 const schemaCheck = require('./schema-check.js');
 const { REPEAT, rebuild, short } = require('./state.js');
+const accepted = require('./accepted.js');
 
 const ANSWERS = ['adopt', 'set-aside', 'repair', 'owner'];
 
@@ -222,9 +223,12 @@ const NEXT = {
   open: p => p.living ? 'commit, then wz check --final' : p.file?.waitsFor ? `waits for ${p.file.waitsFor}` : `wz claim ${p.id}`,
 };
 
-const shownPackage = p => ({
+// What the owner said about a package, and whether it arrived on the target branch.
+const decidedOn = (p, given, landed) => { const d = given.get(p.id); return d ? { decision: d.decision, commit: d.commit, at: d.at, merged: landed.some(l => l.commit === d.commit) } : null; };
+const waits = (p, d, target) => p.known === 'verified' && p.at.ref !== target.branch && d?.commit !== p.at.commit ? `the owner decides: wz review --page on ${p.at.ref}` : d?.decision === 'return' && d.commit === p.at.commit ? `wz run ${p.id} --watch, or wz claim ${p.id}: the owner returned it` : null;
+const shownPackage = (p, d, target) => ({ decided: d,
   package: p.id, title: p.file?.title ?? null, known: p.known, finished: p.known === 'verified', proven: p.proven, proof: p.proof, at: p.at, reports: p.reports,
-  heldBy: p.living && { session: p.living.claim.session, agent: p.living.claim.agent, branch: p.living.branch, claimId: p.living.claimId }, next: NEXT[p.known ?? 'open'](p),
+  heldBy: p.living && { session: p.living.claim.session, agent: p.living.claim.agent, branch: p.living.branch, claimId: p.living.claimId }, next: (!p.living && waits(p, d, target)) || NEXT[p.known ?? 'open'](p),
 });
 
 // The answer to a difference is an entry in the journal. It changes nothing else.
@@ -243,6 +247,7 @@ async function answer(at, key, given, name) {
   return { data: { key, answer: given, package: concerned, difference: { ...d, answer: given } }, text: `Noted for ${d.kind}: ${given}${concerned ? `, ${concerned}` : ''}` };
 }
 
+const WORDS = { accept: 'accepted', return: 'returned', reject: 'rejected' };
 const stateCommand = {
   usage: 'wz state [<package>] [--verify | --answer <key> adopt | set-aside | repair | owner]',
   summary: 'Shows what is finished, how that is known, and where reports and reality differ. --verify runs the checks of what is out of date again; --answer answers a difference',
@@ -265,15 +270,18 @@ const stateCommand = {
       for (const [commit, list] of commits) warnings.push(...await repeat(at, commit, list));
       if (commits.size) state = await rebuild(at);
     }
-    const packages = wanted().map(shownPackage), differences = state.differences.filter(d => !name || d.package === name), open = differences.filter(d => d.answer === null || d.answer === 'owner');
+    const { arrived } = state, last = accepted.newest(state.given);
+    if (arrived.strange.length) warnings.push({ code: 'NOT_ACCEPTED', message: `On ${at.target.branch} without the owner's yes: ${arrived.strange.length} ${arrived.strange.length === 1 ? 'commit' : 'commits'}`, hint: 'wz only names them. Look at each one, or take it back with git revert' });
+    const packages = wanted().map(p => shownPackage(p, decidedOn(p, last, arrived.landed), at.target)), differences = state.differences.filter(d => !name || d.package === name), open = differences.filter(d => d.answer === null || d.answer === 'owner');
     const count = packages.filter(p => p.finished).length;
     return {
       exitCode: open.length ? EXIT.problems : EXIT.done, warnings,
       errors: open.map(d => ({ code: 'DIFFERENCE', message: `${d.message} [${d.key}]`, hint: d.answer === 'owner' ? 'This waits for the owner' : recovery.howToAnswer(d) })),
-      data: { target: at.target, commit: at.commit, early: state.early, packages, differences },
+      data: { target: at.target, commit: at.commit, early: state.early, packages, differences, accepted: arrived },
       text: [
         `Finished: ${count} of ${packages.length} ${packages.length === 1 ? 'package' : 'packages'}`,
-        ...packages.map(p => `${(p.known ?? 'open').padEnd(13)}${p.package}  ${p.proven.have} of ${p.proven.of}${p.heldBy ? `, held by session ${p.heldBy.session}` : ''}${p.next ? `; next: ${p.next}` : ''}`),
+        ...packages.map(p => `${(p.known ?? 'open').padEnd(13)}${p.package}  ${p.proven.have} of ${p.proven.of}${p.heldBy ? `, held by session ${p.heldBy.session}` : ''}${p.decided ? `, ${WORDS[p.decided.decision]} at ${short(p.decided.commit)}${p.decided.merged ? ' and merged' : ''}` : ''}${p.next ? `; next: ${p.next}` : ''}`),
+        ...arrived.strange.map(c => `not accepted ${short(c.commit)}  ${c.message}`),
         ...(differences.length ? [`Differences: ${differences.length}, without an answer: ${open.length}`] : []),
         ...differences.map(d => `${(d.answer ?? 'no answer').padEnd(13)}${d.key}  ${d.place}\n    ${d.message}\n    ${d.sources.join(' | ')}`),
       ].join('\n'),

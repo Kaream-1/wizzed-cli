@@ -10,7 +10,7 @@ Everything of Wizzed on a device is in `.wizzed` in the user profile. The projec
 | `app/` | The present release and the one before, each with its runtime | Install again |
 | `bin/` | The start file `wz` | Install again |
 | `engines/` | Outside programs, and their files as fetched | Install again |
-| `records/` | Evidence, that of a CI in `ci/`, recovery records, handoffs, and in `decisions/` what the owner decided | **Cannot be made again.** The final check must run again for each open commit, and the owner must approve each open contract again |
+| `records/` | Evidence, that of a CI in `ci/`, recovery records, handoffs, and in `decisions/` what the owner decided | **Cannot be made again.** The final check must run again for each open commit, and the owner must approve each open contract again. `wz state` then no longer knows which commits were accepted |
 | `state/` | Claims and journal; in `pending-claims/` claims without a clear answer, in `sights/` since when a claim of another holder is unchanged; in `weaknesses/` the fetched data on known weaknesses; in `parts/` what registries said about parts, for a day; in `impact/` what the impact engine knows about each worktree; in `sessions/` the task and the output of each session of an agent, with complete command lines, for 30 days; in `runs/` which run works now | Claims are gone, the history of actions too. Git and evidence still give most of the state. The data is fetched or built again |
 | `logs/` | Output of checks, for 30 days | Nothing to do |
 | `worktrees/` | Clean copies while a check runs. In `runs/` the worktrees of packages that agents build | In `runs/`: files that are not committed are lost. Commits are in the repository of the project |

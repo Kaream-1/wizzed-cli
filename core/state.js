@@ -9,6 +9,7 @@ const { readFiles } = require('./files.js');
 const { areRunning } = require('./running.js');
 const { matches, roots } = require('./paths.js');
 const { allClaims } = require('./claim.js');
+const accepted = require('./accepted.js');
 const evidence = require('./evidence.js');
 const history = require('./history.js');
 const journal = require('./journal.js');
@@ -75,7 +76,8 @@ const keyOf = (kind, ...more) => `${kind}-${createHash('sha256').update(JSON.str
 //   at: { root, profile, target, commit, branch }    claiming: the package that a session wants on the present branch
 //   holder: the claim of the session that asks, so it lives
 //   planned: packages of approved objectives, which have no file of their own: id → the package as its plan has it
-// → { packages: Map, differences, heads, worktrees, journals, living, early, judge }
+// → { packages: Map, differences, heads, worktrees, journals, living, early, judge, given, arrived }
+//   given: what the owner decided    arrived: which of it is on the target branch, see core/accepted.js
 async function rebuild(at, { claiming = null, holder = null, planned = new Map() } = {}) {
   const { root, profile, target, commit: HEAD } = at, project = profile.project;
   const [from, heads, merged, folders, inTarget, inHead] = await Promise.all([stored(project), history.heads(root), history.merged(root, target.commit), history.worktrees(root), history.packageNames(root, target.commit), history.packageNames(root, HEAD)]);
@@ -85,6 +87,9 @@ async function rebuild(at, { claiming = null, holder = null, planned = new Map()
   for (const j of from.journals) for (const e of j.entries) if (e.action === 'answer') answers.set(e.key, { ...e.result, package: e.package, commit: e.commit });
   const branches = [...answers.values()].filter(a => a.kind === 'branch_without_claim' && a.commit && a.answer !== 'owner');
   for (const a of answers.values()) if (a.answer === 'adopt' && a.kind === 'unexplained_commit' && a.commit && a.package) adopted.push(a);
+  // An accepted change that arrived as one commit belongs to its package, so nobody has to explain that commit (R2-25).
+  const given = await accepted.answers(project), arrived = await accepted.recognise(at, given);
+  for (const l of arrived.landed) if (l.how === 'squashed') adopted.push({ package: l.package, commit: l.as });
   const early = !from.records.length && !from.evidence.length && !held.some(h => !h.claim);
 
   // The past: everything that was there at the first recovery, but not the branch that was claimed then.
@@ -247,7 +252,7 @@ async function rebuild(at, { claiming = null, holder = null, planned = new Map()
   const unexplained = strange.filter(c => !known.has(c.sha) && !knownTrees.has(c.tree) && !(isMerge(c) && !changed.has(c.sha)) && !isRevertOf(c));
   const open = openActions(from, living), running = await whoRuns([...living.values()].map(h => h.claim).filter(c => c.process && c.claimId !== holder).map(c => ({ pid: c.process, at: c.claimedAt })), open);
   const differences = compare({ at, target, merged, from, held, living, heads, headOf, worktrees: folders, all, log, unexplained, everHeld, newHere, early, claiming, holder, open, running }).map(d => ({ ...d, answer: answers.get(d.key)?.answer ?? null }));
-  return { packages: all, differences, heads, worktrees: folders, journals: from.journals, living, early, judge };
+  return { packages: all, differences, heads, worktrees: folders, journals: from.journals, living, early, judge, given, arrived };
 }
 
 let finishedWords;

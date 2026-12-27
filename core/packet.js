@@ -7,7 +7,7 @@ const { CHECK } = require('./packages.js');
 const { changes } = require('./check.js');
 const { commitsSince, outside } = require('./branch.js');
 const { matches } = require('./paths.js');
-const decisions = require('./decisions.js');
+const { decisions } = require('./approval.js');
 const evidence = require('./evidence.js');
 const { REVERT, saysFinished, short } = require('./state.js');
 
@@ -44,7 +44,7 @@ async function gather({ root, profile, target }, name, commit, state, { files = 
     // Only what a clean copy of exactly this commit showed counts, whatever anybody reports (AR-03).
     return { id, statement, proof, check, command: run ? `${run.run.join(' ')}${run.cwd === '.' ? '' : `, in ${run.cwd}`}` : null, passed: own.some(r => r.result === 'passed') && !own.some(r => r.result === 'failed') };
   });
-  const [commits, { paths }, before, records] = await Promise.all([commitsSince(root, target.commit, commit), changes(root, target, commit), decidedBefore(root, target.commit, p.file), decisions.readAll(profile.project)]);
+  const [commits, { paths }, before, records] = await Promise.all([commitsSince(root, target.commit, commit), changes(root, target, commit), decidedBefore(root, target.commit, p.file), decisions(profile.project)]);
   const gone = takenBack(commits), valid = commits.filter(c => !gone.has(c.sha)), broken = p.failed.flatMap(f => f.checks), open = state.differences.filter(d => d.package === name && !d.clear && d.kind !== 'uncommitted_files' && d.answer !== 'set-aside');
   // Who says "finished" where a check says the opposite is named as a contradiction, and nowhere else.
   const upTo = commits.findIndex(c => c.sha === p.failed[0]?.commit), wrong = commits.filter((c, i) => (upTo < 0 || i <= upTo) && ((p.known !== 'verified' && broken.length && saysFinished(`${c.subject}\n${c.body}`, name)) || criteria.some(x => broken.includes(x.check) && saysFinished(`${c.subject}\n${c.body}`, x.id))));

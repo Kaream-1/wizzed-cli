@@ -8,7 +8,6 @@
 | `core/checkpoint.js` | `save`, `newest`, `offered`, `restore`, `removeOld`, `treeOf` | The only place that writes under `refs/wizzed/`. A checkpoint proves nothing and is never pushed |
 | `core/watch.js` | `watch` → `{ signal, settle, end }`, `readAll`, `LIMITS` | Stands beside one session. The only place that decides when a session is changed |
 | `core/activity.js` | `of` → the counted facts for the journal | No conversation, no output, no complete command line. Which files changed, Git says |
-| `core/decisions.js` | `readAll` | Reads the decision records of a project, the oldest first |
 | `adapters/<id>/index.js` | `follower()` → `{ read(text), said() }` | Translates the output of a session while it runs. Without it everything is `unavailable` |
 | `core/session.js` | `beside`, the outcome `changed` with exit code 0 | `beside` can end a session early. `changed` is no failure |
 | Journal | Actions `checkpoint` and `activity`; notes of `record` with the key `change@<n>` | `change@<n>` counts for one version of the package file, over all claims |

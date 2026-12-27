@@ -18,6 +18,10 @@
 | `wz check --ci` | The same as `--final` in a CI, without a claim. The evidence goes into a file, one line per check |
 | `wz review` | Has a ready commit reviewed by a new session of an agent that may only read, checks its answer and writes the record. Needs a claim. Uses the plan of the agent. A commit is reviewed once; after corrections in the files that the review named, only the difference is read |
 | `wz review --packet` | Prints what the reviewer gets, for an agent that `wz` cannot start. Starts nothing and records nothing |
+| `wz review --page` | Prints the approval page of the latest commit: what changes, its class, warnings, checks, findings, criteria, how to undo it, and what `wz` advises. Needs no claim. Records nothing |
+| `wz review --decide` | Takes `accept`, `return` or `reject`. Shows the page, asks you, and records your answer about this commit. Only for a person at a terminal. It merges nothing. [How to](../use.md#decide-about-a-change) |
+| `wz review --reason` | With `--decide`: why. Needed for `return`, for `reject`, and to accept although the review asks for repairs |
+| `wz review --reviewer` | With `--decide accept`: the name of the qualified person who looked at a protected change. Without it such a change cannot be accepted |
 | `wz check --records` | With `--ci`: the file for the evidence. It only adds lines. Without it the file lies in `.wizzed/records/ci/` |
 | `wz check --reason` | Takes the key of a report about tests and one text in quotation marks: why a test was weakened, or why a new test rightly passes on the old code. Needs a claim. The reason stands in the journal |
 | `wz check --impact` | Takes one or more files: names the files and tests that use them, over any number of steps, in the present state of the worktree. A help for searching, never a proof. Needs `impact` in the profile |
@@ -27,7 +31,7 @@
 | `wz claim --renew` | With the package and a coordination repository: tells the other devices that the holder is still there. Every `wz check` does so by itself after 10 minutes |
 | `wz claim --takeover` | With the package and a coordination repository: replaces a holder that is gone. The first call begins to watch the claim; it succeeds once this device has seen it unchanged for 30 minutes |
 | `wz claim --resolve` | With the package and a coordination repository: finds out how a claim ended whose network failed, and finishes it |
-| `wz state` | Shows packages, how their state is known, differences and the next step. With a package, only that one |
+| `wz state` | Shows packages, how their state is known, what the owner decided and whether that was merged, commits on the target branch without the owner's yes, differences and the next step. With a package, only that one |
 | `wz state --verify` | Runs the checks of finished packages again if their files changed since |
 | `wz state --answer` | Takes the key of a difference and one word: `adopt`, `set-aside`, `repair` or `owner` |
 | `wz run` | Needs the name of a package and one of the two options |

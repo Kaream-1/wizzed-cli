@@ -4,10 +4,10 @@ const readline = require('readline');
 const { EXIT, WzError } = require('./envelope.js');
 const { UNNAMED, caller } = require('./claim.js');
 
-// Refuses if nobody is there, or if the caller is a session of an agent.
-function required() {
-  const { agent, session } = caller(process.env), no = message => new WzError(EXIT.refused, 'NO_PERSON', message, 'The owner starts it in a terminal and stays there. --dry shows what would happen');
-  if (agent !== UNNAMED || session !== UNNAMED) throw no(`This was called by session ${session} (${agent}), and a session cannot start another one`);
+// Refuses if nobody is there, or if the caller is a session of an agent. `act`: what a session cannot do
+function required(act = 'start another one', hint = 'The owner starts it in a terminal and stays there. --dry shows what would happen') {
+  const { agent, session } = caller(process.env), no = message => new WzError(EXIT.refused, 'NO_PERSON', message, hint);
+  if (agent !== UNNAMED || session !== UNNAMED) throw no(`This was called by session ${session} (${agent}), and a session cannot ${act}`);
   if (!process.stdin.isTTY || !process.stderr.isTTY) throw no('Nobody sits at this terminal');
 }
 
