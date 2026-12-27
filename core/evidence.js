@@ -4,6 +4,7 @@ const fs = require('fs'), os = require('os');
 const { EXIT } = require('./envelope.js');
 const { deviceName } = require('./config.js');
 const { readFiles } = require('./files.js');
+const fingerprint = require('./fingerprint.js');
 const records = require('./records.js');
 const schemaCheck = require('./schema-check.js');
 
@@ -17,12 +18,15 @@ const KIND = 'evidence';
 //   repeated: the checks of a finished package ran again at a later commit, which is not its work (R4-30)
 //   ci: it ran in the CI, which also keeps the log
 function make(holder, result, { commit, profileCommit, ranIn, newTests, model, repeated = false, ci = false }) {
+  const log = result.log && fs.existsSync(result.log) ? fs.readFileSync(result.log) : null;
   const record = {
     schemaVersion: 1, project: holder.project, package: holder.package, commit, profileCommit, claimId: holder.claimId,
     check: result.check, purpose: result.purpose, stage: result.stage, result: result.result, reason: result.reason,
     known: 0, newTestsOnOldCode: newTests, exitCode: result.exitCode, durationMs: result.durationMs,
     where: { device: deviceName(), os: `${os.type()} ${os.release()} ${os.arch()}`, ci }, agent: holder.agent, model,
-    logSha256: result.log && fs.existsSync(result.log) ? records.sha256(fs.readFileSync(result.log)) : null, logPlace: ci ? 'ci' : 'device', ranIn,
+    logSha256: log && records.sha256(log), logPlace: ci ? 'ci' : 'device', ranIn,
+    // The log is gone after 30 days. A check that took too long says nothing in it that would tell one failure from another.
+    ...(result.result === 'failed' && { fingerprint: fingerprint.of(result.check, result.reason ?? log?.toString('utf8') ?? result.message ?? '') }),
     ...(repeated && { repeated }), ...(result.dataAt && { dataAt: result.dataAt }), ...(result.parts && { parts: result.parts }), ...(result.pictures?.length && { pictures: result.pictures }),
   };
   // One line without a line break at its end: nothing that a later push or download could change (E1-01).

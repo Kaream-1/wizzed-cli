@@ -28,7 +28,7 @@ test('T2-20: who may decide, and what is recorded', async t => {
     for (const type of ['change', 'contract', 'mandate', 'milestone']) await assert.rejects(decide({ project: 'x', type, name: 'p-1', commit: p.first, level: 'ordinary', decision: 'accept', details: { objective: 'o' } }, ''), { code: 'NO_PERSON' });
   });
   await t.test('return and reject need a reason, and an unknown word is no decision', async () => {
-    for (const words of [['return'], ['reject'], ['return', '--reason', '  '], ['yes']]) assert.equal((await as(p, ['review', '--decide', ...words])).exitCode, 2, words.join(' '));
+    for (const words of [['return'], ['reject'], ['return', '--reason', '  '], ['return', '--reason', 'Not good'], ['yes']]) assert.equal((await as(p, ['review', '--decide', ...words])).exitCode, 2, words.join(' '));
   });
   await t.test('an answer other than yes records nothing', async () => {
     assert.equal((await as(p, accept, { says: 'maybe' })).errors[0].code, 'NOT_AGREED');
@@ -50,8 +50,8 @@ test('T2-20: who may decide, and what is recorded', async t => {
     assert.equal((await as(p, accept)).errors[0].code, 'NOT_READY');
     await p.final();
     assert.equal((await as(p, accept)).errors[0].code, 'NOT_REVIEWED');
-    const r = await as(p, ['review', '--decide', 'return', '--reason', 'The sum needs a unit']);
-    assert.deepEqual([r.exitCode, r.data.decision.reason], [0, 'The sum needs a unit']);
+    const r = await as(p, ['review', '--decide', 'return', '--reason', 'incomplete: The sum needs a unit']);
+    assert.deepEqual([r.exitCode, r.data.decision.reason], [0, 'incomplete: The sum needs a unit']);
   });
   await t.test('against the review only with a reason', async () => {
     assert.equal((await p.review(answer({ findings: [finding()] }))).exitCode, 1);

@@ -19,7 +19,7 @@
 - **No claim is needed.** `wz run` gives the package back at its end, and the owner decides later.
 
 ### The answer
-- **Accepting needs a ready commit and a review that counts.** Returning and rejecting need only a reason.
+- **Accepting needs a ready commit and a review that counts.** Returning and rejecting need only a reason, since WP2.14 one from a list ([decision 28](0028-outcomes.md)).
 - **The owner may accept against the reviewer, with a reason.** The review is an opinion; a failed check is not, and cannot be overruled here.
 - **The page is shown together with the question,** so that `secondsOnPage` measures something.
 - **The last answer about a commit counts.** Nothing is changed or deleted.

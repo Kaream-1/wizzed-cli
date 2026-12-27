@@ -12,9 +12,10 @@ const { oneLine } = require('./packet.js');
 const { short } = require('./state.js');
 const { approvals } = require('./approval.js');
 const accepted = require('./accepted.js');
-const { person, allowed, decide } = require('./decide.js');
+const { ANSWERS, REASONS, chosen, person, allowed, decide } = require('./decide.js');
+const outcome = require('./outcome.js');
 
-const KNOWN = '.wizzed/known-findings.json', LONG = 150, ANSWERS = ['accept', 'return', 'reject'];
+const KNOWN = '.wizzed/known-findings.json', LONG = 150;
 const some = (list, most = 3) => list.length > most ? `${list.slice(0, most).join(', ')} and ${list.length - most} more` : list.join(', ');
 const sentence = text => oneLine(oneLine(text, 1000).match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text, LONG);
 
@@ -87,7 +88,7 @@ function textOf(p) {
     ...(objective ? part(8, 'No question', [`It belongs to the objective ${objective}, and you decide about the milestone`]) : part(8, 'Accept this commit?', [
       ...(p.decided ? [`Decided already: ${p.decided.decision}, ${p.decided.at.slice(0, 10)}${p.decided.reason ? `: ${oneLine(p.decided.reason, LONG)}` : ''}`] : []),
       `Advice: ${advice(p).text}`, 'Without an answer nothing happens. Accepting does not merge',
-      `Answer: wz review --decide accept${p.class.class === 'protected' ? ' --reviewer "<name>"' : ''}, or return or reject with --reason "<text>"`])),
+      `Answer: wz review --decide accept${p.class.class === 'protected' ? ' --reviewer "<name>"' : ''}, or return or reject with --reason "<reason>: <your words>"`, `Reasons: ${REASONS.join(', ')}`])),
     '', `Diff:    git diff ${short(p.base)} ${short(p.commit)}`, `Records: ${home('records', 'evidence', p.project, p.package)}`, ...(review ? [`         ${home('records', 'reviews', p.project, p.package)}`] : []),
   ].join('\n');
 }
@@ -103,16 +104,20 @@ async function answer(at, claim, standing, { decide: decision, reason = '', revi
   person(); // Before the work, and again where the record is written.
   const given = { decision, reason: reason.trim(), reviewer: reviewer?.trim() || null }, p = await gather(at, claim, standing), level = p.class.class;
   if (p.objective) throw new WzError(EXIT.refused, 'OF_OBJECTIVE', `${p.package} belongs to the objective ${p.objective}. You decide about its milestone, not about each package`);
+  const why = chosen(decision, given.reason);
   allowed({ ...given, level });
   if (decision === 'accept') {
     if (!p.ready) no('NOT_READY', `${short(p.commit)} is not ready, so it cannot be accepted`, 'wz check --final');
     if (!p.review) no('NOT_REVIEWED', `Nobody has reviewed ${short(p.commit)}, so it cannot be accepted`, 'wz review');
     if ((p.open.length || p.unmet.length) && !given.reason) throw new WzError(EXIT.refused, 'REASON_NEEDED', `The review asks for repairs: ${some([...p.open.map(f => `${where(f)}: ${f.claim}`), ...p.unmet.map(a => `${a.id} is not met`)])}`, 'If you accept it all the same, say why: --reason "<text>"');
   }
-  const details = { target: p.target.commit, base: p.base, branch: p.branch, warnings: p.warnings.length, findings: p.open.length, files: await accepted.patchOf(at.root, p.base, p.commit) };
+  const details = { target: p.target.commit, base: p.base, branch: p.branch, warnings: p.warnings.length, findings: p.open.length, files: await accepted.patchOf(at.root, p.base, p.commit), ...(why && { reason: why }) };
   const { record, file } = await decide({ project: p.project, type: 'change', name: p.package, commit: p.commit, level, ...given, details }, textOf(p));
   const next = { accept: `Merge it into ${p.target.branch}. wz state then shows whether exactly this arrived there`, return: `wz run ${p.package} --watch starts the next session, which gets your reason`, reject: 'The package stays closed. Its branch is left as it is' }[decision];
-  return { data: { decision: record, file }, text: `Recorded: ${decision} for ${p.package} at ${short(p.commit)}\n${next}` };
+  // The decision stands, whatever happens now. What is missing is worked out the next time.
+  const warnings = [];
+  try { await outcome.settle(at); } catch (e) { if (!(e instanceof WzError)) throw e; warnings.push({ code: 'OUTCOME_OPEN', message: `The outcome of ${p.package} was not worked out: ${e.message}`, hint: 'wz review --outcomes' }); }
+  return { data: { decision: record, file }, warnings, text: `Recorded: ${decision} for ${p.package} at ${short(p.commit)}\n${next}` };
 }
 
 module.exports = { page, answer, textOf };

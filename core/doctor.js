@@ -70,10 +70,11 @@ async function ciState(cwd) {
 
 // The agents that wz can start. None of them has to be here: the checks need no agent.
 const AGENT_STATES = { tested: 'ok', newer: 'newer', older: 'too old', unknown: 'unknown' };
-async function agentStates(cwd) {
-  const found = await Promise.all(adapters.list().map(async a => ({ id: a.id, ...await adapters.versionOf(a, { cwd }), maxTested: a.manifest.agentVersions.maxTested, min: a.manifest.agentVersions.min })));
+async function agentStates(cwd, all = adapters.list()) {
+  const found = await Promise.all(all.map(async a => ({ id: a.id, ...await adapters.versionOf(a, { cwd }), memoryOff: a.manifest.capabilities.memoryOff?.status === 'supported', maxTested: a.manifest.agentVersions.maxTested, min: a.manifest.agentVersions.min })));
   const warnings = found.flatMap(f => f.state === 'older' ? [{ code: 'AGENT_OLD', message: `The agent "${f.id}" has version ${f.version}; its adapter needs ${f.min}`, hint: 'Update the agent' }]
     : f.state === 'unknown' ? [{ code: 'AGENT_UNKNOWN', message: `The agent "${f.id}" is here but does not tell its version`, hint: null }] : []);
+  for (const f of found) if (f.state !== 'absent' && !f.memoryOff) warnings.push({ code: 'AGENT_MEMORY', message: `The own memory of the agent "${f.id}" cannot be switched off, so it may not review`, hint: null });
   return { found, warnings, errors: [] };
 }
 const agentLine = f => `${AGENT_STATES[f.state].padEnd(12)}${f.id}  ${f.version ?? 'version unknown'}${f.state === 'newer' ? `, tried up to ${f.maxTested}` : ''}`;
@@ -116,4 +117,4 @@ const doctorCommand = {
   },
 };
 
-module.exports = { doctorCommand };
+module.exports = { agentStates, doctorCommand };

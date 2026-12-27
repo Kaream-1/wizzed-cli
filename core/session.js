@@ -10,6 +10,7 @@ const { choose } = require('./models.js');
 const { controller } = require('./process-tree.js');
 const usage = require('./usage.js');
 const journal = require('./journal.js');
+const { version: WIZZED } = require('../package.json');
 
 const RIGHTS = ['read', 'edit'];
 // While the program runs, its output grows in `log`. Anything else that it says goes into `errors`.
@@ -27,6 +28,7 @@ function planOf(adapter, { rights, refuse, folders, model, sessionId, env }) {
 // folders         more folders that it may read
 // seconds, signal how long at most; ends it early                                 where    { project, claim } for the journal
 // before, set     a usage reading that was just taken; more variables for the session
+// had             { skills, packs, lessons } that its task holds, each a list of { name, version or sha256 }, for the outcome (R12-01)
 // beside          ({ adapter, log, signal }) → { signal, settle, end }: stands beside the session, and can end it early (core/watch.js)
 // Returns { session, agent, model, outcome, reason, ended, answer, refused, subagents, removed, usage: { before, after }, log, … }
 async function run(asked) {
@@ -35,7 +37,7 @@ async function run(asked) {
   try { return await held(asked, choice, control); } finally { await control.close(); }
 }
 
-async function held({ step, kind = null, task, cwd, rights, refuse = [], folders = [], seconds, signal, where, commit = null, before: reading, set = {}, beside, env = process.env }, { adapter, model, by }, control) {
+async function held({ step, kind = null, task, cwd, rights, refuse = [], folders = [], seconds, signal, where, commit = null, before: reading, set = {}, had = null, beside, env = process.env }, { adapter, model, by }, control) {
   const before = reading ?? await usage.required(adapter, { env, control }), sessionId = randomUUID();
   const own = { ...set, WZ_SESSION: sessionId, WZ_AGENT: adapter.id, WZ_MODEL: model, WZ_PROCESS: String(process.pid) };
   const { env: cleaned, removed } = clean(env, { keep: adapter.manifest.environment.keep, set: { ...adapter.manifest.environment.set, ...own } });
@@ -43,7 +45,8 @@ async function held({ step, kind = null, task, cwd, rights, refuse = [], folders
   fs.mkdirSync(place.folder, { recursive: true });
   for (const [file, text] of Object.entries({ ...files, [place.task]: task })) fs.writeFileSync(file, text, { mode: 0o600 });
 
-  const about = { session: sessionId, agent: adapter.id, model, step, class: kind, rights, chosenBy: by, removed };
+  const about = { session: sessionId, agent: adapter.id, model, step, class: kind, rights, chosenBy: by, removed, wizzed: WIZZED, had };
+  if (adapter.manifest.capabilities.memoryOff?.status !== 'supported') control.warnings.push({ code: 'AGENT_MEMORY', message: `The agent "${adapter.id}" keeps its own memory, and wz cannot switch that off. It may bring something into the session that nobody sees`, hint: null });
   return journal.around(where, { action: 'session-start', key: sessionId, commit }, async () => {
     const other = beside?.({ adapter, log: place.log, signal });
     let end, seen = null;
