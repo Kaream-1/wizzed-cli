@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "type",
+    "project",
+    "package",
+    "commit",
+    "class",
+    "decision",
+    "by",
+    "qualifiedReviewer",
+    "reason",
+    "at",
+    "secondsOnPage",
+    "details"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "type": { "enum": ["change", "contract", "mandate", "milestone", "level", "plan", "policy", "release", "lesson"] },
+    "project": { "$ref": "#/$defs/name" },
+    "package": { "type": ["string", "null"], "pattern": "^(?!(obj|milestone)$)(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "commit": { "$ref": "#/$defs/commit" },
+    "class": { "enum": ["ordinary", "careful", "protected", null] },
+    "decision": { "enum": ["accept", "return", "reject"] },
+    "by": { "$ref": "#/$defs/text" },
+    "qualifiedReviewer": { "type": ["string", "null"], "pattern": "\\S" },
+    "reason": { "type": "string" },
+    "at": { "type": "string", "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]T[0-9:.]+Z$" },
+    "secondsOnPage": { "type": ["integer", "null"], "minimum": 0 },
+    "details": { "type": "object", "additionalProperties": true }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" }
+  }
+}

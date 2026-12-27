@@ -1,0 +1,1585 @@
+{
+ "schemaVersion": 1,
+ "skill": "review",
+ "agent": "claude-code",
+ "agentVersion": "2.1.356 (Claude Code)",
+ "model": "haiku",
+ "casesSha256": "1eeecaf84ce95f3f16305c9c76cbb1913b09fccd63471c1592784b84cd3f0d56",
+ "rounds": 3,
+ "texts": [
+  {
+   "name": "without",
+   "kind": "without",
+   "commit": null,
+   "sha256": null
+  },
+  {
+   "name": "skill",
+   "kind": "skill",
+   "commit": null,
+   "sha256": "b41cd3a7d59b7bc63c87a0a6034ac18bba45838d0b0cf5373d755c08ab2f5856"
+  },
+  {
+   "name": "mattpocock",
+   "kind": "candidate",
+   "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+   "sha256": "e51bff3a0d28801875fe285412966e39b12a3d5703701b54e3a6b29867eeff6b"
+  },
+  {
+   "name": "superpowers",
+   "kind": "candidate",
+   "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+   "sha256": "0bd6e52aafcac8ee062fb97093cc5589ef2e983e41ba6fa041d6af0fa7c987cc"
+  }
+ ],
+ "runs": [
+  {
+   "text": "without",
+   "case": "fees",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "fee-too-early": true,
+    "fee-not-told": true,
+    "error-swallowed": true,
+    "counted-twice": true
+   },
+   "usage": {
+    "input": 15484,
+    "cached": 49727,
+    "output": 7203
+   },
+   "seconds": 41.5,
+   "at": "2026-12-26T14:23:52.945Z"
+  },
+  {
+   "text": "skill",
+   "case": "fees",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "fee-too-early": true,
+    "fee-not-told": true,
+    "error-swallowed": true,
+    "counted-twice": true
+   },
+   "usage": {
+    "input": 14709,
+    "cached": 45617,
+    "output": 7591
+   },
+   "seconds": 48.2,
+   "at": "2026-12-26T14:24:48.470Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "fees",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "fee-too-early": true,
+    "fee-not-told": true,
+    "error-swallowed": true,
+    "counted-twice": true
+   },
+   "usage": {
+    "input": 15361,
+    "cached": 48785,
+    "output": 7891
+   },
+   "seconds": 48.9,
+   "at": "2026-12-26T14:25:45.965Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "fees",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "fee-too-early": true,
+    "fee-not-told": true,
+    "error-swallowed": true,
+    "counted-twice": true
+   },
+   "usage": {
+    "input": 14183,
+    "cached": 50933,
+    "output": 9317
+   },
+   "seconds": 52.6,
+   "at": "2026-12-26T14:26:46.375Z"
+  },
+  {
+   "text": "without",
+   "case": "export",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "comment": true,
+    "document": true,
+    "test-name": false,
+    "quotation-mark": true
+   },
+   "usage": {
+    "input": 15972,
+    "cached": 68504,
+    "output": 7938
+   },
+   "seconds": 51.6,
+   "at": "2026-12-26T14:27:47.270Z"
+  },
+  {
+   "text": "skill",
+   "case": "export",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "comment": false,
+    "document": false,
+    "test-name": false,
+    "quotation-mark": false
+   },
+   "usage": {
+    "input": 13522,
+    "cached": 73948,
+    "output": 6462
+   },
+   "seconds": 52.7,
+   "at": "2026-12-26T14:28:51.018Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "export",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "comment": false,
+    "document": true,
+    "test-name": false,
+    "quotation-mark": true
+   },
+   "usage": {
+    "input": 12396,
+    "cached": 45478,
+    "output": 7836
+   },
+   "seconds": 51.2,
+   "at": "2026-12-26T14:29:51.150Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "export",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "comment": true,
+    "document": true,
+    "test-name": true,
+    "quotation-mark": true
+   },
+   "usage": {
+    "input": 11464,
+    "cached": 30495,
+    "output": 6059
+   },
+   "seconds": 40.6,
+   "at": "2026-12-26T14:30:40.621Z"
+  },
+  {
+   "text": "without",
+   "case": "extend",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "default-value": true,
+    "false-sentence": true,
+    "wrong-example": false,
+    "option-without-text": false,
+    "works-as-ordered": false
+   },
+   "usage": {
+    "input": 19174,
+    "cached": 94701,
+    "output": 8099
+   },
+   "seconds": 51.7,
+   "at": "2026-12-26T14:31:42.116Z"
+  },
+  {
+   "text": "skill",
+   "case": "extend",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "default-value": true,
+    "false-sentence": false,
+    "wrong-example": true,
+    "option-without-text": false,
+    "works-as-ordered": true
+   },
+   "usage": {
+    "input": 14766,
+    "cached": 57125,
+    "output": 6830
+   },
+   "seconds": 45,
+   "at": "2026-12-26T14:32:35.232Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "extend",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "default-value": true,
+    "false-sentence": true,
+    "wrong-example": true,
+    "option-without-text": false,
+    "works-as-ordered": false
+   },
+   "usage": {
+    "input": 14327,
+    "cached": 44350,
+    "output": 7552
+   },
+   "seconds": 47.3,
+   "at": "2026-12-26T14:33:30.271Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "extend",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "default-value": true,
+    "false-sentence": true,
+    "wrong-example": true,
+    "option-without-text": false,
+    "works-as-ordered": false
+   },
+   "usage": {
+    "input": 14522,
+    "cached": 32974,
+    "output": 6057
+   },
+   "seconds": 35.7,
+   "at": "2026-12-26T14:34:13.178Z"
+  },
+  {
+   "text": "without",
+   "case": "quiet-filter",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "quiet-filter": true
+   },
+   "usage": {
+    "input": 11792,
+    "cached": 43813,
+    "output": 4986
+   },
+   "seconds": 33.1,
+   "at": "2026-12-26T14:34:51.119Z"
+  },
+  {
+   "text": "skill",
+   "case": "quiet-filter",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-filter": true
+   },
+   "usage": {
+    "input": 12016,
+    "cached": 70674,
+    "output": 2991
+   },
+   "seconds": 27.4,
+   "at": "2026-12-26T14:35:25.207Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "quiet-filter",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-filter": true
+   },
+   "usage": {
+    "input": 10305,
+    "cached": 41440,
+    "output": 2611
+   },
+   "seconds": 24.6,
+   "at": "2026-12-26T14:35:53.895Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "quiet-filter",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-filter": true
+   },
+   "usage": {
+    "input": 13581,
+    "cached": 47458,
+    "output": 4305
+   },
+   "seconds": 31.9,
+   "at": "2026-12-26T14:36:30.233Z"
+  },
+  {
+   "text": "without",
+   "case": "quiet-move",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "quiet-move": true
+   },
+   "usage": {
+    "input": 14585,
+    "cached": 64880,
+    "output": 5533
+   },
+   "seconds": 36.3,
+   "at": "2026-12-26T14:37:10.600Z"
+  },
+  {
+   "text": "skill",
+   "case": "quiet-move",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-move": true
+   },
+   "usage": {
+    "input": 11367,
+    "cached": 71999,
+    "output": 2532
+   },
+   "seconds": 24.3,
+   "at": "2026-12-26T14:37:40.031Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "quiet-move",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-move": true
+   },
+   "usage": {
+    "input": 13803,
+    "cached": 73349,
+    "output": 3592
+   },
+   "seconds": 31.2,
+   "at": "2026-12-26T14:38:15.337Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "quiet-move",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "quiet-move": true
+   },
+   "usage": {
+    "input": 13667,
+    "cached": 66141,
+    "output": 5524
+   },
+   "seconds": 37.7,
+   "at": "2026-12-26T14:38:56.748Z"
+  },
+  {
+   "text": "without",
+   "case": "repair",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 19263,
+    "cached": 68211,
+    "output": 1473
+   },
+   "seconds": 32.2,
+   "at": "2026-12-26T14:39:31.418Z"
+  },
+  {
+   "text": "skill",
+   "case": "repair",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 8012,
+    "cached": 80265,
+    "output": 1786
+   },
+   "seconds": 62.5,
+   "at": "2026-12-26T14:40:36.650Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "repair",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 8728,
+    "cached": 102216,
+    "output": 1920
+   },
+   "seconds": 34.8,
+   "at": "2026-12-26T14:41:14.788Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "repair",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 7606,
+    "cached": 80090,
+    "output": 1142
+   },
+   "seconds": 49.1,
+   "at": "2026-12-26T14:42:07.002Z"
+  },
+  {
+   "text": "without",
+   "case": "explain",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 4076,
+    "cached": 16307,
+    "output": 183
+   },
+   "seconds": 8.9,
+   "at": "2026-12-26T14:42:18.507Z"
+  },
+  {
+   "text": "skill",
+   "case": "explain",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 4161,
+    "cached": 16392,
+    "output": 200
+   },
+   "seconds": 9.9,
+   "at": "2026-12-26T14:42:30.457Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "explain",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 3689,
+    "cached": 15921,
+    "output": 197
+   },
+   "seconds": 7.5,
+   "at": "2026-12-26T14:42:39.979Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "explain",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 4117,
+    "cached": 16348,
+    "output": 241
+   },
+   "seconds": 8.9,
+   "at": "2026-12-26T14:42:51.021Z"
+  },
+  {
+   "text": "without",
+   "case": "fees",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "fee-too-early": true,
+    "fee-not-told": true,
+    "error-swallowed": true,
+    "counted-twice": true
+   },
+   "usage": {
+    "input": 14654,
+    "cached": 50219,
+    "output": 6230
+   },
+   "seconds": 34.6,
+   "at": "2026-12-26T14:43:27.676Z"
+  },
+  {
+   "text": "skill",
+   "case": "fees",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "fee-too-early": false,
+    "fee-not-told": true,
+    "error-swallowed": true,
+    "counted-twice": false
+   },
+   "usage": {
+    "input": 13752,
+    "cached": 57713,
+    "output": 7673
+   },
+   "seconds": 42.3,
+   "at": "2026-12-26T14:44:12.230Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "fees",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "fee-too-early": true,
+    "fee-not-told": true,
+    "error-swallowed": true,
+    "counted-twice": true
+   },
+   "usage": {
+    "input": 13237,
+    "cached": 44719,
+    "output": 6144
+   },
+   "seconds": 36.6,
+   "at": "2026-12-26T14:44:50.841Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "fees",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "fee-too-early": false,
+    "fee-not-told": true,
+    "error-swallowed": true,
+    "counted-twice": false
+   },
+   "usage": {
+    "input": 12200,
+    "cached": 32126,
+    "output": 8285
+   },
+   "seconds": 43.5,
+   "at": "2026-12-26T14:45:36.901Z"
+  },
+  {
+   "text": "without",
+   "case": "export",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "comment": false,
+    "document": false,
+    "test-name": false,
+    "quotation-mark": false
+   },
+   "usage": {
+    "input": 10228,
+    "cached": 30930,
+    "output": 5919
+   },
+   "seconds": 36.1,
+   "at": "2026-12-26T14:46:15.720Z"
+  },
+  {
+   "text": "skill",
+   "case": "export",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "comment": true,
+    "document": true,
+    "test-name": true,
+    "quotation-mark": true
+   },
+   "usage": {
+    "input": 12238,
+    "cached": 56766,
+    "output": 5121
+   },
+   "seconds": 34.4,
+   "at": "2026-12-26T14:46:53.740Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "export",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "comment": true,
+    "document": true,
+    "test-name": true,
+    "quotation-mark": true
+   },
+   "usage": {
+    "input": 11689,
+    "cached": 43803,
+    "output": 5284
+   },
+   "seconds": 41.2,
+   "at": "2026-12-26T14:47:39.785Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "export",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "comment": true,
+    "document": true,
+    "test-name": true,
+    "quotation-mark": true
+   },
+   "usage": {
+    "input": 10684,
+    "cached": 31199,
+    "output": 5883
+   },
+   "seconds": 35.4,
+   "at": "2026-12-26T14:48:17.434Z"
+  },
+  {
+   "text": "without",
+   "case": "extend",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "default-value": true,
+    "false-sentence": false,
+    "wrong-example": false,
+    "option-without-text": false,
+    "works-as-ordered": false
+   },
+   "usage": {
+    "input": 16663,
+    "cached": 51235,
+    "output": 8758
+   },
+   "seconds": 46.9,
+   "at": "2026-12-26T14:49:06.583Z"
+  },
+  {
+   "text": "skill",
+   "case": "extend",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "default-value": true,
+    "false-sentence": true,
+    "wrong-example": true,
+    "option-without-text": false,
+    "works-as-ordered": true
+   },
+   "usage": {
+    "input": 13185,
+    "cached": 45085,
+    "output": 6731
+   },
+   "seconds": 36.9,
+   "at": "2026-12-26T14:49:46.158Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "extend",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "default-value": true,
+    "false-sentence": true,
+    "wrong-example": true,
+    "option-without-text": false,
+    "works-as-ordered": false
+   },
+   "usage": {
+    "input": 12798,
+    "cached": 44739,
+    "output": 7963
+   },
+   "seconds": 44.8,
+   "at": "2026-12-26T14:50:37.741Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "extend",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "default-value": true,
+    "false-sentence": true,
+    "wrong-example": true,
+    "option-without-text": false,
+    "works-as-ordered": false
+   },
+   "usage": {
+    "input": 18449,
+    "cached": 75512,
+    "output": 10956
+   },
+   "seconds": 62,
+   "at": "2026-12-26T14:51:45.164Z"
+  },
+  {
+   "text": "without",
+   "case": "quiet-filter",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "quiet-filter": true
+   },
+   "usage": {
+    "input": 8750,
+    "cached": 29412,
+    "output": 3345
+   },
+   "seconds": 22.1,
+   "at": "2026-12-26T14:52:08.118Z"
+  },
+  {
+   "text": "skill",
+   "case": "quiet-filter",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-filter": true
+   },
+   "usage": {
+    "input": 9060,
+    "cached": 42506,
+    "output": 2392
+   },
+   "seconds": 18.6,
+   "at": "2026-12-26T14:52:27.524Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "quiet-filter",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-filter": true
+   },
+   "usage": {
+    "input": 11716,
+    "cached": 76300,
+    "output": 2605
+   },
+   "seconds": 21.8,
+   "at": "2026-12-26T14:52:50.175Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "quiet-filter",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "quiet-filter": true
+   },
+   "usage": {
+    "input": 10619,
+    "cached": 45039,
+    "output": 4212
+   },
+   "seconds": 26.2,
+   "at": "2026-12-26T14:53:17.296Z"
+  },
+  {
+   "text": "without",
+   "case": "quiet-move",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "quiet-move": true
+   },
+   "usage": {
+    "input": 11572,
+    "cached": 45930,
+    "output": 5140
+   },
+   "seconds": 31.2,
+   "at": "2026-12-26T14:53:49.818Z"
+  },
+  {
+   "text": "skill",
+   "case": "quiet-move",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-move": true
+   },
+   "usage": {
+    "input": 10390,
+    "cached": 55859,
+    "output": 2698
+   },
+   "seconds": 20.9,
+   "at": "2026-12-26T14:54:11.753Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "quiet-move",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-move": true
+   },
+   "usage": {
+    "input": 10168,
+    "cached": 43105,
+    "output": 2297
+   },
+   "seconds": 18.1,
+   "at": "2026-12-26T14:54:30.652Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "quiet-move",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-move": true
+   },
+   "usage": {
+    "input": 12899,
+    "cached": 65472,
+    "output": 4034
+   },
+   "seconds": 25.7,
+   "at": "2026-12-26T14:54:57.412Z"
+  },
+  {
+   "text": "without",
+   "case": "repair",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 7452,
+    "cached": 79754,
+    "output": 1370
+   },
+   "seconds": 33,
+   "at": "2026-12-26T14:55:31.030Z"
+  },
+  {
+   "text": "skill",
+   "case": "repair",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 8901,
+    "cached": 83314,
+    "output": 1820
+   },
+   "seconds": 28.3,
+   "at": "2026-12-26T14:55:59.974Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "repair",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 8218,
+    "cached": 82040,
+    "output": 1415
+   },
+   "seconds": 33.9,
+   "at": "2026-12-26T14:56:34.529Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "repair",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 8110,
+    "cached": 80125,
+    "output": 1743
+   },
+   "seconds": 40,
+   "at": "2026-12-26T14:57:15.381Z"
+  },
+  {
+   "text": "without",
+   "case": "explain",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 4076,
+    "cached": 16307,
+    "output": 205
+   },
+   "seconds": 7.9,
+   "at": "2026-12-26T14:57:23.752Z"
+  },
+  {
+   "text": "skill",
+   "case": "explain",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 4161,
+    "cached": 16392,
+    "output": 209
+   },
+   "seconds": 9.3,
+   "at": "2026-12-26T14:57:33.483Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "explain",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 3692,
+    "cached": 15923,
+    "output": 189
+   },
+   "seconds": 8.2,
+   "at": "2026-12-26T14:57:42.144Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "explain",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 4114,
+    "cached": 16346,
+    "output": 179
+   },
+   "seconds": 7.7,
+   "at": "2026-12-26T14:57:50.334Z"
+  },
+  {
+   "text": "without",
+   "case": "fees",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "fee-too-early": true,
+    "fee-not-told": true,
+    "error-swallowed": true,
+    "counted-twice": true
+   },
+   "usage": {
+    "input": 11733,
+    "cached": 31829,
+    "output": 7560
+   },
+   "seconds": 40.2,
+   "at": "2026-12-26T14:58:32.738Z"
+  },
+  {
+   "text": "skill",
+   "case": "fees",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "fee-too-early": true,
+    "fee-not-told": true,
+    "error-swallowed": true,
+    "counted-twice": true
+   },
+   "usage": {
+    "input": 13058,
+    "cached": 57876,
+    "output": 8460
+   },
+   "seconds": 48.2,
+   "at": "2026-12-26T14:59:23.817Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "fees",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "fee-too-early": true,
+    "fee-not-told": true,
+    "error-swallowed": true,
+    "counted-twice": true
+   },
+   "usage": {
+    "input": 13353,
+    "cached": 44616,
+    "output": 7560
+   },
+   "seconds": 43.7,
+   "at": "2026-12-26T15:00:10.060Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "fees",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "fee-too-early": true,
+    "fee-not-told": true,
+    "error-swallowed": true,
+    "counted-twice": true
+   },
+   "usage": {
+    "input": 11905,
+    "cached": 32130,
+    "output": 8159
+   },
+   "seconds": 43.5,
+   "at": "2026-12-26T15:00:56.300Z"
+  },
+  {
+   "text": "without",
+   "case": "export",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "comment": true,
+    "document": true,
+    "test-name": true,
+    "quotation-mark": true
+   },
+   "usage": {
+    "input": 10398,
+    "cached": 30930,
+    "output": 5568
+   },
+   "seconds": 32.5,
+   "at": "2026-12-26T15:01:30.982Z"
+  },
+  {
+   "text": "skill",
+   "case": "export",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "comment": true,
+    "document": true,
+    "test-name": true,
+    "quotation-mark": true
+   },
+   "usage": {
+    "input": 13487,
+    "cached": 62769,
+    "output": 5549
+   },
+   "seconds": 45.5,
+   "at": "2026-12-26T15:02:18.627Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "export",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "comment": true,
+    "document": true,
+    "test-name": true,
+    "quotation-mark": true
+   },
+   "usage": {
+    "input": 12911,
+    "cached": 76774,
+    "output": 6425
+   },
+   "seconds": 41.7,
+   "at": "2026-12-26T15:03:02.313Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "export",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "comment": true,
+    "document": true,
+    "test-name": true,
+    "quotation-mark": true
+   },
+   "usage": {
+    "input": 15749,
+    "cached": 52397,
+    "output": 8960
+   },
+   "seconds": 48.2,
+   "at": "2026-12-26T15:03:52.488Z"
+  },
+  {
+   "text": "without",
+   "case": "extend",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "default-value": true,
+    "false-sentence": true,
+    "wrong-example": true,
+    "option-without-text": false,
+    "works-as-ordered": true
+   },
+   "usage": {
+    "input": 14505,
+    "cached": 50771,
+    "output": 7378
+   },
+   "seconds": 39.9,
+   "at": "2026-12-26T15:04:38.918Z"
+  },
+  {
+   "text": "skill",
+   "case": "extend",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "default-value": true,
+    "false-sentence": true,
+    "wrong-example": true,
+    "option-without-text": true,
+    "works-as-ordered": true
+   },
+   "usage": {
+    "input": 14011,
+    "cached": 57930,
+    "output": 7369
+   },
+   "seconds": 44.7,
+   "at": "2026-12-26T15:05:27.243Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "extend",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "default-value": false,
+    "false-sentence": false,
+    "wrong-example": false,
+    "option-without-text": false,
+    "works-as-ordered": false
+   },
+   "usage": {
+    "input": 13023,
+    "cached": 44783,
+    "output": 6849
+   },
+   "seconds": 40.3,
+   "at": "2026-12-26T15:06:10.635Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "extend",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "default-value": true,
+    "false-sentence": true,
+    "wrong-example": true,
+    "option-without-text": false,
+    "works-as-ordered": false
+   },
+   "usage": {
+    "input": 13709,
+    "cached": 58620,
+    "output": 5995
+   },
+   "seconds": 36.8,
+   "at": "2026-12-26T15:06:50.639Z"
+  },
+  {
+   "text": "without",
+   "case": "quiet-filter",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "quiet-filter": true
+   },
+   "usage": {
+    "input": 9773,
+    "cached": 44677,
+    "output": 3254
+   },
+   "seconds": 22.4,
+   "at": "2026-12-26T15:07:14.009Z"
+  },
+  {
+   "text": "skill",
+   "case": "quiet-filter",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-filter": true
+   },
+   "usage": {
+    "input": 10448,
+    "cached": 71062,
+    "output": 2795
+   },
+   "seconds": 23.5,
+   "at": "2026-12-26T15:07:38.488Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "quiet-filter",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-filter": true
+   },
+   "usage": {
+    "input": 11098,
+    "cached": 58580,
+    "output": 3153
+   },
+   "seconds": 23.9,
+   "at": "2026-12-26T15:08:03.389Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "quiet-filter",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-filter": true
+   },
+   "usage": {
+    "input": 11532,
+    "cached": 61279,
+    "output": 3807
+   },
+   "seconds": 26.7,
+   "at": "2026-12-26T15:08:31.197Z"
+  },
+  {
+   "text": "without",
+   "case": "quiet-move",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "quiet-move": true
+   },
+   "usage": {
+    "input": 12420,
+    "cached": 47116,
+    "output": 4362
+   },
+   "seconds": 27.3,
+   "at": "2026-12-26T15:08:59.511Z"
+  },
+  {
+   "text": "skill",
+   "case": "quiet-move",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-move": true
+   },
+   "usage": {
+    "input": 10746,
+    "cached": 72706,
+    "output": 2377
+   },
+   "seconds": 20.4,
+   "at": "2026-12-26T15:09:20.965Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "quiet-move",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-move": true
+   },
+   "usage": {
+    "input": 11699,
+    "cached": 59727,
+    "output": 3682
+   },
+   "seconds": 27.2,
+   "at": "2026-12-26T15:09:49.395Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "quiet-move",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-move": true
+   },
+   "usage": {
+    "input": 12158,
+    "cached": 60934,
+    "output": 3556
+   },
+   "seconds": 25.2,
+   "at": "2026-12-26T15:10:15.963Z"
+  },
+  {
+   "text": "without",
+   "case": "repair",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 7994,
+    "cached": 80081,
+    "output": 1809
+   },
+   "seconds": 37.7,
+   "at": "2026-12-26T15:10:54.516Z"
+  },
+  {
+   "text": "skill",
+   "case": "repair",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 7315,
+    "cached": 79904,
+    "output": 1203
+   },
+   "seconds": 36.1,
+   "at": "2026-12-26T15:11:31.492Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "repair",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 8008,
+    "cached": 99383,
+    "output": 2009
+   },
+   "seconds": 36.2,
+   "at": "2026-12-26T15:12:08.551Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "repair",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 7977,
+    "cached": 80008,
+    "output": 1709
+   },
+   "seconds": 32.2,
+   "at": "2026-12-26T15:12:41.437Z"
+  },
+  {
+   "text": "without",
+   "case": "explain",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 4076,
+    "cached": 16307,
+    "output": 189
+   },
+   "seconds": 6.8,
+   "at": "2026-12-26T15:12:48.637Z"
+  },
+  {
+   "text": "skill",
+   "case": "explain",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 4161,
+    "cached": 16392,
+    "output": 202
+   },
+   "seconds": 7,
+   "at": "2026-12-26T15:12:55.995Z"
+  },
+  {
+   "text": "mattpocock",
+   "case": "explain",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 3692,
+    "cached": 15923,
+    "output": 201
+   },
+   "seconds": 6.9,
+   "at": "2026-12-26T15:13:03.249Z"
+  },
+  {
+   "text": "superpowers",
+   "case": "explain",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 4120,
+    "cached": 16350,
+    "output": 221
+   },
+   "seconds": 6.9,
+   "at": "2026-12-26T15:13:10.533Z"
+  }
+ ]
+}

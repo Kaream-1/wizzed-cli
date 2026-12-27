@@ -1,0 +1,57 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "skill", "agent", "agentVersion", "model", "casesSha256", "rounds", "texts", "runs"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "skill": { "$ref": "#/$defs/id" },
+    "agent": { "$ref": "#/$defs/text" },
+    "agentVersion": { "$ref": "#/$defs/text" },
+    "model": { "type": ["string", "null"], "pattern": "\\S" },
+    "casesSha256": { "$ref": "#/$defs/sha256" },
+    "rounds": { "type": "integer", "minimum": 1 },
+    "texts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "kind", "commit", "sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "$ref": "#/$defs/text" },
+          "kind": { "enum": ["without", "skill", "own", "candidate"] },
+          "commit": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+          "sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "case", "round", "ended", "started", "met", "usage", "seconds", "at"],
+        "additionalProperties": false,
+        "properties": {
+          "text": { "$ref": "#/$defs/text" },
+          "case": { "$ref": "#/$defs/id" },
+          "round": { "type": "integer", "minimum": 1 },
+          "ended": { "enum": ["normal", "timeout"] },
+          "started": { "type": "boolean" },
+          "met": { "type": "object", "additionalProperties": { "type": "boolean" } },
+          "usage": {
+            "type": ["object", "null"],
+            "required": ["input", "cached", "output"],
+            "additionalProperties": false,
+            "properties": { "input": { "type": "integer" }, "cached": { "type": "integer" }, "output": { "type": "integer" } }
+          },
+          "seconds": { "type": "number", "minimum": 0 },
+          "at": { "$ref": "#/$defs/text" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

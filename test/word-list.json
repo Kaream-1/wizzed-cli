@@ -1,0 +1,7 @@
+{
+  "agents": ["claude", "codex", "copilot", "cursor", "gemini", "opencode", "antigravity", "aider", "windsurf", "anthropic", "openai", "chatgpt"],
+  "languages": ["javascript", "typescript", "python", "java", "kotlin", "golang", "rust", "ruby", "php", "csharp", "fsharp", "dotnet", "dart", "scala", "elixir", "haskell", "perl", "cobol", "sql"],
+  "stacks": ["node", "nodejs", "npm", "pnpm", "yarn", "deno", "react", "nextjs", "vue", "angular", "svelte", "django", "flask", "fastapi", "laravel", "rails", "spring boot", "flutter", "electron", "tauri", "supabase", "postgres", "postgresql", "mysql", "sqlite", "mongodb", "redis", "firebase", "stripe", "vercel", "netlify", "docker", "kubernetes", "terraform", "jest", "vitest", "pytest", "playwright", "cypress", "gradle", "maven", "cargo", "webpack", "vite", "github", "gitlab", "bitbucket", "gitleaks", "betterleaks", "osv", "graphify", "semgrep"],
+  "productTypes": ["website", "web app", "webshop", "online shop", "storefront", "mobile app", "desktop app", "landing page", "dashboard", "chatbot", "game", "saas", "crm", "erp"],
+  "industries": ["healthcare", "hospital", "clinic", "patient", "medical", "banking", "bank", "insurance", "fintech", "retail", "hospitality", "restaurant", "hotel", "real estate", "logistics", "automotive", "legal", "education"]
+}

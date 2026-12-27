@@ -1,0 +1,189 @@
+{
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "adapterId",
+    "adapterVersion",
+    "contractVersion",
+    "agentVersions",
+    "instructionFiles",
+    "skillsPath",
+    "startSkillPath",
+    "program",
+    "version",
+    "headless",
+    "readOnly",
+    "editing",
+    "usageReader",
+    "environment",
+    "models",
+    "capabilities"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "adapterId": {
+      "$ref": "#/$defs/name"
+    },
+    "vendor": { "$ref": "#/$defs/name" },
+    "adapterVersion": {
+      "$ref": "#/$defs/numbers"
+    },
+    "contractVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "agentVersions": {
+      "type": "object",
+      "required": [
+        "min",
+        "maxTested"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "$ref": "#/$defs/numbers"
+        },
+        "maxTested": {
+          "$ref": "#/$defs/numbers"
+        }
+      }
+    },
+    "instructionFiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "skillsPath": {
+      "$ref": "#/$defs/text"
+    },
+    "startSkillPath": {
+      "$ref": "#/$defs/text"
+    },
+    "program": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "version": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "headless": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "readOnly": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "editing": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "usageReader": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "keep",
+        "set"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "keep": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "set": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "models": {
+      "type": "object",
+      "required": [
+        "strongest",
+        "strong",
+        "middle"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "strongest": {
+          "$ref": "#/$defs/text"
+        },
+        "strong": {
+          "$ref": "#/$defs/text"
+        },
+        "middle": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "supported",
+              "partial",
+              "unavailable",
+              "experimental"
+            ]
+          },
+          "note": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$"
+    },
+    "numbers": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}

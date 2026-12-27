@@ -1,0 +1,37 @@
+{
+ "schemaVersion": 1,
+ "skills": [
+  {
+   "path": "skills/review/SKILL.md",
+   "origin": "own",
+   "thirdParty": [],
+   "compared": [
+    {
+     "name": "mattpocock",
+     "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+     "result": "worse",
+     "reason": "`code-review` of mattpocock/skills. It misses an option that no document mentions and does not confirm criteria that are met"
+    },
+    {
+     "name": "superpowers",
+     "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+     "result": "worse",
+     "reason": "`requesting-code-review` of obra/superpowers. The same two, and it did not start in two cases"
+    },
+    {
+     "name": "agent-skills",
+     "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+     "result": "not run",
+     "reason": "`code-review-and-quality` of addyosmani/agent-skills. Only its headings were read: at most two texts are compared, and with 403 lines it is twice as long as a skill may be"
+    }
+   ],
+   "searched": [
+    "mattpocock/skills",
+    "obra/superpowers",
+    "addyosmani/agent-skills"
+   ],
+   "record": "test/skills/review/trials/2026-12-26-second.json",
+   "date": "2026-12-26"
+  }
+ ]
+}

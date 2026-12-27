@@ -1,0 +1,160 @@
+# Using wz
+
+How to reach each goal. What each command and option does is in the [reference](reference/commands.md); how to install is in the [README](../README.md).
+
+## Prepare a project
+1. Write a profile, `wizzed.json`, in the root of the project. Its fields are in [formats](reference/formats.md#the-project-profile-wizzedjson); [format examples](reference/format-examples.md) has a complete one.
+2. Run `wz profile --check`. It names faults of the file, needs that this computer does not have, and kinds of documentation that are missing.
+3. Bring the profile onto the target branch. Only the profile there counts. A branch cannot relax its own rules.
+
+If Git does not know the target branch, name it on this device:
+```powershell
+git config wizzed.targetBranch main
+```
+
+## Prove that a change is ready
+1. Work on an own branch.
+2. Hold the package: `wz claim p-012`. Unless your agent does it, set `WZ_SESSION` and `WZ_AGENT` before, so that `wz` can tell sessions apart.
+3. While working, run `wz check`. It runs the fast checks that match your files. This never makes a commit ready.
+4. Commit, then run `wz check --final`. It runs every required check in a clean copy of the commit and stores the evidence.
+5. `wz check --status` says whether the latest commit is ready, and what is missing.
+6. `wz review` has the ready commit reviewed by a new session that can only read. It answers each criterion, says whether the change is well built, and names each fault with place and reason. A criterion about something that a user sees is met only if the started product shows it: by a check of the stage `journey`, or by a picture that a check takes (`pictures`).
+7. Give the package back: `wz claim p-012 --release`.
+
+## Several devices
+1. Make an empty private repository that all devices can reach, and write its address into `.wizzed/config.json` of each one: `"coordination": { "repository": "…" }`.
+2. `wz claim p-012` now holds the package for all of them. It makes a branch and a worktree and says where to work.
+3. If the holder is gone: `wz claim p-012 --takeover`, and the same again after 30 minutes. The work goes on from the last commit that was pushed.
+
+**"Not run" is not "passed".** A check that could not run keeps the commit from being ready. The reason stands behind it.
+
+## Secrets, known weaknesses and weakened tests
+Every final check also looks at these three. You set nothing up.
+
+- **Secrets:** `wz.secrets` looks through every new file and message of your commits. If it finds a key, exchange the key at its maker first. Then write the branch again without it: a later commit that only removes the key does not help, because the key stays in the history.
+- **Known weaknesses:** `wz.weaknesses` runs if a list of dependencies changed. It fetches the published data at most once a day. Without network and with older data it does not run, and the commit is not ready.
+- **Weakened tests:** a test that was deleted or switched off, or a limit that was loosened, needs a reason. `wz check` shows a key for each one. Take the change back, or say why: `wz check --reason <key> "<text>"`.
+
+**A false alarm about a secret has no way out yet.** The harmless text must leave the branch, also its history.
+
+## Tests that prove something
+The final check also asks whether your tests notice your change. None of these reports makes a commit less ready.
+
+- **New tests on the old code:** `wz` runs new and changed tests on the code from before your change. They should fail there. If they pass, they do not show that the change works. For a refactoring that is right: say so with `wz check --reason <key> "<text>"`. Otherwise make the tests stricter.
+- **Code without a test:** if tested code changed and no test did, one line names the files.
+- **Missing kinds of proof:** every component should have a check with the purpose `behaves` and one with `safe`. The checks count only if their `when` matches a file of the component. The scans of `wz` do not count. If a component does not need one, say why under `checksLeftOut`.
+
+The old code gets its own clean copy. There `wz` first runs the checks with the purpose `installs` or `builds` that stand before the test in the profile. So give the check that installs your tools the purpose `installs`, and put it first. With another purpose the tests fail on the old code only because the tools are missing, and `wz` cannot tell the difference.
+
+**What it cannot see:** a test also fails on the old code if it calls a function that is not there yet, and one good test hides an empty one beside it.
+
+## New parts from outside
+`wz.intake` runs in the final check if a list of dependencies or a copied component changed. It compares every new version with the rules of the project: how old it is, its licence, install scripts, and whether somebody still cares for it. Parts that are archived, withdrawn or given up are always found. Two years without a change count only for parts that your project names itself; if the list does not tell who names a part, the finding says so.
+
+1. Write the rules into `.wizzed/intake.json` and bring them onto the target branch. The fields are in [formats](reference/formats.md#what-a-project-takes-in-wizzedintakejson). Without the file the check does not run, and `wz` says so.
+2. Run `wz doctor`. It names package managers whose waiting time is missing, off or not possible.
+3. Record copied code in `third-party.json`, with its source, version and licence.
+
+**If something is found**, take the part out, replace it, or ask the owner of the project for an entry under `exceptions`. The log of the check has the entry ready. It must reach the target branch first, also for an urgent repair.
+
+**Names leave the computer.** `wz` asks the public registry about each new part, and GitHub about old and copied ones. If the list names another registry, nobody is asked, and each new part needs an exception.
+
+## Let the CI prove it too
+The CI runs the same final check with a released copy of `wz`. If the two results differ, the CI counts, and `wz check --status` says so.
+
+For GitHub:
+1. Copy [wizzed.yml](../templates/ci/github/wizzed.yml) to `.github/workflows/` and the files of [tool/](../templates/ci/github/tool/) to `.wizzed/tool/`.
+2. Put a release into the project's own releases, and its checksum beside the start scripts. [How to](operate.md#a-release-for-the-ci-of-a-project).
+3. Let the profile name the command that tells the result: `"status": ["wz:runtime", ".wizzed/tool/ci-status.js", "{commit}"]` under `ci`. It needs the program `gh`, signed in.
+4. Name your branches `wz/<package>`, so that the CI knows whose criteria count.
+
+The workflow keeps the evidence and the output of the checks as an artifact. A weakened test is only a warning there, because the reason stays on your device.
+
+If your CI starts an agent, `wz doctor` says whether a text from outside can reach it while it may write or sees a secret.
+
+## See what uses a file
+`wz check --impact src/db.ts` names the files and tests that use this file, also through other files. Ask before you change something that others need.
+
+The profile must name an engine. Wizzed brings one for many languages:
+```json
+{ "impact": { "engine": "impact", "needs": [], "update": ["wz:impact"], "ask": ["wz:impact"], "timeoutSeconds": 600 } }
+```
+- **The answer is a help, not a proof.** It names the files it did not read and the kinds of use it cannot see, such as a name that is put together while the program runs. Search for other uses too.
+- **"No user seen" is not "no user".** If the engine is missing or fails, there is no list at all, but a reason.
+- **It changes no result.** `wz check --final` runs the same checks with it and without it.
+- It brings its data up to date before every answer. In a large project that takes time, the first time most.
+
+## Choose the agent for a step
+`wz` has a first choice of model for each step. To change it, write a row under `agents` in the [device settings](reference/formats.md#device-settings-configjson):
+
+```json
+"agents": { "table": [{ "step": "build", "class": "ordinary", "agent": "claude", "model": "opus" }] }
+```
+
+A session of `wz run` does not see the credentials in your environment variables, and what you forbid in the settings of the agent stays forbidden.
+
+## Build a package while you watch
+`wz run` lets an agent build one package, and proves the result itself. You start it and stay beside it.
+
+1. The package needs its file, `.wizzed/packages/<id>.json`, on the target branch. Name under `touches` which files may change, and under `acceptance` which check proves what.
+2. Look first: `wz run p-012 --dry` shows the branch, the model, the next step and with `--json` every word the session would be told. It starts nothing.
+3. Start it in a terminal: `wz run p-012 --watch`. It shows the same and the usage of your plan, and asks. Only `y` or `yes` starts it.
+4. Wait. The session works in a worktree of its own and commits there. `Ctrl+C` ends it; its commits stay.
+5. Then `wz` looks at what was left, pushes the branch, runs the final check and says how it ended.
+6. If it is not finished, start the same command again. A new session goes on from the last commit and is told what failed. If only the final check is missing, no session starts.
+7. If it is finished, look at the branch, and merge it yourself. `wz` never merges.
+
+**The session cannot push,** and `wz` does not push either if it changed files outside the package, rewrote old commits, led Git to another address or committed a secret.
+
+**That is no lock.** The session runs programs with your rights and could get around it. So watch, and use it only for projects you know.
+
+**Limits for now:** one session per run, at most 90 minutes. Nobody reviews the result yet but you. A test that was weakened stops the run, because the session cannot give the reason. You can: in its worktree hold the package yourself, give the reason with `wz check --reason`, and run `wz check --final`.
+
+## Agree on a larger piece of work
+This prepares the objective layer of a later version: `wz` reads and checks these files, and no command carries out the work yet.
+
+1. Write the contract into `.wizzed/objectives/<id>/contract.json`: the request in your own words, the outcome, how each point is proven, and the mandate. The mandate says which files the work may touch, up to which class, and until when. The fields are in [formats](reference/formats.md#an-objective-contract-wizzedobjectivesidcontractjson).
+2. Write your goals into `.wizzed/goals.json` if you want to see which work serves none of them. This is only listed and blocks nothing.
+3. Put the plan with its packages into `plan.json` beside the contract, on the branch `wz/obj/<id>`.
+4. Run `wz objective --check <id>`. It names every fault, such as packages that need each other in a circle, a point of the contract that nobody works on, or files outside the mandate.
+5. `wz objective --status` shows what counts as approved, and why something does not.
+
+**When a contract counts:** it is on the target branch with `approved: true`, and there is a decision record in which the owner accepted exactly this text. If one word of it changes afterwards, it needs a new yes. The page on which the owner decides comes with a later version. Until then no contract is approved by a command.
+
+**A package of the plan needs no yes of its own** if the contract counts and the package lies inside the mandate. A package that stands alone needs `approved: true` in its own file on the target branch.
+
+**Two components that rely on each other** can write down their interface in `contracts/<name>.json`, with a test for each side. `wz objective --check` says if one side has no test, or if its check would not run when the interface changes.
+
+## Plan a whole product
+The plan of a product is plain Markdown with a few fixed tables: a scope and a specification for each phase. Start from the texts in `templates/product-plan/`; for one or two phases take those in `small/`. The plan lies in `docs/plan/`, or where `productPlan` in the profile says.
+
+1. Write it, then sort the packages with `wz plan --order` and write the index with `wz plan --index`.
+2. `wz plan --check` names every fault with its file and line.
+3. The owner accepts one exact commit. The page for this comes later; until then `--status` says that no decision accepts the plan.
+4. After that, a changed requirement, test or limit of a phase must stand under "Proposed changes" with what, why and effect.
+5. `wz plan --status` shows what is proven and which packages can start now. Nobody types that in: it comes from the contracts, the evidence and the owner's decisions.
+
+A plan that exists already is taken over with `wz plan --adopt <path>`. It keeps its IDs and its words.
+
+## Find out where a project stands
+`wz state` shows what is finished, how that is known, and where reports and reality differ. A difference has a key in square brackets. Answer it with the key:
+
+| Answer | Meaning |
+|---|---|
+| `adopt` | It becomes part of a package and is checked like everything else |
+| `set-aside` | It is kept on a branch of its own |
+| `repair` | It will be repaired |
+| `owner` | It waits for the owner |
+
+An answer is only written down. `wz` itself moves, repairs and deletes nothing. If checks passed for an older state, `wz state --verify` runs them again.
+
+## Keep the documents true
+Name the documents in the profile under `documents`. The final check then looks at them:
+
+- **Links and anchors** inside the project must lead somewhere. Addresses outside are counted, not tried.
+- **Examples** with a mark must do what the text says. [How to mark one](reference/examples.md).
+- **Entry points:** with `entryPoints` in the profile, each name that this command prints must stand in a document of the kind `reference` or `use`.
+
+Only a fault that your change brings makes the check fail. Older ones are shown as `old`.
+
+Six kinds of documentation are expected of every component: `start`, `use`, `reference`, `develop`, `operate` and `changes`. A missing one is named and stops nothing. If a component does not need one, say why under `documentsLeftOut`.

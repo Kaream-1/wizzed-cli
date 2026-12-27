@@ -1,0 +1,50 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "device", "projects"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "device": { "$ref": "#/$defs/text" },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["project", "path"],
+        "additionalProperties": false,
+        "properties": { "project": { "$ref": "#/$defs/name" }, "path": { "$ref": "#/$defs/text" }, "secondVendor": { "type": "boolean" } }
+      }
+    },
+    "coordination": {
+      "type": "object",
+      "required": ["repository"],
+      "additionalProperties": false,
+      "properties": { "repository": { "$ref": "#/$defs/text" } }
+    },
+    "agents": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "order": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/name" } },
+        "table": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["step", "agent", "model"],
+            "additionalProperties": false,
+            "properties": {
+              "step": { "enum": ["plan", "understand", "build", "review", "diagnose", "accept"] },
+              "class": { "enum": ["ordinary", "careful", "protected"] },
+              "agent": { "$ref": "#/$defs/name" },
+              "model": { "$ref": "#/$defs/model" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "model": { "type": "string", "pattern": "^[A-Za-z0-9][\\w.:/@\\[\\]-]*$" },
+    "text": { "type": "string", "pattern": "\\S" },
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" }
+  }
+}

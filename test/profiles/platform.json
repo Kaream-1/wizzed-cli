@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "project": "platform",
+  "targetBranch": "main",
+  "components": [
+    {
+      "id": "core",
+      "path": ".",
+      "kind": "platform for many customers",
+      "runsOn": [ "windows", "linux" ],
+      "packs": [],
+      "familiar": false
+    }
+  ],
+  "facts": {
+    "personalData": "unknown",
+    "money": "no",
+    "health": "no",
+    "safety": "no",
+    "regulated": "unknown",
+    "tenants": "unknown",
+    "irreversible": "no"
+  },
+  "factPaths": {},
+  "needs": {
+    "node": { "probe": [ "node", "--version" ], "match": "^v24\\." },
+    "packages": { "probe": [ "node", "node_modules/typescript/bin/tsc", "--version" ], "match": "^Version 7\\." }
+  },
+  "checks": [
+    {
+      "id": "types",
+      "purpose": "builds",
+      "run": [ "npm", "run", "typecheck" ],
+      "cwd": ".",
+      "when": [ "**/*.ts", "package.json", "package-lock.json", "tsconfig.json" ],
+      "needs": [ "node", "packages" ],
+      "stage": "fast",
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "unit",
+      "purpose": "behaves",
+      "run": [ "npm", "test" ],
+      "cwd": ".",
+      "when": [ "server/**", "prices/**", "package.json", "package-lock.json" ],
+      "needs": [ "node", "packages" ],
+      "stage": "fast",
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "prices",
+      "purpose": "data correct",
+      "run": [ "npm", "run", "check:prices" ],
+      "cwd": ".",
+      "when": [ "prices/**", "server/**" ],
+      "needs": [ "node", "packages" ],
+      "stage": "fast",
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "plan",
+      "purpose": "documented",
+      "run": [ "node", "plan/check.mjs" ],
+      "cwd": ".",
+      "when": [ "plan/**" ],
+      "needs": [ "node" ],
+      "stage": "fast",
+      "timeoutSeconds": 300
+    }
+  ],
+  "tests": { "paths": [ "**/*.test.ts" ], "skipMarkers": [ ".skip(", "skip:", ".todo(" ], "limitFiles": [] },
+  "classes": { "careful": [ "package.json", "package-lock.json" ], "protected": [ "plan/**", ".claude/**" ] },
+  "ci": { "paths": [ ".github/**" ], "status": null },
+  "limits": { "undecided": 3, "failedAttempts": 2 },
+  "rules": { "read": [ "README.md", "plan/architecture.md" ], "stricter": [] },
+  "priority": 60,
+  "documents": [
+    { "kinds": [ "start", "develop" ], "components": [ "core" ], "paths": [ "README.md" ] },
+    { "kinds": [ "reference" ], "components": [ "core" ], "paths": [ "docs/reference/**" ] }
+  ]
+}

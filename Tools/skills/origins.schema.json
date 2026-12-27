@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "skills"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "origin", "thirdParty", "compared", "searched", "record", "date"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string", "pattern": "^skills/[a-z0-9-]+/\\S(.*\\S)?$" },
+          "origin": { "enum": ["own", "adapted", "unchanged"] },
+          "thirdParty": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
+          "compared": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "commit", "result", "reason"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "$ref": "#/$defs/text" },
+                "commit": { "$ref": "#/$defs/commit" },
+                "result": { "enum": ["better", "equal", "worse", "not run"] },
+                "reason": { "$ref": "#/$defs/text" }
+              }
+            }
+          },
+          "searched": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+          "record": { "type": ["string", "null"], "pattern": "^test/skills/[a-z0-9-]+/trials/[^/\\\\]+\\.json$" },
+          "date": { "type": "string", "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" }
+        }
+      }
+    }
+  },
+  "$defs": { "text": { "type": "string", "pattern": "\\S" }, "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" } }
+}

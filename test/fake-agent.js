@@ -1,0 +1,68 @@
+'use strict';
+// A stand-in for the program of the first adapter, so that no test needs the real one, an account or a network. It lies on the search
+// path under the name that the adapter starts, writes down how it was started, and answers as plan.json beside it says.
+const fs = require('fs'), path = require('path');
+const { spawn } = require('child_process');
+
+const line = event => fs.writeSync(1, JSON.stringify(event) + '\n');
+const REPORT = percent => ({ rate_limits: { limits: [
+  { kind: 'session', percent, resets_at: '2099-01-01T05:00:00Z' }, { kind: 'weekly_all', percent: 7, resets_at: '2099-01-05T00:00:00Z' },
+  { kind: 'weekly_scoped', percent: 0, resets_at: null, scope: { model: { display_name: 'Large' } } }] } });
+const stay = () => setInterval(() => {}, 1000);
+
+// `usage`: percent, or { report, text, exit, hang }, or a list with one of them per question.
+// `session`: { init, events, end, exit, hang, child, run }. `init` and `end` change the usual events; null leaves the event out.
+async function act(folder, words) {
+  const plan = JSON.parse(fs.readFileSync(path.join(folder, 'plan.json'), 'utf8')), after = name => words[words.indexOf(name) + 1];
+  if (words[0] === '--version') { console.log(plan.version ?? '2.1.300 (Stand-in)'); process.exitCode = plan.versionExit ?? 0; return; }
+  const input = fs.readFileSync(0, 'utf8'), kind = words.includes('--session-id') ? 'session' : 'usage', seen = path.join(folder, 'seen');
+  const number = fs.readdirSync(seen).filter(f => f.endsWith(`${kind}.json`)).length;
+  const note = { kind, words, input, env: process.env, cwd: process.cwd(), process: process.pid, settings: kind === 'session' ? JSON.parse(fs.readFileSync(after('--settings'), 'utf8')) : null };
+  fs.writeFileSync(path.join(seen, `${String(fs.readdirSync(seen).length).padStart(3, '0')}-${kind}.json`), JSON.stringify(note));
+
+  if (kind === 'usage') {
+    const given = [plan.usage ?? 10].flat(), u = given[Math.min(number, given.length - 1)], more = typeof u === 'number' ? { report: REPORT(u) } : u;
+    if (more.hang) return stay();
+    if (more.text !== undefined) fs.writeSync(1, more.text); else line({ type: 'assistant', message: { content: more.content ?? 'usage' }, usage_report: more.report });
+    process.exitCode = more.exit ?? 0;
+    return;
+  }
+  const s = plan.session ?? {}, id = after('--session-id');
+  if (s.init !== null) line({ type: 'system', subtype: 'init', session_id: id, model: `${after('--model')}-9`, claude_code_version: '2.1.300', tools: after('--tools').split(',').map(t => t === 'Agent' ? 'Task' : t), ...s.init });
+  const own = s.run && require(s.run);
+  if (own) await own({ folder, note }); // It may set `answer`.
+  for (const e of s.events ?? []) line(e);
+  if (s.child) spawn(process.execPath, ['-e', `require('fs').writeFileSync(${JSON.stringify(path.join(folder, 'child'))}, String(process.pid)); setInterval(() => {}, 1000)`], { detached: true, stdio: 'ignore' }).unref();
+  if (s.hang) return stay();
+  if (s.end !== null) line({ type: 'result', subtype: 'success', is_error: false, session_id: id, result: own?.answer ?? 'done', permission_denials: [], subagent_stats: { spawned: 0 },
+    modelUsage: { large: { inputTokens: 100, outputTokens: 20, cacheReadInputTokens: 3, cacheCreationInputTokens: 4 } }, ...s.end });
+  process.exitCode = s.exit ?? 0;
+}
+
+// Puts the stand-in on the search path of this process and gives this process a user profile of its own. Each test file that uses it
+// works on one at a time.
+function fakeAgent(t, plan = {}) {
+  const { tempFolder, environment, windows } = require('./helpers.js'), home = tempFolder(t), cwd = tempFolder(t), folder = tempFolder(t, 'wz-agent-');
+  const name = require('../adapters/claude/adapter.json').program[0], script = path.join(folder, 'agent.js');
+  fs.mkdirSync(path.join(folder, 'seen')); fs.copyFileSync(__filename, script);
+  if (windows) fs.writeFileSync(path.join(folder, `${name}.cmd`), `@"${process.execPath}" "%~dp0agent.js" %*\r\n`);
+  else fs.writeFileSync(path.join(folder, name), `#!/bin/sh\nexec "${process.execPath}" "$(dirname "$0")/agent.js" "$@"\n`, { mode: 0o755 });
+
+  const before = { ...process.env }, own = environment(home, { PATH: `${folder}${path.delimiter}${process.env.PATH}` });
+  delete own.CLAUDE_CONFIG_DIR;
+  const set = env => { for (const n of Object.keys(process.env)) if (!(n in env)) delete process.env[n]; Object.assign(process.env, env); };
+  set(own);
+  t.after(() => set(before));
+  const be = next => fs.writeFileSync(path.join(folder, 'plan.json'), JSON.stringify(next));
+  be(plan);
+  // `seen(kind)`: how it was started, in order. `userSettings`: the text of the settings file of the user, or an object.
+  return {
+    home, cwd, folder, be,
+    seen: kind => fs.readdirSync(path.join(folder, 'seen')).sort().map(f => JSON.parse(fs.readFileSync(path.join(folder, 'seen', f), 'utf8'))).filter(n => !kind || n.kind === kind),
+    userSettings: s => { const to = path.join(home, '.claude'); fs.mkdirSync(to, { recursive: true }); fs.writeFileSync(path.join(to, 'settings.json'), typeof s === 'string' ? s : JSON.stringify(s)); },
+    deviceSettings: agents => { const to = path.join(home, '.wizzed'); fs.mkdirSync(to, { recursive: true }); fs.writeFileSync(path.join(to, 'config.json'), JSON.stringify({ schemaVersion: 1, device: 'here', projects: [], agents })); },
+    options: more => ({ step: 'build', kind: 'ordinary', task: 'say "yes" & stop\n', cwd, rights: 'edit', seconds: 60, where: { project: 'example-tool' }, ...more }),
+  };
+}
+
+if (require.main === module) act(__dirname, process.argv.slice(2)); else module.exports = { fakeAgent, REPORT };

@@ -1,0 +1,34 @@
+'use strict';
+// R1-26: a project without a profile is never changed.
+const test = require('node:test'), assert = require('assert');
+const fs = require('fs'), path = require('path');
+const { createHash } = require('crypto');
+const { tempFolder, startWz, git, filesIn } = require('./helpers.js');
+const { makeProject } = require('./sample-project.js');
+const { commands } = require('../core/cli.js');
+
+const state = folder => filesIn(folder).sort().map(f => `${path.relative(folder, f)} ${createHash('sha256').update(fs.readFileSync(f)).digest('hex')}`);
+
+test('T1-26 no command changes a project without a profile, not even inside .git', async t => {
+  const home = tempFolder(t), cwd = makeProject(tempFolder(t));
+  git(cwd, 'checkout', '-q', 'main'); git(cwd, 'rm', '-q', 'wizzed.json');
+  fs.writeFileSync(path.join(cwd, 'kept.txt'), 'one\n'); git(cwd, 'add', '-A'); git(cwd, 'commit', '-qm', 'no profile');
+  fs.writeFileSync(path.join(cwd, 'kept.txt'), 'two\n'); fs.writeFileSync(path.join(cwd, 'new.txt'), 'new\n');
+  const unchanged = state(cwd), before = ['--require', path.join(__dirname, 'fake-engines.js')];
+  const given = { impact: ['kept.txt'] }; // What an option cannot do without.
+  const flags = c => [[], ...Object.entries(c.options ?? {}).filter(([, o]) => o.type === 'boolean').map(([name]) => [`--${name}`, ...given[name] ?? []])];
+  const all = Object.entries(commands).flatMap(([name, c]) => flags(c).map(flag => [name, ...Array(c.words[0]).fill('p-1'), ...flag, '--json']));
+  assert.ok(all.length >= Object.keys(commands).length);
+  await Promise.all(all.map(async words => {
+    const r = await startWz(words, { cwd, home, before, env: { WZ_SESSION: 'one', TEST_WEAKNESSES: '[]' } });
+    const codes = JSON.parse(r.stdout).errors.map(e => e.code), label = `${words.join(' ')}: ${codes}`;
+    // The doctor does not stop at the profile: it names this fault after those of the installation, here engines that are not there.
+    if (words[0] === 'doctor') {
+      assert.equal(r.exitCode, 1, label); assert.equal(codes.pop(), 'NO_PROFILE', label);
+      assert.ok(codes.length > 0 && codes.every(c => c === 'ENGINE_MISSING'), label);
+    } else { assert.equal(r.exitCode, 2, label); assert.equal(codes[0], 'NO_PROFILE', label); }
+  }));
+  assert.deepEqual(state(cwd), unchanged);
+  assert.equal(git(cwd, 'status', '--porcelain'), 'M kept.txt\n?? new.txt');
+  assert.equal(fs.existsSync(path.join(home, '.wizzed')), false);
+});

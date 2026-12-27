@@ -1,0 +1,39 @@
+'use strict';
+// The adapters of the agents (Spec 02, section 3.1). An adapter translates; how a session runs is decided in core/session.js.
+// adapters/index.js lists them; each has its folder with adapter.json and index.js:
+//   session({ rights, refuse, folders, model, sessionId, folder, env }) → { words, files }   result(text, { rights, sessionId }) → what happened
+//   usageQuery() → { words, input }                                                  usage(text) → { windows } or { reason }
+const fs = require('fs'), path = require('path');
+const { EXIT, WzError } = require('./envelope.js');
+const { capture } = require('./process.js');
+const schemaCheck = require('./schema-check.js');
+const translators = require('../adapters/index.js');
+
+const CONTRACT = 1, LIMIT = 30_000;
+
+function get(id) {
+  if (!Object.hasOwn(translators, id)) throw new WzError(EXIT.notReady, 'UNKNOWN_AGENT', `wz has no adapter for the agent "${id}"`, `There is one for: ${Object.keys(translators).join(', ')}`);
+  const file = path.join(__dirname, '..', 'adapters', id, 'adapter.json');
+  const manifest = schemaCheck.parse('adapter', fs.readFileSync(file, 'utf8'), file, m => [
+    ...(m.adapterId === id ? [] : [{ path: 'adapterId', message: `must be "${id}", like the folder` }]),
+    ...(m.contractVersion === CONTRACT ? [] : [{ path: 'contractVersion', message: `must be ${CONTRACT}` }]),
+  ]);
+  return { id, manifest, ...translators[id] };
+}
+const list = () => Object.keys(translators).sort().map(get);
+
+const numbers = text => text.split('.').map(Number);
+const compare = (a, b) => { const [x, y] = [a, b].map(numbers), i = x.findIndex((n, at) => n !== y[at]); return i < 0 ? 0 : x[i] - y[i]; };
+
+// Which version is on this device: { version, state }. state: "tested", "newer", "older", "absent" or "unknown".
+async function versionOf({ manifest }, { cwd, env = process.env }) {
+  let said;
+  try { said = await capture([...manifest.program, ...manifest.version], { cwd, env, timeout: LIMIT }); } catch (e) {
+    if (!(e instanceof WzError)) throw e;
+    return { version: null, state: e.code === 'COMMAND_NOT_FOUND' ? 'absent' : 'unknown' };
+  }
+  const version = said.exitCode === 0 ? said.stdout.match(/\d+\.\d+\.\d+/)?.[0] ?? null : null, { min, maxTested } = manifest.agentVersions;
+  return { version, state: !version ? 'unknown' : compare(version, min) < 0 ? 'older' : compare(version, maxTested) > 0 ? 'newer' : 'tested' };
+}
+
+module.exports = { list, get, versionOf };

@@ -1,0 +1,45 @@
+'use strict';
+// The class of a change (Spec 01, section 6): how much proof and review it needs. It follows from the change, the profile of
+// the target branch and schema/defaults.json alone. No command and no option can lower it (R2-10).
+const fs = require('fs'), path = require('path');
+const { matches } = require('./paths.js');
+const { placesOf } = require('./product-plan.js');
+
+const ORDER = ['ordinary', 'careful', 'protected'];
+const defaults = () => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'schema', 'defaults.json'), 'utf8')).classes;
+
+const planPaths = profile => { const { scope, specification, index } = placesOf(profile); return [...[scope, specification].flatMap(p => [p, `${p}.md`, `${p}/**`]), index]; };
+
+// `weakened`: what core/weakened.js found (R2-13).
+// { class, reasons: [{ class, rule, paths }] }. Every rule that applies is named, the highest one wins.
+// `fits(pattern, path)`: for a plan the paths are patterns too, and then every file that they can name has to fit.
+function classify(profile, paths, weakened = [], fits = matches) {
+  const usual = defaults(), reasons = [];
+  const touched = patterns => paths.filter(p => patterns.some(pattern => fits(pattern, p)));
+  const apply = (level, rule, found) => { if (found.length) reasons.push({ class: level, rule, paths: found }); };
+  // A fact without paths concerns the whole project.
+  const concerned = fact => { const linked = profile.factPaths[fact]; return linked?.length ? touched(linked) : paths; };
+
+  apply('careful', 'careful in every project', touched(usual.careful));
+  apply('careful', 'classes.careful', touched(profile.classes.careful));
+  // Everything in such a list comes from outside: a new part, or another version of one (R2-12).
+  apply('careful', 'dependencies', touched(usual.dependencies));
+  apply('careful', 'copied-in component', touched(usual.copied)); // Its record, third-party.json, is careful in every project (R2-36).
+  apply('careful', 'weakened tests', [...new Set(weakened.map(w => w.file))]);
+  apply('protected', 'protected in every project', touched(usual.protected));
+  apply('protected', 'ci.paths', touched(profile.ci.paths));
+  apply('protected', 'product plan', touched(planPaths(profile))); // R3-44: only the owner changes what will be built.
+  apply('protected', 'classes.protected', touched(profile.classes.protected));
+  for (const [fact, value] of Object.entries(profile.facts)) {
+    if (value === 'yes' || value === 'several') apply('protected', `facts.${fact} is ${value}`, concerned(fact));
+  }
+  let level = Math.max(0, ...reasons.map(r => ORDER.indexOf(r.class)));
+
+  // One step for all unknown facts together, after the other rules (R2-09).
+  const unknown = Object.keys(profile.facts).filter(f => profile.facts[f] === 'unknown').map(fact => [fact, concerned(fact)]).filter(([, found]) => found.length);
+  if (unknown.length) level = Math.min(level + 1, ORDER.length - 1);
+  for (const [fact, found] of unknown) apply(ORDER[level], `facts.${fact} is unknown: one step higher`, found);
+  return { class: ORDER[level], reasons };
+}
+
+module.exports = { classify };

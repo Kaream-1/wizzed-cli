@@ -1,0 +1,5 @@
+#!/bin/sh
+# Starts wz with the runtime that Wizzed brings. The installer writes the version in place of the braces.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P) || exit 5
+app=$here/../app/{version}
+exec "$app/runtime/node" "$app/core/cli.js" "$@"

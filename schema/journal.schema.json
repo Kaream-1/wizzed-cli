@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "seq", "prev", "at", "project", "objective", "package", "action", "key", "phase", "session", "commit", "result", "exitCode", "usage"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "seq": { "type": "integer", "minimum": 1 },
+    "prev": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+    "at": { "$ref": "#/$defs/text" },
+    "project": { "$ref": "#/$defs/name" },
+    "objective": { "type": ["string", "null"], "pattern": "\\S" },
+    "package": { "type": ["string", "null"], "pattern": "\\S" },
+    "action": { "type": "string", "pattern": "^[a-z][a-z-]*$" },
+    "key": { "$ref": "#/$defs/text" },
+    "phase": { "enum": ["intent", "result", "note"] },
+    "session": { "$ref": "#/$defs/text" },
+    "commit": { "type": ["string", "null"], "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "result": { "type": ["object", "string", "null"] },
+    "exitCode": { "type": ["integer", "null"] },
+    "usage": { "type": ["object", "null"] },
+    "process": { "type": "integer", "minimum": 1 }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "text": { "type": "string", "pattern": "\\S" }
+  }
+}

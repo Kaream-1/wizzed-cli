@@ -1,0 +1,80 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "project", "package", "commit", "rulesCommit", "basedOn", "claimId", "at", "kind", "class", "verdict", "reviewer", "findings", "acceptance", "answers", "notChecked"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "project": { "$ref": "#/$defs/name" },
+    "package": { "$ref": "#/$defs/packageId" },
+    "commit": { "$ref": "#/$defs/commit" },
+    "rulesCommit": { "$ref": "#/$defs/commit" },
+    "basedOn": { "type": ["string", "null"], "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "claimId": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "at": { "$ref": "#/$defs/text" },
+    "kind": { "enum": ["general", "security"] },
+    "class": { "enum": ["ordinary", "careful", "protected"] },
+    "verdict": { "enum": ["pass", "fail"] },
+    "reviewer": {
+      "type": "object",
+      "required": ["session", "agent", "model", "sameVendor"],
+      "additionalProperties": false,
+      "properties": { "session": { "$ref": "#/$defs/text" }, "agent": { "$ref": "#/$defs/text" }, "model": { "type": ["string", "null"], "pattern": "\\S" }, "sameVendor": { "type": "boolean" } }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["severity", "path", "line", "claim", "why", "suggestion", "entry", "effect", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "severity": { "enum": ["critical", "major", "minor"] },
+          "path": { "$ref": "#/$defs/text" },
+          "line": { "type": ["integer", "null"], "minimum": 1 },
+          "claim": { "$ref": "#/$defs/text" },
+          "why": { "$ref": "#/$defs/text" },
+          "suggestion": { "type": ["string", "null"] },
+          "entry": { "type": ["string", "null"] },
+          "effect": { "type": ["string", "null"] },
+          "status": { "enum": ["confirmed", "hypothesis", "refuted", "known"] }
+        }
+      }
+    },
+    "acceptance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "visible", "met", "why", "proof", "evidence"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/name" },
+          "visible": { "type": "boolean" },
+          "met": { "enum": ["yes", "no", "unproven"] },
+          "why": { "$ref": "#/$defs/text" },
+          "proof": { "$ref": "#/$defs/text" },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["kind", "name", "sha256", "place"],
+              "additionalProperties": false,
+              "properties": { "kind": { "enum": ["check", "recording", "screenshot"] }, "name": { "$ref": "#/$defs/text" }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }, "place": { "$ref": "#/$defs/text" } }
+            }
+          }
+        }
+      }
+    },
+    "answers": {
+      "type": "object",
+      "required": ["asOrdered", "wellBuilt"],
+      "additionalProperties": false,
+      "properties": { "asOrdered": { "$ref": "#/$defs/text" }, "wellBuilt": { "$ref": "#/$defs/text" } }
+    },
+    "notChecked": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "packageId": { "type": "string", "pattern": "^(?!(obj|milestone)$)(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "text": { "type": "string", "pattern": "\\S" }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "command", "ok", "exitCode", "data", "warnings", "errors"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "command": { "type": "string" },
+    "ok": { "type": "boolean" },
+    "exitCode": { "type": "integer", "minimum": 0, "maximum": 6 },
+    "data": { "type": "object", "additionalProperties": true },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "message", "hint"],
+        "additionalProperties": false,
+        "properties": {
+          "code": { "type": "string", "pattern": "^[A-Z][A-Z_]*$" },
+          "message": { "$ref": "#/$defs/text" },
+          "hint": { "type": ["string", "null"], "pattern": "\\S" }
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "message", "hint"],
+        "additionalProperties": false,
+        "properties": {
+          "code": { "type": "string", "pattern": "^[A-Z][A-Z_]*$" },
+          "message": { "$ref": "#/$defs/text" },
+          "hint": { "type": ["string", "null"], "pattern": "\\S" }
+        }
+      }
+    }
+  },
+  "$defs": { "text": {"type": "string", "pattern": "\\S"} }
+}

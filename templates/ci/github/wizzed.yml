@@ -1,0 +1,67 @@
+# Wizzed's final check for every pull request. Copy this file to .github/workflows/, and the files of tool/ to .wizzed/tool/.
+# It runs no agent, has no write access and gets no secret. Every outside action is fixed to a commit.
+name: wizzed
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: wizzed-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  wizzed:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04] # Add windows-2025 if the project runs on Windows.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      # The commit of the branch, not a merge of it: evidence belongs to the commit that was checked on the device. With the whole history.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Here the project brings what its checks need, for example a language in a fixed version.
+
+      - name: The release of Wizzed, from this project's own releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=$(cut -d' ' -f3 .wizzed/tool/wizzed.sha256)
+          gh release download "${file%.tar.gz}" --pattern "$file" --dir "$RUNNER_TEMP/wizzed"
+      # Only files as their makers sent them. The installer compares each one with its checksum before it uses it.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.wizzed/engines/files
+          key: wizzed-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.wizzed/tool/wizzed.sha256') }}
+      - name: The target branch
+        shell: bash
+        env:
+          TARGET: ${{ github.event.repository.default_branch }}
+        run: git config wizzed.targetBranch "$TARGET"
+
+      - name: The final check
+        if: runner.os != 'Windows'
+        env:
+          WZ_BRANCH: ${{ github.head_ref }}
+        run: sh .wizzed/tool/start.sh "$RUNNER_TEMP/wizzed" check --ci --records "$RUNNER_TEMP/wizzed/records.jsonl"
+      - name: The final check, on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          WZ_BRANCH: ${{ github.head_ref }}
+        run: .wizzed/tool/start.ps1 "$env:RUNNER_TEMP/wizzed" check --ci --records "$env:RUNNER_TEMP/wizzed/records.jsonl"
+
+      - name: Keep the evidence and the output of the checks
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wizzed-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/wizzed/records.jsonl
+            ~/.wizzed/logs
+          if-no-files-found: ignore

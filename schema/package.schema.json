@@ -1,0 +1,59 @@
+{
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "title",
+    "component",
+    "goal",
+    "exclusions",
+    "source",
+    "acceptance",
+    "needs",
+    "touches",
+    "environment",
+    "size",
+    "priority",
+    "approved",
+    "unattended",
+    "waitsFor"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/$defs/packageId" },
+    "title": { "$ref": "#/$defs/text" },
+    "component": { "$ref": "#/$defs/name" },
+    "goal": { "type": "string" },
+    "exclusions": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "source": { "type": ["string", "null"] },
+    "acceptance": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "statement", "proof"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/name" },
+          "statement": { "$ref": "#/$defs/text" },
+          "proof": { "type": "string", "pattern": "^(check:[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?|session|owner)$" }
+        }
+      }
+    },
+    "needs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/packageId" } },
+    "touches": { "type": "array", "items": { "$ref": "#/$defs/pathPattern" } },
+    "environment": { "type": "array", "uniqueItems": true, "items": {"type": "string"} },
+    "size": { "enum": ["S", "M", "L"] },
+    "priority": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "approved": { "type": "boolean" },
+    "unattended": { "type": "boolean" },
+    "waitsFor": { "type": ["string", "null"], "pattern": "\\S" }
+  },
+  "$defs": {
+    "packageId": { "type": "string", "pattern": "^(?!(obj|milestone)$)(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "text": { "type": "string", "pattern": "\\S" },
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "pathPattern": { "type": "string", "pattern": "^(?!/|[A-Za-z]:|.*//|(.*/)?\\.{1,2}(/|$))[^\\\\]*[^\\\\/]$" }
+  }
+}

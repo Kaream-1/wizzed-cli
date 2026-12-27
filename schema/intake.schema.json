@@ -1,0 +1,50 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "waitDays", "managers", "scriptsAllowed", "licencesAllowed", "exceptions"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "waitDays": { "type": "integer", "minimum": 0, "maximum": 365 },
+    "managers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "probe", "match"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "$ref": "#/$defs/text" },
+          "probe": { "$ref": "#/$defs/words" },
+          "match": { "$ref": "#/$defs/text" },
+          "scripts": {
+            "type": "object",
+            "required": ["probe", "match"],
+            "additionalProperties": false,
+            "properties": { "probe": { "$ref": "#/$defs/words" }, "match": { "$ref": "#/$defs/text" } }
+          }
+        }
+      }
+    },
+    "scriptsAllowed": { "$ref": "#/$defs/names" },
+    "licencesAllowed": { "$ref": "#/$defs/names" },
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["part", "version", "reason", "until"],
+        "additionalProperties": false,
+        "properties": {
+          "part": { "$ref": "#/$defs/text" },
+          "version": { "$ref": "#/$defs/text" },
+          "reason": { "$ref": "#/$defs/text" },
+          "until": { "$ref": "#/$defs/date" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "words": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "names": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
+    "date": { "type": "string", "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" }
+  }
+}

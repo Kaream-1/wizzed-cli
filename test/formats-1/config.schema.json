@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "device", "projects"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "device": { "$ref": "#/$defs/text" },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["project", "path"],
+        "additionalProperties": false,
+        "properties": { "project": { "$ref": "#/$defs/name" }, "path": { "$ref": "#/$defs/text" } }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" }
+  }
+}

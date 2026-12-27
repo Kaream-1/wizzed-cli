@@ -1,0 +1,181 @@
+{
+  "documentation": {
+    "kinds": {
+      "start": "What is it, how do I install it, how do I get the first result?",
+      "use": "How does each kind of user reach each goal?",
+      "reference": "What does every command, setting, screen, route or public function do?",
+      "develop": "How is it built, tested and changed, and how do the parts fit together?",
+      "operate": "How is it run, restored, taken back and helped in an emergency?",
+      "changes": "What did each version change for its users?"
+    },
+    "entryPointsIn": ["reference", "use"]
+  },
+  "proof": {
+    "expected": ["behaves", "safe"],
+    "prepares": ["installs", "builds"]
+  },
+  "review": {
+    "mostLines": 1500,
+    "instructions": [
+      "**/AGENTS.md", "**/AGENTS.override.md", "**/CLAUDE.md", "**/CLAUDE.local.md", "**/GEMINI.md", "**/SKILL.md",
+      "**/.agents/**", "**/.claude/**", "**/.codex/**", "**/.cursor/**", "**/.gemini/**", "**/.opencode/**", "**/.windsurf/**",
+      "**/.cursorrules", "**/.windsurfrules", "**/.mcp.json", "**/opencode.json", "**/opencode.jsonc",
+      ".github/copilot-instructions.md", ".github/instructions/**"
+    ]
+  },
+  "models": {
+    "plan": "strongest",
+    "understand": "middle",
+    "build": { "ordinary": "middle", "careful": "strongest", "protected": "strongest" },
+    "review": "strong",
+    "diagnose": "strongest",
+    "accept": "strong"
+  },
+  "environment": {
+    "passed": [
+      "PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "OS", "TEMP", "TMP", "TMPDIR", "SHELL", "TERM", "LANG", "LANGUAGE", "LC_[A-Z]+", "TZ",
+      "HOME", "HOMEDRIVE", "HOMEPATH", "USERPROFILE", "USERNAME", "USER", "LOGNAME", "USERDOMAIN", "COMPUTERNAME", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "ALLUSERSPROFILE", "PUBLIC",
+      "PROGRAMFILES", "PROGRAMFILES\\(X86\\)", "PROGRAMW6432", "COMMONPROGRAMFILES", "COMMONPROGRAMFILES\\(X86\\)", "COMMONPROGRAMW6432", "PSMODULEPATH", "CHOCOLATEYINSTALL",
+      "NUMBER_OF_PROCESSORS", "PROCESSOR_[A-Z0-9]+", "XDG_[A-Z]+_(?:HOME|DIR|DIRS)",
+      "HTTPS?_PROXY", "ALL_PROXY", "NO_PROXY", "SSL_CERT_FILE", "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS",
+      "JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "GOPATH", "GOROOT", "CARGO_HOME", "RUSTUP_HOME", "DOTNET_ROOT", "FLUTTER_ROOT", "PYENV_ROOT", "NVM_DIR", "PNPM_HOME"
+    ]
+  },
+  "finishedWords": ["done", "finished", "finishes", "complete", "completed", "completes"],
+  "tests": {
+    "declarations": [
+      "(?<![\\w.])(?:it|test)(?:\\.\\w+)*\\s*\\([^\\n]*",
+      "^[ \\t]*(?:async[ \\t]+)?def[ \\t]+test\\w*",
+      "^[ \\t]*func[ \\t]+(?:Test|Benchmark|Fuzz)\\w*",
+      "^[ \\t]*(?:@(?:Test|ParameterizedTest|RepeatedTest)|\\[(?:Fact|Theory|Test|TestMethod|TestCase)|#\\[(?:\\w+::)*test)\\b[^\\n]*\\n[^\\n]*",
+      "^[ \\t]*(?:public[ \\t]+)?function[ \\t]+test\\w*",
+      "^[ \\t]*(?:testWidgets|TEST|TEST_F|TEST_P|TEST_CASE|SCENARIO)\\s*\\([^\\n]*",
+      "^[ \\t]*(?:it|test|specify|scenario)[ \\t]+['\"][^\\n]*",
+      "^[ \\t]*(?:Scenario|Scenario Outline):[^\\n]*"
+    ],
+    "skipMarkers": [
+      ".skip(", ".skipIf(", ".only(", ".todo(", ".fixme(", "xit(", "xtest(", "xdescribe(", "fdescribe(", "skip: true", "todo: true",
+      "@pytest.mark.skip", "@pytest.mark.xfail", "pytest.skip(", "@unittest.skip", "@unittest.expectedFailure", "self.skipTest(",
+      "t.Skip(", "t.Skipf(", "t.SkipNow(", "@Ignore", "@Disabled", "[Ignore", "(Skip =", "#[ignore", "markTestSkipped(", "markTestIncomplete(", "GTEST_SKIP(", "DISABLED_"
+    ],
+    "limitFiles": [
+      "**/.nycrc", "**/.nycrc.*", "**/.c8rc", "**/.c8rc.*", "**/.coveragerc", "**/codecov.yml", "**/.codecov.yml",
+      "**/jest.config.*", "**/vitest.config.*", "**/stryker.config.*", "**/stryker.conf.*"
+    ],
+    "upperLimits": ["max", "timeout", "tolerance", "budget", "retries", "warn", "allowed"]
+  },
+  "intake": {
+    "unmaintainedMonths": 24,
+    "limits": [
+      "commons clause", "business source license", "server side public license", "elastic license", "functional source license", "fair source license", "sustainable use license",
+      "polyform", "non commercial", "noncommercial", "not for commercial use", "personal use only", "evaluation purposes only", "prosperity public license", "confluent community license"
+    ],
+    "licenceFiles": ["LICENSE*", "LICENCE*", "License*", "license*", "COPYING*", "UNLICENSE*"],
+    "managers": [
+      { "name": "npm", "lists": ["**/package-lock.json", "**/npm-shrinkwrap.json"], "waiting": true, "scripts": "setting" },
+      { "name": "pnpm", "lists": ["**/pnpm-lock.yaml"], "waiting": true, "scripts": "setting" },
+      { "name": "yarn", "lists": ["**/yarn.lock"], "waiting": true, "scripts": "setting" },
+      { "name": "bun", "lists": ["**/bun.lock"], "waiting": true, "scripts": "setting" },
+      { "name": "deno", "lists": ["**/deno.lock"], "waiting": true, "scripts": "never" },
+      { "name": "uv", "lists": ["**/uv.lock"], "waiting": true, "scripts": "setting" },
+      { "name": "pip", "lists": ["**/requirements.txt", "**/requirements-*.txt", "**/pylock.toml", "**/pylock.*.toml"], "waiting": true, "scripts": "setting" },
+      { "name": "poetry", "lists": ["**/poetry.lock"], "waiting": true, "scripts": "setting" },
+      { "name": "cargo", "lists": ["**/Cargo.lock"], "waiting": true, "scripts": "always" },
+      { "name": "composer", "lists": ["**/composer.lock"], "waiting": true, "scripts": "setting" },
+      { "name": "bundler", "lists": ["**/Gemfile.lock", "**/gems.locked"], "waiting": true, "scripts": "always" },
+      { "name": "go", "lists": ["**/go.mod"], "waiting": false, "scripts": "never" },
+      { "name": "nuget", "lists": ["**/packages.lock.json", "**/packages.config"], "waiting": false, "scripts": "never" },
+      { "name": "pub", "lists": ["**/pubspec.lock"], "waiting": false, "scripts": "always" },
+      { "name": "maven", "lists": ["**/pom.xml"], "waiting": false, "scripts": "never" },
+      { "name": "gradle", "lists": ["**/gradle.lockfile", "**/buildscript-gradle.lockfile", "**/gradle/verification-metadata.xml"], "waiting": false, "scripts": "never" }
+    ]
+  },
+  "ci": {
+    "workflows": [".github/workflows/*.yml", ".github/workflows/*.yaml"],
+    "others": [".gitlab-ci.yml", ".circleci/**", ".buildkite/**", ".travis.yml", "azure-pipelines.yml", "bitbucket-pipelines.yml", "Jenkinsfile"],
+    "outside": [
+      "issues", "issue_comment", "discussion", "discussion_comment", "pull_request_target", "pull_request_review", "pull_request_review_comment",
+      "pull_request_comment", "workflow_run", "gollum"
+    ],
+    "automatic": ["GITHUB_TOKEN"],
+    "agents": [
+      "\\buses\\s*:\\s*[\"']?(?:anthropics/claude|openai/codex|google-github-actions/run-gemini|google-gemini/gemini|[\\w-]+/opencode|github/(?:copilot|gh-aw)|[\\w-]+/[\\w-]*(?:aider|claude|codex|copilot|cursor|gemini)[\\w-]*)[^\\s\"']*",
+      "@(?:anthropic-ai/claude-code|openai/codex|google/gemini-cli|github/copilot|sourcegraph/amp)\\b",
+      "(?:^|[\\s;&|(\"'/])(?:claude|codex|gemini|copilot|cursor-agent|opencode|aider|goose|amp|qwen)(?:\\.cmd|\\.exe)?[\"']?\\s+(?:-|exec\\b|run\\b|[\"'$])"
+    ]
+  },
+  "classes": {
+    "copied": ["**/vendor/**", "**/third_party/**", "**/third-party/**", "**/thirdparty/**", "**/*.min.js", "**/*.min.css"],
+    "careful": [
+      "third-party.json"
+    ],
+    "dependencies": [
+      "**/package-lock.json",
+      "**/npm-shrinkwrap.json",
+      "**/yarn.lock",
+      "**/pnpm-lock.yaml",
+      "**/bun.lock",
+      "**/deno.lock",
+      "**/requirements.txt",
+      "**/requirements-*.txt",
+      "**/poetry.lock",
+      "**/Pipfile.lock",
+      "**/pdm.lock",
+      "**/uv.lock",
+      "**/pylock.toml",
+      "**/pylock.*.toml",
+      "**/go.mod",
+      "**/Cargo.lock",
+      "**/Gemfile.lock",
+      "**/gems.locked",
+      "**/composer.lock",
+      "**/pom.xml",
+      "**/gradle.lockfile",
+      "**/buildscript-gradle.lockfile",
+      "**/gradle/verification-metadata.xml",
+      "**/packages.lock.json",
+      "**/packages.config",
+      "**/pubspec.lock",
+      "**/mix.lock",
+      "**/conan.lock",
+      "**/renv.lock",
+      "**/stack.yaml.lock",
+      "**/cabal.project.freeze"
+    ],
+    "protected": [
+      "wizzed.json",
+      ".wizzed/**",
+
+      "**/AGENTS.md",
+      "**/AGENTS.override.md",
+      "**/CLAUDE.md",
+      "**/CLAUDE.local.md",
+      "**/GEMINI.md",
+      "**/SKILL.md",
+      "**/.agents/**",
+      "**/.claude/**",
+      "**/.codex/**",
+      "**/.cursor/**",
+      "**/.gemini/**",
+      "**/.opencode/**",
+      "**/.windsurf/**",
+      "**/.cursorrules",
+      "**/.windsurfrules",
+      "**/.mcp.json",
+      "**/opencode.json",
+      "**/opencode.jsonc",
+      ".github/copilot-instructions.md",
+      ".github/instructions/**",
+
+      ".github/workflows/**",
+      ".github/actions/**",
+      ".gitlab-ci.yml",
+      ".circleci/**",
+      ".buildkite/**",
+      ".travis.yml",
+      "azure-pipelines.yml",
+      "bitbucket-pipelines.yml",
+      "Jenkinsfile"
+    ]
+  }
+}

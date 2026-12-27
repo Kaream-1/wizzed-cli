@@ -1,0 +1,192 @@
+{
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "project",
+    "targetBranch",
+    "components",
+    "facts",
+    "factPaths",
+    "needs",
+    "checks",
+    "tests",
+    "classes",
+    "ci",
+    "limits",
+    "rules",
+    "priority"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "project": { "$ref": "#/$defs/name" },
+    "targetBranch": { "$ref": "#/$defs/text" },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "path", "kind", "runsOn", "packs", "familiar"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/name" },
+          "path": { "$ref": "#/$defs/folder" },
+          "kind": { "$ref": "#/$defs/text" },
+          "runsOn": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+          "packs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/name" } },
+          "familiar": { "type": "boolean" },
+          "checksLeftOut": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["purpose", "reason"],
+              "additionalProperties": false,
+              "properties": { "purpose": { "$ref": "#/$defs/purpose" }, "reason": { "$ref": "#/$defs/text" } }
+            }
+          },
+          "documentsLeftOut": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["kind", "reason"],
+              "additionalProperties": false,
+              "properties": { "kind": { "$ref": "#/$defs/documentKind" }, "reason": { "$ref": "#/$defs/text" } }
+            }
+          }
+        }
+      }
+    },
+    "facts": {
+      "type": "object",
+      "required": ["personalData", "money", "health", "safety", "regulated", "tenants", "irreversible"],
+      "additionalProperties": { "enum": ["yes", "no", "unknown"] },
+      "properties": { "tenants": {"enum": ["one", "several", "unknown"]} }
+    },
+    "factPaths": { "type": "object", "additionalProperties": {"type": "array", "items": { "$ref": "#/$defs/pathPattern" }} },
+    "needs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["probe", "match"],
+        "additionalProperties": false,
+        "properties": {
+          "probe": { "$ref": "#/$defs/commandWords" },
+          "match": {"type": "string"},
+          "absent": { "enum": ["missing_need", "wrong_system", "device_absent", "network_absent"] }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "purpose", "run", "cwd", "when", "needs", "stage", "timeoutSeconds"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/name" },
+          "purpose": { "$ref": "#/$defs/purpose" },
+          "run": { "$ref": "#/$defs/commandWords" },
+          "cwd": { "$ref": "#/$defs/folder" },
+          "when": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pathPattern" } },
+          "needs": { "type": "array", "uniqueItems": true, "items": {"type": "string"} },
+          "stage": { "$ref": "#/$defs/stage" },
+          "timeoutSeconds": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "tests": {
+      "type": "object",
+      "required": ["paths"],
+      "additionalProperties": false,
+      "properties": {
+        "paths": { "type": "array", "items": { "$ref": "#/$defs/pathPattern" } },
+        "skipMarkers": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "limitFiles": { "type": "array", "items": { "$ref": "#/$defs/pathPattern" } }
+      }
+    },
+    "classes": {
+      "type": "object",
+      "required": ["careful", "protected"],
+      "additionalProperties": false,
+      "properties": {
+        "careful": { "type": "array", "items": { "$ref": "#/$defs/pathPattern" } },
+        "protected": { "type": "array", "items": { "$ref": "#/$defs/pathPattern" } }
+      }
+    },
+    "ci": {
+      "type": "object",
+      "required": ["paths", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "paths": { "type": "array", "items": { "$ref": "#/$defs/pathPattern" } },
+        "status": { "type": ["array", "null"], "minItems": 1, "items": {"type": "string"} }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "required": ["undecided", "failedAttempts"],
+      "additionalProperties": false,
+      "properties": { "undecided": {"type": "integer", "minimum": 1}, "failedAttempts": {"type": "integer", "minimum": 1} }
+    },
+    "rules": {
+      "type": "object",
+      "required": ["read", "stricter"],
+      "additionalProperties": false,
+      "properties": {
+        "read": { "type": "array", "items": { "$ref": "#/$defs/file" } },
+        "stricter": { "type": "array", "items": { "$ref": "#/$defs/file" } }
+      }
+    },
+    "priority": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "impact": {
+      "type": "object",
+      "required": ["engine", "needs", "update", "ask", "timeoutSeconds"],
+      "additionalProperties": false,
+      "properties": {
+        "engine": { "$ref": "#/$defs/text" },
+        "needs": { "type": "array", "uniqueItems": true, "items": {"type": "string"} },
+        "update": { "$ref": "#/$defs/commandWords" },
+        "ask": { "$ref": "#/$defs/commandWords" },
+        "timeoutSeconds": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kinds", "components", "paths"],
+        "additionalProperties": false,
+        "properties": {
+          "kinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/documentKind" } },
+          "components": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/name" } },
+          "paths": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pathPattern" } }
+        }
+      }
+    },
+    "entryPoints": { "$ref": "#/$defs/commandWords" }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "text": { "type": "string", "pattern": "\\S" },
+    "folder": { "type": "string", "pattern": "^(\\.|(?!/|[A-Za-z]:|.*//|(.*/)?\\.{1,2}(/|$))[^\\\\*?]*[^\\\\/*?])$" },
+    "purpose": {
+      "enum": [
+        "builds",
+        "behaves",
+        "survives failure",
+        "safe",
+        "performs",
+        "installs",
+        "data correct",
+        "model quality",
+        "documented",
+        "other"
+      ]
+    },
+    "documentKind": { "enum": ["start", "use", "reference", "develop", "operate", "changes"] },
+    "pathPattern": { "type": "string", "pattern": "^(?!/|[A-Za-z]:|.*//|(.*/)?\\.{1,2}(/|$))[^\\\\]*[^\\\\/]$" },
+    "commandWords": { "type": "array", "minItems": 1, "items": {"type": "string"} },
+    "stage": { "enum": ["fast", "full", "journey"] },
+    "file": { "type": "string", "pattern": "^(?!/|[A-Za-z]:|.*//|(.*/)?\\.{1,2}(/|$))[^\\\\*?]*[^\\\\/*?]$" }
+  }
+}

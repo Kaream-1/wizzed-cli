@@ -1,0 +1,78 @@
+{
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "project",
+    "package",
+    "commit",
+    "profileCommit",
+    "claimId",
+    "check",
+    "purpose",
+    "stage",
+    "result",
+    "reason",
+    "known",
+    "newTestsOnOldCode",
+    "exitCode",
+    "durationMs",
+    "where",
+    "agent",
+    "model",
+    "logSha256",
+    "logPlace"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "project": { "$ref": "#/$defs/name" },
+    "package": { "$ref": "#/$defs/packageId" },
+    "commit": { "$ref": "#/$defs/commit" },
+    "profileCommit": { "$ref": "#/$defs/commit" },
+    "claimId": { "$ref": "#/$defs/claimId" },
+    "check": { "$ref": "#/$defs/name" },
+    "purpose": { "$ref": "#/$defs/purpose" },
+    "stage": { "$ref": "#/$defs/stage" },
+    "result": { "enum": ["passed", "failed", "not_run"] },
+    "reason": {
+      "type": ["string", "null"],
+      "pattern": "^(missing_need(: \\S.*)?|wrong_system|device_absent|network_absent|blocked_by_earlier_failure|stopped_by_person|timeout)$"
+    },
+    "known": { "type": "integer", "minimum": 0 },
+    "newTestsOnOldCode": { "enum": ["failed", "passed", "not_run", null] },
+    "exitCode": { "type": ["integer", "null"] },
+    "durationMs": { "type": "integer", "minimum": 0 },
+    "where": {
+      "type": "object",
+      "required": ["device", "os", "ci"],
+      "additionalProperties": false,
+      "properties": { "device": { "$ref": "#/$defs/text" }, "os": { "$ref": "#/$defs/text" }, "ci": {"type": "boolean"} }
+    },
+    "agent": { "$ref": "#/$defs/text" },
+    "model": { "type": ["string", "null"], "pattern": "\\S" },
+    "logSha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+    "logPlace": { "$ref": "#/$defs/text" }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "packageId": { "type": "string", "pattern": "^(?!(obj|milestone)$)(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "claimId": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "purpose": {
+      "enum": [
+        "builds",
+        "behaves",
+        "survives failure",
+        "safe",
+        "performs",
+        "installs",
+        "data correct",
+        "model quality",
+        "documented",
+        "other"
+      ]
+    },
+    "stage": { "enum": ["fast", "full", "journey"] },
+    "text": { "type": "string", "pattern": "\\S" }
+  }
+}

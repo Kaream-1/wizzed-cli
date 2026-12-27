@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "project": "sample-mobile",
+  "targetBranch": "main",
+  "components": [
+    {
+      "id": "app",
+      "path": "lib",
+      "kind": "application for phones",
+      "runsOn": [ "android", "ios" ],
+      "packs": [],
+      "familiar": true
+    },
+    {
+      "id": "ios-shell",
+      "path": "ios",
+      "kind": "system part",
+      "runsOn": [ "ios" ],
+      "packs": [],
+      "familiar": false,
+      "documentsLeftOut": [ { "kind": "use", "reason": "Its users only see the application" } ]
+    }
+  ],
+  "facts": {
+    "personalData": "yes",
+    "money": "no",
+    "health": "yes",
+    "safety": "no",
+    "regulated": "unknown",
+    "tenants": "one",
+    "irreversible": "no"
+  },
+  "factPaths": { "personalData": [ "lib/profile/**" ], "health": [ "lib/measurements/**" ] },
+  "needs": {
+    "flutter": { "probe": [ "flutter", "--version" ], "match": "^Flutter 3\\." },
+    "mac": { "probe": [ "sw_vers", "-productName" ], "match": "^macOS$", "absent": "wrong_system" },
+    "phone": { "probe": [ "adb", "devices" ], "match": "\\tdevice$", "absent": "device_absent" }
+  },
+  "checks": [
+    {
+      "id": "unit",
+      "purpose": "behaves",
+      "run": [ "flutter", "test" ],
+      "cwd": ".",
+      "when": [ "lib/**", "test/**", "pubspec.*" ],
+      "needs": [ "flutter" ],
+      "stage": "fast",
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "analyse",
+      "purpose": "safe",
+      "run": [ "flutter", "analyze" ],
+      "cwd": ".",
+      "when": [ "lib/**" ],
+      "needs": [ "flutter" ],
+      "stage": "fast",
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "on-phone",
+      "purpose": "behaves",
+      "run": [ "flutter", "test", "integration_test" ],
+      "cwd": ".",
+      "when": [ "lib/**", "integration_test/**", "android/**" ],
+      "needs": [ "flutter", "phone" ],
+      "stage": "full",
+      "timeoutSeconds": 1800
+    },
+    {
+      "id": "build-ios",
+      "purpose": "builds",
+      "run": [ "flutter", "build", "ios", "--no-codesign" ],
+      "cwd": ".",
+      "when": [ "lib/**", "ios/**", "pubspec.*" ],
+      "needs": [ "flutter", "mac" ],
+      "stage": "full",
+      "timeoutSeconds": 1800
+    }
+  ],
+  "tests": { "paths": [ "test/**", "integration_test/**" ], "skipMarkers": [ "skip:" ], "limitFiles": [] },
+  "classes": {
+    "careful": [ "pubspec.lock" ],
+    "protected": [ "ios/Runner/*.entitlements", "android/app/src/main/AndroidManifest.xml" ]
+  },
+  "ci": { "paths": [ "codemagic.yaml" ], "status": null },
+  "limits": { "undecided": 3, "failedAttempts": 2 },
+  "rules": { "read": [ "README.md" ], "stricter": [] },
+  "productPlan": { "scope": "docs/scope", "specification": "docs/specification", "index": "docs/requirements.md" },
+  "priority": 50
+}

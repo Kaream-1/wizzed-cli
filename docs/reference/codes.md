@@ -1,0 +1,215 @@
+# Exit codes, errors and warnings
+
+## Exit codes
+| Code | Meaning |
+|---|---|
+| exit 0 | Done |
+| exit 1 | Problems found: a check failed, the doctor found something, a difference is open |
+| exit 2 | Wrong use, or an invalid file |
+| exit 3 | Refused: held by someone else, or not allowed |
+| exit 4 | Not ready: something required did not run or is missing |
+| exit 5 | Failure outside: Git, network, the system, or a fault in `wz`. The result may be unknown |
+| exit 6 | A limit is reached. No command uses it yet |
+
+An error or a warning has a code, a message and often a hint. The code stays the same when the message is worded better.
+
+## Use, files and Git
+| Code | Meaning |
+|---|---|
+| `WRONG_USE` | Options or words do not fit the command |
+| `UNKNOWN_COMMAND` | `wz` has no command of this name |
+| `INVALID_FILE` | A file does not have its format. The message names the field |
+| `UNKNOWN_VERSION` | The file comes from a newer `wz`. Update `wz` |
+| `NO_REPOSITORY` | The folder is not inside a Git worktree |
+| `NO_BRANCH` | No branch is checked out |
+| `NO_TARGET` | The target branch is not known, or it does not exist. `wz` does not guess |
+| `NO_COMMON_POINT` | The branch and the target have no common commit here. Often only a part of the history was fetched |
+| `GIT` | Git failed. Its own message follows |
+| `NO_GIT` | Git was not found |
+| `GIT_OLD` | Warning: Git is older than the version `wz` is made for |
+| `COMMAND_NOT_FOUND` | A program was not found |
+| `CANNOT_START` | A program is there but could not be started |
+| `UNSAFE_WORD` | A word cannot be passed to a `.cmd` or `.bat` file without a risk |
+| `LOCKED` | Another `wz` has been working on this project for too long. The hint names the lock |
+| `INTERNAL` | A fault in `wz` itself |
+
+## Profile and documents
+| Code | Meaning |
+|---|---|
+| `NO_PROFILE` | The target branch has no `wizzed.json` |
+| `TARGET_DIFFERS` | Git and the profile name different target branches |
+| `PROFILE_DIFFERS` | Warning: the profile here is not the one on the target branch, which counts |
+| `UNKNOWN_FACTS` | Warning: facts are `unknown`. This raises the class of a change |
+| `NEED_ABSENT` | Something that the project needs is not on this device |
+| `NO_PROOF` | Warning: no check of the project shows for a component that it behaves as wanted, or that it is safe. It stops nothing |
+| `NO_DOCUMENT` | Warning: a component has no documentation of a kind. It stops nothing |
+
+## Checks and evidence
+| Code | Meaning |
+|---|---|
+| `CHECK_FAILED` | A check failed. The hint names its log |
+| `CHECK_NOT_RUN` | A check could not run. The reason follows |
+| `CHECK_MISSING` | There is no evidence for this commit, or only from before the profile changed |
+| `CHECK_UNSTABLE` | The check passed and failed on the same commit. That counts as failed |
+| `NO_CHECK` | Warning: no check matches the changed files, so nothing is proven |
+| `NO_CHANGE` | The branch has no committed change. After a session: it committed nothing |
+| `UNCOMMITTED` | Warning: files here are not committed, so they were not looked at. After a session: it left them; the hint names the folder |
+| `CHECK_CHANGED_FILES` | Warning: a check changed files of the commit in the clean copy. They were put back |
+| `REASON_MISSING` | A test was weakened and nobody said why. The final check does not start. Take the change back, or give the reason with the key in square brackets |
+| `TESTS_WEAKENED` | Warning: a test was deleted or switched off, or a limit was loosened. The hint shows the reason, or how to give one |
+| `TESTS_PASS_WITHOUT_CHANGE` | Warning: the new or changed tests also pass on the code from before the change, so they do not show that it works. It stops nothing. The hint shows the reason, or how to give one |
+| `OLD_CODE_NOT_TRIED` | Warning: whether the new tests pass on the old code could not be tried. The message says why. It stops nothing |
+| `CODE_WITHOUT_TEST` | Warning: files that a check of behaviour covers were changed, but no test was added or changed. It stops nothing |
+| `OLD_SECRETS` | Warning: a changed file holds a secret that was there before. Exchange the secret |
+| `POSSIBLE_SECRETS` | Warning: a text could be a secret or only an example. Look at it |
+| `NOT_SCANNED` | Warning: a file is too large to look for secrets in it |
+| `COPY_LEFT` | Warning: a clean copy could not be removed. The hint names the folder in which it lies |
+| `NOT_COMPARED` | Warning: for some parts nobody publishes known weaknesses, for example those of JSR and code that is imported from an address. They were not judged |
+| `TREE_NOT_HELD` | Warning: programs that a check started may still run |
+| `IMPACT_NOT_RUN` | Nobody knows what uses these files, because there is no engine for it or it gave no answer. This does not mean that nothing uses them. Search yourself |
+| `IMPACT_UNKNOWN` | Warning: the engine cannot read one of the files, so nobody knows what uses it |
+| `STOPPED` | Stopped by a person before the first check |
+| `UNKNOWN_CHECK` | A package names a check that the profile does not have |
+| `DAMAGED_RECORD` | A record was changed after it was written |
+| `NOT_READY` | The commit is not ready, so it is not reviewed. The other errors say what is missing |
+| `DIFF_TOO_LARGE` | The change has more lines than one review can read: 1,500 without generated files. Split the package |
+| `CANNOT_REVIEW` | The agent chosen for the review cannot be started without write access |
+| `VENDOR_NOT_ALLOWED` | The change would go to an agent of another maker, and the settings of this device do not allow it for this project |
+| `NO_REVIEW` | The session of the reviewer did not come to its end. Nothing is recorded |
+| `SAME_SESSION` | The review ran in the session of the author, so it does not count |
+| `NO_VALID_ANSWER` | Two sessions in a row gave an answer that cannot be used. This is never a pass |
+| `FINDING` | The reviewer found something critical or major. The hint says why |
+| `NOT_MET` | A criterion of the package is not met |
+| `UNPROVEN` | Warning: a criterion about something a user sees or does has no evidence from the started product |
+| `SAME_VENDOR` | Warning: a protected change was reviewed by an agent of the same maker as its author |
+
+## CI
+| Code | Meaning |
+|---|---|
+| `CI_FAILED` | The CI failed for this commit. It is not ready, whatever happened here |
+| `CI_DIFFERS` | Warning: the CI and this device came to different results. The CI counts, unless the change alters the CI itself |
+| `CI_PENDING` | Warning: the CI has not finished with this commit |
+| `CI_UNKNOWN` | Warning: the command of the profile gave no clear answer about the CI |
+| `PACKAGE_NOT_NAMED` | Warning, only in the CI: neither the branch nor a package file says which package this is |
+| `AGENT_IN_CI` | A text from outside can reach an agent in the CI that may write or sees a secret |
+| `CI_WEAKNESS` | A workflow with an agent has a known weakness. Serious: an error. Otherwise a warning |
+| `CI_NOT_READ` | Warning: `wz` could not judge a workflow with an agent. Look at it yourself |
+
+The start script of a CI has one more: `RELEASE_REFUSED`. The release is missing or has another checksum. Nothing of it was unpacked.
+
+## Claims and state
+| Code | Meaning |
+|---|---|
+| `NO_CLAIM` | This session holds no package on this branch, so a result could not be stored |
+| `HELD` | Another session holds the package |
+| `NOT_HELD` | Nobody holds the package that should be released |
+| `CLAIM_LOST` | The session no longer holds the package. Nothing more is stored |
+| `CLAIM_UNKNOWN` | The network failed during the claim, so nobody knows whether it was made. No work starts before `wz claim <package> --resolve` |
+| `CLAIM_PENDING` | A claim of this device has no clear answer yet, or another `wz` is claiming at this moment |
+| `NOTHING_PENDING` | There is no claim to resolve |
+| `TAKEOVER_WAIT` | This device has not yet seen the claim unchanged for 30 minutes. The message says how long it still takes |
+| `RELEASE_UNKNOWN` | The network failed while the package was given back. Give it back again |
+| `NO_COORDINATION` | This device has no coordination repository, so there is nothing to renew, take over or resolve |
+| `WRONG_ADDRESS` | The address of the coordination repository holds a password or begins with "-" |
+| `COORDINATION_UNREACHABLE`, `COORDINATION_REFUSED`, `COORDINATION_DAMAGED` | The coordination repository gives no answer, does not accept what is sent, or holds something that is no claim |
+| `SEVERAL_CLAIMS` | The session holds several packages on this branch. Release all but one |
+| `UNNAMED_SESSION` | Warning: the session has no name. Set `WZ_SESSION` and `WZ_AGENT` |
+| `NO_PACKAGE_FILE` | Warning: the package has no file in this commit, so its criteria are not known. For `wz run` an error: the file must be on the target branch |
+| `UNKNOWN_PACKAGE` | Nothing is known about a package of this name |
+| `DIFFERENCE` | Reports and reality differ. The key in square brackets is for `wz state --answer` |
+| `OTHER_DIFFERENCES` | Warning: there are differences that do not concern this package |
+| `NEED_NOT_VERIFIED` | A package that this one needs is not proven |
+| `NOT_REPEATED` | The checks of a finished package did not run again. The message says why |
+| `UNKNOWN_KEY` | No difference and no report about tests has this key now |
+| `OWNER_DECIDES` | Only the owner can give this answer |
+| `SOURCE_UNREADABLE` | A source could not be read, so nobody can say that there is no difference |
+| `NOT_FINISHED` | Only in the journal: an action ended with an error |
+
+## A watched run
+These come from `wz run`.
+
+| Code | Meaning |
+|---|---|
+| `NO_PERSON` | Nobody sits at the terminal, or an agent asked. A session cannot start another one |
+| `NOT_AGREED` | You did not say yes. Nothing was changed |
+| `RUN_ACTIVE` | Another run works in this project. Only one at a time |
+| `WAITS` | The file of the package says under `waitsFor` what has to happen first |
+| `FINISHED` | Every criterion is proven already. The commit waits for your decision |
+| `BRANCH_OPEN` | The work on this package lies on a branch that is open in a folder of yours. Commit there, and switch that folder to another branch |
+| `WORKTREE_EXISTS` | There is a folder where the worktree should come, and Git does not know it. Nothing was overwritten |
+| `PACKAGE_TOO_LARGE` | What a session must be told does not fit. Split the package |
+| `SESSION_NOT_FINISHED` | The session ended with an error, ran out of time or was stopped. The next run goes on from its last commit |
+| `GIT_SETTINGS_CHANGED` | Settings that decide where Git pushes, or which programs it starts, changed during the session. Nothing was pushed. Look at them; with the next start you accept them as they are then |
+| `BRANCH_LEFT` | The session left its branch, or the branch is gone. Nothing was pushed |
+| `HISTORY_CHANGED` | The session rewrote commits that were there before it. Nothing was pushed |
+| `OUTSIDE_PACKAGE` | Files changed that `touches` does not name, or the file of the package itself. Nothing was pushed. The next session is told to take it back |
+| `NO_REMOTE` | Warning: there is no remote repository to push to, so the commits are only on this device |
+| `PUSH_FOREIGN` | The branch in the remote repository holds commits that are not part of this work. `wz` never overwrites them |
+| `PUSH_KEPT` | The commits hold a secret, or the scanner could not look. They stay on this device |
+| `NOT_READY` | The final check did not pass. The next session is told what failed |
+
+## Objectives, plans and goals
+| Code | Meaning |
+|---|---|
+| `NO_OBJECTIVE` | There is no objective of this name, neither here nor on the target branch |
+| `PLAN_REFUSED` | The plan has a fault, or a package lies outside the mandate. The message names the place |
+| `PLAN_OUTDATED` | Warning: the plan was made for another text of its contract. It was checked against the present one |
+| `QUESTION_OPEN` | Warning: an assumption that would change the outcome is not confirmed. The contract cannot be approved before |
+| `NO_GOAL` | Warning: the objective names no goal, or one that `goals.json` does not have. It blocks nothing |
+| `NO_PRODUCT_PLAN` | The project has no product plan at the place that its profile names. As a warning: a contract names a phase or requirements, but there is no plan |
+| `PLAN_FAULT` | The product plan breaks a rule. The message names the file and the line |
+| `PLAN_CHANGED` | A requirement, a test or the limits of a phase differ from what the owner accepted, and no proposal is listed |
+| `ID_REUSED` | An ID stood for something else before. Take a new one |
+| `SECOND_PLAN` | There is another product plan. A product has only one |
+| `INDEX_OUTDATED` | The index of requirements does not fit to the plan |
+| `NOT_OUR_INDEX` | The file at the place of the index was not written by `wz plan --index` |
+| `APPROVED_COMMIT_GONE` | The commit that the owner accepted cannot be compared any more. The plan needs a new yes |
+| `NO_PLAN_FOUND` | `--adopt`: there is no requirement with an ID at this place |
+| `NOT_FOUND` | `--adopt`: the present commit has nothing at this place |
+| `NO_GIT_IDENTITY` | `--adopt`: Git has no name and address for the commit. The hint says how to set them |
+| `BRANCH_EXISTS` | `--adopt`: an earlier proposal is there already |
+| `UNKNOWN_PHASE`, `UNKNOWN_REQUIREMENT` | A contract or a package names a phase or a requirement that the product plan does not have |
+| `ITEM_WITHOUT_REQUIREMENT` | Warning: an acceptance item names no requirement of the product plan |
+| `NO_PHASE` | Warning: a contract names no phase of the product plan |
+| `REQUIREMENT_UNCOVERED` | Warning: every objective of a phase is finished, and none covers this requirement |
+| `ASSUMPTION_WRONG` | Warning: an assumption turned out to be wrong, and a phase still names it |
+| `DECISION_VAGUE` | Warning: an open decision says only in words what waits for it |
+| `NO_SOURCE_LABELS` | Warning: no requirement says where it comes from. After the owner's yes they count as agreed |
+| `NO_PLAN` | Warning: the objective has no plan yet |
+| `INTERFACE_MISFIT` | An interface contract names a file, a component or a check that does not exist, or a check that would not run when the contract changes |
+| `NOT_AN_INTERFACE` | Warning: a file in `contracts/` has no `schemaVersion`, so it was not read as an interface contract |
+
+## Agents
+| Code | Meaning |
+|---|---|
+| `USAGE_UNREADABLE` | The usage of the agent cannot be read. The reason follows. No session starts |
+| `SESSION_NOT_READY` | The rights of a session could not be set, for example because the settings of the agent cannot be read. No session starts |
+| `UNKNOWN_AGENT` | `wz` has no adapter for this agent |
+| `AGENT_OLD` | Warning of the doctor: the agent is older than its adapter needs. Update it |
+| `AGENT_UNKNOWN` | Warning of the doctor: the agent is here but does not tell its version |
+
+## What a project takes in
+| Code | Meaning |
+|---|---|
+| `NO_INTAKE` | The target branch has no `.wizzed/intake.json`, so new parts are not compared with any rule. A warning in `wz check`, an error in `wz doctor` if the project has lists of dependencies |
+| `WAITING_MISSING` | `intake.json` does not name a package manager that the project uses |
+| `WAITING_OFF` | The command under `probe` does not show that the waiting time is on |
+| `WAITING_NOT_POSSIBLE` | Warning: `wz` knows no setting for a waiting time for this package manager |
+| `SCRIPTS_MISSING` | `intake.json` does not show which parts may run install scripts with this package manager |
+| `SCRIPTS_OFF` | The command under `scripts` does not show that the rule is on |
+| `SCRIPTS_NOT_POSSIBLE` | Warning: this package manager cannot keep parts from running code |
+
+## Installation and engines
+| Code | Meaning |
+|---|---|
+| `ENGINE_MISSING` | An outside program of Wizzed is not installed. Run the installer again |
+| `ENGINE_DAMAGED` | Its files are not those of the release. It is not started. Run the installer again |
+| `ENGINE_UNKNOWN` | This release has no engine of this name |
+| `ENGINE_UNSUPPORTED` | The engine has no files for this system |
+| `ENGINE_NOT_INSTALLED` | The installer could not bring an engine. Everything else is installed |
+| `ENGINE_WEAKNESS` | An engine has a published weakness. Serious: an error. Otherwise a warning |
+| `WEAKNESSES_UNKNOWN` | The database of weaknesses could not be asked. This does not mean that there are none |
+| `UNKNOWN_SET` | This release has no set of this name |
+| `NO_FOLDER` | The folder given with `--from` does not exist |
+| `NO_RELEASE_BEFORE` | There is no earlier release on this device |
+| `NO_RUNTIME` | The runtime of the earlier release does not start, so the present one stays |

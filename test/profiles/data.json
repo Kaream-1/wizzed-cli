@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "project": "sample-data",
+  "targetBranch": "main",
+  "components": [
+    {
+      "id": "pipeline",
+      "path": "pipeline",
+      "kind": "nightly calculation of figures",
+      "runsOn": [ "linux" ],
+      "packs": [],
+      "familiar": true
+    },
+    { "id": "model", "path": "model", "kind": "forecast", "runsOn": [ "linux" ], "packs": [], "familiar": false }
+  ],
+  "facts": {
+    "personalData": "no",
+    "money": "yes",
+    "health": "no",
+    "safety": "no",
+    "regulated": "no",
+    "tenants": "several",
+    "irreversible": "no",
+    "trainedOnCustomerData": "unknown"
+  },
+  "factPaths": { "money": [ "pipeline/revenue/**" ], "tenants": [ "pipeline/**" ] },
+  "needs": {
+    "python": { "probe": [ "python", "--version" ], "match": "^Python 3\\.13\\." },
+    "store": { "probe": [ "pg_isready", "-h", "localhost" ], "match": "accepting connections" }
+  },
+  "checks": [
+    {
+      "id": "unit",
+      "purpose": "behaves",
+      "run": [ "python", "-m", "pytest", "tests/unit" ],
+      "cwd": ".",
+      "when": [ "pipeline/**", "model/**", "tests/unit/**" ],
+      "needs": [ "python" ],
+      "stage": "fast",
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "figures",
+      "purpose": "data correct",
+      "run": [ "python", "-m", "pytest", "tests/figures" ],
+      "cwd": ".",
+      "when": [ "pipeline/**", "migrations/**", "tests/figures/**" ],
+      "needs": [ "python", "store" ],
+      "stage": "full",
+      "timeoutSeconds": 3600
+    },
+    {
+      "id": "forecast",
+      "purpose": "model quality",
+      "run": [ "python", "model/score.py", "--limit", "model/limits.json" ],
+      "cwd": ".",
+      "when": [ "model/**" ],
+      "needs": [ "python" ],
+      "stage": "full",
+      "timeoutSeconds": 7200
+    }
+  ],
+  "tests": {
+    "paths": [ "tests/**" ],
+    "skipMarkers": [ "pytest.mark.skip", "pytest.mark.xfail" ],
+    "limitFiles": [ "model/limits.json" ]
+  },
+  "classes": { "careful": [ "model/**" ], "protected": [ "migrations/**" ] },
+  "ci": { "paths": [ ".gitlab-ci.yml" ], "status": [ "python", "tools/ci_status.py", "{commit}" ] },
+  "limits": { "undecided": 3, "failedAttempts": 2 },
+  "rules": { "read": [ "README.md" ], "stricter": [] },
+  "priority": 50,
+  "impact": {
+    "engine": "own",
+    "needs": [ "python" ],
+    "update": [ "python", "tools/impact.py", "update" ],
+    "ask": [ "python", "tools/impact.py", "ask" ],
+    "timeoutSeconds": 300
+  }
+}

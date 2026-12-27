@@ -1,0 +1,57 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "project", "package", "claimId", "branch", "commit", "target", "packageFile", "heads", "uncommitted", "journal", "differences", "checkedAgain"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "project": { "$ref": "#/$defs/name" },
+    "package": { "$ref": "#/$defs/name" },
+    "claimId": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "branch": { "$ref": "#/$defs/text" },
+    "commit": { "$ref": "#/$defs/commit" },
+    "target": { "$ref": "#/$defs/commit" },
+    "packageFile": {
+      "type": "object", "required": ["target", "branch"], "additionalProperties": false,
+      "properties": { "target": { "$ref": "#/$defs/commitOrNull" }, "branch": { "$ref": "#/$defs/commitOrNull" } }
+    },
+    "heads": { "type": "object", "additionalProperties": { "$ref": "#/$defs/commit" } },
+    "uncommitted": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["worktree", "files", "sha256"], "additionalProperties": false,
+        "properties": { "worktree": { "$ref": "#/$defs/text" }, "files": { "type": "integer", "minimum": 1 }, "sha256": { "$ref": "#/$defs/sha256" } }
+      }
+    },
+    "journal": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["file", "seq", "sha256"], "additionalProperties": false,
+        "properties": { "file": { "$ref": "#/$defs/text" }, "seq": { "type": "integer", "minimum": 1 }, "sha256": { "$ref": "#/$defs/sha256" } }
+      }
+    },
+    "differences": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["key", "kind", "package", "place", "concerns", "answer"], "additionalProperties": false,
+        "properties": {
+          "key": { "$ref": "#/$defs/text" }, "kind": { "$ref": "#/$defs/text" }, "package": { "type": ["string", "null"], "pattern": "\\S" },
+          "place": { "$ref": "#/$defs/text" }, "concerns": { "type": "boolean" }, "answer": { "enum": ["adopt", "set-aside", "repair", "owner", null] }
+        }
+      }
+    },
+    "checkedAgain": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["package", "commit", "proven"], "additionalProperties": false,
+        "properties": { "package": { "$ref": "#/$defs/name" }, "commit": { "$ref": "#/$defs/commit" }, "proven": { "type": "boolean" } }
+      }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "commitOrNull": { "type": ["string", "null"], "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "text": { "type": "string", "pattern": "\\S" }
+  }
+}

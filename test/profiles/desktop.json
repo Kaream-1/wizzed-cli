@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "project": "sample-desktop",
+  "targetBranch": "main",
+  "components": [
+    {
+      "id": "app",
+      "path": "src",
+      "kind": "program with windows for one person",
+      "runsOn": [ "windows" ],
+      "packs": [],
+      "familiar": true
+    },
+    {
+      "id": "setup",
+      "path": "installer",
+      "kind": "installation package",
+      "runsOn": [ "windows" ],
+      "packs": [],
+      "familiar": true
+    }
+  ],
+  "facts": {
+    "personalData": "no",
+    "money": "no",
+    "health": "no",
+    "safety": "no",
+    "regulated": "no",
+    "tenants": "one",
+    "irreversible": "yes"
+  },
+  "factPaths": { "irreversible": [ "src/files/delete/**" ] },
+  "needs": {
+    "windows": { "probe": [ "cmd.exe", "/d", "/c", "ver" ], "match": "Windows", "absent": "wrong_system" },
+    "dotnet": { "probe": [ "dotnet", "--version" ], "match": "^10\\." },
+    "clean-machine": { "probe": [ "vmrun", "list" ], "match": "clean-windows", "absent": "device_absent" }
+  },
+  "checks": [
+    {
+      "id": "build",
+      "purpose": "builds",
+      "run": [ "dotnet", "build", "-warnaserror" ],
+      "cwd": ".",
+      "when": [ "src/**", "*.sln" ],
+      "needs": [ "windows", "dotnet" ],
+      "stage": "fast",
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "unit",
+      "purpose": "behaves",
+      "run": [ "dotnet", "test", "tests/Unit" ],
+      "cwd": ".",
+      "when": [ "src/**", "tests/Unit/**" ],
+      "needs": [ "windows", "dotnet" ],
+      "stage": "fast",
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "install",
+      "purpose": "installs",
+      "run": [ "pwsh", "-File", "installer/try.ps1" ],
+      "cwd": ".",
+      "when": [ "installer/**", "src/**" ],
+      "needs": [ "windows", "dotnet", "clean-machine" ],
+      "stage": "full",
+      "timeoutSeconds": 1800
+    },
+    {
+      "id": "crash",
+      "purpose": "survives failure",
+      "run": [ "dotnet", "test", "tests/Crash" ],
+      "cwd": ".",
+      "when": [ "src/files/**", "tests/Crash/**" ],
+      "needs": [ "windows", "dotnet" ],
+      "stage": "full",
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "look",
+      "purpose": "behaves",
+      "run": [ "pwsh", "-File", "tests/look.ps1" ],
+      "cwd": ".",
+      "when": [ "src/**" ],
+      "needs": [ "windows", "dotnet" ],
+      "stage": "journey",
+      "timeoutSeconds": 170,
+      "engines": [ "desktop" ],
+      "pictures": [ "out/*.png" ]
+    }
+  ],
+  "tests": { "paths": [ "tests/**" ], "skipMarkers": [ "Skip =", "[Ignore" ], "limitFiles": [] },
+  "classes": { "careful": [], "protected": [ "installer/signing/**" ] },
+  "ci": { "paths": [ "azure-pipelines.yml" ], "status": null },
+  "limits": { "undecided": 3, "failedAttempts": 2 },
+  "rules": { "read": [ "README.md" ], "stricter": [] },
+  "priority": 50,
+  "documents": [ { "kinds": [ "start", "use" ], "components": [ "app", "setup" ], "paths": [ "docs/user/**" ] } ]
+}

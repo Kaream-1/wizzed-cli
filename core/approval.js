@@ -1,0 +1,113 @@
+'use strict';
+// What the owner approved (Spec 03, section 3.1; R1-09, E3-01). A yes counts only from the target branch: nobody who works on another
+// branch can give it. A contract also needs the owner's decision record (Spec 02, section 3.3) for exactly this text.
+const fs = require('fs'), path = require('path');
+const { isDeepStrictEqual } = require('util');
+const { home } = require('./config.js');
+const { readFiles } = require('./files.js');
+const history = require('./history.js');
+const objectives = require('./objectives.js');
+const packages = require('./packages.js');
+const { outside, packagesOf } = require('./plan-check.js');
+const schemaCheck = require('./schema-check.js');
+
+const OWNER = 'owner', PACKAGE = /^\.wizzed\/packages\/([^/]+)\.json$/;
+const today = () => new Date().toISOString().slice(0, 10);
+
+const parseDecision = (text, label) => schemaCheck.parse('decision', text, label, d => [
+  ...(d.type === 'change' ? ['package', 'class'].flatMap(f => d[f] === null ? [{ path: f, message: 'is missing: a decision about a change names it' }] : []) : []),
+  ...(d.type === 'contract' && typeof d.details.objective !== 'string' ? [{ path: 'details.objective', message: 'is missing: a decision about a contract names its objective' }] : []),
+  ...(Number.isNaN(Date.parse(d.at)) ? [{ path: 'at', message: `"${d.at}" is not a time` }] : []),
+]);
+
+// The decisions of a project on this device, the oldest first. Of two at the same moment the yes comes first, so that the other one counts.
+// A damaged record is an error and never "no decision": it could be a no.
+async function decisions(project) {
+  const place = home('records', 'decisions', project);
+  let names;
+  try { names = fs.readdirSync(place); } catch (e) { if (e.code === 'ENOENT') return []; throw e; }
+  const files = names.filter(n => n.endsWith('.json')).sort().map(n => path.join(place, n)), yes = d => d.decision === 'accept' ? 0 : 1;
+  return (await readFiles(files)).map((data, i) => parseDecision(data.toString('utf8'), files[i])).sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || yes(a) - yes(b));
+}
+
+// The same agreement. "approved" is left out: the owner sees a draft, and it becomes true with the yes.
+const same = (a, b) => isDeepStrictEqual({ ...a, approved: null }, { ...b, approved: null });
+
+// Why a contract on the target branch does not count: a list of sentences, empty if it does.
+// `answers`: the decisions about it, the oldest first: [{ decision, contract }], the contract as it was at the commit that was decided, or null
+function open(contract, answers, day) {
+  const found = [], yes = answers.findLastIndex(a => a.decision === 'accept');
+  if (!contract.approved) found.push('"approved" is not true there');
+  if (yes < 0) found.push('no decision of the owner accepts it');
+  else if (!answers[yes].contract) found.push('the commit that the owner accepted is not there any more, so nobody can compare it');
+  else if (!same(answers[yes].contract, contract)) found.push('it changed after the owner\'s yes');
+  else if (answers.slice(yes + 1).some(a => a.contract === null || same(a.contract, contract))) found.push('the owner took the yes back');
+  if (contract.mandate.until < day) found.push(`its mandate ended on ${contract.mandate.until}`);
+  return found;
+}
+
+// Where the plan of an objective lies: on its own branch, here before the remote one, otherwise on the target branch.
+function planPlaces(heads, id, target) {
+  const branch = objectives.branchOf(id), far = [...heads.keys()].filter(r => r.startsWith('refs/remotes/') && r.replace(/^refs\/remotes\/[^/]+\//, '') === branch).sort();
+  return [`refs/heads/${branch}`, ...far].filter(r => heads.has(r)).map(ref => ({ ref, commit: heads.get(ref) })).concat({ ref: target.ref, commit: target.commit });
+}
+
+// The first plan of each objective that is there: id → { text, ref, commit }
+async function plansOf(root, heads, ids, target) {
+  const all = ids.flatMap(id => planPlaces(heads, id, target).map(p => ({ id, ...p }))), texts = await objectives.blobs(root, all.map(p => [p.commit, objectives.planFile(p.id)])), found = new Map();
+  all.forEach(({ id, ref, commit }, i) => { if (texts[i] !== null && !found.has(id)) found.set(id, { text: texts[i], ref, commit }); });
+  return found;
+}
+
+// Everything that waits for a yes or has one. A package counts as approved
+//   alone:          if its file is on the target branch and says so there
+//   of an objective: if the contract counts and the package lies inside the mandate
+// → { objectives: [{ id, contract, plan, planAt, approved, why }], packages: [{ package, title, objective, value, approved, why }], goals, faults, view, heads, plans }
+async function approvals({ root, profile, target, commit }, day = today()) {
+  const all = await decisions(profile.project); // First and alone: if it ends with an error, no Git may still be at work here.
+  const [view, present, heads] = await Promise.all([objectives.atCommit(root, target.commit, target.branch), commit === target.commit ? null : objectives.atCommit(root, commit, 'the present commit'), history.heads(root)]), here = present ?? view;
+  const ids = objectives.objectivesIn(view), drafts = objectives.objectivesIn(here).filter(id => !ids.includes(id)), notThere = `it is not on ${target.branch}`;
+  const own = v => v.files.flatMap(f => PACKAGE.exec(f)?.[1] ?? []), alone = own(view);
+  const about = all.filter(d => d.type === 'contract' && d.by === OWNER && ids.includes(d.details.objective));
+  const there = [objectives.GOALS, ...ids.map(objectives.contractFile), ...alone.map(id => `.wizzed/packages/${id}.json`)];
+  // Everything in one question, because starting Git is slow on some computers.
+  const [blobs, plans] = await Promise.all([objectives.blobs(root, [...there.map(f => [target.commit, f]), ...about.map(d => [d.commit, objectives.contractFile(d.details.objective)])]), plansOf(root, heads, ids, target)]);
+  const texts = new Map(there.map((f, i) => [f, blobs[i]]).filter(([, text]) => text !== null)), decided = blobs.slice(there.length), faults = [];
+  const read = work => { const r = objectives.attempt(work); if (r.faults) faults.push(...r.faults); return r; };
+
+  const goals = texts.has(objectives.GOALS) ? read(() => objectives.parseGoals(texts.get(objectives.GOALS), `${objectives.GOALS} on ${target.branch}`)).value?.goals ?? null : [];
+  const answers = about.map((d, i) => ({ id: d.details.objective, decision: d.decision, contract: decided[i] === null ? null : objectives.attempt(() => objectives.parseContract(decided[i], 'decided', d.details.objective)).value ?? null }));
+
+  const found = [], members = [];
+  for (const id of ids) {
+    const file = objectives.contractFile(id), contract = read(() => objectives.parseContract(texts.get(file), `${file} on ${target.branch}`, id)).value ?? null;
+    const why = contract ? open(contract, answers.filter(a => a.id === id), day) : ['its contract is not valid'];
+    const at = plans.get(id) ?? null, plan = at && read(() => objectives.parsePlan(at.text, `${objectives.planFile(id)} on ${at.ref}`, id)).value;
+    found.push({ id, contract, approved: !why.length, why, plan: plan ?? null, planAt: at && { ref: at.ref, commit: at.commit } });
+    for (const p of plan ? packagesOf(plan) : []) {
+      const reasons = why.length ? [`the contract of ${id} does not count: ${why.join('; ')}`] : outside(contract.mandate, p, profile);
+      members.push({ package: p.id, title: p.title, objective: id, value: p, why: reasons });
+    }
+  }
+  for (const id of drafts) found.push({ id, contract: null, approved: false, why: [notThere], plan: null, planAt: null });
+
+  for (const id of alone) {
+    const file = `.wizzed/packages/${id}.json`, value = read(() => packages.parse(texts.get(file), `${file} on ${target.branch}`, id)).value ?? null;
+    members.push({ package: id, title: value?.title ?? null, objective: null, value, why: !value ? ['its file is not valid'] : value.approved ? [] : [`"approved" is not true on ${target.branch}`] });
+  }
+  for (const id of own(here)) if (!alone.includes(id)) members.push({ package: id, title: null, objective: null, value: null, why: [notThere] });
+  // Two packages with one name: nobody can say which of them the yes meant.
+  for (const m of members) if (members.some(x => x !== m && x.package === m.package)) m.why = [...m.why, 'its ID is used twice in this project'];
+  return { objectives: found, packages: members.map(m => ({ ...m, approved: !m.why.length })), goals, faults, view, heads, plans };
+}
+
+// Work without a goal of the owner (R10-04). It is listed and never refused. `goals` is null if the file cannot be read.
+function withoutGoal({ objectives: list, packages: members, goals }) {
+  const names = goals?.map(g => g.id) ?? [];
+  return [
+    ...list.filter(o => o.contract && !names.includes(o.contract.goal)).map(o => ({ kind: 'objective', id: o.id, why: o.contract.goal === null ? 'it names no goal' : `it names ${o.contract.goal}, which is not in ${objectives.GOALS}` })),
+    ...members.filter(m => m.objective === null && m.value && !m.value.goal.trim()).map(m => ({ kind: 'package', id: m.package, why: 'it stands alone and says no goal' })),
+  ];
+}
+
+module.exports = { parseDecision, decisions, open, same, plansOf, approvals, withoutGoal };

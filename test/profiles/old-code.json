@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "project": "sample-old-code",
+  "targetBranch": "master",
+  "components": [
+    {
+      "id": "all",
+      "path": ".",
+      "kind": "accounting program from 2009, nobody knows all of it",
+      "runsOn": [ "windows server" ],
+      "packs": [],
+      "familiar": false
+    }
+  ],
+  "facts": {
+    "personalData": "unknown",
+    "money": "unknown",
+    "health": "unknown",
+    "safety": "unknown",
+    "regulated": "unknown",
+    "tenants": "unknown",
+    "irreversible": "unknown"
+  },
+  "factPaths": {},
+  "needs": {},
+  "checks": [],
+  "tests": { "paths": [] },
+  "classes": { "careful": [], "protected": [ "**/*.config" ] },
+  "ci": { "paths": [], "status": null },
+  "limits": { "undecided": 3, "failedAttempts": 2 },
+  "rules": { "read": [], "stricter": [] },
+  "priority": 50
+}

@@ -1,0 +1,23 @@
+# Changes
+
+What each version changes for its users. The newest is on top.
+
+## 0.1.0, not released yet
+- `wz profile` shows the profile of a project and checks it.
+- `wz check` runs the checks of the project; with `--final` in a clean copy, with stored evidence and the class of the change.
+- `wz claim` and `wz state`: who works on what, what is proven, and where reports and reality differ.
+- Claims for several devices: with `coordination.repository` in the device settings `wz claim` holds a package for all of them, in a branch and worktree of its own. `--takeover` replaces a holder that is gone, `--resolve` clears a claim whose network failed. Tried on one computer so far, not over GitHub.
+- `wz plan`: the plan of a whole product as code. It checks the plan, writes its index, sorts its packages, shows what is proven and what can start, and takes over a plan that exists.
+- `wz doctor` and the installer, with outside programs in fixed versions.
+- New parts and copied components are compared with the rules in `.wizzed/intake.json`: waiting time, install scripts, licence, care. `wz doctor` reports package managers without these settings.
+- `deno.lock` is read too. Parts of JSR and code from an address cannot be compared with known weaknesses: a warning says so, and each new one needs the owner's yes.
+- `wz check --ci`, a template for GitHub and a release with a checksum: the CI runs the same final check. If its result differs from that of the device, the CI counts.
+- `wz doctor` names agents in the CI that a text from outside can reach while they may write or see a secret.
+- `wz doctor` also names the agents on this device that `wz` can start, and says if a version is too old. The device settings can say which agent and model does which step.
+- `wz run <package> --watch` builds a package with one session of an agent while you watch: own worktree, no push right for the session, then push and final check by `wz`. It can be cut off at any point and goes on with the next start. `--dry` only shows what would happen.
+- `wz check --impact` names the files and tests that use a file. It is a help for searching and changes no result.
+- Documentation: missing kinds are named. Links, marked examples and entry points are checked, and only a fault that the change brings fails.
+- The final check says when new tests also pass on the code from before the change, and when tested code changed without a test. `wz profile --check` and the final check name components without a check of behaviour or of security. None of this stops a change.
+- `wz objective`: contracts, plans, goals and interface contracts have a fixed form. `--check` names their faults, `--status` shows what the owner approved and which work has no goal. No command carries out an objective yet.
+- `wz review` has a ready commit reviewed by a new session that can only read. Something that a user sees counts as proven only with a check of the started product or a picture of it. `--packet` prints what a reviewer gets.
+- A check can use a browser or, on Windows, a tool for desktop programs (`engines`), and keep pictures (`pictures`).

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "project": "wizzed",
+  "targetBranch": "main",
+  "components": [
+    { "id": "wz", "path": ".", "kind": "command line tool", "runsOn": ["windows", "linux"], "packs": [], "familiar": true }
+  ],
+  "facts": { "personalData": "no", "money": "no", "health": "no", "safety": "no", "regulated": "no", "tenants": "one", "irreversible": "no" },
+  "factPaths": {},
+  "needs": { "node": { "probe": ["node", "--version"], "match": "^v24\\." } },
+  "checks": [
+    { "id": "tests", "purpose": "behaves", "run": ["npm", "test"], "cwd": ".", "when": ["adapters/**", "skills/**", "core/**", "schema/**", "engines/**", "install/**", "test/**", "docs/**", "Tools/**", "README.md", "package.json", "wizzed.json"],
+      "needs": ["node"], "stage": "full", "timeoutSeconds": 1800 },
+    { "id": "security", "purpose": "safe", "run": ["node", "--test", "--test-concurrency=3", "test/T1-28.test.js", "test/T4-14.test.js", "test/profile.test.js", "test/process.test.js", "test/session.test.js"], "cwd": ".",
+      "when": ["adapters/**", "core/**", "engines/**", "install/**", "schema/**", "test/**", "package.json", "wizzed.json"], "needs": ["node"], "stage": "full", "timeoutSeconds": 900 },
+    { "id": "documents", "purpose": "documented", "run": ["node", "Tools/check-documents.js"], "cwd": ".", "when": ["**"], "needs": ["node"], "stage": "fast", "timeoutSeconds": 120 },
+    { "id": "skills", "purpose": "documented", "run": ["node", "Tools/check-skills.js"], "cwd": ".", "when": ["skills/**", "test/skills/**", "third-party.json", "templates/**", "Tools/**"], "needs": ["node"], "stage": "fast", "timeoutSeconds": 60 }
+  ],
+  "tests": { "paths": ["test/**"], "skipMarkers": [".skip(", ".todo("], "limitFiles": [] },
+  "classes": { "careful": [], "protected": ["adapters/**", "engines/**", "install/**", "schema/**"] },
+  "ci": { "paths": [".github/**"], "status": null },
+  "limits": { "undecided": 3, "failedAttempts": 2 },
+  "rules": { "read": ["AGENTS.md"], "stricter": [] },
+  "priority": 50,
+  "impact": { "engine": "impact", "needs": [], "update": ["wz:impact"], "ask": ["wz:impact"], "timeoutSeconds": 600 },
+  "documents": [
+    { "kinds": ["start"], "components": ["wz"], "paths": ["README.md"] },
+    { "kinds": ["use"], "components": ["wz"], "paths": ["docs/use.md"] },
+    { "kinds": ["reference"], "components": ["wz"], "paths": ["docs/reference/**"] },
+    { "kinds": ["develop"], "components": ["wz"], "paths": ["docs/develop.md", "docs/DEPENDENCIES.md", "docs/adr/**", "AGENTS.md"] },
+    { "kinds": ["operate"], "components": ["wz"], "paths": ["docs/operate.md"] },
+    { "kinds": ["changes"], "components": ["wz"], "paths": ["CHANGELOG.md"] }
+  ],
+  "entryPoints": ["node", "Tools/list-entry-points.js"]
+}

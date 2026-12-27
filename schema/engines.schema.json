@@ -1,0 +1,78 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "engines"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "engines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "version", "set", "sourceUrl", "commit", "mayBePassedOn", "licence", "licenceFile", "purpose", "isolation", "network", "files", "start", "sums", "test", "releasedOn", "readOn"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/engineId" },
+          "name": { "$ref": "#/$defs/text" },
+          "version": { "$ref": "#/$defs/version" },
+          "set": { "$ref": "#/$defs/name" },
+          "sourceUrl": { "$ref": "#/$defs/address" },
+          "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+          "mayBePassedOn": { "type": "boolean" },
+          "licence": { "$ref": "#/$defs/text" },
+          "licenceFile": { "type": "string", "pattern": "^licences/[a-z0-9.-]+\\.txt$" },
+          "purpose": { "$ref": "#/$defs/text" },
+          "isolation": { "enum": ["none"] },
+          "network": { "type": "boolean" },
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["system", "url", "path", "sha256", "bytes", "unpack"],
+              "additionalProperties": false,
+              "properties": {
+                "system": { "$ref": "#/$defs/system" },
+                "url": { "$ref": "#/$defs/address" },
+                "redirects": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9.-]+$" } },
+                "path": { "$ref": "#/$defs/path" },
+                "sha256": { "$ref": "#/$defs/sha256" },
+                "bytes": { "type": "integer", "minimum": 1 },
+                "unpack": { "enum": ["tar.gz", "zip", null] },
+                "take": { "type": "object", "additionalProperties": { "$ref": "#/$defs/path" } },
+                "omit": { "type": "array", "items": { "$ref": "#/$defs/pattern" } },
+                "licence": { "$ref": "#/$defs/text" },
+                "part": {
+                  "type": "object",
+                  "required": ["ecosystem", "name", "version"],
+                  "additionalProperties": false,
+                  "properties": { "ecosystem": { "$ref": "#/$defs/text" }, "name": { "$ref": "#/$defs/text" }, "version": { "$ref": "#/$defs/text" } }
+                }
+              }
+            }
+          },
+          "start": { "type": "object", "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "string" } } },
+          "sums": { "type": "object", "additionalProperties": { "$ref": "#/$defs/sha256" } },
+          "env": { "type": "object", "additionalProperties": { "type": "string" } },
+          "test": { "type": "array", "items": { "type": "string" } },
+          "releasedOn": { "$ref": "#/$defs/day" },
+          "readOn": { "$ref": "#/$defs/day" },
+          "onlyFor": { "$ref": "#/$defs/text" },
+          "changesRead": { "$ref": "#/$defs/text" },
+          "urgent": { "$ref": "#/$defs/text" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "engineId": { "type": "string", "pattern": "^(?!files$)[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$" },
+    "version": { "type": "string", "pattern": "^(?!.*\\.\\.)[0-9A-Za-z]([0-9A-Za-z.+_-]{0,62}[0-9A-Za-z])?$" },
+    "system": { "type": "string", "pattern": "^(windows|linux|macos)-(x64|arm64)$" },
+    "address": { "type": "string", "pattern": "^(https://[^\\s/@]+/|http://127\\.0\\.0\\.1:[0-9]+/)\\S*$" },
+    "path": { "type": "string", "pattern": "^(\\.|(?!/|(.*/)?\\.{1,2}(/|$))[^\\\\:*?\"<>|]*[^\\\\:*?\"<>|/])$" },
+    "pattern": { "type": "string", "pattern": "^[^\\\\]+$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "day": { "type": "string", "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$" },
+    "text": { "type": "string", "pattern": "\\S" }
+  }
+}

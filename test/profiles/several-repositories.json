@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "project": "sample-several",
+  "targetBranch": "main",
+  "components": [
+    {
+      "id": "together",
+      "path": ".",
+      "kind": "binds three repositories to one product",
+      "runsOn": [ "linux" ],
+      "packs": [],
+      "familiar": true
+    },
+    {
+      "id": "orders",
+      "path": "parts/orders",
+      "kind": "service in its own repository",
+      "runsOn": [ "linux" ],
+      "packs": [],
+      "familiar": true
+    },
+    {
+      "id": "shop",
+      "path": "parts/shop",
+      "kind": "pages in their own repository",
+      "runsOn": [ "any browser" ],
+      "packs": [],
+      "familiar": true
+    }
+  ],
+  "facts": {
+    "personalData": "no",
+    "money": "yes",
+    "health": "no",
+    "safety": "no",
+    "regulated": "no",
+    "tenants": "several",
+    "irreversible": "no"
+  },
+  "factPaths": { "money": [ "parts/orders" ], "tenants": [ "parts/orders", "compose.yaml" ] },
+  "needs": {
+    "docker": { "probe": [ "docker", "info", "--format", "{{.OSType}}" ], "match": "^linux$" },
+    "parts": { "probe": [ "git", "submodule", "status" ], "match": "^ [0-9a-f]+ parts/orders" }
+  },
+  "checks": [
+    {
+      "id": "start",
+      "purpose": "builds",
+      "run": [ "docker", "compose", "config", "--quiet" ],
+      "cwd": ".",
+      "when": [ "compose.yaml" ],
+      "needs": [ "docker" ],
+      "stage": "fast",
+      "timeoutSeconds": 60
+    },
+    {
+      "id": "together",
+      "purpose": "behaves",
+      "run": [ "docker", "compose", "run", "--rm", "tests" ],
+      "cwd": ".",
+      "when": [ "compose.yaml", "tests/**", "parts/*" ],
+      "needs": [ "docker", "parts" ],
+      "stage": "full",
+      "timeoutSeconds": 1800
+    }
+  ],
+  "tests": { "paths": [ "tests/**" ], "skipMarkers": [ "t.Skip(" ] },
+  "classes": { "careful": [ "parts/*" ], "protected": [ "compose.yaml" ] },
+  "ci": { "paths": [ ".github/**" ], "status": null },
+  "limits": { "undecided": 3, "failedAttempts": 2 },
+  "rules": { "read": [ "README.md" ], "stricter": [] },
+  "productPlan": { "scope": "plan/scope", "specification": "plan/specification", "index": "plan/requirements.md", "old": [ "plan/archive/**" ] },
+  "priority": 50
+}

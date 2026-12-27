@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "project": "sample-site",
+  "targetBranch": "main",
+  "components": [
+    {
+      "id": "pages",
+      "path": ".",
+      "kind": "public pages with a contact form",
+      "runsOn": [ "any browser" ],
+      "packs": [],
+      "familiar": true,
+      "checksLeftOut": [ { "purpose": "survives failure", "reason": "Files only; the host serves them again" } ]
+    }
+  ],
+  "facts": {
+    "personalData": "yes",
+    "money": "no",
+    "health": "no",
+    "safety": "no",
+    "regulated": "no",
+    "tenants": "one",
+    "irreversible": "no"
+  },
+  "factPaths": { "personalData": [ "src/contact/**" ] },
+  "needs": {
+    "node": { "probe": [ "node", "--version" ], "match": "^v24\\." },
+    "browser": { "probe": [ "npx", "--no-install", "playwright", "--version" ], "match": "^Version 1\\." },
+    "registry": { "probe": [ "npm", "ping" ], "match": "", "absent": "network_absent" }
+  },
+  "checks": [
+    {
+      "id": "build",
+      "purpose": "builds",
+      "run": [ "npm", "run", "build" ],
+      "cwd": ".",
+      "when": [ "src/**", "public/**", "package*.json" ],
+      "needs": [ "node" ],
+      "stage": "fast",
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "pages",
+      "purpose": "behaves",
+      "run": [ "npx", "--no-install", "playwright", "test" ],
+      "cwd": ".",
+      "when": [ "src/**", "public/**", "tests/**" ],
+      "needs": [ "node", "browser" ],
+      "stage": "full",
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "speed",
+      "purpose": "performs",
+      "run": [ "npm", "run", "speed" ],
+      "cwd": ".",
+      "when": [ "src/**", "public/**" ],
+      "needs": [ "node", "browser" ],
+      "stage": "full",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "audit",
+      "purpose": "safe",
+      "run": [ "npm", "audit", "--audit-level=high" ],
+      "cwd": ".",
+      "when": [ "package*.json" ],
+      "needs": [ "node", "registry" ],
+      "stage": "full",
+      "timeoutSeconds": 120
+    },
+    {
+      "id": "look",
+      "purpose": "behaves",
+      "run": [ "node", "tests/look.js" ],
+      "cwd": ".",
+      "when": [ "src/**", "public/**" ],
+      "needs": [ "node" ],
+      "stage": "journey",
+      "timeoutSeconds": 170,
+      "engines": [ "browser" ],
+      "pictures": [ "out/*.png" ]
+    }
+  ],
+  "tests": { "paths": [ "tests/**" ], "skipMarkers": [ "test.skip(", "test.fixme(" ], "limitFiles": [ "speed-limits.json" ] },
+  "classes": { "careful": [ "public/robots.txt" ], "protected": [ "hosting/**" ] },
+  "ci": { "paths": [ ".github/**" ], "status": [ "node", "tools/ci-status.js", "{commit}" ] },
+  "limits": { "undecided": 3, "failedAttempts": 2 },
+  "rules": { "read": [ "README.md" ], "stricter": [] },
+  "priority": 50,
+  "documents": [ { "kinds": [ "start", "develop", "operate" ], "components": [ "pages" ], "paths": [ "README.md" ] } ],
+  "entryPoints": [ "node", "tools/list-pages.js" ]
+}

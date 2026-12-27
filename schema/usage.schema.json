@@ -1,0 +1,119 @@
+{
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "status",
+    "reason",
+    "windows",
+    "session",
+    "source",
+    "at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "unavailable"
+      ]
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "\\S"
+    },
+    "windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "windowKey",
+          "usedPercent",
+          "resetsAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "windowKey": {
+            "$ref": "#/$defs/text"
+          },
+          "usedPercent": {
+            "type": "number",
+            "minimum": 0
+          },
+          "resetsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d\\d-\\d\\dT"
+          }
+        }
+      }
+    },
+    "session": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "tokens",
+        "usd"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tokens": {
+          "type": "object",
+          "required": [
+            "input",
+            "output",
+            "cacheRead",
+            "cacheWrite"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "input": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "output": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cacheRead": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cacheWrite": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "source": {
+      "$ref": "#/$defs/text"
+    },
+    "at": {
+      "$ref": "#/$defs/text"
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}

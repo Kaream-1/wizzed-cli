@@ -1,0 +1,88 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "id", "title", "approved", "request", "goal", "outcome", "acceptance", "exclusions", "assumptions", "mandate"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/$defs/name" },
+    "title": { "$ref": "#/$defs/text" },
+    "approved": { "type": "boolean" },
+    "request": { "$ref": "#/$defs/text" },
+    "goal": { "type": ["string", "null"], "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "phase": { "$ref": "#/$defs/text" },
+    "outcome": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+    "acceptance": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "statement", "proof"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/name" },
+          "statement": { "$ref": "#/$defs/text" },
+          "proof": { "type": "string", "pattern": "^(check:[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?|session|owner)$" },
+          "requirements": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/text" } }
+        }
+      }
+    },
+    "exclusions": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "status", "changesOutcome"],
+        "additionalProperties": false,
+        "properties": { "text": { "$ref": "#/$defs/text" }, "status": { "enum": ["open", "confirmed", "wrong"] }, "changesOutcome": { "type": "boolean" } }
+      }
+    },
+    "qualities": {
+      "type": "object",
+      "required": ["strong", "weaker"],
+      "additionalProperties": false,
+      "properties": {
+        "strong": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["what", "proof"],
+            "additionalProperties": false,
+            "properties": {
+              "what": { "$ref": "#/$defs/text" },
+              "proof": { "type": "string", "pattern": "^(check:[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?|session|owner)$" }
+            }
+          }
+        },
+        "weaker": { "$ref": "#/$defs/text" }
+      }
+    },
+    "mandate": {
+      "type": "object",
+      "required": ["paths", "maxClass", "maxPackages", "maxReplans", "newDependencies", "budget", "unattended", "until"],
+      "additionalProperties": false,
+      "properties": {
+        "paths": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/pathPattern" } },
+        "maxClass": { "enum": ["ordinary", "careful", "protected"] },
+        "protectedPaths": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/pathPattern" } },
+        "maxPackages": { "type": "integer", "minimum": 1 },
+        "maxReplans": { "type": "integer", "minimum": 0 },
+        "newDependencies": { "enum": ["ask", "allow", "refuse"] },
+        "budget": {
+          "type": "object",
+          "required": ["weeklySharePercent", "usd"],
+          "additionalProperties": false,
+          "properties": { "weeklySharePercent": { "type": ["number", "null"], "minimum": 0, "maximum": 100 }, "usd": { "type": ["number", "null"], "minimum": 0 } }
+        },
+        "unattended": { "type": "boolean" },
+        "until": { "$ref": "#/$defs/date" }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "pathPattern": { "type": "string", "pattern": "^(?!/|[A-Za-z]:|.*//|(.*/)?\\.{1,2}(/|$))[^\\\\]*[^\\\\/]$" },
+    "date": { "type": "string", "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "project": "sample-infrastructure",
+  "targetBranch": "main",
+  "components": [
+    {
+      "id": "network",
+      "path": "network",
+      "kind": "description of servers and networks",
+      "runsOn": [ "one cloud" ],
+      "packs": [],
+      "familiar": true
+    },
+    {
+      "id": "alarms",
+      "path": "alarms",
+      "kind": "rules for alarms",
+      "runsOn": [ "one cloud" ],
+      "packs": [],
+      "familiar": true,
+      "checksLeftOut": [ { "purpose": "behaves", "reason": "Tried with a real alarm every month, see alarms/README.md" } ]
+    }
+  ],
+  "facts": {
+    "personalData": "no",
+    "money": "no",
+    "health": "no",
+    "safety": "no",
+    "regulated": "no",
+    "tenants": "one",
+    "irreversible": "yes"
+  },
+  "factPaths": { "irreversible": [ "network/**" ] },
+  "needs": {
+    "terraform": { "probe": [ "terraform", "version" ], "match": "^Terraform v1\\." },
+    "account": { "probe": [ "aws", "sts", "get-caller-identity" ], "match": "", "absent": "network_absent" }
+  },
+  "checks": [
+    {
+      "id": "valid",
+      "purpose": "builds",
+      "run": [ "terraform", "validate" ],
+      "cwd": "network",
+      "when": [ "network/**" ],
+      "needs": [ "terraform" ],
+      "stage": "fast",
+      "timeoutSeconds": 120
+    },
+    {
+      "id": "rules",
+      "purpose": "safe",
+      "run": [ "terraform", "test" ],
+      "cwd": "network",
+      "when": [ "network/**" ],
+      "needs": [ "terraform" ],
+      "stage": "fast",
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "plan",
+      "purpose": "behaves",
+      "run": [ "terraform", "plan", "-lock=false", "-input=false" ],
+      "cwd": "network",
+      "when": [ "network/**" ],
+      "needs": [ "terraform", "account" ],
+      "stage": "full",
+      "timeoutSeconds": 900
+    }
+  ],
+  "tests": { "paths": [ "network/**/*.tftest.hcl" ] },
+  "classes": { "careful": [ "alarms/**" ], "protected": [ "network/**" ] },
+  "ci": { "paths": [ ".github/**", "atlantis.yaml" ], "status": null },
+  "limits": { "undecided": 3, "failedAttempts": 2 },
+  "rules": { "read": [ "README.md" ], "stricter": [] },
+  "priority": 50
+}

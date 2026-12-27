@@ -1,0 +1,446 @@
+# Formats
+
+One line per field. The schemas in `schema/` are exact; [format examples](format-examples.md) shows one complete example of each.
+
+**In all of them:** the version stands in `schemaVersion` and is 1. An unknown field is an error, because it could be a stricter rule that this `wz` does not know. `[]` means each item of a list, `<name>` a name that you choose.
+
+## The project profile, `wizzed.json`
+Written by the owner of the project, valid on the target branch.
+
+| Field | Meaning |
+|---|---|
+| `profile.schemaVersion` | 1 |
+| `profile.project` | Name of the project: small letters, digits, `.` and `-` |
+| `profile.targetBranch` | The branch that changes go to. It must be the one that this profile lies on |
+| `profile.components[].id` | Name of a part of the project |
+| `profile.components[].path` | Its folder; `.` is the whole project. A file belongs to the component with the longest path |
+| `profile.components[].kind` | What it is, in your own words. `wz` only shows it |
+| `profile.components[].runsOn` | Systems it runs on, in your own words |
+| `profile.components[].packs` | Names of packs with more rules. Used from a later phase on |
+| `profile.components[].familiar` | Whether this kind of software is familiar to you |
+| `profile.components[].checksLeftOut[].purpose`, `profile.components[].checksLeftOut[].reason` | A kind of proof that this component does not need, and why. Expected are `behaves` and `safe` |
+| `profile.components[].documentsLeftOut[].kind`, `profile.components[].documentsLeftOut[].reason` | A kind of documentation that it does not need, and why |
+| `profile.facts` | Risks: `personalData`, `money`, `health`, `safety`, `regulated`, `irreversible`, each `yes`, `no` or `unknown`. You may add more |
+| `profile.facts.tenants` | `one`, `several` or `unknown`: whether customers share one installation |
+| `profile.factPaths` | For a fact, the paths that touch it. Without paths it concerns the whole project |
+| `profile.needs.<name>.probe` | Command that shows that a need is there |
+| `profile.needs.<name>.match` | Pattern that a line of its output must match |
+| `profile.needs.<name>.absent` | The reason that is given if it is not there: `missing_need`, `wrong_system`, `device_absent` or `network_absent` |
+| `profile.checks[].id` | Name of a check. `wz.` at the beginning is kept for the checks of `wz` itself |
+| `profile.checks[].purpose` | What it proves: `builds`, `behaves`, `survives failure`, `safe`, `performs`, `installs`, `data correct`, `model quality`, `documented` or `other` |
+| `profile.checks[].run` | The command as a list of words, never as text for a shell |
+| `profile.checks[].cwd` | The folder it starts in |
+| `profile.checks[].when` | Patterns of files. The check runs if a changed file matches |
+| `profile.checks[].needs` | Names from `needs` |
+| `profile.checks[].stage` | `fast`: also while working. `full`: only at the end. `journey`: from a later phase on |
+| `profile.checks[].timeoutSeconds` | After this time the check is stopped and has failed |
+| `profile.checks[].pictures` | Optional. Patterns of the pictures and recordings that this check takes from the started product. Only files that it makes count. Show test data only: they stay on the device for 30 days |
+| `profile.checks[].engines` | Optional. Engines that the script of this check starts itself. It finds them in the variable `WZ_ENGINES`: for each name `words` and `env` |
+| `profile.tests.paths` | Where the tests are |
+| `profile.tests.skipMarkers` | Texts that switch a test off |
+| `profile.tests.limitFiles` | Files that hold limits of tests |
+| `profile.classes.careful`, `profile.classes.protected` | Paths that raise a change to this class |
+| `profile.ci.paths` | Files of the CI. Always protected |
+| `profile.ci.status` | Command that tells the result of the CI, or `null`. `{commit}` stands for the commit, `wz:runtime` as the first word for the runtime of `wz`. It ends with 0 passed, 1 failed, 4 not finished. A file that it names is taken from the target branch, so it must work alone |
+| `profile.limits.undecided` | How many finished results may wait for the owner |
+| `profile.limits.failedAttempts` | After how many failed attempts the work stops |
+| `profile.rules.read` | Files that an agent must read |
+| `profile.rules.stricter` | Files with stricter rules of the project |
+| `profile.priority` | 0 to 100, compared with other projects |
+| `profile.productPlan` | Where the product plan lies. Without it: `docs/plan/` |
+| `profile.productPlan.scope`, `profile.productPlan.specification` | A folder or a file for each side |
+| `profile.productPlan.index` | The index of requirements |
+| `profile.productPlan.old` | Path patterns of old copies and background, which are no second plan |
+| `profile.impact` | Which engine tells what uses a file, for `wz check --impact`. Without it there is no answer |
+| `profile.impact.engine` | Its name |
+| `profile.impact.needs` | Names from `needs` |
+| `profile.impact.update`, `profile.impact.ask` | Commands: bring its data up to date, and ask it. Both are `["wz:impact"]` for the engine that Wizzed brings. A tool of the project gets the files as further words and prints JSON in the form of the specification, section 5.9 |
+| `profile.impact.timeoutSeconds` | How long each may take |
+| `profile.documents[].kinds` | What these files serve: `start`, `use`, `reference`, `develop`, `operate`, `changes` |
+| `profile.documents[].components` | The components they describe |
+| `profile.documents[].paths` | Patterns of the files. One that matches no file is an error |
+| `profile.entryPoints` | Command that prints one name per line: commands, settings, screens, routes, functions |
+
+## A work package, `.wizzed/packages/<id>.json`
+| Field | Meaning |
+|---|---|
+| `package.schemaVersion` | 1 |
+| `package.id`, `package.title` | Its name, the same as that of the file, and a title for people |
+| `package.component` | The component it works on |
+| `package.goal`, `package.exclusions` | What it is for, and what does not belong to it |
+| `package.source` | Where the plan describes it, or `null` |
+| `package.acceptance[].id`, `package.acceptance[].statement` | A criterion: its name in this package, and what must be true |
+| `package.acceptance[].proof` | How it is proven: `check:<id>`, `session` or `owner` |
+| `package.needs` | Packages that must be proven first |
+| `package.touches` | Patterns of the files that belong to it |
+| `package.environment` | What it needs on the device |
+| `package.size` | `S`, `M` or `L` |
+| `package.priority` | 0 to 100 |
+| `package.approved` | Whether the owner approved it |
+| `package.unattended` | Whether it may be done while nobody watches |
+| `package.waitsFor` | Something outside the code that it waits for, or `null` |
+
+## An objective contract, `.wizzed/objectives/<id>/contract.json`
+What the owner and `wz` agree on for a larger piece of work. Read from the target branch; a draft anywhere else grants nothing. [Format examples](format-examples.md) has one.
+
+| Field | Meaning |
+|---|---|
+| `contract.schemaVersion` | 1 |
+| `contract.id`, `contract.title` | Its name, the same as that of the folder, and a title for people |
+| `contract.approved` | `true` only with the owner's yes. Not possible while an assumption that would change the outcome is not confirmed |
+| `contract.request` | The owner's words, unchanged |
+| `contract.goal` | A goal from `goals.json`, or `null` |
+| `contract.phase` | The phase of the product plan. Missing if there is none |
+| `contract.outcome` | What users can do afterwards, at least one sentence |
+| `contract.acceptance` | What must be true at the end, at least one item |
+| `contract.acceptance[].id`, `contract.acceptance[].statement` | Its name in this contract, and the sentence |
+| `contract.acceptance[].proof` | How it is proven: `check:<id>`, `session` or `owner` |
+| `contract.acceptance[].requirements` | Requirements of the product plan. Can be left out |
+| `contract.exclusions` | What does not belong to it. `[]` = nothing was excluded |
+| `contract.assumptions` | What was assumed instead of asked |
+| `contract.assumptions[].text`, `contract.assumptions[].status` | The assumption, and whether it is `open`, `confirmed` or `wrong` |
+| `contract.assumptions[].changesOutcome` | Whether the outcome would be another one if it is wrong |
+| `contract.qualities.strong` | At most three qualities that matter most. `qualities` can be left out |
+| `contract.qualities.strong[].what`, `contract.qualities.strong[].proof` | The quality, and how it is proven, as above |
+| `contract.qualities.weaker` | What may be weaker in return |
+| `contract.mandate.paths` | Patterns of the files that the work may touch |
+| `contract.mandate.maxClass` | The highest class of a package: `ordinary`, `careful` or `protected` |
+| `contract.mandate.protectedPaths` | Only with `protected`, and then required: the protected files that are meant |
+| `contract.mandate.maxPackages`, `contract.mandate.maxReplans` | How many packages the plan may have, and how often it may be changed |
+| `contract.mandate.newDependencies` | New parts from outside: `ask`, `allow` or `refuse` |
+| `contract.mandate.budget.weeklySharePercent`, `contract.mandate.budget.usd` | The most it may use: share of the weekly limit, and money. `null` = not set |
+| `contract.mandate.unattended` | Whether its packages may be done while nobody watches |
+| `contract.mandate.until` | The last day of the mandate, by universal time |
+
+In this version `wz` applies `paths`, `maxClass`, `protectedPaths`, `maxPackages` and `until`. The other limits are written down for the packages that carry out the work.
+
+## A plan, `.wizzed/objectives/<id>/plan.json`
+How an objective is divided. It lies on the branch `wz/obj/<id>`. `wz` looks there first, then on the same branch of the remote repository, then on the target branch.
+
+| Field | Meaning |
+|---|---|
+| `plan.schemaVersion` | 1 |
+| `plan.objective` | Name of the objective, the same as that of the folder |
+| `plan.contractCommit` | The commit with the contract that it was made for |
+| `plan.revision` | 1 for the first plan, one more with each change |
+| `plan.milestones` | Steps that each give something to look at |
+| `plan.milestones[].id`, `plan.milestones[].title` | Name and title |
+| `plan.milestones[].covers` | The acceptance items of the contract that it fulfils |
+| `plan.milestones[].detail` | `full`: planned with all packages. `rough`: they follow when it is next |
+| `plan.milestones[].packages` | At most five |
+| `plan.milestones[].packages[].id`, `plan.milestones[].packages[].title` | Name, used only once in the whole project, and title |
+| `plan.milestones[].packages[].component` | The component of the profile that it works on |
+| `plan.milestones[].packages[].goal`, `plan.milestones[].packages[].exclusions` | What it is for, and what does not belong to it |
+| `plan.milestones[].packages[].source` | Where a document describes it, or `null` |
+| `plan.milestones[].packages[].acceptance` | Its criteria |
+| `plan.milestones[].packages[].acceptance[].id` | Name. If the contract has an item of the same name, the package works on that item |
+| `plan.milestones[].packages[].acceptance[].statement`, `plan.milestones[].packages[].acceptance[].proof` | What must be true, and how it is proven |
+| `plan.milestones[].packages[].needs` | Packages that must be proven first |
+| `plan.milestones[].packages[].touches` | Patterns of its files. Everything that they can name must lie inside the mandate |
+| `plan.milestones[].packages[].environment` | What it needs on the device |
+| `plan.milestones[].packages[].size` | `S` or `M`. The plan check refuses `L` |
+| `plan.milestones[].packages[].priority` | 0 to 100 |
+| `plan.milestones[].packages[].waitsFor` | Something outside the code that it waits for, or `null` |
+| `plan.milestones[].packages[].class` | The expected class. If the rules of the project give a higher one for its paths, that one counts |
+| `plan.milestones[].packages[].interfaces` | Names of the interface contracts that it makes or uses. Can be left out |
+| `plan.changes` | Every change of the plan, the first plan included |
+| `plan.changes[].revision`, `plan.changes[].at` | Which revision it made, and when |
+| `plan.changes[].what`, `plan.changes[].why` | What was changed, and the reason |
+
+## Goals of the owner, `.wizzed/goals.json`
+Optional. Valid on the target branch.
+
+| Field | Meaning |
+|---|---|
+| `goals.schemaVersion` | 1 |
+| `goals.goals` | The goals |
+| `goals.goals[].id`, `goals.goals[].words` | Its name, and the owner's words |
+| `goals.goals[].measure` | How one would see that it was reached. Can be left out |
+| `goals.goals[].lookAgain` | The day to look at the measure. Can be left out. Nothing reads it yet |
+
+## An interface contract, `contracts/<name>.json`
+What two or more components of a project rely on. It is not an objective contract. A file in `contracts/` without `schemaVersion` is taken for another file of the project, with a warning.
+
+| Field | Meaning |
+|---|---|
+| `interface.schemaVersion` | 1 |
+| `interface.name`, `interface.version` | Its name, the same as that of the file, and a version such as `1.2` |
+| `interface.owner`, `interface.users` | The component that offers it, and those that use it |
+| `interface.kind` | What it is, in your own words |
+| `interface.definition` | The file that describes it exactly |
+| `interface.examples` | At least one example |
+| `interface.examples[].what`, `interface.examples[].file` | What it shows, and its file |
+| `interface.failures` | At least one case in which it must fail |
+| `interface.failures[].what`, `interface.failures[].expected` | The case, and what must happen |
+| `interface.failures[].file` | Its file. Can be left out |
+| `interface.tests` | One test for the owner and one for each user |
+| `interface.tests[].component`, `interface.tests[].check` | Whose side it is, and the check of the profile that proves it. This check must run when the contract, its definition or an example changes |
+| `interface.breaking` | Which changes would break a user |
+
+## What a project takes in, `.wizzed/intake.json`
+Read from the target branch only. [Decision 11](../adr/0011-what-comes-in.md) has a recipe for each package manager.
+
+| Field | Meaning |
+|---|---|
+| `intake.schemaVersion` | 1 |
+| `intake.waitDays` | How many days old a new version must be. 0 = no waiting |
+| `intake.managers` | The package managers of the project |
+| `intake.managers[].name` | Its name, such as `npm` |
+| `intake.managers[].probe`, `intake.managers[].match` | A command that shows its waiting time, and a pattern for a line of the answer |
+| `intake.managers[].scripts.probe`, `intake.managers[].scripts.match` | The same for its rule about install scripts. Can be left out |
+| `intake.scriptsAllowed` | Names of parts that may run a script when they are installed |
+| `intake.licencesAllowed` | Permitted licences by their SPDX names. Of `A OR B` one is enough, of `A AND B` both are needed |
+| `intake.exceptions` | What the owner accepts although something stands against it |
+| `intake.exceptions[].part`, `intake.exceptions[].version` | Exactly this part in this version |
+| `intake.exceptions[].reason`, `intake.exceptions[].until` | Why, and the last day |
+
+## Copied components, `third-party.json`
+In the root of the project. One entry for each component that was copied into it.
+
+| Field | Meaning |
+|---|---|
+| `third-party.schemaVersion` | 1 |
+| `third-party.parts` | The components |
+| `third-party.parts[].name` | Its name |
+| `third-party.parts[].source`, `third-party.parts[].version`, `third-party.parts[].licence` | Its address with `https`, its version or commit, its licence. `null` = not known, which is a finding |
+| `third-party.parts[].paths` | Patterns of its files |
+| `third-party.parts[].date` | The day it was copied |
+
+## Device settings, `config.json`
+In `.wizzed` in the user profile. It holds no secret. Without the file the name of the computer is used.
+
+| Field | Meaning |
+|---|---|
+| `config.schemaVersion` | 1 |
+| `config.device` | Name of this device |
+| `config.projects[].project`, `config.projects[].path` | A project on this device, and its folder |
+| `config.projects[].secondVendor` | Optional. `true`: a change of this project may go to an agent of another maker for review. Without it: no |
+| `config.coordination.repository` | Address of the repository that several devices share. Without it claims hold only on this device. No password in it |
+| `config.agents.order` | Which agent is taken first |
+| `config.agents.table` | Rows that replace the first choice of model |
+| `config.agents.table[].step`, `config.agents.table[].class` | The step: `plan`, `understand`, `build`, `review`, `diagnose` or `accept`. With a class only for changes of this class |
+| `config.agents.table[].agent`, `config.agents.table[].model` | Who does it: the agent, and the model under the name that the agent knows |
+
+## The answer of every command
+With `--json`.
+
+| Field | Meaning |
+|---|---|
+| `envelope.schemaVersion` | 1 |
+| `envelope.command` | The command that answers |
+| `envelope.ok` | `true` only with exit code 0 |
+| `envelope.exitCode` | The [exit code](codes.md#exit-codes) |
+| `envelope.data` | What the command found. It depends on the command |
+| `envelope.warnings[].code`, `envelope.warnings[].message`, `envelope.warnings[].hint` | A warning: its [code](codes.md), a text, and what to do or `null` |
+| `envelope.errors[].code`, `envelope.errors[].message`, `envelope.errors[].hint` | An error in the same form |
+
+## Evidence
+In `records/evidence/<project>/<package>/`, one file per result. Only `wz` writes it.
+
+| Field | Meaning |
+|---|---|
+| `evidence.schemaVersion` | 1 |
+| `evidence.project`, `evidence.package` | What it belongs to |
+| `evidence.commit`, `evidence.profileCommit` | The commit that was checked, and the one that the profile came from |
+| `evidence.claimId` | The claim under which it was written |
+| `evidence.check`, `evidence.purpose`, `evidence.stage` | The check, as in the profile |
+| `evidence.result` | `passed`, `failed` or `not_run` |
+| `evidence.reason` | Why it did not run, `timeout`, or `null` |
+| `evidence.known` | Findings that did not count because the owner knows them. 0 for now |
+| `evidence.newTestsOnOldCode` | What new and changed tests did on the code from before the change: `failed` is good, `passed` means that they do not show the change, `not_run`, or `null` without such tests |
+| `evidence.exitCode` | How the program of the check ended, or `null` |
+| `evidence.durationMs` | How long it took |
+| `evidence.where.device`, `evidence.where.os`, `evidence.where.ci` | Where it ran, and whether that was the CI |
+| `evidence.agent`, `evidence.model` | Who worked |
+| `evidence.logSha256`, `evidence.logPlace` | Checksum of the log, and where the log is |
+| `evidence.ranIn` | `clean_copy` or `worktree`. Only the first can make a commit ready |
+| `evidence.repeated` | The check of a finished package ran again at a later commit |
+| `evidence.dataAt` | How old the data on known weaknesses was. Only in the evidence of `wz.weaknesses` |
+| `evidence.pictures` | Pictures and recordings that the check took from the started product |
+| `evidence.pictures[].kind`, `evidence.pictures[].name`, `evidence.pictures[].sha256` | `screenshot` or `recording`, its path in the copy, and its checksum. The file itself stays on the device |
+| `evidence.parts` | What the change takes in. Only in the evidence of `wz.intake` |
+| `evidence.parts[].kind`, `evidence.parts[].name`, `evidence.parts[].version` | The part. The kind is its registry, `copied` or `unknown` |
+| `evidence.parts[].source`, `evidence.parts[].licence`, `evidence.parts[].publishedAt` | Where it comes from, its licence and its date, or `null` if not known |
+| `evidence.parts[].exception` | The reason of the owner's exception, if one was needed |
+
+## Claim
+In `state/claims/<project>/<package>.json`. With a coordination repository also as `claim.json` on its branch `claims/<project>/<package>`, and that one decides.
+
+| Field | Meaning |
+|---|---|
+| `claim.schemaVersion` | 1 |
+| `claim.project`, `claim.package` | What is held |
+| `claim.claimId` | Name of this claim, by chance |
+| `claim.device`, `claim.agent`, `claim.session` | Who holds it |
+| `claim.branch` | The branch of the work |
+| `claim.claimedAt` | When. For people only, nothing is decided by it |
+| `claim.renewal`, `claim.renewedAt` | With a coordination repository: how often and when the holder renewed it |
+| `claim.takenOverFrom` | The `claimId` that this claim replaced, or null |
+| `claim.process` | Process number of the session |
+
+## Journal
+In `state/journal/<project>/`, one line per entry. It says what `wz` did, not what is true now.
+
+| Field | Meaning |
+|---|---|
+| `journal.schemaVersion` | 1 |
+| `journal.seq`, `journal.prev` | Number of the entry, and checksum of the line before |
+| `journal.at` | When |
+| `journal.project`, `journal.objective`, `journal.package` | What it belongs to |
+| `journal.action` | `claim`, `release`, `recover`, `check`, `answer`, `reason`, `session-start`, `worktree`, `push` or `record` |
+| `journal.key` | What exactly was done, so that it is not done twice |
+| `journal.phase` | `intent` before the action, `result` after it, `note` for everything else |
+| `journal.session`, `journal.process` | Who did it |
+| `journal.commit` | The commit it concerns, or `null` |
+| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, or what comes next after a [handoff](#handoff) |
+| `journal.usage` | After a session: the [usage reading](#usage-reading). Otherwise `null` |
+
+## Handoff
+`records/handoff/<project>/<package>.md`, for people. `wz run` writes it at the end of every run from Git, evidence and journal, also if the session ended early: goal, done with evidence, remaining, next actions, decisions, traps, then branch, commit, claim and the state. `State: finished` stands there only after a final check that passed.
+
+A session can hand something on with a line in a commit message that begins with `Decision:` or `Trap:`.
+
+## Decision
+In `.wizzed/records/decisions/<project>/`, one file for each decision. Records are only added. So far `wz` reads them and has no command that writes one.
+
+| Field | Meaning |
+|---|---|
+| `decision.schemaVersion` | 1 |
+| `decision.type` | What was decided: `change`, `contract`, `mandate`, `milestone`, `level`, `plan`, `policy`, `release` or `lesson`. Only `contract` is used yet |
+| `decision.project` | Name of the project |
+| `decision.package`, `decision.class` | The package and its class. `null` is possible except for `change` |
+| `decision.commit` | The commit that the owner saw |
+| `decision.decision` | `accept`, `return` or `reject` |
+| `decision.by` | Who decided. A contract counts only with `owner` |
+| `decision.qualifiedReviewer` | Who with the necessary knowledge looked at it, or `null` |
+| `decision.reason` | Why, may be empty |
+| `decision.at` | When, by universal time |
+| `decision.secondsOnPage` | How long the page was open, or `null` |
+| `decision.details` | More for this type. For `contract`, `objective` names the objective |
+
+## Recovery record
+In `records/recovery/<project>/`. It shows what was found before a claim was given.
+
+| Field | Meaning |
+|---|---|
+| `recovery.schemaVersion` | 1 |
+| `recovery.project`, `recovery.package`, `recovery.claimId` | What was claimed |
+| `recovery.branch`, `recovery.commit`, `recovery.target` | The branch, its commit and the commit of the target branch |
+| `recovery.packageFile.target`, `recovery.packageFile.branch` | The version of the package file on both |
+| `recovery.heads` | The commit of every branch |
+| `recovery.uncommitted[].worktree`, `recovery.uncommitted[].files`, `recovery.uncommitted[].sha256` | Files that were not committed, where, and their checksum |
+| `recovery.journal[].file`, `recovery.journal[].seq`, `recovery.journal[].sha256` | The last entry of each journal |
+| `recovery.differences[].key`, `recovery.differences[].kind` | A difference: its key and what kind it is |
+| `recovery.differences[].package`, `recovery.differences[].place` | What it belongs to and where it is |
+| `recovery.differences[].concerns`, `recovery.differences[].answer` | Whether it concerns the claimed package, and how it was answered |
+| `recovery.checkedAgain[].package`, `recovery.checkedAgain[].commit`, `recovery.checkedAgain[].proven` | A finished package whose checks ran again, at which commit, and whether it is proven |
+
+## Usage reading
+How much of the plan of an agent is used. The numbers come from the maker of the agent.
+
+| Field | Meaning |
+|---|---|
+| `usage.schemaVersion` | 1 |
+| `usage.status`, `usage.reason` | `ok`, or `unavailable` with the reason. What is not known is never 0 |
+| `usage.windows` | The limits of the plan. Empty if they are not known |
+| `usage.windows[].windowKey` | Which limit: `five-hour`, `weekly`, or the name that the maker gives it |
+| `usage.windows[].usedPercent`, `usage.windows[].resetsAt` | How much is used, and when it starts again |
+| `usage.session.tokens.input`, `usage.session.tokens.output`, `usage.session.tokens.cacheRead`, `usage.session.tokens.cacheWrite` | What one session used, its subagents included. Before a session `null` |
+| `usage.session.usd` | Money, if the agent is paid that way. Otherwise `null` |
+| `usage.source`, `usage.at` | The agent that was asked, and when |
+
+## The manifest of an adapter, `adapters/<id>/adapter.json`
+For the maintainers of Wizzed. It says how `wz` starts one agent.
+
+| Field | Meaning |
+|---|---|
+| `adapter.schemaVersion` | 1 |
+| `adapter.adapterId`, `adapter.adapterVersion` | Its name, the same as that of the folder, and its version |
+| `adapter.vendor` | Optional. The maker of the agent, to tell whether author and reviewer have the same. Without it the name of the adapter counts |
+| `adapter.contractVersion` | The version of the connection to `core/`. 1 |
+| `adapter.agentVersions.min`, `adapter.agentVersions.maxTested` | The oldest version of the agent that works, and the newest one that was tried |
+| `adapter.instructionFiles` | Files that this agent reads by itself in a project |
+| `adapter.skillsPath`, `adapter.startSkillPath` | Where its skills lie in a project, and for all projects |
+| `adapter.program`, `adapter.version` | The words that start it, and those that ask for its version |
+| `adapter.headless` | Words for every session without a person |
+| `adapter.readOnly`, `adapter.editing` | Words for a session that may only read, and for one that may change files |
+| `adapter.usageReader` | Words for the question about usage |
+| `adapter.environment.keep`, `adapter.environment.set` | Variables that this agent also needs, and those that it gets |
+| `adapter.models.strongest`, `adapter.models.strong`, `adapter.models.middle` | Its model for each strength |
+| `adapter.capabilities` | What it can do, by name |
+| `adapter.capabilities.<name>.status`, `adapter.capabilities.<name>.note` | `supported`, `partial`, `unavailable` or `experimental`, and a remark |
+
+## The list of engines, `engines/engines.json`
+For the maintainers of Wizzed. It is never edited by hand.
+
+| Field | Meaning |
+|---|---|
+| `engines.schemaVersion` | 1 |
+| `engines.engines[].id` | The purpose, such as `runtime`. A check names it as `wz:<id>` |
+| `engines.engines[].name`, `engines.engines[].version`, `engines.engines[].commit` | The program, its version and the commit of its source |
+| `engines.engines[].set` | The set it is installed with |
+| `engines.engines[].sourceUrl` | Where its source is |
+| `engines.engines[].mayBePassedOn` | Whether its licence lets others get the file from us |
+| `engines.engines[].licence`, `engines.engines[].licenceFile` | The licence and its text |
+| `engines.engines[].purpose` | What Wizzed uses it for |
+| `engines.engines[].isolation` | Always `none` for now |
+| `engines.engines[].network` | Whether it needs the network to work |
+| `engines.engines[].files[].system` | The system the file is for, such as `linux-x64` |
+| `engines.engines[].files[].url`, `engines.engines[].files[].redirects` | The address at the maker, and hosts it may lead on to |
+| `engines.engines[].files[].path` | Where it goes in the folder of the engine |
+| `engines.engines[].files[].sha256`, `engines.engines[].files[].bytes` | Checksum and size |
+| `engines.engines[].files[].unpack` | `zip`, `tar.gz` or `null` |
+| `engines.engines[].files[].take`, `engines.engines[].files[].omit` | Only these files of the archive under new names, or patterns of files to leave out |
+| `engines.engines[].files[].licence` | The licence of this part, if it has its own |
+| `engines.engines[].files[].part.ecosystem`, `engines.engines[].files[].part.name`, `engines.engines[].files[].part.version` | Its name in the database of published weaknesses |
+| `engines.engines[].start` | The words that start it, per system |
+| `engines.engines[].sums` | One checksum over all unpacked files, per system |
+| `engines.engines[].env` | Variables it gets |
+| `engines.engines[].test` | A command that shows that it starts |
+| `engines.engines[].releasedOn`, `engines.engines[].readOn` | When the maker released it, and when we read it |
+| `engines.engines[].onlyFor` | Why the engine exists for some systems only. On the others it is not installed and not missed. Without this field a missing system is a fault |
+| `engines.engines[].changesRead` | What changed since the version before |
+| `engines.engines[].urgent` | Why the waiting time was skipped |
+
+## Data of `wz`, `schema/defaults.json`
+| Field | Meaning |
+|---|---|
+| `defaults.documentation` | The kinds of documentation, and in which of them entry points must stand |
+| `defaults.proof` | The kinds of proof that are expected of every component, and the purposes of checks that prepare a copy for the tests |
+| `defaults.finishedWords` | Words by which a commit message says that a package is finished |
+| `defaults.ci` | Files of the usual CI systems, triggers that people outside can cause, and how agents are started |
+| `defaults.intake` | What is known about package managers, words that limit a licence, names of licence files, and the months without a change after which a part that the project names itself counts as unmaintained |
+| `defaults.classes` | Paths that are careful or protected in every project, places of copied components, and the lists of dependencies that are looked at for known weaknesses |
+| `defaults.review` | For `wz review`: how many changed lines one review reads (`mostLines`), and which files steer an agent (`instructions`). Those never lie in the changed state that a reviewer sees |
+| `defaults.models` | The first choice of model for each step, as a strength |
+| `defaults.environment` | Names of variables that a session of an agent may see. All others are removed |
+| `defaults.tests` | How tests, marks that switch them off, and limits look in the usual languages and test tools |
+
+## Record of a review
+One file under `records/reviews/<project>/<package>/`, written by `wz review`. It is only ever added.
+
+| Field | Meaning |
+|---|---|
+| `review.schemaVersion` | 1 |
+| `review.project`, `review.package`, `review.commit` | What was reviewed |
+| `review.rulesCommit` | The commit of the target branch whose rules counted |
+| `review.basedOn` | The commit of the first review, if this one read only what changed since then. Otherwise `null` |
+| `review.claimId`, `review.at` | The claim under which it was made, and when |
+| `review.kind`, `review.class` | `general` or `security`, and the class of the change |
+| `review.verdict` | `pass` only without a critical or major finding that counts and without a criterion that is not met. Otherwise `fail` |
+| `review.reviewer.session`, `review.reviewer.agent`, `review.reviewer.model`, `review.reviewer.sameVendor` | Who reviewed. `sameVendor` is also `true` if the author is not known |
+| `review.findings` | What was found. A finding without a place or a reason stands under `notChecked` |
+| `review.findings[].severity` | `critical`, `major` or `minor` |
+| `review.findings[].path`, `review.findings[].line` | The place. The line can be `null` |
+| `review.findings[].claim`, `review.findings[].why`, `review.findings[].suggestion` | What is wrong, the reason, and what to do |
+| `review.findings[].entry`, `review.findings[].effect` | Only for the kind `security`: the way in, and the harm |
+| `review.findings[].status` | `confirmed`, `hypothesis`, `refuted` or `known`. The last two do not count |
+| `review.acceptance` | One entry for each criterion of the package |
+| `review.acceptance[].id`, `review.acceptance[].proof` | The criterion and its proof, from the package |
+| `review.acceptance[].visible` | Whether it is about something a user sees or does |
+| `review.acceptance[].met`, `review.acceptance[].why` | `yes`, `no` or `unproven`, and the reason. A visible criterion without evidence is `unproven`, whatever the reviewer said |
+| `review.acceptance[].evidence` | What proves it |
+| `review.acceptance[].evidence[].kind`, `review.acceptance[].evidence[].name` | `check`, `screenshot` or `recording`, and its name |
+| `review.acceptance[].evidence[].sha256`, `review.acceptance[].evidence[].place` | The checksum of the record or picture, and where it lies |
+| `review.answers.asOrdered`, `review.answers.wellBuilt` | The two questions: does it do what was asked, and is it well built |
+| `review.notChecked` | What nobody looked at |

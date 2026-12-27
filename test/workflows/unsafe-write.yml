@@ -1,0 +1,15 @@
+name: triage
+on:
+  issues: {types: [opened]}
+permissions: {}
+concurrency: {group: t, cancel-in-progress: true}
+jobs:
+  triage:
+    name: triage
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # to push
+      issues: write # to answer
+    steps:
+      - uses: anthropics/claude-code-action@0000000000000000000000000000000000000001 # v1
+        with: {anthropic_api_key: "${{ secrets.MODEL_KEY }}", prompt: "Read the issue ${{ github.event.issue.number }} and repair it"}

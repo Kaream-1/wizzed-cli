@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "project": "sample-script",
+  "targetBranch": "main",
+  "components": [
+    {
+      "id": "script",
+      "path": ".",
+      "kind": "one script that sorts files",
+      "runsOn": [ "windows" ],
+      "packs": [],
+      "familiar": true,
+      "documentsLeftOut": [ { "kind": "operate", "reason": "Runs only when a person starts it" } ]
+    }
+  ],
+  "facts": {
+    "personalData": "no",
+    "money": "no",
+    "health": "no",
+    "safety": "no",
+    "regulated": "no",
+    "tenants": "one",
+    "irreversible": "yes"
+  },
+  "factPaths": {},
+  "needs": { "shell": { "probe": [ "pwsh", "--version" ], "match": "^PowerShell 7\\." } },
+  "checks": [
+    {
+      "id": "try",
+      "purpose": "behaves",
+      "run": [ "pwsh", "-File", "test.ps1" ],
+      "cwd": ".",
+      "when": [ "**" ],
+      "needs": [ "shell" ],
+      "stage": "fast",
+      "timeoutSeconds": 60
+    }
+  ],
+  "tests": { "paths": [ "test.ps1" ] },
+  "classes": { "careful": [], "protected": [] },
+  "ci": { "paths": [], "status": null },
+  "limits": { "undecided": 3, "failedAttempts": 2 },
+  "rules": { "read": [], "stricter": [] },
+  "priority": 10,
+  "documents": [
+    {
+      "kinds": [ "start", "use", "reference", "develop", "changes" ],
+      "components": [ "script" ],
+      "paths": [ "README.md" ]
+    }
+  ]
+}

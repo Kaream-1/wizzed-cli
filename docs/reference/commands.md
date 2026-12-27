@@ -1,0 +1,69 @@
+# Commands, options and settings
+
+## Every command
+| Option | Does |
+|---|---|
+| `wz --help` | Lists the commands. With a command, `wz --help check`, only that one |
+| `wz --version` | Shows the version of `wz`. With `--json` also the runtime and the system |
+| `wz --json` | Works with every command: the answer is one line of JSON, in the [form for all answers](formats.md#the-answer-of-every-command) |
+
+## Commands
+| Command | Does |
+|---|---|
+| `wz profile` | Shows the profile of the target branch and the facts that are unknown |
+| `wz profile --check` | Also tries every need, names missing kinds of proof and of documentation, and reads the `wizzed.json` in the worktree. A named document that does not exist is an error |
+| `wz check` | Runs the fast checks that match the changed files, in the worktree. For use while working |
+| `wz check --final` | Runs all required checks in a clean copy of the commit, tries new tests on the old code, looks at the documents, looks for secrets and known weaknesses, and stores evidence. Needs a claim |
+| `wz check --status` | Says whether the latest commit is ready and what is missing. Runs no check. If the profile names a command for the CI, it asks that |
+| `wz check --ci` | The same as `--final` in a CI, without a claim. The evidence goes into a file, one line per check |
+| `wz review` | Has a ready commit reviewed by a new session of an agent that may only read, checks its answer and writes the record. Needs a claim. Uses the plan of the agent. A commit is reviewed once; after corrections in the files that the review named, only the difference is read |
+| `wz review --packet` | Prints what the reviewer gets, for an agent that `wz` cannot start. Starts nothing and records nothing |
+| `wz check --records` | With `--ci`: the file for the evidence. It only adds lines. Without it the file lies in `.wizzed/records/ci/` |
+| `wz check --reason` | Takes the key of a report about tests and one text in quotation marks: why a test was weakened, or why a new test rightly passes on the old code. Needs a claim. The reason stands in the journal |
+| `wz check --impact` | Takes one or more files: names the files and tests that use them, over any number of steps, in the present state of the worktree. A help for searching, never a proof. Needs `impact` in the profile |
+| `wz claim <package>`, short `wz claim` | Compares what is reported with what is there, then holds the package for this session. Differences that concern it must be answered first |
+| `wz claim --release` | With the package: gives it back. Only the session that holds it can |
+| `wz claim --status` | With the package: shows who holds it |
+| `wz claim --renew` | With the package and a coordination repository: tells the other devices that the holder is still there. Every `wz check` does so by itself after 10 minutes |
+| `wz claim --takeover` | With the package and a coordination repository: replaces a holder that is gone. The first call begins to watch the claim; it succeeds once this device has seen it unchanged for 30 minutes |
+| `wz claim --resolve` | With the package and a coordination repository: finds out how a claim ended whose network failed, and finishes it |
+| `wz state` | Shows packages, how their state is known, differences and the next step. With a package, only that one |
+| `wz state --verify` | Runs the checks of finished packages again if their files changed since |
+| `wz state --answer` | Takes the key of a difference and one word: `adopt`, `set-aside`, `repair` or `owner` |
+| `wz run` | Needs the name of a package and one of the two options |
+| `wz run --watch` | Builds the package with one session of an agent, in a worktree of its own: asks you first, collects the commits, pushes them, runs the final check and writes the handoff. Needs a person at the terminal. [How to](../use.md#build-a-package-while-you-watch) |
+| `wz run --dry` | Shows branch, next step, model and what the session would be told. Starts nothing, changes nothing and does not read the usage |
+| `wz objective --check` | Looks for faults in contracts, plans, goals and interface contracts. Drafts in the worktree count first. With the name of an objective, only that one; interface contracts are always looked at. Changes nothing |
+| `wz objective --status` | Shows what the owner approved on the target branch, why something is not approved, and which work has no goal. With the name of an objective, only that one. Changes nothing |
+| `wz objective` | Needs one of the two options |
+| `wz plan --check` | Looks for faults in the product plan as it lies in the worktree, and compares it with what the owner accepted. Changes nothing |
+| `wz plan --index` | Writes the index of all requirements. Refuses to overwrite a file that something else wrote |
+| `wz plan --order` | Works out the earliest step of each work package and sorts the rows. A plan that is still new also gets its package IDs in this order |
+| `wz plan --status` | For each phase what is proven, in work, open and without an objective; the open decisions, first the one that most requirements wait for; which packages can start now, and what the others wait for. Reads the target branch. Changes nothing |
+| `wz plan --adopt` | Takes the path of a plan that exists already. Names what is missing and proposes the additions on the branch `wz/plan-adopt`. No file of the worktree changes |
+| `wz plan` | Needs exactly one of these options |
+| `wz doctor` | Looks for faults of the installation and of the project: engines, their published weaknesses, Git, profile, needs, waiting time and install scripts of its package managers, the agents on this device and their versions, and agents in the CI that a text from outside can reach. Changes nothing |
+
+## The installer
+`wz-install` is `install\install.cmd` on Windows and `sh install/install.sh` on Linux.
+
+| Option | Does |
+|---|---|
+| `wz-install` | Installs this release or repairs it: engines that are missing or damaged are fetched again |
+| `wz-install --from` | Takes a folder in which files are looked for before the maker is asked |
+| `wz-install --set` | Also installs this set of engines. Can be given several times. A set stays chosen |
+| `wz-install --back` | Uses the release before the present one again. Stands alone |
+| `wz-install --json` | The answer as one line of JSON |
+
+## Settings
+| Setting | Meaning |
+|---|---|
+| `WZ_SESSION` | Variable: the name of this session. A claim belongs to it |
+| `WZ_AGENT` | Variable: which agent works. Without both, the caller counts as a person |
+| `WZ_MODEL` | Variable: which model works. It is written into the evidence |
+| `WZ_PROCESS` | Variable: the process number of the session, so that a claim of a session that ended is noticed |
+| `WZ_BRANCH` | Variable for a CI that checks out a commit without its branch: the name of the branch. `wz/<package>` tells whose work it is |
+| `WZ_IMPACT_DATA` | Variable that `wz` gives to the commands of `impact` in the profile: the folder for their data. It is outside the project |
+| `wizzed.targetBranch` | Setting of Git in the project: the target branch, if the remote repository does not tell it or another one is wanted |
+
+The settings of the device are in [`config.json`](formats.md#device-settings-configjson).

@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "project": "sample-library",
+  "targetBranch": "main",
+  "components": [
+    {
+      "id": "library",
+      "path": ".",
+      "kind": "functions that other programs use",
+      "runsOn": [ "windows", "linux", "macos" ],
+      "packs": [],
+      "familiar": true
+    }
+  ],
+  "facts": {
+    "personalData": "no",
+    "money": "no",
+    "health": "no",
+    "safety": "no",
+    "regulated": "no",
+    "tenants": "one",
+    "irreversible": "no"
+  },
+  "factPaths": {},
+  "needs": { "cargo": { "probe": [ "cargo", "--version" ], "match": "^cargo 1\\." } },
+  "checks": [
+    {
+      "id": "unit",
+      "purpose": "behaves",
+      "run": [ "cargo", "test", "--all-features" ],
+      "cwd": ".",
+      "when": [ "src/**", "tests/**", "Cargo.*" ],
+      "needs": [ "cargo" ],
+      "stage": "fast",
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "lint",
+      "purpose": "safe",
+      "run": [ "cargo", "clippy", "--", "-D", "warnings" ],
+      "cwd": ".",
+      "when": [ "src/**" ],
+      "needs": [ "cargo" ],
+      "stage": "fast",
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "speed",
+      "purpose": "performs",
+      "run": [ "cargo", "bench" ],
+      "cwd": ".",
+      "when": [ "src/**", "benches/**" ],
+      "needs": [ "cargo" ],
+      "stage": "full",
+      "timeoutSeconds": 1800
+    },
+    {
+      "id": "examples",
+      "purpose": "documented",
+      "run": [ "cargo", "test", "--doc" ],
+      "cwd": ".",
+      "when": [ "src/**", "README.md" ],
+      "needs": [ "cargo" ],
+      "stage": "full",
+      "timeoutSeconds": 300
+    }
+  ],
+  "tests": { "paths": [ "tests/**", "benches/**" ], "skipMarkers": [ "#[ignore" ], "limitFiles": [] },
+  "classes": { "careful": [ "src/lib.rs" ], "protected": [] },
+  "ci": { "paths": [ ".github/**" ], "status": null },
+  "limits": { "undecided": 3, "failedAttempts": 2 },
+  "rules": { "read": [ "README.md" ], "stricter": [] },
+  "priority": 50,
+  "impact": {
+    "engine": "graphify",
+    "needs": [],
+    "update": [ "wz:impact", "update" ],
+    "ask": [ "wz:impact", "ask" ],
+    "timeoutSeconds": 300
+  },
+  "documents": [
+    {
+      "kinds": [ "start", "use", "reference", "develop" ],
+      "components": [ "library" ],
+      "paths": [ "README.md", "docs/**" ]
+    },
+    { "kinds": [ "changes" ], "components": [ "library" ], "paths": [ "CHANGELOG.md" ] }
+  ],
+  "entryPoints": [ "cargo", "run", "--example", "list-public" ]
+}

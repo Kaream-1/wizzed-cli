@@ -1,0 +1,186 @@
+'use strict';
+// R2-36: a new part or a copied component is compared with the permitted licences. Its source, version and licence are recorded. An unknown or
+// limited licence, or a part that nobody cares for, is a finding for the owner, never a silent yes.
+const { describe, test } = require('node:test'), assert = require('assert');
+const fs = require('fs'), path = require('path');
+const { git } = require('./helpers.js');
+const { claimed, node, SESSION } = require('./claimed-project.js');
+const { registry, MIT, COMMONS } = require('./fake-registry.js');
+const { permitted } = require('../core/intake.js');
+const { places, direct } = require('../engines/lists.js');
+const { beside, named } = require('../engines/named.js');
+const { nameOf } = require('../engines/licence-texts.js');
+
+const LIST = 'package-lock.json', FILE = '.wizzed/intake.json', RECORD = 'third-party.json', MONTH = 24 * 31;
+const list = (parts, more) => JSON.stringify({ kind: 'npm', parts, ...more });
+// A list that says which parts the project names itself.
+const naming = (names, parts) => list(parts, { packages: { '': { dependencies: Object.fromEntries(names.map(n => [n, '1'])) } } });
+const intake = more => JSON.stringify({ schemaVersion: 1, waitDays: 0, managers: [], scriptsAllowed: [], licencesAllowed: ['MIT', 'Apache-2.0'], exceptions: [], ...more });
+const copied = (...parts) => JSON.stringify({ schemaVersion: 1, parts: parts.map(p => ({ name: 'thing', source: 'https://github.com/some/thing', version: '1.0', licence: 'MIT', paths: ['src/thing/**'], date: '2026-12-25', ...p })) });
+const intakeOf = r => (assert.ok(r.data?.results, JSON.stringify(r)), r.data.results.concat(r.data.scans).find(x => x.check === 'wz.intake')), found = r => intakeOf(r).findings.map(f => [f.part, f.rule]);
+
+async function project(t, files, target = { [FILE]: intake() }) {
+  const p = await claimed(t, [node('unit', '')], { files, change(profile, at) { for (const [f, text] of Object.entries(target)) { fs.mkdirSync(path.dirname(path.join(at, f)), { recursive: true }); fs.writeFileSync(path.join(at, f), text); } } });
+  const answers = registry(path.join(p.home, 'places.json')), asked = path.join(p.home, 'asked');
+  return { ...p, answers, final: more => p.final({ ...SESSION, TEST_KNOWN: '[]', TEST_ASKED: asked, ...answers.env, ...more }),
+    asked() { const all = fs.existsSync(asked) ? fs.readFileSync(asked, 'utf8').trim().split('\n').filter(a => !a.includes('osv-vulnerabilities')) : []; fs.rmSync(asked, { force: true }); return all; } };
+}
+
+describe('T2-36', { concurrency: 2 }, () => {
+  test('T2-36 one MIT package, one with the Commons Clause, one copied component without a source, one unmaintained', async t => {
+    const p = await project(t, { [LIST]: list({ good: '1.0.0', clause: '1.0.0', left: '1.0.0' }), [RECORD]: copied({ source: null }), 'src/thing/a.js': 'x\n' });
+    p.answers.part('good', '1.0.0'); p.answers.part('clause', '1.0.0', { text: COMMONS }); p.answers.part('left', '1.0.0', { deprecated: 'Nobody works on this' });
+    const r = await p.final();
+    assert.deepEqual([r.exitCode, r.data.ready, r.data.class.class, intakeOf(r).result], [1, false, 'careful', 'failed'], JSON.stringify(r.errors));
+    assert.deepEqual(found(r), [['clause', 'licence'], ['left', 'care'], ['thing', 'source']]);
+    assert.deepEqual(intakeOf(r).findings.map(f => f.message), ['clause 1.0.0: its use is limited: "commons clause" stands in package/LICENSE', 'left 1.0.0: deprecated: Nobody works on this', 'thing 1.0: its source is not known']);
+    // Source, version and licence of every new part are in the evidence.
+    const record = p.allRecords().filter(f => f.includes('-wz.intake')).map(f => JSON.parse(fs.readFileSync(f, 'utf8')))[0];
+    assert.deepEqual(record.parts.map(x => [x.kind, x.name, x.version, x.source, x.licence]), [['npm', 'clause', '1.0.0', 'https://registry.npmjs.org/clause/-/clause-1.0.0.tgz', 'MIT'],
+      ['npm', 'good', '1.0.0', 'https://registry.npmjs.org/good/-/good-1.0.0.tgz', 'MIT'], ['npm', 'left', '1.0.0', 'https://registry.npmjs.org/left/-/left-1.0.0.tgz', 'MIT'], ['copied', 'thing', '1.0', null, 'MIT']]);
+    assert.ok(record.parts.slice(0, 3).every(x => Date.parse(x.publishedAt)));
+    // Taken out, replaced, completed: nothing is left. What the registry said before is not asked again.
+    p.asked(); p.answers.code('some/thing');
+    p.commit({ [LIST]: list({ good: '1.0.0' }), [RECORD]: copied({}) });
+    const clean = await p.final();
+    assert.deepEqual([clean.exitCode, clean.data.ready, intakeOf(clean).result], [0, true, 'passed'], JSON.stringify(clean.errors));
+    assert.deepEqual(p.asked(), ['https://api.github.com/repos/some/thing']);
+  });
+
+  test('T2-36 licences: unknown, not on the list, in the text only, and one of two', async t => {
+    const p = await project(t, { [LIST]: list({ none: '1.0.0', gpl: '1.0.0', text: '1.0.0', either: '1.0.0', both: '1.0.0', words: '1.0.0' }) });
+    p.answers.part('none', '1.0.0', { licence: null, text: null }); p.answers.part('gpl', '1.0.0', { licence: 'GPL-3.0-only' }); p.answers.part('text', '1.0.0', { licence: null });
+    p.answers.part('either', '1.0.0', { licence: '(GPL-2.0-only OR MIT)' }); p.answers.part('both', '1.0.0', { licence: 'MIT AND GPL-2.0-only' }); p.answers.part('words', '1.0.0', { licence: null, text: `${MIT}\nYou may not sell it.\n` });
+    const r = await p.final();
+    assert.deepEqual(found(r), [['both', 'licence'], ['gpl', 'licence'], ['none', 'licence'], ['words', 'licence']]);
+    assert.equal(intakeOf(r).parts.find(x => x.name === 'text').licence, 'MIT');
+  });
+
+  test('T2-36 unmaintained: given up, archived, or no change for 24 months in releases and in the code', async t => {
+    const p = await project(t, { [LIST]: list({ archived: '1.0.0', silent: '1.0.0', busy: '1.0.0', newer: '1.0.0' }) }), old = { hours: 25 * MONTH };
+    for (const n of ['archived', 'silent', 'busy']) p.answers.part(n, '1.0.0', { ...old, repository: `git+https://github.com/some/${n}.git` });
+    p.answers.part('newer', '1.0.0', { ...old, newest: 24 });
+    p.answers.code('some/archived', { archived: true }); p.answers.code('some/silent', old); p.answers.code('some/busy');
+    const r = await p.final();
+    assert.deepEqual(found(r), [['archived', 'care'], ['silent', 'care']]);
+    assert.match(intakeOf(r).findings[0].message, /its code was archived/); assert.match(intakeOf(r).findings[1].message, /no change since 20\d\d-\d\d-\d\d; package-lock\.json does not tell whether the project names this part itself, so its age counts$/);
+    // The place of code gives no answer: the date of the release counts, that is said, and it is asked again the next time.
+    p.commit({ [LIST]: list({ quiet: '1.0.0' }) });
+    p.answers.part('quiet', '1.0.0', { ...old, repository: 'https://github.com/some/quiet' }); p.answers.put('https://api.github.com/repos/some/quiet', {}, 403);
+    assert.match(intakeOf(await p.final()).findings[0].message, /no change since .* as far as the releases tell \(api\.github\.com answered 403\)/);
+    p.answers.code('some/quiet'); p.asked();
+    assert.deepEqual([intakeOf(await p.final()).result, p.asked()], ['passed', ['https://api.github.com/repos/some/quiet']]);
+  });
+
+  test('T2-36 age alone counts only for a part that the project names itself; archived, withdrawn and given up count for each one', async t => {
+    const old = { hours: 25 * MONTH }, before = { [LIST]: naming(['top'], { top: '1.0.0', was: '1.0.0', stays: '1.0.0' }) };
+    const p = await project(t, { [LIST]: naming(['top', 'was', 'aged'], { top: '1.0.0', was: '1.0.0', stays: '1.0.0', aged: '1.0.0', deep: '1.0.0', archived: '1.0.0', given: '1.0.0' }) }, { [FILE]: intake(), ...before });
+    for (const n of ['was', 'stays', 'aged', 'deep', 'archived']) { p.answers.part(n, '1.0.0', { ...old, repository: `https://github.com/some/${n}` }); p.answers.code(`some/${n}`, { ...old, archived: n === 'archived' }); }
+    p.answers.part('given', '1.0.0', { deprecated: 'Use another one' });
+    const r = await p.final();
+    // "was" only came along before. Now the project names it, so it is looked at again; "stays" is not.
+    assert.deepEqual(found(r), [['aged', 'care'], ['archived', 'care'], ['given', 'care'], ['was', 'care']], JSON.stringify(r.errors));
+    assert.deepEqual(intakeOf(r).findings.map(f => f.message.replace(/20\d\d-\d\d-\d\d/, 'then')), ['aged 1.0.0: no change since then', 'archived 1.0.0: its code was archived', 'given 1.0.0: deprecated: Use another one', 'was 1.0.0: no change since then']);
+    assert.deepEqual(intakeOf(r).parts.map(x => x.name), ['aged', 'archived', 'deep', 'given', 'was']);
+    // The same part, now only brought along, is no finding. Nobody can tell whether the code of another one was archived: that is said.
+    p.commit({ [LIST]: naming(['top'], { top: '1.0.0', was: '1.0.0', stays: '1.0.0', aged: '1.0.0', quiet: '1.0.0', gone: '1.0.0' }) });
+    p.answers.part('quiet', '1.0.0', { ...old, repository: 'https://github.com/some/quiet' }); p.answers.put('https://api.github.com/repos/some/quiet', {}, 403); p.answers.part('gone', '1.0.0', { ...old, repository: null });
+    const after = await p.final();
+    assert.deepEqual([after.exitCode, intakeOf(after).result, found(after)], [0, 'passed', []], JSON.stringify(after.errors));
+    assert.deepEqual(intakeOf(after).notes, ['Whether the code was archived is not known for 2 parts: gone 1.0.0, quiet 1.0.0']);
+  });
+
+  test('T2-36 a part from another place, or without a registry, is a finding, and nobody is asked about it', async t => {
+    const p = await project(t, { [LIST]: list({ corp: '1.0.0' }, { from: 'https://npm.corp.example/corp/-/corp-1.0.0.tgz' }), 'a/package-lock.json': JSON.stringify({ kind: '', parts: { 'https://github.com/x/y': '1.0.0' } }), 'b/package-lock.json': JSON.stringify({ kind: 'Unheard', parts: { strange: '1.0.0' } }), 'c/package-lock.json': list({ missing: '1.0.0' }) });
+    const r = await p.final();
+    assert.deepEqual(found(r), [['corp', 'source'], ['https://github.com/x/y', 'source'], ['missing', 'source'], ['strange', 'source']]);
+    assert.match(intakeOf(r).findings[0].message, /takes it from npm\.corp\.example, .*nobody was asked/);
+    assert.deepEqual(p.asked(), ['https://registry.npmjs.org/missing']);
+  });
+
+  test('T2-36 only what is new is compared; without a network, or with a list that cannot be read, nothing is ready', async t => {
+    const before = { [LIST]: list({ old: '1.0.0' }), 'vendor/was/a.js': 'x\n' }, p = await project(t, { [LIST]: list({ old: '1.0.0', good: '1.0.0' }) }, { [FILE]: intake(), ...before });
+    const away = await p.final({ TEST_PLACES: '' , TEST_KNOWN: '' });
+    assert.deepEqual([away.exitCode, away.data.ready, intakeOf(away).result, intakeOf(away).reason], [4, false, 'not_run', 'network_absent']);
+    p.answers.part('good', '1.0.0');
+    const r = await p.final();
+    assert.deepEqual([r.exitCode, intakeOf(r).parts.map(x => x.name)], [0, ['good']], JSON.stringify(r.errors));
+    p.commit({ 'a/package-lock.json': '{ broken' });
+    const broken = await p.final();
+    assert.deepEqual([broken.exitCode, intakeOf(broken).result], [1, 'failed']); assert.match(intakeOf(broken).message, /could not read package-lock\.json/);
+  });
+
+  test('T2-36 copied components: without a record, with a limit in their files, with another licence at the source, a broken record', async t => {
+    const p = await project(t, { 'vendor/lost/a.js': 'x\n', 'vendor/lost/b.js': 'x\n', 'src/limit/a.js': 'x\n', 'src/limit/LICENSE': COMMONS, 'src/other/a.js': 'x\n',
+      [RECORD]: copied({ name: 'limit', source: 'https://example.invalid/limit', paths: ['src/limit/**'] }, { name: 'other', source: 'https://github.com/some/other', paths: ['src/other/**'] }, { name: 'unknown', version: null, licence: null, paths: ['src/unknown/**'] }) });
+    p.answers.code('some/other', { licence: 'GPL-3.0' }); p.answers.code('some/thing', { hours: 25 * MONTH });
+    const r = await p.final();
+    assert.deepEqual(found(r), [['limit', 'licence'], ['other', 'licence'], ['unknown', 'source'], ['unknown', 'source'], ['unknown', 'licence'], ['unknown', 'care'], ['vendor/lost', 'source']]);
+    assert.match(intakeOf(r).findings.at(-1).message, /it looks copied \(2 files\), and third-party\.json does not name it/);
+    assert.equal(r.data.class.class, 'careful');
+    assert.ok(intakeOf(r).notes.some(n => /^limit: whether somebody still cares for it is not known/.test(n)));
+    p.commit({ [RECORD]: '{ "schemaVersion": 1 }' });
+    const broken = await p.final();
+    assert.deepEqual([broken.exitCode, intakeOf(broken).result], [1, 'failed']); assert.match(intakeOf(broken).message, /third-party\.json/);
+  });
+
+  test('T2-36 deno.lock: a part that is too new, one from another registry, one of JSR and code from an address', async t => {
+    const deno = more => JSON.stringify({ version: '5', workspace: { dependencies: ['npm:good@1', 'npm:fresh@1'] }, ...more }), before = { 'deno.lock': JSON.stringify({ version: '3', packages: { specifiers: {}, npm: { 'was@1.0.0': {} }, jsr: { '@std/was@1.0.0': {} } }, remote: {} }) };
+    const same = { 'was@1.0.0': {} }, jsr = { '@std/was@1.0.0': {}, '@std/path@1.1.6': {} }, remote = { 'https://deno.land/std@0.200.0/a.ts': 'aa', 'https://deno.land/std@0.200.0/b.ts': 'bb' };
+    const exceptions = ['@std/path:1.1.6', 'deno.land/std:0.200.0'].map(x => ({ part: x.split(':')[0], version: x.split(':')[1], reason: 'read by the owner', until: '2099-12-31' }));
+    const p = await project(t, { 'deno.lock': deno({ npm: { ...same, 'good@1.0.0_was@1.0.0': {}, 'fresh@1.0.0': {}, 'corp@1.0.0': { tarball: 'https://npm.corp.example/corp/-/corp-1.0.0.tgz' } }, jsr, remote }) }, { [FILE]: intake({ waitDays: 3 }), ...before });
+    p.answers.part('good', '1.0.0', { hours: 73 }); p.answers.part('fresh', '1.0.0', { hours: 1 });
+    const r = await p.final();
+    assert.deepEqual([r.exitCode, found(r)], [1, [['@std/path', 'source'], ['corp', 'source'], ['deno.land/std', 'source'], ['fresh', 'waiting']]], JSON.stringify(r.errors));
+    const [path, corp, std, fresh] = intakeOf(r).findings.map(f => f.message);
+    assert.match(path, /^@std\/path 1\.1\.6: wz cannot ask the registry of JSR/); assert.match(corp, /takes it from npm\.corp\.example/); assert.match(std, /comes from no registry/); assert.match(fresh, /published 1 hour ago/);
+    assert.deepEqual([...new Set(p.asked().map(a => new URL(a).host))], ['registry.npmjs.org'], 'no other registry is asked');
+    assert.deepEqual(intakeOf(r).parts.map(x => [x.kind, x.name]), [['JSR', '@std/path'], ['npm', 'corp'], ['unknown', 'deno.land/std'], ['npm', 'fresh'], ['npm', 'good']]);
+    // The owner accepts the two that nobody can judge; the others are gone.
+    const branch = git(p.cwd, 'branch', '--show-current');
+    git(p.cwd, 'checkout', '-q', 'main'); p.commit({ [FILE]: intake({ waitDays: 3, exceptions }) }); git(p.cwd, 'checkout', '-q', branch);
+    p.commit({ 'deno.lock': deno({ npm: { ...same, 'good@1.0.0': {} }, jsr, remote }) });
+    const good = await p.final();
+    assert.deepEqual([good.exitCode, good.data.ready, intakeOf(good).notes.length], [0, true, 2], JSON.stringify(good.errors));
+    p.commit({ 'deno.lock': '{ broken' });
+    const broken = await p.final();
+    assert.deepEqual([broken.exitCode, intakeOf(broken).result, intakeOf(broken).message], [1, 'failed', 'wz could not read deno.lock: it is no whole JSON']);
+  });
+
+  test('T2-36 a rule with "or" and "and" is read as it is written', () => {
+    const allowed = ['MIT', 'Apache-2.0', 'GPL-2.0-only WITH Classpath-exception-2.0'];
+    for (const [licence, yes] of [['MIT', 1], ['mit', 1], ['GPL-3.0-only', 0], ['MIT OR GPL-3.0-only', 1], ['MIT AND GPL-3.0-only', 0], ['MIT AND Apache-2.0', 1], ['(MIT OR X) AND Apache-2.0', 1], ['MIT OR X AND Y', 1], ['(MIT OR X) AND Y', 0],
+      ['GPL-2.0-only WITH Classpath-exception-2.0', 1], ['MIT WITH Commons-Clause', 0], ['MIT OR', 0], ['(MIT', 0], ['MIT X', 0], ['', 0], ['OR MIT', 0]]) assert.equal(permitted(licence, allowed), Boolean(yes), licence);
+  });
+
+  test('T2-36 a licence is recognised by its whole text; one more sentence and it is not', () => {
+    assert.equal(nameOf(MIT), 'MIT');
+    assert.equal(nameOf(MIT.replace(/(.{60}\S*) /g, '$1\n')), 'MIT', 'lines that break elsewhere, also before the word "copyright"');
+    assert.equal(nameOf(MIT.replace('MIT License', 'The MIT License (MIT)').replace('Somebody', 'Another, Inc. All rights reserved.')), 'MIT');
+    for (const more of [`${MIT}\nNot for sale.`, `Only for schools.\n${MIT}`, MIT.replace('Somebody', 'Somebody. Commercial use needs a licence.'), MIT.replace('free of charge, ', ''), COMMONS, '']) assert.equal(nameOf(more), null, more.slice(0, 60));
+    const apache = fs.readFileSync(path.join(__dirname, 'texts', 'Apache-2.0.txt'), 'utf8'), body = apache.slice(0, apache.indexOf('APPENDIX'));
+    assert.deepEqual([nameOf(apache), nameOf(body), nameOf(body.replace(/\s*END OF TERMS AND CONDITIONS\s*$/, '')), nameOf(apache.replace('[yyyy] [name of copyright owner]', '2020 Somebody'))], Array(4).fill('Apache-2.0'));
+    assert.deepEqual([nameOf(`${apache}\nNot for sale.`), nameOf(`${body}\nNot for sale.`), nameOf(`Note\n${apache}`)], [null, null, null]);
+  });
+
+  test('T2-36 which parts the project names itself is read from each kind of list, and is not guessed', () => {
+    const deno = require('./texts/deno.js');
+    for (const [form, { yes, no, unknown = [] }] of Object.entries(deno.named)) { const ask = named('a/deno.lock', JSON.stringify(deno.lists[form]), null); for (const [names, answer] of [[yes, true], [no, false], [unknown, null]]) for (const name of names) assert.equal(ask({ kind: 'npm', name }), answer, `form ${form}: ${name}`); }
+    for (const { file, text, beside: other = null, kind, yes = [], no = [], unknown = [] } of require('./texts/named.js')) {
+      const ask = named(file, text, other), said = names => names.map(name => [name, ask({ kind, name })]);
+      assert.deepEqual([said(yes), said(no), said(unknown)], [yes.map(n => [n, true]), no.map(n => [n, false]), unknown.map(n => [n, null])], `${file}\n${text.slice(0, 200)}`);
+    }
+    assert.deepEqual(['a/b/yarn.lock', 'poetry.lock', 'go.mod', 'unknown.lock'].map(beside), ['a/b/package.json', 'pyproject.toml', null, null]);
+    for (const file of ['package-lock.json', 'yarn.lock', 'bun.lock', 'packages.lock.json', 'deno.lock']) for (const text of ['', '{ broken', 'null', '[]', '{}']) assert.equal(named(file, text, '{ broken')({ kind: 'npm', name: 'x' }), null, `${file}: ${text}`);
+  });
+
+  test('T2-36 the place of a part is read from lists of eleven kinds', () => {
+    const { lists, expected, addresses } = require('./texts/places.js'), said = {};
+    for (const [file, parts] of Object.entries(expected)) {
+      const place = places(file, lists[file]);
+      said[file] = parts.map(([kind, name, version]) => { const p = place({ kind, name, version }); return [kind, name, version, p?.own ? 'own' : p?.from ?? 'usual']; });
+    }
+    assert.deepEqual(said, expected);
+    assert.deepEqual(direct('requirements.txt', lists['requirements.txt']).map(p => [p.name, p.version]), addresses);
+  });
+});

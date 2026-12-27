@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "project",
+    "package",
+    "claimId",
+    "device",
+    "agent",
+    "session",
+    "branch",
+    "claimedAt",
+    "renewal",
+    "takenOverFrom"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "project": { "$ref": "#/$defs/name" },
+    "package": { "$ref": "#/$defs/packageId" },
+    "claimId": { "$ref": "#/$defs/claimId" },
+    "device": { "$ref": "#/$defs/text" },
+    "agent": { "$ref": "#/$defs/text" },
+    "session": { "$ref": "#/$defs/text" },
+    "branch": { "$ref": "#/$defs/text" },
+    "claimedAt": { "$ref": "#/$defs/text" },
+    "renewal": { "type": "integer", "minimum": 0 },
+    "renewedAt": { "$ref": "#/$defs/text" },
+    "takenOverFrom": { "type": ["string", "null"], "pattern": "^[0-9a-f]{32}$" },
+    "process": { "type": "integer", "minimum": 1 }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "packageId": { "type": "string", "pattern": "^(?!(obj|milestone)$)(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "claimId": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "text": { "type": "string", "pattern": "\\S" }
+  }
+}
