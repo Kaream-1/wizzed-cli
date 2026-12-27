@@ -6,6 +6,7 @@ const { deviceName } = require('./config.js');
 const { readFiles } = require('./files.js');
 const fingerprint = require('./fingerprint.js');
 const records = require('./records.js');
+const { counts } = require('./known-findings.js');
 const schemaCheck = require('./schema-check.js');
 
 const KIND = 'evidence';
@@ -14,6 +15,7 @@ const KIND = 'evidence';
 //   ranIn: "clean_copy" or "worktree"    newTests: the value of newTestsOnOldCode
 //   result.dataAt: how old the data on known weaknesses was that a scan used (section 5.11)
 //   result.parts: what the change takes in, with source, version and licence (R2-36)
+//   result.known: the entries of the list of known findings that a scan used, and result.knownEnded: how many it met after their end (R2-32)
 //   result.pictures: what the check took from the started product (R2-38)
 //   repeated: the checks of a finished package ran again at a later commit, which is not its work (R4-30)
 //   ci: it ran in the CI, which also keeps the log
@@ -22,12 +24,12 @@ function make(holder, result, { commit, profileCommit, ranIn, newTests, model, r
   const record = {
     schemaVersion: 1, project: holder.project, package: holder.package, commit, profileCommit, claimId: holder.claimId,
     check: result.check, purpose: result.purpose, stage: result.stage, result: result.result, reason: result.reason,
-    known: 0, newTestsOnOldCode: newTests, exitCode: result.exitCode, durationMs: result.durationMs,
+    known: result.known?.length ?? 0, newTestsOnOldCode: newTests, exitCode: result.exitCode, durationMs: result.durationMs,
     where: { device: deviceName(), os: `${os.type()} ${os.release()} ${os.arch()}`, ci }, agent: holder.agent, model,
     logSha256: log && records.sha256(log), logPlace: ci ? 'ci' : 'device', ranIn,
     // The log is gone after 30 days. A check that took too long says nothing in it that would tell one failure from another.
     ...(result.result === 'failed' && { fingerprint: fingerprint.of(result.check, result.reason ?? log?.toString('utf8') ?? result.message ?? '') }),
-    ...(repeated && { repeated }), ...(result.dataAt && { dataAt: result.dataAt }), ...(result.parts && { parts: result.parts }), ...(result.pictures?.length && { pictures: result.pictures }),
+    ...(repeated && { repeated }), ...(result.dataAt && { dataAt: result.dataAt }), ...(result.parts && { parts: result.parts }), ...(result.known?.length && { knownFindings: result.known }), ...(result.knownEnded && { knownEnded: result.knownEnded }), ...(result.pictures?.length && { pictures: result.pictures }),
   };
   // One line without a line break at its end: nothing that a later push or download could change (E1-01).
   const text = JSON.stringify(record);
@@ -55,19 +57,20 @@ const FAULTS = {
   unstable: ['CHECK_UNSTABLE', EXIT.problems, 'passed and failed on the same commit', 'Make the check reliable. The new commit is then checked again'],
   not_run: ['CHECK_NOT_RUN', EXIT.notReady, 'did not run'],
   missing: ['CHECK_MISSING', EXIT.notReady, 'has no evidence for this commit', 'wz check --final'],
-  outdated: ['CHECK_MISSING', EXIT.notReady, 'has only evidence from before the profile changed', 'wz check --final'],
+  outdated: ['CHECK_MISSING', EXIT.notReady, 'has only evidence from before the profile or another rule changed, or a known finding ended', 'wz check --final'],
 };
 
 // What the records of a commit prove about the required checks (R2-04).
-// Only runs in a clean copy count. `sameProfile(commit)` tells whether that commit has the profile that counts now.
-// { ready, checks: [{ check, state, reason }], errors, exitCode }
+// Only runs in a clean copy count. `sameProfile(commit, record)` tells whether that commit has the profile that counts now.
+// What passed only because a finding is known, passed until the first of their end dates (R2-33).
+// { ready, checks: [{ check, state, reason, known, ended }], errors, exitCode }; `known` and `ended` only if there are any
 function verdict(required, records, sameProfile) {
   const clean = records.filter(r => r.ranIn === 'clean_copy');
   const checks = required.map(({ id }) => {
-    const all = clean.filter(r => r.check === id), own = all.filter(r => sameProfile(r.profileCommit)), last = x => own.find(r => r.result === x);
+    const all = clean.filter(r => r.check === id), own = all.filter(r => sameProfile(r.profileCommit, r) && (r.result !== 'passed' || (r.knownFindings ?? []).every(counts))), last = x => own.find(r => r.result === x);
     const failed = last('failed'), passed = last('passed'), notRun = last('not_run');
     const state = failed ? passed ? 'unstable' : 'failed' : passed ? 'passed' : notRun ? 'not_run' : all.length ? 'outdated' : 'missing';
-    return { check: id, state, reason: state === 'failed' ? failed.reason : state === 'not_run' ? notRun.reason : null };
+    return { check: id, state, reason: state === 'failed' ? failed.reason : state === 'not_run' ? notRun.reason : null, ...(state === 'passed' && passed.knownFindings && { known: passed.knownFindings }), ...(failed?.knownEnded && { ended: failed.knownEnded }) };
   });
   const bad = checks.filter(c => c.state !== 'passed');
   const errors = bad.map(({ check, state, reason }) => {
