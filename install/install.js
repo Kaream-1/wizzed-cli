@@ -9,6 +9,7 @@ const { randomBytes } = require('crypto');
 const { EXIT, WzError, envelope, failure } = require('../core/envelope.js');
 const { home } = require('../core/config.js');
 const engines = require('../core/engines.js');
+const startSkill = require('../core/start-skill.js');
 const { obtain } = require('./fetch.js');
 const { unpack } = require('./unpack.js');
 
@@ -109,9 +110,10 @@ async function install({ from, set = [] }, say) {
   if (path.resolve(source) !== path.resolve(release)) for (const part of PARTS) copyPart(path.join(source, part), path.join(release, part));
   const { done, errors } = await bring(release, sets, { folder: from }, say);
   const usable = done.some(e => e.id === engines.RUNTIME), previous = before.present === version ? before.previous : before.present;
-  if (usable) { const state = { present: version, previous, sets }; activate(version, state); clean(state); }
+  let placed = { skills: [], warnings: [] };
+  if (usable) { const state = { present: version, previous, sets }; activate(version, state); clean(state); placed = startSkill.place(release); }
   return {
-    exitCode: errors.length ? EXIT.notReady : EXIT.done, errors, data: { version, previous, sets, engines: done, usable },
+    exitCode: errors.length ? EXIT.notReady : EXIT.done, errors, warnings: placed.warnings, data: { version, previous, sets, engines: done, usable, skills: placed.skills },
     text: usable ? `Wizzed ${version} is installed. Start: ${home('bin', windows ? 'wz.cmd' : 'wz')}` : `Wizzed ${version} cannot be used without its runtime${before.present ? `, so ${before.present} stays` : ''}`,
   };
 }
@@ -122,7 +124,8 @@ async function back(say) {
   const { done, errors } = await bring(releaseFolder(previous), sets, { offline: true }, say);
   if (!done.some(e => e.id === engines.RUNTIME)) throw new WzError(EXIT.notReady, 'NO_RUNTIME', `The runtime of ${previous} cannot be started, so ${present} stays`, null, { errors });
   activate(previous, { present: previous, previous: present, sets });
-  return { exitCode: errors.length ? EXIT.notReady : EXIT.done, errors, data: { version: previous, previous: present, sets, engines: done, usable: true }, text: `Wizzed ${previous} is in use again. ${present} stays on this device: wz-install --back` };
+  const placed = startSkill.place(releaseFolder(previous));
+  return { exitCode: errors.length ? EXIT.notReady : EXIT.done, errors, warnings: placed.warnings, data: { version: previous, previous: present, sets, engines: done, usable: true, skills: placed.skills }, text: `Wizzed ${previous} is in use again. ${present} stays on this device: wz-install --back` };
 }
 
 async function main(argv) {
@@ -137,7 +140,7 @@ async function main(argv) {
   } catch (e) { value = failure('install', e); }
   if (json) process.stdout.write(JSON.stringify(value) + '\n');
   else {
-    for (const { code, message, hint } of value.errors) process.stderr.write(`error ${code}: ${message}\n${hint ? `    ${hint}\n` : ''}`);
+    for (const [kind, list] of [['warning', value.warnings], ['error', value.errors]]) for (const { code, message, hint } of list) process.stderr.write(`${kind} ${code}: ${message}\n${hint ? `    ${hint}\n` : ''}`);
     if (result?.text) process.stdout.write(result.text + '\n');
   }
   process.exitCode = value.exitCode;

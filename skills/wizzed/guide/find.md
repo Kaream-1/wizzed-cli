@@ -1,0 +1,68 @@
+# Find: where each thing lies
+
+Where a command answers, ask the command. A file of `wz` can be out of date, half of the truth, or of another project. `~` stands for the folder of the user.
+
+## Which command answers which question
+
+| Question | Command |
+|---|---|
+| Where does the project stand, and what is next? | `wz state` |
+| What is known about one package? | `wz state <package>` |
+| Do the finished packages still hold after other files changed? | `wz state --verify` |
+| Which rules does the project have? | `wz profile` |
+| Is the profile right, and is everything there that it needs? | `wz profile --check` |
+| Which expertise does the project lack, and how far can each part be trusted? | `wz profile --gaps` |
+| Do my changes pass so far? | `wz check` |
+| Is this commit ready, and what is missing? | `wz check --status` |
+| What uses this file? | `wz check --impact <file>` |
+| Who holds this package? | `wz claim <package> --status` |
+| What would a run do and tell its session? | `wz run <package> --dry` |
+| What has the owner to decide, and on what ground? | `wz review --page` |
+| What does a reviewer get to read? | `wz review --packet` |
+| What did the owner approve, what stands on the branch of an objective, and which work has no goal? | `wz objective --status` |
+| Are contract, plan and goals without a fault? | `wz objective --check` |
+| What of the product plan is proven, and which packages can start? | `wz plan --status` |
+| Is the product plan without a fault? | `wz plan --check` |
+| Is Wizzed healthy? | `wz doctor` |
+| Which release is this, and which words does a command take? | `wz --version`, `wz --help <command>` |
+
+## Kinds of file
+"You" means: you may draft it. What counts is the file on the target branch, with the owner's yes. What `wz` writes, nobody changes by hand.
+
+| Kind of file | What it is | Lies in | Written by | Read it with |
+|---|---|---|---|---|
+| `profile` | What the project is, its checks and rules | `wizzed.json` | You | `wz profile` |
+| `package` | One piece of work with its criteria | `.wizzed/packages/<id>.json` | You | `wz state <package>` |
+| `contract` | What the owner wants from a larger piece of work, and what it may touch | `.wizzed/objectives/<id>/contract.json` | You | `wz objective --status` |
+| `plan` | The packages of an objective | `.wizzed/objectives/<id>/plan.json`; once `wz` has started the objective, on its branch `wz/obj/<id>` | You | `wz objective --check` |
+| `goals` | What the owner wants to reach with the project | `.wizzed/goals.json` | You, in the owner's words | `wz objective --status` |
+| `interface` | What two components rely on | `contracts/<name>.json` | You | `wz objective --check` |
+| `intake` | Which new parts from outside may come in | `.wizzed/intake.json` | You | `wz doctor` |
+| `third-party` | Which code was copied into the project | `third-party.json` | You | `wz check --final` |
+| `pack` | What `wz` and an agent should know about a technology, a product, an industry or a practice | `.agents/skills/<pack>/pack.json` | You | `wz profile --gaps` |
+| `finding` | A fact that somebody found out, with its evidence | `.wizzed/findings/<id>.json` | You | `wz check` |
+| `config` | Settings of this device: its name, a shared repository, the model for a step | `~/.wizzed/config.json` | You, with the owner's yes | `wz doctor` |
+| `claim` | Who holds a package | `~/.wizzed/state/claims/` | `wz` | `wz claim <package> --status` |
+| `journal` | What was begun and ended, in order | `~/.wizzed/state/journal/` | `wz` | `wz state` |
+| `evidence` | The result of each check for one commit | `~/.wizzed/records/evidence/` | `wz` | `wz check --status` |
+| `recovery` | What a session found when it took up a package | `~/.wizzed/records/recovery/` | `wz` | `wz state <package>` |
+| `review` | What the reviewer found | `~/.wizzed/records/reviews/` | `wz` | `wz review --page` |
+| `decision` | What the owner decided about which commit | `~/.wizzed/records/decisions/` | `wz` | `wz state` |
+| `outcome` | What became of each decided package. Nobody edits it: it can be made again from the other records | `~/.wizzed/records/outcomes/` | `wz` | `wz review --outcomes` |
+| `usage` | How much of the plan of an agent is used | In the evidence of a run | `wz` | `wz run <package> --watch` |
+| `envelope` | The form of every answer with `--json` | Nowhere, it is printed | `wz` | `wz state --json` |
+| `adapter` | How `wz` speaks with one agent | `<release>/adapters/` | Wizzed | `wz doctor` |
+| `engines` | Which outside programs belong to the release | `<release>/engines/engines.json` | Wizzed | `wz doctor` |
+
+Without a format of its own: the handoff of each run, a text for people, in `~/.wizzed/records/handoff/`; the output of checks in `~/.wizzed/logs/`; the worktrees of runs in `~/.wizzed/worktrees/runs/`; the product plan in `docs/plan/`, or where the profile says.
+
+## Skills
+They come with the release. `wz` gives a session what it needs. You do not copy them into a project.
+
+| Skill | For | Lies in |
+|---|---|---|
+| `wizzed` | Finding this guide | `<release>/skills/wizzed/` |
+| `review` | The session that reviews one commit | `<release>/skills/review/` |
+
+## Never look here for the state
+Your own memory, an old handoff, a chat, a name of a branch, a message of a commit. They can be right. Only `wz state` compares them with what is there.

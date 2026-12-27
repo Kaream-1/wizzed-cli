@@ -4,6 +4,7 @@
 | Option | Does |
 |---|---|
 | `wz --help` | Lists the commands. With a command, `wz --help check`, only that one |
+| `wz --guide` | Prints the driving guide of this release, for an agent that is asked to use Wizzed. With one word only that part: `start`, `drive`, `roles`, `find`, `create` or `trouble`; without a word `start`. Works in every folder and changes nothing. [How to](../use.md#let-an-agent-drive) |
 | `wz --version` | Shows the version of `wz`. With `--json` also the runtime and the system |
 | `wz --json` | Works with every command: the answer is one line of JSON, in the [form for all answers](formats.md#the-answer-of-every-command) |
 
@@ -52,14 +53,14 @@
 | `wz plan --status` | For each phase what is proven, in work, open and without an objective; the open decisions, first the one that most requirements wait for; which packages can start now, and what the others wait for. Reads the target branch. Changes nothing |
 | `wz plan --adopt` | Takes the path of a plan that exists already. Names what is missing and proposes the additions on the branch `wz/plan-adopt`. No file of the worktree changes |
 | `wz plan` | Needs exactly one of these options |
-| `wz doctor` | Looks for faults of the installation and of the project: engines, their published weaknesses, Git, profile, needs, waiting time and install scripts of its package managers, the agents on this device and their versions, and agents in the CI that a text from outside can reach. Changes nothing |
+| `wz doctor` | Looks for faults of the installation and of the project: engines, their published weaknesses, Git, profile, needs, waiting time and install scripts of its package managers, the agents on this device, their versions and their start skill, and agents in the CI that a text from outside can reach. Changes nothing |
 
 ## The installer
 `wz-install` is `install\install.cmd` on Windows and `sh install/install.sh` on Linux.
 
 | Option | Does |
 |---|---|
-| `wz-install` | Installs this release or repairs it: engines that are missing or damaged are fetched again |
+| `wz-install` | Installs this release or repairs it: engines that are missing or damaged are fetched again. Also puts the start skill `wizzed` where each agent on this device looks for its skills |
 | `wz-install --from` | Takes a folder in which files are looked for before the maker is asked |
 | `wz-install --set` | Also installs this set of engines. Can be given several times. A set stays chosen |
 | `wz-install --back` | Uses the release before the present one again. Stands alone |

@@ -44,6 +44,8 @@
             "properties": { "input": { "type": "integer" }, "cached": { "type": "integer" }, "output": { "type": "integer" } }
           },
           "seconds": { "type": "number", "minimum": 0 },
+          "lines": { "type": "integer", "minimum": 0 },
+          "refused": { "type": "integer", "minimum": 0 },
           "at": { "$ref": "#/$defs/text" }
         }
       }

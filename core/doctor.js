@@ -11,6 +11,7 @@ const { controller } = require('./process-tree.js');
 const profile = require('./profile.js');
 const agentsInCi = require('./ci-agents.js');
 const adapters = require('./adapters.js');
+const startSkill = require('./start-skill.js');
 const { weaknesses } = require('../engines/weaknesses.js');
 const { version } = require('../package.json');
 
@@ -79,6 +80,9 @@ async function agentStates(cwd, all = adapters.list()) {
 }
 const agentLine = f => `${AGENT_STATES[f.state].padEnd(12)}${f.id}  ${f.version ?? 'version unknown'}${f.state === 'newer' ? `, tried up to ${f.maxTested}` : ''}`;
 
+// Whether each agent here finds Wizzed by its name (R3-57). Only an installation places that skill, so a source has nothing to miss.
+const startSkills = () => ({ errors: [], warnings: engines.installed().present ? startSkill.look(home('app', version)) : [] });
+
 // Outside a project there is nothing to look at.
 async function projectState(cwd) {
   try {
@@ -107,7 +111,7 @@ const doctorCommand = {
   async run({ cwd }) {
     const sets = engines.installed().sets;
     const [git, states] = [await gitState(cwd), await engineStates(sets)];
-    const weak = await weaknessesOf(states.found), project = await projectState(cwd), ci = await ciState(cwd), agents = await agentStates(cwd), parts = [git, states, weak, project, ci, agents];
+    const weak = await weaknessesOf(states.found), project = await projectState(cwd), ci = await ciState(cwd), agents = await agentStates(cwd), parts = [git, states, weak, project, ci, agents, startSkills()];
     const errors = parts.flatMap(p => p.errors), onlyUnknown = errors.length > 0 && errors.every(e => e.code === 'WEAKNESSES_UNKNOWN');
     return {
       exitCode: onlyUnknown ? EXIT.notReady : errors.length ? EXIT.problems : EXIT.done, errors, warnings: parts.flatMap(p => p.warnings),

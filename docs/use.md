@@ -2,6 +2,15 @@
 
 How to reach each goal. What each command and option does is in the [reference](reference/commands.md); how to install is in the [README](../README.md).
 
+## Let an agent drive
+Say to your agent what you want, and name Wizzed: "use Wizzed to build this". The installer has put a small skill into the folder where the agent looks for skills of all projects. It tells the agent one thing: read `wz --guide start`.
+
+From then on the agent finds out where the project stands, writes drafts, starts the commands and explains the results. It names the lines that only you can type: starting a watched run, and [your decision](#decide-about-a-change).
+
+- **In a project with a `wizzed.json`** you need not name Wizzed. Add the text of [agents-block.md](../templates/agents-block.md) to the `AGENTS.md` of the project. Then an agent without the skill finds the way too, for example on a computer in the cloud.
+- **An agent that you installed after Wizzed** has no start skill yet. `wz doctor` says so; run the installer again.
+- **If the agent does not begin with the guide,** tell it to run `wz --guide start`, with the full path of `wz`.
+
 ## Prepare a project
 1. Write a profile, `wizzed.json`, in the root of the project. Its fields are in [formats](reference/formats.md#the-project-profile-wizzedjson); [format examples](reference/format-examples.md) has a complete one.
 2. Run `wz profile --check`. It names faults of the file, needs that this computer does not have, and kinds of documentation that are missing.

@@ -113,4 +113,7 @@ function follower() {
   };
 }
 
-module.exports = { session, result, usageQuery, usage, follower };
+// --- Start skill (R3-57). Tried with version 2.1.356: skills for all projects follow this variable, and a session of wz sees none of them.
+const startSkillFolder = env => env.CLAUDE_CONFIG_DIR ? path.join(env.CLAUDE_CONFIG_DIR, 'skills') : null;
+
+module.exports = { session, result, usageQuery, usage, follower, startSkillFolder };

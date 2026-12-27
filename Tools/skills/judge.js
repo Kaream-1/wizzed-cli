@@ -3,7 +3,7 @@
 
 const STARTS = 'starts';
 
-// { texts: { name: { met, of, failed, usage } }, against: { candidate: comparison }, betterThanSkill, keep, risks, missing }
+// { texts: { name: { met, of, failed, usage, lines } }, against: { candidate: comparison }, betterThanSkill, keep, risks, missing }
 function judge(trial, cases) {
   const runs = new Map(), key = (...x) => x.join('\0');
   for (const r of trial.runs) runs.set(key(r.text, r.case, r.round), r);
@@ -23,13 +23,16 @@ function judge(trial, cases) {
     return { result: gained.length > lost.length ? 'better' : gained.length < lost.length ? 'worse' : 'equal', gained, lost };
   };
 
+  // The middle of the lines of code in each case that counts them.
+  const linesOf = mine => Object.fromEntries(cases.filter(c => c.code).map(c => [c.id, mine.filter(r => r.case === c.id && r.lines !== undefined).map(r => r.lines).sort((a, b) => a - b)]).filter(([, l]) => l.length).map(([id, l]) => [id, l[(l.length - 1) >> 1]]));
+
   const texts = {};
   for (const { name } of trial.texts) {
     const mine = trial.runs.filter(r => r.text === name), counted = criteria.filter(k => k.id !== STARTS || kind[name] !== 'without'), known = mine.filter(r => r.usage);
     const sum = f => known.reduce((n, r) => n + r.usage[f], 0);
     texts[name] = {
       met: counted.reduce((n, k) => n + times(name, k), 0), of: counted.length * trial.rounds, failed: counted.filter(k => !holds(name, k)).map(label),
-      usage: { runs: mine.length, unknown: mine.length - known.length, input: sum('input'), cached: sum('cached'), output: sum('output') }, seconds: Math.round(mine.reduce((n, r) => n + r.seconds, 0)),
+      usage: { runs: mine.length, unknown: mine.length - known.length, input: sum('input'), cached: sum('cached'), output: sum('output') }, seconds: Math.round(mine.reduce((n, r) => n + r.seconds, 0)), lines: linesOf(mine), refused: mine.reduce((n, r) => n + (r.refused ?? 0), 0),
     };
   }
   const named = k => trial.texts.find(t => t.kind === k)?.name, skill = named('skill'), without = named('without'), ours = named('own') ?? skill;

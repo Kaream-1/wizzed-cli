@@ -6,6 +6,7 @@ const text = require('./text.js');
 const { EXIT, WzError } = require('../../core/envelope.js');
 const { capture } = require('../../core/process.js');
 const { controller } = require('../../core/process-tree.js');
+const { matches } = require('../../core/paths.js');
 
 const CHECK_SECONDS = 120;
 const refuse = (code, message, hint) => { throw new WzError(EXIT.refused, code, message, hint); };
@@ -70,8 +71,12 @@ async function prepare(root, skill, options) {
   const cases = all.filter(c => !wanted.length || wanted.includes(c.id)), left = [];
   // Round by round, so that a slow hour or a new version of the model meets all texts alike.
   for (let round = 1; round <= trial.rounds; round++) for (const c of cases) for (const t of texts) if (!trial.runs.some(r => r.text === t.name && r.case === c.id && r.round === round)) left.push({ round, case: c, text: t });
-  return { file, folder, trial, all, texts, left, replaced };
+  return { file, folder, trial, all, texts, left, replaced, keep: options.keep && path.resolve(options.keep) };
 }
+
+// A text that leads to a program needs it for the trial, but not the one of this computer. `ready.js` beside the cases makes it, below
+// `starts`: text(folder, starts) once for each text, before(starts) ahead of each session. A check finds the place as {starts}.
+const readyIn = folder => { const file = path.join(folder, 'ready.js'); return fs.existsSync(file) ? require(file) : null; };
 
 // The folder in which all rounds of one case with one text begin. It is made once and then copied, so the start is the same to the byte.
 async function startOf({ folder }, { case: c, text: t }, agent, starts) {
@@ -81,14 +86,26 @@ async function startOf({ folder }, { case: c, text: t }, agent, starts) {
   fs.mkdirSync(draft);
   if (c.start) copy(path.join(folder, 'start', c.start), draft);
   if (t.folder) copy(t.folder, path.join(draft, agent.place(t.called)), f => !/^(licen[cs]e|copying)/i.test(path.posix.basename(f)));
+  if (t.folder) readyIn(folder)?.text(path.join(draft, agent.place(t.called)), starts);
   await git(draft, 'init', '-q', '-b', 'main', '--template='); await git(draft, 'add', '--all', '--force'); await git(draft, 'commit', '-q', '--allow-empty', '-m', 'start');
   fs.renameSync(draft, place);
   return place;
 }
 
-async function one({ folder, trial }, job, agent, control, base, start) {
+// How many lines of code a session wrote: what is new since the start, committed or not, without empty lines.
+async function linesOf(work, patterns, from) {
+  await git(work, 'add', '--all', '--intent-to-add');
+  const files = (await git(work, 'diff', '--name-only', '--no-renames', '-z', from)).split('\0').filter(f => f && patterns.some(p => matches(p, f)));
+  return files.length ? (await git(work, 'diff', '--no-renames', '--no-color', '--no-ext-diff', '-U0', from, '--', ...files)).split('\n').filter(l => /^\+(?!\+\+ ).*\S/.test(l) && l !== '+').length : 0;
+}
+
+// `keep`: a folder for what each session left and answered, for a person who wants to know why an answer is missing.
+async function one({ folder, trial, keep }, job, agent, control, base, start) {
   const work = path.join(base, 'work'), { case: c, text: t } = job, log = path.join(base, 'log'), errors = path.join(base, 'errors'), answerFile = path.join(base, 'answer.txt');
   copy(start, work);
+  const from = c.code && (await git(work, 'rev-parse', 'HEAD')).trim();
+  const starts = path.dirname(start);
+  readyIn(folder)?.before(starts);
 
   const end = await control.run(agent.words({ prompt: c.prompt, model: trial.model, commands: c.commands }), { cwd: work, env: agent.environment(process.env), log, errors, seconds: c.seconds });
   const said = agent.read(fs.readFileSync(log, 'utf8')), late = end.ended === 'timeout';
@@ -99,10 +116,12 @@ async function one({ folder, trial }, job, agent, control, base, start) {
   const met = {};
   for (const k of c.checks) {
     if (k.answer !== undefined) { met[k.id] = new RegExp(k.answer, 'imu').test(said.answer ?? ''); continue; }
-    const words = k.run.map(w => w.replaceAll('{cases}', () => folder).replaceAll('{answer}', () => answerFile));
+    const words = k.run.map(w => w.replaceAll('{cases}', () => folder).replaceAll('{answer}', () => answerFile).replaceAll('{starts}', () => starts));
     met[k.id] = (await control.run(words, { cwd: work, log: path.join(base, 'checks'), seconds: CHECK_SECONDS })).exitCode === 0;
   }
-  return { text: t.name, case: c.id, round: job.round, ended: late ? 'timeout' : 'normal', started: Boolean(t.called && said.started?.includes(t.called)), met, usage: said.usage ?? null, seconds: Math.round(end.durationMs / 100) / 10, at: new Date().toISOString() };
+  if (keep) { const at = path.join(keep, `${c.id}-${t.name}-${job.round}`); fs.rmSync(at, { recursive: true, force: true }); copy(work, path.join(at, 'work')); fs.copyFileSync(answerFile, path.join(at, 'answer.txt')); fs.copyFileSync(log, path.join(at, 'log.jsonl')); }
+  const lines = c.code && await linesOf(work, c.code, from);
+  return { text: t.name, case: c.id, round: job.round, ended: late ? 'timeout' : 'normal', started: Boolean(t.called && said.started?.includes(t.called)), met, usage: said.usage ?? null, seconds: Math.round(end.durationMs / 100) / 10, ...(c.code && { lines }), ...(Number.isInteger(said.refused) && { refused: said.refused }), at: new Date().toISOString() };
 }
 
 // Runs what is left. After each run the record is written, so that a limit in the middle loses nothing.

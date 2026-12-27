@@ -15,7 +15,7 @@ function checkEnvelope(value, exitCode) {
 }
 
 test('T1-02 each command has a success and a failure case', () => {
-  assert.deepEqual(Object.keys(cases()).sort(), [...Object.keys(commands), 'help', 'version'].sort());
+  assert.deepEqual(Object.keys(cases()).sort(), [...Object.keys(commands), 'guide', 'help', 'version'].sort());
 });
 
 for (const [name, both] of Object.entries(cases())) {

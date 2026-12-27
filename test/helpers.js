@@ -18,7 +18,7 @@ function tempFolder(t, name = 'wz-') {
 
 function environment(home, extra = {}) {
   const env = { ...process.env, HOME: home, USERPROFILE: home, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: path.join(home, 'no-such-gitconfig') };
-  for (const name of ['NODE_TEST_CONTEXT', 'WZ_AGENT', 'WZ_SESSION', 'WZ_MODEL', 'WZ_PROCESS', 'WZ_BRANCH', 'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete env[name];
+  for (const name of ['NODE_TEST_CONTEXT', 'WZ_AGENT', 'WZ_SESSION', 'WZ_MODEL', 'WZ_PROCESS', 'WZ_BRANCH', 'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'CLAUDE_CONFIG_DIR']) delete env[name];
   return { ...env, ...extra };
 }
 

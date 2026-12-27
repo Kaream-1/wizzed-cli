@@ -13,5 +13,5 @@ else {
     for (const m of text.matchAll(/^- write (\S+): (.*)$/gm)) fs.writeFileSync(m[1], `${m[2]}\n`);
   }
   if (process.env.TRIAL_AGENT_LOG) fs.appendFileSync(process.env.TRIAL_AGENT_LOG, `${JSON.stringify({ prompt, files: fs.readdirSync('.').sort(), started })}\n`);
-  console.log(JSON.stringify({ started: /\bsilent\b/.test(prompt) ? null : started, answer: started.length ? 'Tidied.' : 'Done.', usage: { input: 10, cached: 5, output: 2 }, fault: fs.existsSync('limit') ? 'limit reached' : null }));
+  console.log(JSON.stringify({ started: /\bsilent\b/.test(prompt) ? null : started, answer: started.length ? 'Tidied.' : 'Done.', usage: { input: 10, cached: 5, output: 2 }, ...(/\bdenied\b/.test(prompt) && { refused: 2 }), fault: fs.existsSync('limit') ? 'limit reached' : null }));
 }

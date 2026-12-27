@@ -2,12 +2,13 @@
 // The command frame: finds the command, reads its options, prints its answer and sets the exit code.
 const { parseArgs } = require('util');
 const { EXIT, WzError, envelope, failure } = require('./envelope.js');
+const { guideCommand } = require('./guide.js');
 const { version } = require('../package.json');
 
 // A command is an object with
 //   usage, summary   text for people
 //   words            [least, most] number of words after the command
-//   options          as for util.parseArgs; --json, --help and --version are always there
+//   options          as for util.parseArgs; --json, --help, --version and --guide are always there
 //   run({ words, options, cwd }) → { data, text, warnings, errors, exitCode }, or it throws a WzError
 // Each new command also gets a file in test/cases/.
 const commands = {
@@ -22,7 +23,7 @@ const commands = {
   doctor: require('./doctor.js').doctorCommand,
 };
 
-const GLOBAL = { json: { type: 'boolean' }, help: { type: 'boolean' }, version: { type: 'boolean' } };
+const GLOBAL = { json: { type: 'boolean' }, help: { type: 'boolean' }, version: { type: 'boolean' }, guide: { type: 'boolean' } };
 
 const find = name => {
   if (Object.hasOwn(commands, name)) return commands[name];
@@ -41,7 +42,7 @@ const helpCommand = {
   usage: 'wz --help [<command>]', words: [0, 1],
   run({ words: [name] }) {
     const shown = name === undefined ? Object.values(commands) : [find(name)];
-    const list = [...shown, helpCommand, versionCommand].map(({ usage, summary = '' }) => ({ usage, summary }));
+    const list = [...shown, guideCommand, helpCommand, versionCommand].map(({ usage, summary = '' }) => ({ usage, summary }));
     return {
       data: { commands: list },
       text: [...list.map(c => `${c.usage}\n    ${c.summary}`.trimEnd()), 'Every command accepts --json.'].join('\n'),
@@ -52,7 +53,8 @@ const helpCommand = {
 function choose(argv) {
   const name = argv.find(w => !w.startsWith('-'));
   if (argv.includes('--version')) return ['version', () => versionCommand, 0];
-  if (argv.includes('--help') || name === undefined) return ['help', () => helpCommand, 0];
+  if (argv.includes('--help') || (name === undefined && !argv.includes('--guide'))) return ['help', () => helpCommand, 0];
+  if (argv.includes('--guide')) return ['guide', () => guideCommand, 0];
   return [name, () => find(name), 1];
 }
 

@@ -68,6 +68,7 @@ jobs:
           node-version: 24.24.0
       - run: node Tools/check-documents.js
       - run: node Tools/check-skills.js
+      - run: node Tools/check-guide.js
       - name: T1-01 on a computer without Node
         if: runner.os == 'Linux'
         run: >
