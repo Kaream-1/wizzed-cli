@@ -10,6 +10,7 @@ const { withLock } = require('./files.js');
 const { ANSWERS, reasonOf } = require('./decide.js');
 const evidence = require('./evidence.js');
 const fingerprint = require('./fingerprint.js');
+const { lastKnown } = require('./git-settings.js');
 const records = require('./records.js');
 const schemaCheck = require('./schema-check.js');
 const { rebuild } = require('./state.js');
@@ -96,7 +97,7 @@ async function all(at) {
   const own = new Set([...state.packages].flatMap(([name, p]) => [...p.commits].filter(c => adopted.get(c) !== name)));
   const given = state.given.filter(d => d.package && ANSWERS.includes(d.decision)).map(d => ({ ...d, at: new Date(d.at).toISOString() })), names = [...new Set(given.map(d => d.package))].sort();
   const reviews = records.files('reviews', project).map(f => schemaCheck.parse('review', records.unchanged(f, fs.readFileSync(f, 'utf8')), f));
-  const [proofs, changed] = names.length ? await Promise.all([evidence.readAll(project), observed.changes(at, given, state.arrived, { own: c => own.has(c), adopted })]) : [[], new Map()];
+  const [proofs, changed] = names.length ? await Promise.all([evidence.readAll(project), observed.changes(at, given, state.arrived, { own: c => own.has(c), adopted, settings: lastKnown(state.journals) })]) : [[], new Map()];
   return {
     outcomes: names.map(name => work(project, name, { decisions: given.filter(d => d.package === name), journals: state.journals, evidence: proofs, reviews, observed: changed.get(name) ?? [] })),
     // No answer is neither approval nor a lesson, so nothing is stored about it.

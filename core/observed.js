@@ -4,11 +4,12 @@
 //   if it is a squash merge of an accepted change that holds something else than was accepted
 //   if it is a merge of an accepted branch that holds more than Git makes by itself
 const { git } = require('./git.js');
+const { guard } = require('./git-settings.js');
 const { patchOf } = require('./accepted.js');
 const history = require('./history.js');
 
 const AT_ONCE = 4, HUNK = /^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@/;
-const ask = async (root, ...words) => (await git(['-c', 'core.quotePath=false', ...words], { cwd: root })).stdout;
+const asked = async (root, words, set) => (await git(['-c', 'core.quotePath=false', ...words], { cwd: root, set })).stdout, ask = (root, ...words) => asked(root, words);
 const PLAIN = ['--no-ext-diff', '--no-textconv', '--no-color', '--no-renames'], exactly = file => `:(top,literal)${file}`; // A name can hold signs that Git reads as a pattern.
 
 // [{ path, added, removed }], null for a file that has no lines
@@ -40,8 +41,9 @@ async function writers(root, from, file, change) {
 
 // `given`: the decisions, the oldest first. `arrived`: from core/accepted.js. `own(sha)`: whether a commit is the work of a package.
 // `adopted`: commit → the package to which the owner added it by hand. For that package it stays a change after the yes; for the others it is work.
+// `settings`: how Git was set before the last session, see core/git-settings.js.
 // → Map: package → [{ commit, at, from, files: [{ path, added, removed }] }]. `from` is null for a merge: there Git itself shows it.
-async function changes({ root, target }, given, arrived, { own, adopted }) {
+async function changes({ root, target }, given, arrived, { own, adopted, settings }) {
   const found = new Map(), said = accepted => given.filter(d => d.package && d.decision === 'accept' && accepted(d));
   const strange = arrived.strange.map(s => s.commit).filter(c => !own(c));
   if (!strange.length) return found;
@@ -51,7 +53,7 @@ async function changes({ root, target }, given, arrived, { own, adopted }) {
     const d = given.findLast(x => x.commit === l.commit);
     bring(l.package, l.how === 'squashed' || !d?.details.base ? [log.get(l.as)].filter(Boolean) : [...(await history.commits(root, [l.commit], [d.details.base])).values()]);
   }
-  const waiting = said(d => d.details.files?.length && !arrived.landed.some(l => l.commit === d.commit)), merges = await history.changedMerges(root, strange.filter(c => log.get(c)?.parents.length > 1));
+  const waiting = said(d => d.details.files?.length && !arrived.landed.some(l => l.commit === d.commit)), merges = await history.changedMerges(root, strange.filter(c => log.get(c)?.parents.length > 1), settings);
   const note = (name, c, from, files) => { if (files.length && (adopted.get(c.sha) ?? name) === name) found.set(name, [...found.get(name) ?? [], { commit: c.sha, at: new Date(+c.author.split(' ').at(-1) * 1000).toISOString(), from, files }]); };
 
   for (const sha of strange.reverse()) {
@@ -59,7 +61,7 @@ async function changes({ root, target }, given, arrived, { own, adopted }) {
     if (!c?.parents.length) continue;
     if (c.parents.length > 1) {
       const names = merges.has(sha) ? [...brought].filter(([, list]) => c.parents.some(p => list.has(p))).map(([n]) => n) : [];
-      if (names.length) { const files = numbers(await ask(root, 'show', '--no-textconv', '--remerge-diff', '--numstat', '-z', '--format=', '--no-color', sha)); for (const n of names) note(n, c, null, files); }
+      if (names.length) { const files = numbers(await asked(root, ['show', '--no-textconv', '--remerge-diff', '--numstat', '-z', '--format=', '--no-color', sha], await guard(root, settings))); for (const n of names) note(n, c, null, files); }
       continue;
     }
     const [from] = c.parents, squash = waiting.find(d => d.details.files.every(f => c.files.includes(f.path)));

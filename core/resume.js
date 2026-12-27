@@ -5,6 +5,7 @@ const { deviceName } = require('./config.js');
 const { withLock } = require('./files.js');
 const { isRunning } = require('./running.js');
 const { git } = require('./git.js');
+const { known } = require('./git-settings.js');
 const { UNNAMED, newClaimId, caller, held, claimOf, readClaim, takeClaim, releaseClaim } = require('./claim.js');
 const shared = require('./shared-claim.js');
 const { pushedWork, prepare } = require('./branch.js');
@@ -157,7 +158,7 @@ async function claimForAll(at, name, who, takeover) {
   return inWorktree(at, start, await claimPackage({ ...at, commit: start, branch: `wz/${name}/${claimId.slice(0, 8)}` }, name, who, claimId, { over }));
 }
 async function inWorktree(at, start, done) {
-  const worktree = await prepare(at.root, done.data.claim, start);
+  const worktree = await prepare(at.root, done.data.claim, start, { before: await known(at.profile.project) });
   return { ...done, data: { ...done.data, worktree }, text: `${done.text}\nWork here: ${worktree}` };
 }
 

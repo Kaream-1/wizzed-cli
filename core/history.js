@@ -5,6 +5,7 @@ const fs = require('fs'), path = require('path');
 const { createHash, randomBytes } = require('crypto');
 const { EXIT, WzError } = require('./envelope.js');
 const { git } = require('./git.js');
+const { guard, guards, openFiles } = require('./git-settings.js');
 const packages = require('./packages.js');
 
 const PACKAGES = '.wizzed/packages/', LARGE = 1_000_000;
@@ -23,21 +24,23 @@ async function merged(root, commit) {
   return new Set(lines(stdout));
 }
 
-// [{ path, head, branch, main, present, files }]. `files` are the uncommitted ones. A folder that somebody removed has none.
-async function worktrees(root) {
+// [{ path, head, branch, main, present, locked, gone }]. gone: somebody removed the folder.
+async function places(root) {
   const { stdout } = await git(['worktree', 'list', '--porcelain', '-z'], { cwd: root });
-  const found = stdout.split('\0\0').filter(Boolean).map((block, i) => {
+  return stdout.split('\0\0').filter(Boolean).map((block, i) => {
     const field = Object.fromEntries(parts(block).map(l => { const at = l.indexOf(' '); return at < 0 ? [l, ''] : [l.slice(0, at), l.slice(at + 1)]; }));
     return { path: field.worktree, head: field.HEAD ?? null, branch: field.branch?.replace(/^refs\/heads\//, '') ?? null, main: i === 0, present: field.worktree === root, bare: 'bare' in field, locked: 'locked' in field };
-  }).filter(w => !w.bare);
-  const unreadable = [];
+  }).filter(w => !w.bare).map(w => ({ ...w, gone: !fs.existsSync(w.path) }));
+}
+
+// The same with `files`, the uncommitted ones. A folder that is gone has none. `before`: how Git was set before the last session, see core/git-settings.js.
+async function worktrees(root, before) {
+  const found = await places(root), settings = await guards(root, found.filter(w => !w.gone).map(w => w.path), before), unreadable = [];
   await Promise.all(found.map(async w => {
     w.files = [];
-    w.gone = !fs.existsSync(w.path);
     if (w.gone) { if (w.locked) unreadable.push(`${w.path}: locked, and not there`); return; } // Locked: for example on a drive that is not connected.
     try {
-      const r = await git(['status', '--porcelain', '-z', '--no-renames', '--untracked-files=all'], { cwd: w.path });
-      w.files = parts(r.stdout).map(l => l.slice(3)).sort();
+      w.files = (await openFiles(w.path, before, { all: true, set: settings(w.path) })).sort();
     } catch (e) { if (!(e instanceof WzError)) throw e; unreadable.push(`${w.path}: ${e.message}`); }
   }));
   // "Could not look" is never "no difference" (section 8).
@@ -152,11 +155,11 @@ async function differ(root, questions, found = new Map()) {
   };
 }
 
-// Of these merges, those that hold more than Git would have made of their parents by itself.
-async function changedMerges(root, list) {
+// Of these merges, those that hold more than Git would have made of their parents by itself. Git does the merges again for it, with the merge drivers of the project.
+async function changedMerges(root, list, before) {
   if (!list.length) return new Set();
   const mark = `\x01${randomBytes(8).toString('hex')}`;
-  const { stdout } = await git(['show', '--remerge-diff', '--name-only', '-z', '--no-show-signature', '--no-color', `--format=${mark}%H%x00`, ...list], { cwd: root });
+  const { stdout } = await git(['show', '--remerge-diff', '--name-only', '-z', '--no-show-signature', '--no-color', `--format=${mark}%H%x00`, ...list], { cwd: root, set: await guard(root, before) });
   return new Set(stdout.split(mark).slice(1).filter(b => b.split('\0').slice(1).some(n => n.trim())).map(b => b.slice(0, b.indexOf('\0'))));
 }
 
@@ -185,4 +188,4 @@ async function packageFiles(root, pairs) {
   return (c, n) => found.get(`${c} ${n}`) ?? null;
 }
 
-module.exports = { heads, merged, worktrees, unread, checksum, commits, order, trees, differ, changedMerges, packageNames, packageFiles, unique };
+module.exports = { heads, merged, places, worktrees, unread, checksum, commits, order, trees, differ, changedMerges, packageNames, packageFiles, unique };

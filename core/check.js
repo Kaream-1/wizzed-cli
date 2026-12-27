@@ -5,6 +5,7 @@ const { randomBytes } = require('crypto');
 const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
 const { git, withoutPlaces, repositoryRoot, presentBranch } = require('./git.js');
+const { known, guard, openFiles, dirtySubmodules } = require('./git-settings.js');
 const { matches } = require('./paths.js');
 const engines = require('./engines.js');
 const { probe } = require('./needs.js');
@@ -32,18 +33,19 @@ const pictures = require('./pictures.js');
 const LAST_LINES = 20, LOG_DAYS = 30;
 
 // Everything that differs from the point where the branch left the target: up to `commit`, or without it also uncommitted and new files.
-// A renamed file counts with both names. { base, paths }
-async function changes(root, target, commit = null) {
+// A renamed file counts with both names. `before`: how Git was set before the last session, see core/git-settings.js. { base, paths }
+async function changes(root, target, commit = null, before = null) {
   const common = await git(['merge-base', target.commit, commit ?? 'HEAD'], { cwd: root, accept: [0, 1] });
   if (common.exitCode) {
     throw new WzError(EXIT.notReady, 'NO_COMMON_POINT', `This branch and ${target.branch} have no common commit here`, 'If only a part of the history was fetched: git fetch --unshallow');
   }
-  const base = common.stdout, list = async (...words) => (await git(words, { cwd: root })).stdout.split('\0').filter(Boolean);
-  const [known, added] = await Promise.all([
-    list('diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--ignore-submodules=none', base, ...(commit ? [commit] : []), '--'),
+  const base = common.stdout, set = commit ? {} : await guard(root, before), list = async (...words) => (await git(words, { cwd: root, set })).stdout.split('\0').filter(Boolean);
+  const [differ, added, inner] = await Promise.all([
+    list('diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--ignore-submodules=dirty', base, ...(commit ? [commit] : []), '--'),
     commit ? [] : list('ls-files', '--others', '--exclude-standard', '-z'),
+    commit ? [] : dirtySubmodules(root, before),
   ]);
-  return { base, paths: [...new Set([...known, ...added])].sort() };
+  return { base, paths: [...new Set([...differ, ...added, ...inner])].sort() };
 }
 
 const select = (profile, paths) => profile.checks.filter(c => c.when.some(pattern => paths.some(p => matches(pattern, p))));
@@ -206,7 +208,7 @@ async function inCleanCopy({ root, profile }, commit, checks, record, { base, sc
 
 // The fast checks in the worktree. Their records tell what happened, but never make a commit ready: the files here can differ from it.
 async function whileWorking(at) {
-  const { root, profile, target } = at, claim = ownClaim(at), { base, paths } = await changes(root, target);
+  const { root, profile, target } = at, claim = ownClaim(at), { base, paths } = await changes(root, target, null, await known(profile.project));
   const weaker = await weakened.inChange(root, profile, { base, paths }, null);
   const matching = select(profile, paths), now = matching.filter(c => c.stage === 'fast');
   const level = classify(profile, paths, weaker);
@@ -234,7 +236,7 @@ async function commitNeeds({ root, profile, target, commit, branch }, names) {
   const [{ base, paths }, files, open] = await Promise.all([
     changes(root, target, commit),
     Promise.all(names.map(async name => [name, await packages.read(root, commit, name)])),
-    git(['status', '--porcelain', '-z', '--no-renames'], { cwd: root }).then(r => r.stdout.split('\0').filter(Boolean).length),
+    known(profile.project).then(before => openFiles(root, before)).then(files => files.length),
   ]);
   const warnings = [];
   if (open) warnings.push({ code: 'UNCOMMITTED', message: `Not committed here and therefore not looked at: ${open} ${open === 1 ? 'file or folder' : 'files or folders'}` });
@@ -339,7 +341,7 @@ async function status(at) {
 async function giveReason(at, key, text) {
   const { root, profile, target } = at, claim = ownClaim(at);
   if (!claim) throw new WzError(EXIT.notReady, 'NO_CLAIM', 'This session holds no package on this branch, so nobody could tell whose reason this is', 'wz claim <package>');
-  const change = await changes(root, target), found = await weakened.inChange(root, profile, change, null);
+  const change = await changes(root, target, null, await known(profile.project)), found = await weakened.inChange(root, profile, change, null);
   if (!found.some(w => w.key === key)) {
     const committed = await changes(root, target, at.commit), tests = oldCode.testsIn(profile, await documents.tree(root, at.commit), committed.paths);
     found.push(...await weakened.inChange(root, profile, committed, at.commit), ...oldCode.reports(tests, evidence.read(profile.project, at.commit).filter(r => r.package === claim.package && !r.repeated)).passed);

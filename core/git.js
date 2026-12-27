@@ -8,6 +8,9 @@ const PLACES = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 
 const PART = 64 * 1024 * 1024;
 const withoutPlaces = env => Object.fromEntries(Object.entries(env).filter(([name]) => !PLACES.includes(name)));
 
+// What could start a program that a session wrote into the project, and what wz never needs: hooks, a file monitor, the way into submodules, and a look at
+// the signature of each commit.
+const NEVER = { 'core.hooksPath': '/dev/null', 'core.fsmonitor': 'false', 'submodule.recurse': 'false', 'log.showSignature': 'false' };
 // Settings for one call, { name: value }. With "-c" a name that holds "=" would be cut in the wrong place.
 function settingsFor(env, set) {
   const first = +env.GIT_CONFIG_COUNT || 0, all = Object.entries(set);
@@ -23,6 +26,7 @@ function isFixed([command, ...rest], { binary, input, index, set }) {
 }
 
 // Runs Git and returns its output. An exit code that is not in `accept` is an outside failure. `index`: a file that takes the place of the index.
+// `set`: settings for this call. One that reads or writes the files of a worktree needs those of `guard` in core/git-settings.js.
 async function git(words, options) {
   const key = isFixed(words, options) && JSON.stringify([options.cwd, words]);
   if (key && kept.has(key)) return { exitCode: 0, stdout: kept.get(key) };
@@ -32,7 +36,7 @@ async function git(words, options) {
 }
 
 async function run(words, { cwd, accept = [0], input, binary, index, set = {} }) {
-  const r = await capture(['git', ...words], { cwd, input, binary, env: { ...withoutPlaces(process.env), GIT_OPTIONAL_LOCKS: '0', ...settingsFor(process.env, set), ...(index && { GIT_INDEX_FILE: index }) } }); // Only asking must change nothing.
+  const r = await capture(['git', ...words], { cwd, input, binary, env: { ...withoutPlaces(process.env), GIT_OPTIONAL_LOCKS: '0', ...settingsFor(process.env, { ...NEVER, ...set }), ...(index && { GIT_INDEX_FILE: index }) } }); // Only asking must change nothing.
   if (!accept.includes(r.exitCode)) throw new WzError(EXIT.outside, 'GIT', `git ${words.find((w, i) => w !== '-c' && words[i - 1] !== '-c')} failed: ${r.stderr.trim() || `it said nothing, exit code ${r.exitCode ?? r.signal}`}`);
   return { exitCode: r.exitCode, stdout: binary ? r.stdout : r.stdout.replace(/\n$/, '') };
 }
