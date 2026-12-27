@@ -23,3 +23,4 @@ What each version changes for its users. The newest is on top.
 - `wz review` has a ready commit reviewed by a new session that can only read. Something that a user sees counts as proven only with a check of the started product or a picture of it. `--packet` prints what a reviewer gets.
 - `wz review --page` shows the owner one page about a change, and `wz review --decide` records the answer: accept, return or reject, only by a person at a terminal. A protected change needs the name of a qualified reviewer. `wz state` says whether accepted work reached the target branch, also after a squash merge, and lists every other commit there.
 - A check can use a browser or, on Windows, a tool for desktop programs (`engines`), and keep pictures (`pictures`).
+- Commands are faster on Windows: Git is started once per question instead of twice, and what lies in a commit is read once.

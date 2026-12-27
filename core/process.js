@@ -21,6 +21,13 @@ function isProgram(file) {
   } catch { return false; }
 }
 
+// Git for Windows puts a small starter into the search path, <Git>\cmd\git.exe. All it does is start the real program, so every question to Git
+// would cost two starts, and a start takes a quarter of a second on some computers. Both read the same settings and find the same shell.
+function withoutStarter(file) {
+  if (!windows || !/\\cmd\\git\.exe$/i.test(file)) return file;
+  return ['mingw64', 'clangarm64', 'mingw32'].map(part => path.resolve(file, '..', '..', part, 'bin', 'git.exe')).find(isProgram) ?? file;
+}
+
 // The file that a command word means. Relative and empty entries of the search path are left out:
 // they would let a project put its own file in the place of a program.
 function findFile(word, cwd, env) {
@@ -33,7 +40,7 @@ function findFile(word, cwd, env) {
   }
   for (const folder of folders) for (const name of names) {
     const file = path.resolve(folder, name);
-    if (word && isProgram(file)) return file;
+    if (word && isProgram(file)) return named ? file : withoutStarter(file);
   }
   throw new WzError(EXIT.notReady, 'COMMAND_NOT_FOUND', `The program "${word}" was not found`);
 }
