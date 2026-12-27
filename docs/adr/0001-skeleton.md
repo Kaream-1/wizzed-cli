@@ -11,7 +11,7 @@
 | `core/profile.js` | `load(root)`, `parse(text, label)`, `unknownFacts(profile)` | `load` gives `{ profile, target }` from the target branch (R1-06), see [0002](0002-target-branch-and-formats.md) |
 | `core/paths.js` | `matches(pattern, path)` | The only place that knows path patterns |
 | `core/process.js` | `locate`, `start` (child process), `capture` (waits, keeps the output) | On Windows Git is started itself, not through its starter `cmd\git.exe`, which costs a second start. Options of `child_process.spawn` are passed on. `timeout` stops only the program itself; for programs of a project use `core/process-tree.js` |
-| `core/git.js` | `git(words, { cwd, accept })`, `repositoryRoot`, `presentBranch` | Read file names with `-z`. A question that names a whole commit number is asked once in each folder, because its answer cannot change; that something is missing is never kept |
+| `core/git.js` | `git(words, { cwd, accept, set })`, `repositoryRoot`, `presentBranch` | Read file names with `-z`. A question that names a whole commit number is asked once in each folder, because its answer cannot change; that something is missing is never kept. A call that looks at the files of a worktree needs `set` from `core/git-settings.js` ([0021](0021-checkpoints.md)) |
 | `core/config.js` | `home(...parts)`, `load()`, `deviceName()` | |
 | `core/claim.js` | `readClaim`, `takeClaim`, `releaseClaim`, `caller` | The commands are in `core/resume.js`, see [0007](0007-state-and-recovery.md) |
 

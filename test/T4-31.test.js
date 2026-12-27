@@ -7,6 +7,7 @@ const { stateProject, NAME } = require('./state-project.js');
 const { load } = require('../core/profile.js');
 const { rebuild } = require('../core/state.js');
 const { readClaim } = require('../core/claim.js');
+const { leadingSettings, noted } = require('../core/git-settings.js');
 const branches = require('../core/branch.js');
 const checkpoints = require('../core/checkpoint.js');
 const watching = require('../core/watch.js');
@@ -78,7 +79,7 @@ test('T4-31 no program that a session put into the settings of Git or its hooks 
   const program = (name, then = '') => `node -e "require('fs').writeFileSync('${path.join(marks, name).replaceAll('\\', '/')}', '')${then}"`, ran = () => { const all = fs.readdirSync(marks).sort(); for (const m of all) fs.rmSync(path.join(marks, m)); return all; };
   p.git('config', 'filter.own.clean', program('own', ";process.stdout.write('by the owner')"));
   p.git('checkout', '-q', '-b', 'wz/p-1/1'); p.ok(await p.wz('s', 'claim', 'p-1')); p.git('checkout', '-q', 'main');
-  const claim = readClaim(NAME, 'p-1'), place = await branches.prepare(p.cwd, claim, p.git('rev-parse', 'main')), settings = await branches.leadingSettings(p.cwd), digest = branches.digestOf(settings);
+  const claim = readClaim(NAME, 'p-1'), place = await branches.prepare(p.cwd, claim, p.git('rev-parse', 'main')), settings = await leadingSettings(p.cwd), { programs: digest } = noted(settings);
   const write = text => { for (const f of ['own.txt', 'local.txt', 'equal.txt', 'other.txt', 'process.txt']) { const file = path.join(place, 'p-1', f); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, `${text}\n`); fs.utimesSync(file, late, late); } }; // As new as the index, so Git reads them again whenever it writes one.
   const show = (commit, f) => p.git('cat-file', 'blob', `${commit}:p-1/${f}.txt`);
   fs.writeFileSync(path.join(place, '.gitattributes'), 'own.txt filter=own\nlocal.txt filter=local\nequal.txt filter=a=b\nother.txt filter=other\nprocess.txt filter=long\n');

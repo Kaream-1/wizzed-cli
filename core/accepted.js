@@ -49,7 +49,8 @@ async function answers(project) {
 const newest = given => new Map(given.filter(d => d.package).map(d => [d.package, d]));
 
 // { since, landed: [{ package, commit, as, how }], strange: [{ commit, message }] }. `since` is null as long as nothing was decided.
-async function recognise({ root, target }, given) {
+// `settings`: how Git was set before the last session, see core/git-settings.js.
+async function recognise({ root, target }, given, settings) {
   if (!given.length) return { since: null, landed: [], strange: [] };
   const last = [...new Map(given.map(d => [d.commit, d])).values()], yes = last.filter(d => d.decision === 'accept');
   const starts = given.map(d => d.details.target ?? d.commit), there = await history.trees(root, history.unique([...starts, ...yes.map(d => d.commit)]));
@@ -65,7 +66,7 @@ async function recognise({ root, target }, given) {
     for (const c of open) if (log.has(c) && !accepted.has(c) && !(before && isAncestor(c, before))) { accepted.add(c); open.push(...log.get(c).parents); }
   }
   const others = [...log.values()].filter(c => !accepted.has(c.sha)), merges = others.filter(c => c.parents.length > 1 && c.parents.some(p => accepted.has(p)));
-  const changed = await history.changedMerges(root, merges.map(c => c.sha)), fine = new Set(merges.filter(c => !changed.has(c.sha)).map(c => c.sha));
+  const changed = await history.changedMerges(root, merges.map(c => c.sha), settings), fine = new Set(merges.filter(c => !changed.has(c.sha)).map(c => c.sha));
   const waiting = yes.filter(d => d.details.files?.length && !landed.some(l => l.commit === d.commit));
   for (const c of others.filter(x => x.parents.length === 1 && x.files.length).reverse()) {
     const paths = [...c.files].sort().join('\0'), same = waiting.filter(d => d.details.files.map(f => f.path).sort().join('\0') === paths);
