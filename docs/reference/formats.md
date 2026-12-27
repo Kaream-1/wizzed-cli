@@ -253,6 +253,7 @@ In `records/evidence/<project>/<package>/`, one file per result. Only `wz` write
 | `evidence.where.device`, `evidence.where.os`, `evidence.where.ci` | Where it ran, and whether that was the CI |
 | `evidence.agent`, `evidence.model` | Who worked |
 | `evidence.logSha256`, `evidence.logPlace` | Checksum of the log, and where the log is |
+| `evidence.fingerprint` | Only for a check that failed: name of the check and the first lines about an error, without numbers and paths, as a short checksum. The same failure has the same one at another commit |
 | `evidence.ranIn` | `clean_copy` or `worktree`. Only the first can make a commit ready |
 | `evidence.repeated` | The check of a finished package ran again at a later commit |
 | `evidence.dataAt` | How old the data on known weaknesses was. Only in the evidence of `wz.weaknesses` |
@@ -292,7 +293,7 @@ In `state/journal/<project>/`, one line per entry. It says what `wz` did, not wh
 | `journal.phase` | `intent` before the action, `result` after it, `note` for everything else |
 | `journal.session`, `journal.process` | Who did it |
 | `journal.commit` | The commit it concerns, or `null` |
-| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, what comes next after a [handoff](#handoff), or, with a key that begins with `change@`, why a session was changed. For `checkpoint`: its commit, or which ones were removed. For `activity`: see below |
+| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, what comes next after a [handoff](#handoff), or, with a key that begins with `change@`, why a session was changed. For `checkpoint`: its commit, or which ones were removed. For `session-start`: how the session ended, the version of `wz`, and in `had` the skills, packs and lessons of its task. For `activity`: see below |
 | `journal.usage` | After a session: the [usage reading](#usage-reading). Otherwise `null` |
 
 **What a session did** stands in the note `activity`. What the agent does not report is `unavailable`. No conversation, no output and no command line stands there.
@@ -329,9 +330,40 @@ In `.wizzed/records/decisions/<project>/`, one file for each decision. Records a
 | `decision.reason` | Why, may be empty |
 | `decision.at` | When, by universal time |
 | `decision.secondsOnPage` | How long the page was open, or `null` |
-| `decision.details` | More for this type. For `contract`, `objective` names the objective. For `change`: `target`, `base` and `branch` say where it stood, `warnings` and `findings` count what the page showed, and `files` holds checksums of the change of each file, so that it is recognised after a squash merge too |
+| `decision.details` | More for this type. For `contract`, `objective` names the objective. For `change`: `target`, `base` and `branch` say where it stood, `warnings` and `findings` count what the page showed, and `files` holds checksums of the change of each file, so that it is recognised after a squash merge too. For `return` and `reject`, `reason` holds the reason from the list; `decision.reason` keeps the text as it was given |
 
 Lines written by hand before this command existed lie in `.wizzed/records/approvals/<project>.jsonl`. `wz state` reads them where they are. Each needs `at`, `commit`, `decision` and `by`.
+
+## Outcome
+`records/outcomes/<project>.jsonl`: what became of each decided package, one line each. Only `wz` writes it, and only adds. The last line with an `id` counts. It is worked out from the other records, so it can be deleted and made again. What nobody knows is `unavailable`, never 0.
+
+| Field | Meaning |
+|---|---|
+| `outcome.schemaVersion` | 1 |
+| `outcome.id`, `outcome.project`, `outcome.package` | `o-` and the name of the package, the project, the package |
+| `outcome.at` | When the last thing happened that this line holds: the decision, or the later change |
+| `outcome.commit`, `outcome.class`, `outcome.decision` | The commit of the last decision, the class of the change, and `accept`, `return` or `reject` |
+| `outcome.feedback` | `explicit`: the owner answered. `observed`: the owner also changed the accepted work |
+| `outcome.decisions[].at`, `outcome.decisions[].commit`, `outcome.decisions[].decision` | Every decision about this package, the oldest first |
+| `outcome.decisions[].reason`, `outcome.decisions[].words` | The reason from the list, `null` for `accept`, and the owner's own words, or `null` |
+| `outcome.attempts`, `outcome.repairs` | How many sessions built, without planned changes of session and limits of the plan; and how many of these followed a failed final check or a failed review |
+| `outcome.failures[].class` | `F1`: from outside, such as a limit of the plan. `F2`: the session failed or was cut off. `F3`: a check failed, or a critical or major finding. `F4` to `F7` are not used yet |
+| `outcome.failures[].what`, `outcome.failures[].fingerprint`, `outcome.failures[].commit` | `session`, `review` or the name of the check; its fingerprint; and the commit |
+| `outcome.findings` | Confirmed findings of all reviews, each once. `unavailable` without a review |
+| `outcome.findings[].severity`, `outcome.findings[].path`, `outcome.findings[].claim` | As in the review |
+| `outcome.findings[].fingerprint`, `outcome.findings[].commit` | Its fingerprint, and the commit at which it was found first |
+| `outcome.refused` | How many actions were refused in all sessions |
+| `outcome.tokens.input`, `outcome.tokens.output`, `outcome.tokens.cacheRead`, `outcome.tokens.cacheWrite` | What all sessions used together |
+| `outcome.sessions[].id`, `outcome.sessions[].step`, `outcome.sessions[].outcome` | Each session, `build` or `review`, and how it ended. `cut_off`: its `wz` ended before it did |
+| `outcome.sessions[].agent`, `outcome.sessions[].agentVersion`, `outcome.sessions[].model`, `outcome.sessions[].wizzed` | Who worked, and the version of `wz` that started it |
+| `outcome.sessions[].skills[].name`, `outcome.sessions[].skills[].version`, `outcome.sessions[].skills[].sha256` | The skills that its task held, each with its version or checksum |
+| `outcome.sessions[].packs[].name`, `outcome.sessions[].packs[].version`, `outcome.sessions[].packs[].sha256` | The packs that its task held, each with its version or checksum |
+| `outcome.sessions[].lessons[].name`, `outcome.sessions[].lessons[].version`, `outcome.sessions[].lessons[].sha256` | The lessons that its task held, each with its version or checksum |
+| `outcome.sessions[].refused` | How many actions were refused in this session |
+| `outcome.sessions[].tokens.input`, `outcome.sessions[].tokens.output`, `outcome.sessions[].tokens.cacheRead`, `outcome.sessions[].tokens.cacheWrite` | What this session used |
+| `outcome.observed[].commit`, `outcome.observed[].at` | A later commit on the target branch that changed the accepted work |
+| `outcome.observed[].from` | The commit to compare it with, or `null` for a merge, which Git itself shows |
+| `outcome.observed[].files[].path`, `outcome.observed[].files[].added`, `outcome.observed[].files[].removed` | What changed, in lines. `null` if the file has none |
 
 ## Recovery record
 In `records/recovery/<project>/`. It shows what was found before a claim was given.

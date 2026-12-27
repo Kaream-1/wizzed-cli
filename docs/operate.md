@@ -10,7 +10,7 @@ Everything of Wizzed on a device is in `.wizzed` in the user profile. The projec
 | `app/` | The present release and the one before, each with its runtime | Install again |
 | `bin/` | The start file `wz` | Install again |
 | `engines/` | Outside programs, and their files as fetched | Install again |
-| `records/` | Evidence, that of a CI in `ci/`, recovery records, handoffs, and in `decisions/` what the owner decided | **Cannot be made again.** The final check must run again for each open commit, and the owner must approve each open contract again. `wz state` then no longer knows which commits were accepted |
+| `records/` | Evidence, that of a CI in `ci/`, reviews, recovery records, handoffs, in `decisions/` what the owner decided, and in `outcomes/` what became of each package | **Cannot be made again,** except `outcomes/`: `wz review --outcomes` works it out from the others and the journal. The final check must run again for each open commit, and the owner must approve each open contract again. `wz state` then no longer knows which commits were accepted |
 | `state/` | Claims and journal; in `pending-claims/` claims without a clear answer, in `sights/` since when a claim of another holder is unchanged; in `weaknesses/` the fetched data on known weaknesses; in `parts/` what registries said about parts, for a day; in `impact/` what the impact engine knows about each worktree; in `sessions/` the task and the output of each session of an agent, with complete command lines, for 30 days; in `runs/` which run works now | Claims are gone, the history of actions too. Git and evidence still give most of the state. The data is fetched or built again |
 | `logs/` | Output of checks, for 30 days | Nothing to do |
 | `worktrees/` | Clean copies while a check runs. In `runs/` the worktrees of packages that agents build | In `runs/`: files that are not committed are lost. Commits are in the repository of the project |
@@ -65,6 +65,7 @@ Start with `wz doctor`. It changes nothing.
 | `USAGE_UNREADABLE` | Start the agent by hand and look whether it is signed in with its plan. After an update of the agent: `wz doctor` says whether its version was tested |
 | `SESSION_NOT_READY` | Repair the settings file of the agent. `wz` does not start without it, because it could hold something that you forbid |
 | `wz run` was cut off | Start it again with the same package. It goes on where the last one ended, on the same branch |
+| `OUTCOME_OPEN` | Your decision is stored. Repair what the message names, then `wz review --outcomes` |
 | `CHECKPOINT_FAILED` | The work itself lies in the worktree that the run names. Look whether a program holds one of its files, and whether the disk is full |
 | `CONTEXT_UNKNOWN` | Nothing to repair. After an update of the agent: `wz doctor` says whether its version was tested |
 | A finished package still has its worktree | Look at it, then `git worktree remove <folder>`. `wz` does not remove it yet |

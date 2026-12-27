@@ -20,8 +20,9 @@
 | `wz review --packet` | Prints what the reviewer gets, for an agent that `wz` cannot start. Starts nothing and records nothing |
 | `wz review --page` | Prints the approval page of the latest commit: what changes, its class, warnings, checks, findings, criteria, how to undo it, and what `wz` advises. Needs no claim. Records nothing |
 | `wz review --decide` | Takes `accept`, `return` or `reject`. Shows the page, asks you, and records your answer about this commit. Only for a person at a terminal. It merges nothing. [How to](../use.md#decide-about-a-change) |
-| `wz review --reason` | With `--decide`: why. Needed for `return`, for `reject`, and to accept although the review asks for repairs |
+| `wz review --reason` | With `--decide`: why. For `return` and `reject` one of `wrong-behaviour`, `incomplete`, `not-wanted`, `poor-quality`, `too-large`, `unclear-page` and `other`; own words can follow a colon. Also needed, as free text, to accept although the review asks for repairs |
 | `wz review --reviewer` | With `--decide accept`: the name of the qualified person who looked at a protected change. Without it such a change cannot be accepted |
+| `wz review --outcomes` | Works out what became of each decided package, shows it, and stores what is new. Also names the packages that wait for a decision. Needs no claim and starts no agent. [How to](../use.md#see-what-became-of-the-work) |
 | `wz check --records` | With `--ci`: the file for the evidence. It only adds lines. Without it the file lies in `.wizzed/records/ci/` |
 | `wz check --reason` | Takes the key of a report about tests and one text in quotation marks: why a test was weakened, or why a new test rightly passes on the old code. Needs a claim. The reason stands in the journal |
 | `wz check --impact` | Takes one or more files: names the files and tests that use them, over any number of steps, in the present state of the worktree. A help for searching, never a proof. Needs `impact` in the profile |

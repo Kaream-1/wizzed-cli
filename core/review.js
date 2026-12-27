@@ -16,6 +16,7 @@ const packages = require('./packages.js');
 const pictures = require('./pictures.js');
 const packet = require('./review-packet.js');
 const approval = require('./page.js');
+const outcome = require('./outcome.js');
 const answers = require('./review-answer.js');
 const recovery = require('./recovery.js');
 const journal = require('./journal.js');
@@ -52,7 +53,8 @@ async function earlier(at, name) {
 // --- Who reviews (R2-14, R2-16) ---
 
 const vendorOf = a => a.manifest.vendor ?? a.id;
-const canReview = a => a.manifest.capabilities.readOnly?.status === 'supported';
+// An own memory would bring the reviewer something that nobody sees (R12-03).
+const canReview = a => ['readOnly', 'memoryOff'].every(c => a.manifest.capabilities[c]?.status === 'supported');
 
 // { adapter, model, strength, by, sameVendor }. A protected change goes to another maker's agent, if one is on this device and the owner
 // allows it for this project. Without that permission no change goes to another maker.
@@ -64,7 +66,7 @@ async function reviewer({ project, level, author, cwd }, { all = adapters.list()
     for (const a of all.filter(x => !same(x) && canReview(x))) if (['tested', 'newer'].includes((await versionOf(a, { cwd })).state)) return { adapter: a, model: a.manifest.models.strong, strength: 'strong', by: 'another maker', sameVendor: false };
   }
   const choice = first();
-  if (!canReview(choice.adapter)) throw new WzError(EXIT.notReady, 'CANNOT_REVIEW', `The agent "${choice.adapter.id}" cannot be started without write access, so it may not review`, 'Choose another one for the step "review" in the settings of this device');
+  if (!canReview(choice.adapter)) throw new WzError(EXIT.notReady, 'CANNOT_REVIEW', `The agent "${choice.adapter.id}" cannot be started without write access and without its own memory, so it may not review`, 'Choose another one for the step "review" in the settings of this device');
   if (!same(choice.adapter) && !allowed) throw new WzError(EXIT.notReady, 'VENDOR_NOT_ALLOWED', `This change would go to another maker, "${vendorOf(choice.adapter)}", and nobody has allowed that for ${project}`, 'In the settings of this device: "secondVendor": true for the project');
   return { ...choice, sameVendor: same(choice.adapter) };
 }
@@ -123,12 +125,12 @@ const pathsIn = text => [...new Set([...(text ?? '').matchAll(/"path"\s*:\s*("(?
 async function perform(at, claim, p, who, { signal, run = session.run }) {
   const { root, profile, target, commit } = at, where = await places(at, p.passed, signal), counter = await lineCounter(at, p.base);
   const form = `Your last message is only this JSON object, filled in:\n\n${JSON.stringify(answers.EXAMPLE, null, 1)}`;
-  const task = `${skill()}\n\n${form}\n\n${textOf(p, where)}`, criteria = p.file.acceptance;
+  const text = skill(), had = { skills: [{ name: 'review', sha256: records.sha256(text) }], packs: [], lessons: [] }, task = `${text}\n\n${form}\n\n${textOf(p, where)}`, criteria = p.file.acceptance;
   try {
     let said, wrong = [];
     for (let n = 1; n <= TRIES; n++) {
       // Again in a new session: one session, one result (AR-11).
-      const s = await run({ step: 'review', kind: p.class.class, choice: who, rights: 'read', cwd: where.before, folders: [where.after, where.pictures], seconds: SECONDS, signal, commit, where: { project: profile.project, claim },
+      const s = await run({ step: 'review', kind: p.class.class, choice: who, rights: 'read', cwd: where.before, folders: [where.after, where.pictures], seconds: SECONDS, signal, commit, had, where: { project: profile.project, claim },
         task: n === 1 ? task : `${task}\n\nAn earlier answer could not be used:\n${wrong.map(w => `- ${w}`).join('\n')}\nReview again, and avoid these faults.\n` });
       if (s.outcome !== 'finished') throw new WzError(s.exitCode, 'NO_REVIEW', `The review did not finish: ${s.reason}`, `Output: ${s.log}`);
       if (s.session === claim.session) throw new WzError(EXIT.outside, 'SAME_SESSION', 'The review ran in the session of the author, so it does not count');
@@ -141,10 +143,10 @@ async function perform(at, claim, p, who, { signal, run = session.run }) {
     const { session: number, agent, model, usedModel } = said.session, judged = answers.judge(said, { criteria, profile, passed: p.passed, unseen: p.unseen });
     const record = { schemaVersion: 1, project: profile.project, package: p.name, commit, rulesCommit: target.commit, basedOn: p.previous?.commit ?? null, claimId: claim.claimId, at: new Date().toISOString(), kind: 'general', class: p.class.class,
       ...judged, reviewer: { session: number, agent, model: usedModel ?? model ?? null, sameVendor: who.sameVendor } };
-    const text = JSON.stringify(record);
-    schemaCheck.parse('review', text, 'review');
+    const line = JSON.stringify(record);
+    schemaCheck.parse('review', line, 'review');
     await shared.guard(at, claim); // A review takes long: the package may have another holder by now.
-    await journal.around({ project: profile.project, claim }, { action: 'record', key: `review@${commit}`, commit }, async () => { await records.add(KIND, claim, { commit, label: 'general', text }); return { entry: { verdict: record.verdict } }; });
+    await journal.around({ project: profile.project, claim }, { action: 'record', key: `review@${commit}`, commit }, async () => { await records.add(KIND, claim, { commit, label: 'general', text: line }); return { entry: { verdict: record.verdict } }; });
     return record;
   } finally { where.remove(); }
 }
@@ -166,15 +168,16 @@ function shown(record, { again, warnings = [] }) {
 }
 
 const reviewCommand = {
-  usage: 'wz review [--packet | --page | --decide accept | return | reject [--reason <text>] [--reviewer <name>]]',
-  summary: 'Has a ready commit reviewed by a new session without write access, checks the answer and writes the record. --packet prints what the reviewer gets, for an agent that wz cannot start; --page prints the approval page; --decide records what the owner decides about this commit, at a terminal only',
+  usage: 'wz review [--packet | --page | --decide accept | return | reject [--reason <text>] [--reviewer <name>] | --outcomes]',
+  summary: 'Has a ready commit reviewed by a new session without write access, checks the answer and writes the record. --packet prints what the reviewer gets, for an agent that wz cannot start; --page prints the approval page; --decide records what the owner decides about this commit, at a terminal only; --outcomes shows what became of each decided package and stores what is new',
   words: [0, 0],
-  options: { packet: { type: 'boolean' }, page: { type: 'boolean' }, decide: { type: 'string' }, reason: { type: 'string' }, reviewer: { type: 'string' } },
+  options: { packet: { type: 'boolean' }, page: { type: 'boolean' }, outcomes: { type: 'boolean' }, decide: { type: 'string' }, reason: { type: 'string' }, reviewer: { type: 'string' } },
   async run({ options, cwd }) {
     const deciding = options.decide !== undefined, wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
-    if ([options.packet, options.page, deciding].filter(Boolean).length > 1) throw wrong('Use one of --packet, --page and --decide');
+    if ([options.packet, options.page, options.outcomes, deciding].filter(Boolean).length > 1) throw wrong('Use one of --packet, --page, --outcomes and --decide');
     if (!deciding && (options.reason !== undefined || options.reviewer !== undefined)) throw wrong('--reason and --reviewer belong to --decide');
     const at = await checks.present(cwd), claim = checks.ownClaim(at);
+    if (options.outcomes) { const done = await outcome.settle(at); return { data: done, text: outcome.textOf(done) }; }
     if (options.page) return approval.page(at, claim, standing);
     if (deciding) return approval.answer(at, claim, standing, options);
     if (options.packet) {
