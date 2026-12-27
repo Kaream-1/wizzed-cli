@@ -45,7 +45,7 @@ In that trial `test/person.js` said yes in place of a person, and stand-ins took
 
 ## Limits
 - **The missing push right is no isolation.** A program that wants to can take the settings away from Git, or read the sign-in elsewhere. The isolation comes in Phase 5. Until then a person watches.
-- **Global settings of Git, and files that the settings of the project include, are not watched.**
+- **Global settings of Git are not watched.** Files that the settings of the project include are, since WP2.12 ([0021](0021-checkpoints.md)).
 - **A2 was tried once,** with one small package. Larger packages, and those that need the CI while they are built, were not tried.
 - **A session cannot give the reason for a weakened test.** The run stops, and a person gives it.
 - **One session per run.** Repair and `--stop` come with WP2.06, the review with WP2.05, checkpoints and the planned change of session came with WP2.12 ([0021](0021-checkpoints.md)), the impact list with WP2.11.

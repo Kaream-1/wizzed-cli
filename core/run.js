@@ -6,6 +6,7 @@ const fs = require('fs'), path = require('path');
 const { randomUUID } = require('crypto');
 const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
+const { PACKET, leadingSettings, digestOf, noted: notedSettings, lastSession, lastKnown, guard, addAll } = require('./git-settings.js');
 const { git, repositoryRoot } = require('./git.js');
 const { load } = require('./profile.js');
 const { replaceFile, withLock } = require('./files.js');
@@ -80,7 +81,7 @@ function lastOf(entries) {
 }
 
 // How often the context of a session was full in this package (R4-33). A new version of its file, for example a smaller one, begins again.
-const CHANGE = 'change@', PACKET = 'packet@';
+const CHANGE = 'change@';
 const changesOf = (journals, name, file) => journals.filter(j => j.package === name).flatMap(j => j.entries).filter(e => e.action === 'record' && e.key.startsWith(CHANGE) && e.result.packageFile === file).length;
 const tooLarge = (name, count) => new WzError(EXIT.notReady, 'PACKAGE_TOO_LARGE', `The context of a session was full ${count} times in ${name}. At most ${MOST} changes of session belong to one package`, 'Split the package');
 
@@ -113,8 +114,8 @@ async function beginning(at, name) {
   return { claim: null, claimId, branch, start, tree, entries, state, adopt, returned };
 }
 
-// The last packet for a session of this holding, and the checksum of the settings of Git before it.
-const lastPacket = entries => entries.findLast(e => e.action === 'record' && e.key.startsWith(PACKET)), settingsBefore = entries => lastPacket(entries)?.result.settings;
+// The last packet for a session of this holding, with the checksums of the settings of Git before it.
+const lastPacket = entries => entries.findLast(e => e.action === 'record' && e.key.startsWith(PACKET));
 
 // Everything that is decided before the person is asked. Only reads.
 async function planOf(at, name) {
@@ -130,7 +131,7 @@ async function planOf(at, name) {
   const known = begin.state.packages.get(name), packageFile = known.blobs(begin.branch).target, changed = changesOf(begin.state.journals, name, packageFile), facts = await packet.gather(at, name, begin.start, begin.state, { files: branches.leftIn(begin.tree ?? undefined).files });
   if (last.next === 'session' && changed > MOST) throw tooLarge(name, changed);
   // What the last holding saved, if the worktree does not show it.
-  const holding = { project: profile.project, package: name, claimId: begin.claim?.claimId ?? known.last?.claimId }, saved = last.next === 'session' && holding.claimId ? await checkpoints.offered(root, holding, begin.tree?.path ?? null, begin.start, settingsBefore(begin.entries)) : null;
+  const holding = { project: profile.project, package: name, claimId: begin.claim?.claimId ?? known.last?.claimId }, saved = last.next === 'session' && holding.claimId ? await checkpoints.offered(root, holding, begin.tree?.path ?? null, begin.start, lastKnown(begin.state.journals)) : null;
   return { ...begin, ...last, name, file, packageFile, changed, saved, level, choice, facts, needs: needed(begin.state, name, begin.start).map(n => n.id), known: known.known,
     packet: last.next === 'session' ? await packet.build(at, facts, { task: taskOf(name), stop: last.stop, saved }) : null };
 }
@@ -184,7 +185,7 @@ async function changeOver(at, plan, claim, run, { place, from, settings, ended }
   run.next = 'session';
   if (got.faults.length) return { stop: null }; // The usual way below names them.
   const files = got.uncommitted.files, strange = branches.outside(files, file), fits = files.length > 0 && !strange.length && await passes(place);
-  if (fits) await commitAll(place, `Work on ${name}, as it was when the context of a session was full`, run.warnings);
+  if (fits) await commitAll(place, `Work on ${name}, as it was when the context of a session was full`, run.warnings, settings);
   const commit = await headOf(root, claim.branch), count = ++plan.changed;
   await journal.append({ project: claim.project, claim }, { action: 'record', key: `${CHANGE}${count}`, phase: 'note', commit, result: { session: ended.session, reason: ended.reason, packageFile: plan.packageFile, committed: fits && commit !== got.commit } });
   terminal.tell(`Session ${ended.session} ended in order: ${ended.reason}. Change ${count} of at most ${MOST}`);
@@ -200,9 +201,8 @@ async function changeOver(at, plan, claim, run, { place, from, settings, ended }
 async function passes(place) {
   try { return !(await checkCommand.run({ words: [], options: {}, cwd: place })).exitCode; } catch (e) { if (e instanceof WzError) return false; throw e; }
 }
-async function commitAll(place, message, warnings) {
-  const own = ['-c', 'core.hooksPath=/dev/null'];
-  try { await git([...own, 'add', '--all', '--', ':/'], { cwd: place }); await git([...own, 'commit', '--quiet', '-m', message], { cwd: place }); } catch (e) {
+async function commitAll(place, message, warnings, settings) {
+  try { const set = await guard(place, settings); await addAll(place, { set }); await git(['commit', '--quiet', '-m', message], { cwd: place, set }); } catch (e) {
     if (!(e instanceof WzError)) throw e;
     warnings.push({ code: 'UNCOMMITTED', message: `The work of the session could not be committed: ${e.message}`, hint: place });
   }
@@ -216,7 +216,7 @@ async function takeOver(at, plan, warnings) {
   // Nobody noted what the session did that ended with its wz. Its output is still there.
   if (cut.length && plan.tree && !plan.entries.some(e => e.action === 'activity' && e.key === cut.at(-1).key)) {
     const { key, commit } = cut.at(-1), { log } = session.placeOf(key), said = fs.existsSync(log) ? watching.readAll(plan.choice.adapter, log) : null;
-    await noteActivity(at, claim, key, said, { place: plan.tree.path, from: commit, tree: (await checkpoints.treeOf(plan.tree.path, settingsBefore(plan.entries))).tree });
+    await noteActivity(at, claim, key, said, { place: plan.tree.path, from: commit, tree: (await checkpoints.treeOf(plan.tree.path, lastKnown(plan.state.journals))).tree });
   }
   await branches.settlePushes({ root, claim, entries: plan.entries });
   if (plan.next !== 'nothing' && await headOf(root, claim.branch)) await handoff.write(claim, plan.facts, plan, branches.leftIn(plan.tree ?? undefined));
@@ -231,7 +231,8 @@ async function sessions(at, plan, claim, run, { place, settings, before, signal 
   terminal.tell(`The session works in ${place}. Ctrl+C ends it.`);
   for (let now = { from: plan.start, packet: plan.packet, before }; ;) {
     const { from, packet: { entries, tokens, leftOut, text } } = now;
-    await journal.append(where, { action: 'record', key: PACKET + from, phase: 'note', commit: from, result: { entries, tokens, leftOut, settings: branches.digestOf(settings) } });
+    run.collected = false;
+    await journal.append(where, { action: 'record', key: PACKET + from, phase: 'note', commit: from, result: { entries, tokens, leftOut, ...notedSettings(settings) } });
     const s = await session.run({ step: 'build', kind: plan.level, choice: plan.choice, task: text, cwd: place, rights: 'edit', refuse: REFUSED, seconds: LIMIT, signal, where, commit: from, before: now.before, set, beside }), { said, tree, faults } = s.seen;
     await noteActivity(at, claim, s.session, said, { place, from, tree });
     for (const w of s.warnings) warn(w.code, w.message, w.hint);
@@ -244,7 +245,7 @@ async function sessions(at, plan, claim, run, { place, settings, before, signal 
       if (!next.packet) return { from };
       now = next;
     } else if (s.outcome !== 'finished') return { stop: { exitCode: s.exitCode, code: 'SESSION_NOT_FINISHED', message: `The session did not finish: ${s.reason}`, hint: `Output: ${s.log}` } };
-    else { run.next = 'check'; run.collected = false; return { from }; }
+    else { run.next = 'check'; return { from }; }
   }
 }
 
@@ -253,22 +254,29 @@ async function sessions(at, plan, claim, run, { place, settings, before, signal 
 async function steps(at, plan, claim, run, { before, signal }) {
   const { root, profile: { project }, target } = at, { branch } = claim, stop = (exitCode, code, message, hint = null) => ({ exitCode, code, message, hint });
   if (run.next === 'nothing') return null;
-  const place = run.worktree = await branches.prepare(root, claim, plan.start, { half: opened(plan.entries, 'worktree').length > 0 });
-  let from = plan.start, settings;
+  const place = run.worktree = await branches.prepare(root, claim, plan.start, { half: opened(plan.entries, 'worktree').length > 0, before: lastKnown(plan.state.journals) });
+  let from = plan.start, settings, programs;
 
   if (run.next === 'session') {
-    settings = await branches.leadingSettings(root);
-    if (plan.saved?.restore) await checkpoints.restore(place, plan.saved, settingsBefore(plan.entries));
+    settings = await leadingSettings(root);
+    // Nobody looked at what the last session did to the settings, because it was cut off or did not finish. So the person hears of it before another one takes them as given.
+    const last = lastSession(plan.state.journals);
+    if (last && !plan.collected && !lastOf(entriesOf(plan.state.journals, last.claimId)).collected && last.settings !== digestOf(settings)) {
+      run.collected = true;
+      return stop(EXIT.refused, 'GIT_SETTINGS_CHANGED', 'Settings of Git in this project changed since the last session began, and that session did not end in order', 'Look at them with git config --local --includes --list. With the next start you accept them');
+    }
+    if (plan.saved?.restore) await checkpoints.restore(place, plan.saved, lastKnown(plan.state.journals));
     const done = await sessions(at, plan, claim, run, { place, settings, before, signal });
     if (done.stop) return done.stop;
     from = done.from;
   } else {
     const noted = lastPacket(plan.entries);
     if (noted) from = noted.commit;
-    settings = noted && !run.collected ? noted.result.settings : await branches.leadingSettings(root);
+    settings = noted && !run.collected ? noted.result.settings : await leadingSettings(root);
+    if (typeof settings === 'string') programs = noted.result.programs ?? null;
   }
 
-  const { commit, faults, uncommitted } = await branches.collect({ root, place, branch, from, settings });
+  const { commit, faults, uncommitted } = await branches.collect({ root, place, branch, from, settings, before: programs });
   if (uncommitted.files.length) run.warnings.push({ code: 'UNCOMMITTED', message: `The session left files that are not committed: ${uncommitted.files.slice(0, 5).join(', ')}${uncommitted.files.length > 5 ? ` and ${uncommitted.files.length - 5} more` : ''}`, hint: place });
   if (faults.length) {
     // The person sees changed settings, and decides with the next start. The work itself is not at fault.

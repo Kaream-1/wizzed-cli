@@ -3,42 +3,27 @@
 // branch, no index and no file changes. A checkpoint proves nothing and is never pushed: core/branch.js pushes only one branch by its name.
 const fs = require('fs'), path = require('path');
 const { randomBytes } = require('crypto');
-const branches = require('./branch.js');
 const { home } = require('./config.js');
 const { git } = require('./git.js');
+const { guard, addAll } = require('./git-settings.js');
 const { session: { keepCheckpointDays: KEEP } } = require('../schema/defaults.json');
 const { decisions } = require('./approval.js');
 const journal = require('./journal.js');
 
 const ROOT = 'refs/wizzed/checkpoint', DAY = 24 * 60 * 60 * 1000;
-const OWN = { 'core.hooksPath': '/dev/null', 'core.fsmonitor': 'false' }; // What a session wrote must not run with the rights of wz.
 const refOf = ({ project, package: name, claimId }) => `${ROOT}/${project}/${name}/${claimId}`;
 
-// The settings for a call of Git that looks at files. They take back each filter of the project that is not as it was `before` the session, which must not
-// lead wz to a program of its choice. `before`: the settings, or their checksum from the journal. If anything changed since then, no filter of the project is trusted.
-const FILTER = '^filter\\..+\\.(clean|smudge|process|required)$';
-async function safely(place, before = null) {
-  if (typeof before === 'string') { const now = await branches.leadingSettings(place); before = branches.digestOf(now) === before ? now : null; }
-  // Without "--local", which would leave out what an included file says.
-  const { stdout } = await git(['config', '--null', '--show-scope', '--get-regexp', FILTER], { cwd: place, accept: [0, 1] }), own = {}, outer = {}, parts = stdout.split('\0');
-  for (let i = 0; i + 1 < parts.length; i += 2) {
-    const one = parts[i + 1], at = one.indexOf('\n'), all = ['local', 'worktree'].includes(parts[i]) ? own : outer;
-    (all[at < 0 ? one : one.slice(0, at)] ??= []).push(at < 0 ? null : one.slice(at + 1));
-  }
-  const changed = Object.keys(own).filter(n => JSON.stringify(before?.[n]) !== JSON.stringify(own[n]));
-  return { ...OWN, ...Object.fromEntries(changed.map(n => [n, before?.[n]?.at(-1) ?? outer[n]?.at(-1) ?? (n.endsWith('.required') ? 'false' : '')])) };
-}
-
 // The tree of everything that lies in a worktree now, without ignored files: { tree, whole }. It writes only objects, which nothing names.
+// `settings`, here and below: how Git was set before the session, for `guard` in core/git-settings.js.
 // `whole` is false if a file could not be read, for example because a program holds it.
 async function treeOf(place, settings) {
-  const set = await safely(place, settings), { stdout } = await git(['rev-parse', '--path-format=absolute', '--git-path', 'index'], { cwd: place }), index = home('state', 'runs', `${randomBytes(8).toString('hex')}.index`);
+  const set = await guard(place, settings), { stdout } = await git(['rev-parse', '--path-format=absolute', '--git-path', 'index'], { cwd: place }), index = home('state', 'runs', `${randomBytes(8).toString('hex')}.index`);
   fs.mkdirSync(path.dirname(index), { recursive: true });
   try {
     // With what Git already knows about each file, only changed ones are read. Its time must stay: Git compares the times of files with it.
     try { const { mtimeMs } = fs.statSync(stdout); fs.copyFileSync(stdout, index); fs.utimesSync(index, Math.floor(mtimeMs / 1000), Math.floor(mtimeMs / 1000)); } catch (e) { if (e.code !== 'ENOENT') throw e; }
-    const { exitCode } = await git(['add', '--all', '--ignore-errors', '--', ':/'], { cwd: place, index, set, accept: [0, 1] });
-    return { tree: (await git(['write-tree'], { cwd: place, index, set })).stdout, whole: !exitCode }; // It reads files again that are as new as the index.
+    const whole = await addAll(place, { set, index, lenient: true });
+    return { tree: (await git(['write-tree'], { cwd: place, index, set })).stdout, whole }; // It reads files again that are as new as the index.
   } finally { for (const file of [index, `${index}.lock`]) fs.rmSync(file, { force: true, maxRetries: 10, retryDelay: 100 }); }
 }
 
@@ -51,14 +36,14 @@ async function newest(root, holding) {
 }
 
 // Saves what lies in the worktree of a claim: { tree, commit, whole }. `commit` is null if nothing is new since the last one or, without one, since HEAD.
-// The one before stays reachable as the second parent, so nothing that was once saved is lost by the next. `settings`: those of Git before the session.
+// The one before stays reachable as the second parent, so nothing that was once saved is lost by the next.
 async function save({ root, claim, place, settings }) {
   const [{ stdout: head }, last, { tree, whole }] = await Promise.all([git(['rev-parse', 'HEAD', 'HEAD^{tree}'], { cwd: place }), newest(root, claim), treeOf(place, settings)]);
   const [parent, committed] = head.split('\n');
   if (tree === (last?.tree ?? committed)) return { tree, commit: null, whole };
   const { stdout: commit } = await git(['-c', 'user.name=wz', '-c', 'user.email=wz@localhost', 'commit-tree', tree, '-p', parent, ...(last ? ['-p', last.commit] : []), '-m', `Checkpoint of ${claim.package}. It proves nothing`], { cwd: root });
   await journal.around({ project: claim.project, claim }, { action: 'checkpoint', key: `checkpoint@${commit}`, commit: parent }, async () => {
-    await git(['update-ref', '--no-deref', refOf(claim), commit], { cwd: root, set: OWN });
+    await git(['update-ref', '--no-deref', refOf(claim), commit], { cwd: root });
     return { entry: { checkpoint: commit, whole } };
   });
   return { tree, commit, whole };
@@ -75,7 +60,7 @@ async function offered(root, holding, place, head, settings) {
 
 // Puts the files of a checkpoint into a new worktree, as files that are not committed.
 async function restore(place, { commit }, settings) {
-  const set = await safely(place, settings);
+  const set = await guard(place, settings);
   await git(['read-tree', '--reset', '-u', commit], { cwd: place, set });
   await git(['reset', '--quiet'], { cwd: place, set });
 }
@@ -97,7 +82,7 @@ async function removeOld({ root, profile: { project }, target }, state, now = Da
     if (at !== null && old(at)) removed.push(...refs.filter(r => r.name === name).map(r => r.ref));
   }
   if (removed.length) await journal.around({ project }, { action: 'checkpoint', key: 'removed', commit: null }, async () => {
-    await git(['update-ref', '--stdin'], { cwd: root, set: OWN, input: removed.map(ref => `delete ${ref}\n`).join('') });
+    await git(['update-ref', '--stdin'], { cwd: root, input: removed.map(ref => `delete ${ref}\n`).join('') });
     return { entry: { removed } };
   });
   return removed;

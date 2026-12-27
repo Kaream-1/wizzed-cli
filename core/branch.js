@@ -2,20 +2,17 @@
 // Where a run works, and what comes out of it (Spec 02, section 6): an own worktree on an own branch, the commits that a session left
 // there, and their way to the remote repository. A session cannot push (E2-05); only this file does.
 const fs = require('fs'), path = require('path');
-const { createHash } = require('crypto');
 const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
 const { git } = require('./git.js');
+const { guard, leadingSettings, digestOf, changedSettings } = require('./git-settings.js');
 const { matches } = require('./paths.js');
 const { controller } = require('./process-tree.js');
 const history = require('./history.js');
 const journal = require('./journal.js');
 const scan = require('./scan.js');
 
-const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null']; // What a session wrote must not run with the rights of wz.
 const NOWHERE = 'not-from-a-session';
-// Settings that decide where Git sends something, and which programs it starts on the way.
-const LEADING = '^(remote|url|credential|http|include|includeif|filter|ssh|protocol)\\.|^core\\.(sshcommand|gitproxy|hookspath|askpass|fsmonitor|worktree)$|^push\\.';
 const nameOf = (project, claim) => home('worktrees', 'runs', project, `${claim.package}-${claim.claimId.slice(0, 8)}`);
 const refused = (code, message, hint) => new WzError(EXIT.refused, code, message, hint);
 
@@ -26,10 +23,11 @@ async function remoteOf(root) {
 }
 
 // The worktree that has a branch checked out, or null. One whose folder is gone counts as none.
-const worktreeOf = async (root, branch) => (await history.worktrees(root)).find(w => w.branch === branch && !w.gone) ?? null;
+const worktreeOf = async (root, branch) => (await history.places(root)).find(w => w.branch === branch && !w.gone) ?? null;
 
 // Makes the worktree of a claim at `commit`, with its branch if that is not there yet. `half`: an earlier wz began with it and never gave it to a session.
-async function prepare(root, claim, commit, { half = false } = {}) {
+// `before`: how Git was set before the last session, for `guard` in core/git-settings.js.
+async function prepare(root, claim, commit, { half = false, before = null } = {}) {
   const place = nameOf(claim.project, claim), there = await worktreeOf(root, claim.branch);
   if (there && !half) return there.path;
   if (half && fs.existsSync(place)) {
@@ -41,20 +39,12 @@ async function prepare(root, claim, commit, { half = false } = {}) {
     const known = (await git(['for-each-ref', '--format=%(objectname)', `refs/heads/${claim.branch}`], { cwd: root })).stdout;
     fs.mkdirSync(path.dirname(place), { recursive: true });
     // --force: Git may still know a worktree of this branch whose folder somebody deleted.
-    await git([...NO_HOOKS, 'worktree', 'add', '--quiet', '--force', ...(known ? [place, claim.branch] : ['--no-track', '-b', claim.branch, place, commit])], { cwd: root });
+    // The files come in a second step: only in the new worktree Git says which settings hold there.
+    await git(['worktree', 'add', '--quiet', '--force', '--no-checkout', ...(known ? [place, claim.branch] : ['--no-track', '-b', claim.branch, place, commit])], { cwd: root });
+    await git(['reset', '--quiet', '--hard'], { cwd: place, set: await guard(place, before) });
     return { place: await worktreeOf(root, claim.branch), entry: { place } };
   })).place.path;
 }
-
-// The settings of the project that a session could change to lead a later push elsewhere: name → value
-async function leadingSettings(root) {
-  const { stdout } = await git(['config', '--local', '--null', '--get-regexp', LEADING], { cwd: root, accept: [0, 1] }), all = {};
-  for (const one of stdout.split('\0').filter(Boolean)) { const at = one.indexOf('\n'), name = at < 0 ? one : one.slice(0, at); (all[name] ??= []).push(at < 0 ? null : one.slice(at + 1)); }
-  return all;
-}
-// One checksum over them for the journal: an address can hold a password.
-const digestOf = settings => createHash('sha256').update(JSON.stringify(Object.entries(settings).sort(([a], [b]) => a < b ? -1 : 1))).digest('hex');
-const changedSettings = (before, now) => [...new Set([...Object.keys(before), ...Object.keys(now)])].filter(n => JSON.stringify(before[n]) !== JSON.stringify(now[n])).sort();
 
 // What takes the push right from a session: variables with settings of Git that hold only for the repository of the project, so that its
 // tests can still push between sample repositories. `file` is written for it. Nothing in the project changes.
@@ -77,12 +67,12 @@ async function commitsSince(root, from, to) {
 // Its own file never belongs to a package, whatever "touches" says: who builds it does not decide what has to be proven.
 const outside = (paths, { id, touches }) => paths.filter(p => p === `.wizzed/packages/${id}.json` || (touches.length && !touches.some(t => matches(t, p))));
 
-// `settings`: the settings before the session, or only their checksum if another wz read them.
+// `settings`: the settings before the session, or only their checksum if another wz read them. `before`: the same for `guard` in core/git-settings.js.
 // What a session left: { commit, commits, uncommitted: { files, sha256 }, faults: [{ code, message, hint }] }. Its own words do not count here.
-async function collect({ root, place, branch, from, settings }) {
-  const [now, head, tip, there] = await Promise.all([leadingSettings(root), git(['symbolic-ref', '--quiet', 'HEAD'], { cwd: place, accept: [0, 1] }), git(['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], { cwd: root, accept: [0, 1] }), history.worktrees(root)]);
+async function collect({ root, place, branch, from, settings, before = settings }) {
+  const [now, head, tip, there] = await Promise.all([leadingSettings(root), git(['symbolic-ref', '--quiet', 'HEAD'], { cwd: place, accept: [0, 1] }), git(['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], { cwd: root, accept: [0, 1] }), history.worktrees(root, before)]);
   const faults = [], add = (code, message, hint = null) => faults.push({ code, message, hint }), changed = typeof settings !== 'string' ? changedSettings(settings, now) : settings === digestOf(now) ? [] : ['which ones is no longer known'], commit = tip.stdout || null;
-  if (changed.length) add('GIT_SETTINGS_CHANGED', `Settings of Git in this project changed while the session ran: ${changed.join(', ')}`, 'Look at them with git config --local --list before anything is pushed');
+  if (changed.length) add('GIT_SETTINGS_CHANGED', `Settings of Git in this project changed while the session ran: ${changed.join(', ')}`, 'Look at them with git config --local --includes --list before anything is pushed');
   if (head.stdout !== `refs/heads/${branch}`) add('BRANCH_LEFT', `The session left its branch ${branch}`, `git switch ${branch}, in ${place}`);
   if (!commit) add('BRANCH_LEFT', `The branch ${branch} is gone`);
   else if ((await git(['merge-base', '--is-ancestor', from, commit], { cwd: root, accept: [0, 1] })).exitCode) add('HISTORY_CHANGED', `The session rewrote commits that were there before it: ${from.slice(0, 12)} is no longer part of ${branch}`);
@@ -93,7 +83,7 @@ const leftIn = w => ({ files: w?.files ?? [], sha256: w?.files.length ? history.
 
 // The commit of a branch in the remote repository, or null.
 async function remoteHead(root, remote, branch) {
-  const { stdout } = await git([...NO_HOOKS, 'ls-remote', '--', remote, `refs/heads/${branch}`], { cwd: root });
+  const { stdout } = await git(['ls-remote', '--', remote, `refs/heads/${branch}`], { cwd: root });
   return stdout.split('\t')[0] || null;
 }
 
@@ -101,7 +91,7 @@ async function remoteHead(root, remote, branch) {
 async function pushedWork(root, branch) {
   const remote = await remoteOf(root), ref = `refs/heads/${branch}`;
   if (!remote || (await git(['check-ref-format', ref], { cwd: root, accept: [0, 1] })).exitCode || !await remoteHead(root, remote, branch)) return null;
-  await git([...NO_HOOKS, 'fetch', '--quiet', '--no-tags', '--recurse-submodules=no', '--', remote, ref], { cwd: root });
+  await git(['fetch', '--quiet', '--no-tags', '--recurse-submodules=no', '--', remote, ref], { cwd: root });
   return (await git(['rev-parse', '--verify', 'FETCH_HEAD^{commit}'], { cwd: root })).stdout;
 }
 
@@ -124,7 +114,7 @@ async function push({ root, claim, commit, base, signal }) {
   const kept = await secretsIn(root, project, base, commit, signal);
   if (kept) return { remote, state: 'kept', ...kept };
   return journal.around({ project, claim }, { action: 'push', key: `${branch}@${commit}`, commit }, async () => {
-    await git([...NO_HOOKS, 'push', '--quiet', '--no-follow-tags', '--recurse-submodules=no', '--', remote, `refs/heads/${branch}:refs/heads/${branch}`], { cwd: root });
+    await git(['push', '--quiet', '--no-follow-tags', '--recurse-submodules=no', '--', remote, `refs/heads/${branch}:refs/heads/${branch}`], { cwd: root });
     return { remote, state: 'pushed', reason: null, entry: { remote, branch } };
   });
 }
@@ -137,4 +127,4 @@ async function settlePushes({ root, claim, entries }) {
   for (const { key, commit } of open) await journal.append({ project: claim.project, claim }, { action: 'push', key, commit, phase: 'result', result: { remote, branch: claim.branch, happened: there === commit, askedLater: true }, exitCode: EXIT.done });
 }
 
-module.exports = { nameOf, worktreeOf, prepare, leadingSettings, digestOf, withoutPush, commitsSince, outside, collect, leftIn, pushedWork, push, settlePushes };
+module.exports = { nameOf, worktreeOf, prepare, withoutPush, commitsSince, outside, collect, leftIn, pushedWork, push, settlePushes };
