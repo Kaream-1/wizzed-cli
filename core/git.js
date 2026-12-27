@@ -8,9 +8,23 @@ const PLACES = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 
 const PART = 64 * 1024 * 1024;
 const withoutPlaces = env => Object.fromEntries(Object.entries(env).filter(([name]) => !PLACES.includes(name)));
 
-// What could start a program that a session wrote into the project, and what wz never needs: hooks, a file monitor, the way into submodules, and a look at
-// the signature of each commit.
-const NEVER = { 'core.hooksPath': '/dev/null', 'core.fsmonitor': 'false', 'submodule.recurse': 'false', 'log.showSignature': 'false' };
+// What could start a program that a session wrote into the project, and what wz never needs: hooks, a file monitor, the way into submodules, a look at
+// the signature of each commit, the housekeeping after a commit or a fetch, and a program that names what other stores hold.
+const EVENTS = ['pre-commit', 'prepare-commit-msg', 'commit-msg', 'post-commit', 'pre-merge-commit', 'post-merge', 'pre-rebase', 'post-rewrite', 'post-checkout', 'post-index-change', 'reference-transaction', 'pre-push', 'pre-auto-gc'];
+const NEVER = {
+  'core.hooksPath': '/dev/null', 'core.fsmonitor': 'false', 'submodule.recurse': 'false', 'log.showSignature': 'false', 'maintenance.auto': 'false', 'gc.auto': '0', 'core.alternateRefsCommand': '',
+  ...Object.fromEntries(EVENTS.map(e => [`hook.${e}.enabled`, 'false'])), // Hooks that stand in the settings, since Git 2.55.
+};
+// Git 2.54 runs hooks from the settings, too, but has no switch for an event. There each one is switched off by its name, before a call that could run one.
+const QUIET = ['cat-file', 'check-ref-format', 'config', 'diff', 'diff-tree', 'for-each-ref', 'log', 'ls-files', 'ls-remote', 'ls-tree', 'merge-base', 'remote', 'rev-list', 'rev-parse', 'status', 'symbolic-ref'];
+let version;
+async function hooksByName([command], cwd, env) {
+  if (QUIET.includes(command)) return {};
+  version ??= capture(['git', '--version'], { cwd }).then(r => r.stdout);
+  if (!/ 2\.54\./.test(await version)) return {};
+  const { stdout } = await capture(['git', 'config', '--null', '--name-only', '--get-regexp', '^hook\\..'], { cwd, env });
+  return Object.fromEntries(stdout.split('\0').filter(n => n.lastIndexOf('.') > 'hook.'.length).map(n => [`${n.slice(0, n.lastIndexOf('.'))}.enabled`, 'false']));
+}
 // Settings for one call, { name: value }. With "-c" a name that holds "=" would be cut in the wrong place.
 function settingsFor(env, set) {
   const first = +env.GIT_CONFIG_COUNT || 0, all = Object.entries(set);
@@ -36,7 +50,8 @@ async function git(words, options) {
 }
 
 async function run(words, { cwd, accept = [0], input, binary, index, set = {} }) {
-  const r = await capture(['git', ...words], { cwd, input, binary, env: { ...withoutPlaces(process.env), GIT_OPTIONAL_LOCKS: '0', ...settingsFor(process.env, { ...NEVER, ...set }), ...(index && { GIT_INDEX_FILE: index }) } }); // Only asking must change nothing.
+  const own = { ...withoutPlaces(process.env), GIT_OPTIONAL_LOCKS: '0' }, all = { ...NEVER, ...await hooksByName(words, cwd, own), ...set }; // Only asking must change nothing.
+  const r = await capture(['git', ...words], { cwd, input, binary, env: { ...own, ...settingsFor(process.env, all), ...(index && { GIT_INDEX_FILE: index }) } });
   if (!accept.includes(r.exitCode)) throw new WzError(EXIT.outside, 'GIT', `git ${words.find((w, i) => w !== '-c' && words[i - 1] !== '-c')} failed: ${r.stderr.trim() || `it said nothing, exit code ${r.exitCode ?? r.signal}`}`);
   return { exitCode: r.exitCode, stdout: binary ? r.stdout : r.stdout.replace(/\n$/, '') };
 }

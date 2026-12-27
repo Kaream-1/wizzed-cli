@@ -88,6 +88,7 @@ async function remoteHead(root, remote, branch) {
 }
 
 // The last commit of a branch that its holder pushed, fetched to here, or null. The name comes from another device, so it is looked at first.
+// Like every way to the remote repository it follows the settings of the project: `seenSettings` of core/last-run.js comes before.
 async function pushedWork(root, branch) {
   const remote = await remoteOf(root), ref = `refs/heads/${branch}`;
   if (!remote || (await git(['check-ref-format', ref], { cwd: root, accept: [0, 1] })).exitCode || !await remoteHead(root, remote, branch)) return null;
@@ -120,11 +121,12 @@ async function push({ root, claim, commit, base, signal }) {
 }
 
 // A push that began in a wz that is gone: the remote repository says whether it happened. Nothing is pushed here.
-async function settlePushes({ root, claim, entries }) {
+// `ask` false: it must not be asked now, so nobody knows. The next push looks there again anyway.
+async function settlePushes({ root, claim, entries, ask }) {
   const open = entries.filter(e => e.action === 'push' && e.phase === 'intent' && !entries.some(x => x.seq > e.seq && x.phase === 'result' && x.action === 'push' && x.key === e.key));
   if (!open.length) return;
-  const remote = await remoteOf(root), there = remote && await remoteHead(root, remote, claim.branch);
-  for (const { key, commit } of open) await journal.append({ project: claim.project, claim }, { action: 'push', key, commit, phase: 'result', result: { remote, branch: claim.branch, happened: there === commit, askedLater: true }, exitCode: EXIT.done });
+  const remote = await remoteOf(root), there = remote && ask && await remoteHead(root, remote, claim.branch);
+  for (const { key, commit } of open) await journal.append({ project: claim.project, claim }, { action: 'push', key, commit, phase: 'result', result: { remote, branch: claim.branch, happened: ask ? there === commit : null, askedLater: ask }, exitCode: EXIT.done });
 }
 
 module.exports = { nameOf, worktreeOf, prepare, withoutPush, commitsSince, outside, collect, leftIn, pushedWork, push, settlePushes };
