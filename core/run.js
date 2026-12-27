@@ -6,7 +6,8 @@ const fs = require('fs'), path = require('path');
 const { randomUUID } = require('crypto');
 const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
-const { PACKET, leadingSettings, digestOf, noted: notedSettings, lastSession, lastKnown, guard, addAll } = require('./git-settings.js');
+const { PACKET, leadingSettings, noted: notedSettings, lastKnown, guard, addAll } = require('./git-settings.js');
+const { entriesOf, lastOf, unseen, seenSettings } = require('./last-run.js');
 const { git, repositoryRoot } = require('./git.js');
 const { load } = require('./profile.js');
 const { replaceFile, withLock } = require('./files.js');
@@ -65,20 +66,8 @@ async function alone(project, name, work) {
 }
 
 const headOf = async (root, branch) => (await git(['for-each-ref', '--format=%(objectname)', `refs/heads/${branch}`], { cwd: root })).stdout || null;
-const entriesOf = (journals, claimId) => journals.filter(j => j.claimId === claimId).flatMap(j => j.entries);
 // Began and did not end.
 const opened = (entries, action) => entries.filter((e, i) => e.action === action && e.phase === 'intent' && !entries.slice(i).some(x => x.phase === 'result' && x.action === action && x.key === e.key));
-
-// Where the last holding of a package stopped: { next, collected, stop, uncommitted }. `collected`: what its session left was looked at.
-function lastOf(entries) {
-  let now = { next: 'session', collected: false, stop: null, uncommitted: null };
-  for (const e of entries) {
-    if (e.action === 'session-start') now = { ...now, next: e.phase === 'result' && e.exitCode === EXIT.done && e.result?.outcome !== 'changed' ? 'check' : 'session', collected: false, stop: null };
-    else if (e.action === 'push' || e.action === 'check') now.collected = true;
-    else if (e.action === 'record' && e.phase === 'result' && e.exitCode === EXIT.done) { const { next, collected, stop, uncommitted } = e.result; now = { next, collected, stop, uncommitted }; }
-  }
-  return now;
-}
 
 // How often the context of a session was full in this package (R4-33). A new version of its file, for example a smaller one, begins again.
 const CHANGE = 'change@';
@@ -218,7 +207,7 @@ async function takeOver(at, plan, warnings) {
     const { key, commit } = cut.at(-1), { log } = session.placeOf(key), said = fs.existsSync(log) ? watching.readAll(plan.choice.adapter, log) : null;
     await noteActivity(at, claim, key, said, { place: plan.tree.path, from: commit, tree: (await checkpoints.treeOf(plan.tree.path, lastKnown(plan.state.journals))).tree });
   }
-  await branches.settlePushes({ root, claim, entries: plan.entries });
+  await branches.settlePushes({ root, claim, entries: plan.entries, ask: !unseen(plan.state.journals, await leadingSettings(root)) });
   if (plan.next !== 'nothing' && await headOf(root, claim.branch)) await handoff.write(claim, plan.facts, plan, branches.leftIn(plan.tree ?? undefined));
   return claim;
 }
@@ -255,16 +244,12 @@ async function steps(at, plan, claim, run, { before, signal }) {
   const { root, profile: { project }, target } = at, { branch } = claim, stop = (exitCode, code, message, hint = null) => ({ exitCode, code, message, hint });
   if (run.next === 'nothing') return null;
   const place = run.worktree = await branches.prepare(root, claim, plan.start, { half: opened(plan.entries, 'worktree').length > 0, before: lastKnown(plan.state.journals) });
+  // The settings as they are, if the person knows them. If not, the run stops here once.
+  const present = () => seenSettings(root, plan.state.journals, { project, claim }, { commit: plan.start });
   let from = plan.start, settings, programs;
 
   if (run.next === 'session') {
-    settings = await leadingSettings(root);
-    // Nobody looked at what the last session did to the settings, because it was cut off or did not finish. So the person hears of it before another one takes them as given.
-    const last = lastSession(plan.state.journals);
-    if (last && !plan.collected && !lastOf(entriesOf(plan.state.journals, last.claimId)).collected && last.settings !== digestOf(settings)) {
-      run.collected = true;
-      return stop(EXIT.refused, 'GIT_SETTINGS_CHANGED', 'Settings of Git in this project changed since the last session began, and that session did not end in order', 'Look at them with git config --local --includes --list. With the next start you accept them');
-    }
+    settings = await present();
     if (plan.saved?.restore) await checkpoints.restore(place, plan.saved, lastKnown(plan.state.journals));
     const done = await sessions(at, plan, claim, run, { place, settings, before, signal });
     if (done.stop) return done.stop;
@@ -272,7 +257,7 @@ async function steps(at, plan, claim, run, { before, signal }) {
   } else {
     const noted = lastPacket(plan.entries);
     if (noted) from = noted.commit;
-    settings = noted && !run.collected ? noted.result.settings : await leadingSettings(root);
+    settings = noted && !run.collected ? noted.result.settings : await present();
     if (typeof settings === 'string') programs = noted.result.programs ?? null;
   }
 

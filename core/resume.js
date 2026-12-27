@@ -6,6 +6,7 @@ const { withLock } = require('./files.js');
 const { isRunning } = require('./running.js');
 const { git } = require('./git.js');
 const { known } = require('./git-settings.js');
+const { seenSettings } = require('./last-run.js');
 const { UNNAMED, newClaimId, caller, held, claimOf, readClaim, takeClaim, releaseClaim } = require('./claim.js');
 const shared = require('./shared-claim.js');
 const { pushedWork, prepare } = require('./branch.js');
@@ -153,6 +154,7 @@ async function letGo({ root, profile: { project }, target }, claim, to) {
 // Claims for all devices from the command line. The work gets a branch and a worktree of its own (Spec 04, section 4).
 async function claimForAll(at, name, who, takeover) {
   const { root, profile: { project }, target } = at, over = takeover ? await shared.mayTakeOver({ project, package: name }, who.session) : null, claimId = newClaimId();
+  if (over) await seenSettings(root, await journal.readAll(project), { project }, { package: name });
   // The work goes on where it was pushed last, or where this device knows it to stand.
   const start = (over && await pushedWork(root, over.claim.branch)) ?? (await rebuild({ ...at, commit: target.commit, branch: null }, { claiming: name })).packages.get(name).at.commit;
   return inWorktree(at, start, await claimPackage({ ...at, commit: start, branch: `wz/${name}/${claimId.slice(0, 8)}` }, name, who, claimId, { over }));

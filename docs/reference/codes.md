@@ -167,7 +167,7 @@ These come from `wz run`.
 | `CHECKPOINT_FAILED` | Warning: work that is not committed could not be saved, or not all of it. The files themselves are in the worktree |
 | `CONTEXT_UNKNOWN` | Warning: the agent did not say how full its context was, so only the time limit counted |
 | `SESSION_NOT_FINISHED` | The session ended with an error, ran out of time or was stopped. The next run goes on from its last commit |
-| `GIT_SETTINGS_CHANGED` | Settings that decide where Git pushes, or which programs it starts, changed during the session. Nothing was pushed. It also comes at the start of a run if the last session was cut off or did not finish, and they changed since it began. Look at them; with the next start you accept them as they are then |
+| `GIT_SETTINGS_CHANGED` | Settings that decide where Git pushes, or which programs it starts, changed during the session. Nothing was pushed. It also comes at the start of a run, or of a takeover from another device, if the last session was cut off or did not finish, and they changed since it began. Look at them; with the next start you accept them as they are then |
 | `BRANCH_LEFT` | The session left its branch, or the branch is gone. Nothing was pushed |
 | `HISTORY_CHANGED` | The session rewrote commits that were there before it. Nothing was pushed |
 | `OUTSIDE_PACKAGE` | Files changed that `touches` does not name, or the file of the package itself. Nothing was pushed. The next session is told to take it back |

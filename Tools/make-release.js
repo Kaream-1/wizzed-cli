@@ -4,8 +4,9 @@
 // The same files give the same bytes: no times, no names of users, a fixed order.
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { hash } = require('crypto');
-const { spawnSync } = require('child_process');
 const { PARTS } = require('../install/install.js');
+const { git } = require('../core/git.js');
+const { known, guard } = require('../core/git-settings.js');
 
 const BLOCK = 512, LONGEST = 100;
 const filled = b => Buffer.concat([b, Buffer.alloc((BLOCK - b.length % BLOCK) % BLOCK)]);
@@ -41,12 +42,14 @@ function write(root, folder) {
 }
 
 module.exports = { pack, write };
-if (require.main === module) {
+async function main() {
   const root = path.join(__dirname, '..'), [folder] = process.argv.slice(2);
   if (!folder) { console.error('usage: node Tools/make-release.js <folder>'); process.exit(2); }
   // A release must be a commit, or nobody can say later what is in it.
-  const open = spawnSync('git', ['status', '--porcelain', '--', ...PARTS], { cwd: root, encoding: 'utf8', windowsHide: true });
-  if (open.status !== 0 || open.stdout) { console.error(open.stdout ? `Not committed:\n${open.stdout}` : 'Git does not know this folder'); process.exit(1); }
+  const { project } = JSON.parse(fs.readFileSync(path.join(root, 'wizzed.json'), 'utf8'));
+  const open = await git(['status', '--porcelain', '--', ...PARTS], { cwd: root, set: await guard(root, await known(project)), accept: [0, 128] });
+  if (open.exitCode || open.stdout) { console.error(open.stdout ? `Not committed:\n${open.stdout}` : 'Git does not know this folder'); process.exit(1); }
   const { name, sum, bytes } = write(root, path.resolve(folder));
   console.log(`${name}, ${bytes} bytes, sha256 ${sum}`);
 }
+if (require.main === module) main();

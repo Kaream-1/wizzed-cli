@@ -6,6 +6,7 @@
 | Part | Offers | Rule |
 |---|---|---|
 | `core/run.js` | The command `wz run` | One package, at most one session, one run at a time in a project |
+| `core/last-run.js` | `lastOf`, `seenSettings` | What the journal says about the last run, see [0021](0021-checkpoints.md) |
 | `core/branch.js` | `prepare`, `withoutPush`, `collect`, `push`, `settlePushes` | The only place that pushes, and only one branch by its name. Never with force |
 | `core/packet.js` | `gather`, `build` → `{ text, tokens, entries, leftOut }` | By rules, from Git, evidence, state and journal. Never from an earlier packet |
 | `core/handoff.js` | `write` | From files alone. "finished" only after a final check that passed |
