@@ -42,13 +42,13 @@ const answer = r => ({ exitCode: r.status, stdout: r.stdout, stderr: r.stderr })
 
 // Runs wz from the source and waits for it. `before` holds options for the runtime itself.
 function wz(words, { cwd, home, env, before = [] }) {
-  return answer(spawnSync(process.execPath, [...before, cli, ...words], { cwd, env: environment(home, env), encoding: 'utf8' }));
+  return answer(spawnSync(process.execPath, [...before, cli, ...words], { cwd, env: environment(home, env), encoding: 'utf8', windowsHide: true }));
 }
 
 // The same without waiting, for tests that start several at once.
 function startWz(words, { cwd, home, env, before = [] }) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [...before, cli, ...words], { cwd, env: environment(home, env) });
+    const child = spawn(process.execPath, [...before, cli, ...words], { cwd, env: environment(home, env), windowsHide: true });
     const out = { stdout: '', stderr: '' };
     for (const s of ['stdout', 'stderr']) child[s].setEncoding('utf8').on('data', d => { out[s] += d; });
     child.on('error', reject).on('close', status => resolve(answer({ status, ...out })));
@@ -59,7 +59,7 @@ function startWz(words, { cwd, home, env, before = [] }) {
 // Without its automatic maintenance: a commit starts it in the background, where it still writes into .git while a test reads there.
 // Only here and not in environment(): maintenance that wz itself starts must stay visible to the tests.
 const git = (cwd, ...words) => execFileSync(gitFile, ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'maintenance.auto=false', ...words],
-  { cwd, env: environment(cwd), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  { cwd, env: environment(cwd), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim();
 
 // The folders that the installer creates (T1-28 tests it): Spec 01, section 2. Without the engines, which would have to be fetched.
 function layOut(home, runtime = process.execPath) {

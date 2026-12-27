@@ -81,6 +81,15 @@ test('T1-28 an engine that is a script starts with the program that runs wz, and
   assert.deepEqual([seen.ANY_API_KEY, seen.HOME], [undefined, path.join(home, '.wizzed', 'state', 'engines', 'tool')]);
 });
 
+test('T1-28 a starter that the release brings itself is taken from the folder of the release', t => {
+  const e = entry({ start: { [engines.system]: ['{runtime}', '{release}/engines/x.js', '{engine}/tool'] } });
+  const before = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE }, home = tempFolder(t);
+  t.after(() => { for (const [k, v] of Object.entries(before)) if (v === undefined) delete process.env[k]; else process.env[k] = v; });
+  Object.assign(process.env, { HOME: home, USERPROFILE: home });
+  assert.deepEqual(engines.startOf(e, ['go'], {}, '/of/the/engine').words, [process.execPath, `${engines.RELEASE}/engines/x.js`, '/of/the/engine/tool', 'go']);
+  for (const [id, words] of engines.list().engines.flatMap(x => Object.values(x.start).map(w => [x.id, w]))) for (const w of words.filter(w => w.startsWith('{release}/'))) assert.ok(fs.existsSync(w.replace('{release}', engines.RELEASE)), `${id}: ${w}`);
+});
+
 test('T1-28 an unknown engine is named and nothing is searched', async t => {
   const home = tempFolder(t), cwd = project(t, ['wz:no-such-engine']);
   const r = await start(process.execPath, [path.join(root, 'core', 'cli.js'), 'check', '--json'], { home, cwd });

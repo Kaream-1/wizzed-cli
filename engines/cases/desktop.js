@@ -5,7 +5,8 @@ const fs = require('fs'), path = require('path'), { spawn } = require('child_pro
 
 const RIGHT = { sound: [true, true], missing: [false, false], dead: [true, false] };
 const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-const start = (title, state) => spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'desktop.ps1'), '-Title', title, '-State', state], { stdio: 'ignore' });
+// Hides only the console of the shell. The window itself is shown.
+const start = (title, state) => spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'desktop.ps1'), '-Title', title, '-State', state], { stdio: 'ignore', windowsHide: true });
 
 // Works with one window only, the one with this title: { button, press, text, fill, picture }
 function windowOf(run, title, { seconds = 60 } = {}) {

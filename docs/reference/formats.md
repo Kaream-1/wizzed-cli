@@ -558,7 +558,7 @@ For the maintainers of Wizzed. It is never edited by hand.
 | `engines.engines[].files[].take`, `engines.engines[].files[].omit` | Only these files of the archive under new names, or patterns of files to leave out |
 | `engines.engines[].files[].licence` | The licence of this part, if it has its own |
 | `engines.engines[].files[].part.ecosystem`, `engines.engines[].files[].part.name`, `engines.engines[].files[].part.version` | Its name in the database of published weaknesses |
-| `engines.engines[].start` | The words that start it, per system. `{engine}` stands for its folder. `{runtime}` as the first word stands for the program that runs `wz`: such an engine is a script |
+| `engines.engines[].start` | The words that start it, per system. `{engine}` stands for its folder. `{runtime}` as the first word stands for the program that runs `wz`: such an engine is a script. `{release}` stands for the folder of the release, for a starter that Wizzed brings itself |
 | `engines.engines[].sums` | One checksum over all unpacked files, per system |
 | `engines.engines[].env` | Variables it gets |
 | `engines.engines[].test` | A command that shows that it starts |

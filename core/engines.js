@@ -97,10 +97,11 @@ const fault = (engine, state) => { const [code, text, hint] = FAULTS[state]; ret
 
 // Without looking at the files first: only for the installer and for renewing, which have just done so. { words, env }
 // "{engine}" in the words of the release stands for the folder of the engine, because it runs in the folder of a project. "{runtime}" as
-// the program stands for the one that runs wz: such an engine is a script.
+// the program stands for the one that runs wz: such an engine is a script. "{release}" stands for the folder of the release, which may bring a
+// starter of its own for an engine.
 function startOf(engine, words, env, folder) {
   const [program, ...fixed] = engine.start[system];
-  return { words: [program === '{runtime}' ? process.execPath : path.join(folder, program), ...fixed.map(w => w.replaceAll('{engine}', folder)), ...words], env: environment(engine, env) };
+  return { words: [program === '{runtime}' ? process.execPath : path.join(folder, program), ...fixed.map(w => w.replaceAll('{engine}', folder).replaceAll('{release}', RELEASE)), ...words], env: environment(engine, env) };
 }
 
 // What to start for these words: { words, env }. Words that name no engine stay as they are. The runtime is the program that runs wz at
