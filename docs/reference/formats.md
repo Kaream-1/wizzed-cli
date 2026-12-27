@@ -16,7 +16,9 @@ Written by the owner of the project, valid on the target branch.
 | `profile.components[].path` | Its folder; `.` is the whole project. A file belongs to the component with the longest path |
 | `profile.components[].kind` | What it is, in your own words. `wz` only shows it |
 | `profile.components[].runsOn` | Systems it runs on, in your own words |
-| `profile.components[].packs` | Names of packs with more rules. Used from a later phase on |
+| `profile.components[].packs` | Names of [packs](#a-pack-packjson) whose checks and rules hold for this component |
+| `profile.components[].traits` | Optional. What the component is, in free words that packs name under `standardFor`. `[]` means that none applies; without the field nobody was asked |
+| `profile.components[].packsLeftOut[].pack`, `profile.components[].packsLeftOut[].reason` | Optional. A standard pack that this component does without, and why |
 | `profile.components[].familiar` | Whether this kind of software is familiar to you |
 | `profile.components[].checksLeftOut[].purpose`, `profile.components[].checksLeftOut[].reason` | A kind of proof that this component does not need, and why. Expected are `behaves` and `safe` |
 | `profile.components[].documentsLeftOut[].kind`, `profile.components[].documentsLeftOut[].reason` | A kind of documentation that it does not need, and why |
@@ -60,6 +62,61 @@ Written by the owner of the project, valid on the target branch.
 | `profile.documents[].components` | The components they describe |
 | `profile.documents[].paths` | Patterns of the files. One that matches no file is an error |
 | `profile.entryPoints` | Command that prints one name per line: commands, settings, screens, routes, functions |
+
+## A pack, `pack.json`
+A skill plus this file. A pack of the project lies in `.agents/skills/<pack>/` and counts from the target branch; one of Wizzed lies in `packs/<pack>/` of the release. If both have the same name, that of the project counts. It holds only where a component names it. All its paths begin at the folder of that component. It can add checks and raise a class, never the opposite.
+
+| Field | Meaning |
+|---|---|
+| `pack.schemaVersion` | 1 |
+| `pack.id` | Name of the pack, of its folder and of its skill |
+| `pack.type` | `technology`, `product`, `industry` or `practice` |
+| `pack.appliesTo` | What it is for, in your own words |
+| `pack.versions` | For which versions of its technology it is good, or `null` if it has none |
+| `pack.versions.tested`, `pack.versions.range` | The version it was tried with, and the range, such as `>=3.0 <4` |
+| `pack.versions.probe`, `pack.versions.match` | Command that tells the version of the project, and a pattern whose first group is that version |
+| `pack.sources` | Where its knowledge comes from. Only a `practice` may have none |
+| `pack.sources[].url`, `pack.sources[].platformId` | The address, and the permanent number that the platform gives it, or `null` |
+| `pack.sources[].licence`, `pack.sources[].read`, `pack.sources[].official` | Its licence, the day it was read, and whether it comes from the maker |
+| `pack.licence` | The licence of the pack itself |
+| `pack.needs` | What its checks need, like `needs` in the profile |
+| `pack.needs.<name>.probe`, `pack.needs.<name>.match`, `pack.needs.<name>.absent` | As in the profile |
+| `pack.standardFor` | Traits for which it is standard. `wz profile --gaps` names a component with such a trait that neither has the pack nor a reason against it |
+| `pack.checks` | Checks that it adds. Their names become `<pack>.<check>.<component>` |
+| `pack.checks[].id`, `pack.checks[].purpose`, `pack.checks[].cwd`, `pack.checks[].when`, `pack.checks[].needs`, `pack.checks[].stage`, `pack.checks[].timeoutSeconds`, `pack.checks[].pictures` | As in the profile |
+| `pack.checks[].run` | The command as a list of words. It starts an engine, or the program that one of its needs asks for. `{pack}` stands for the folder of the pack |
+| `pack.checks[].engines` | As in the profile, but only names that stand in `pack.engines` |
+| `pack.riskRules` | Paths that raise a change |
+| `pack.riskRules[].when`, `pack.riskRules[].class` | The patterns, and `careful` or `protected` |
+| `pack.weakenedTestMarkers` | More texts that switch a test off |
+| `pack.engines` | [Engines](#the-list-of-engines-enginesenginesjson) of Wizzed that it uses. It cannot bring a program itself |
+| `pack.level` | 0 unknown, 1 researched, 2 demonstrated, 3 proven. More than 1 counts only with a [decision](#decision) of the owner |
+| `pack.proof` | Examples that worked. Without one, a `technology` or `product` has level 0 |
+| `pack.proof[].project`, `pack.proof[].commit`, `pack.proof[].result` | Where, at which commit, and what came out |
+| `pack.qualifiedPerson` | Who with the necessary knowledge confirmed it, or `null`. Without one, an `industry` has level 0 |
+| `pack.evidenceKinds` | Optional. More kinds of evidence for [findings](#a-finding-wizzedfindingsidjson) |
+
+**The level falls by itself:** by one if the version of the project is outside the range or nobody can tell it, and to at most 1 if the range is another one than the owner saw. A component has the lowest level of its packs, those of the type `practice` left out. It falls by one for each severe error since the last decision about it. Without such a pack it has level 0, or 1 if it is `familiar`.
+
+## A finding, `.wizzed/findings/<id>.json`
+A fact that somebody found out, with its evidence. `wz check` looks at all of them; only a fault that the change brings fails.
+
+| Field | Meaning |
+|---|---|
+| `finding.schemaVersion` | 1 |
+| `finding.id` | Like the name of the file |
+| `finding.status` | `confirmed`: directly observed and repeatable. `hypothesis` or `unknown`: everything else |
+| `finding.statement` | What is the case |
+| `finding.notFound` | Whether the statement says that something was not found. Then it is `confirmed` only with a complete search |
+| `finding.evidence` | What shows it. A confirmed finding needs at least one |
+| `finding.evidence[].kind` | `command`, `file`, `document`, `recording`, `screenshot`, or one that a pack of the project adds |
+| `finding.evidence[].ref` | A file of the project, or an `https` address. For a command: the file with its output. `wz` asks no address |
+| `finding.evidence[].sha256` | Checksum of what was read. If the file changes, the finding counts as `unknown` until it is checked again |
+| `finding.target.name`, `finding.target.version`, `finding.target.identity` | What was looked at, its version or `null`, and what exactly: a commit, a checksum, or an address with its date |
+| `finding.method` | How it was found out |
+| `finding.searchComplete` | Whether everything was searched in which it could be |
+| `finding.limits` | What it does not say |
+| `finding.by`, `finding.at` | Who, and when |
 
 ## A work package, `.wizzed/packages/<id>.json`
 | Field | Meaning |
@@ -287,7 +344,7 @@ In `state/journal/<project>/`, one line per entry. It says what `wz` did, not wh
 | `journal.seq`, `journal.prev` | Number of the entry, and checksum of the line before |
 | `journal.at` | When |
 | `journal.project`, `journal.objective`, `journal.package` | What it belongs to |
-| `journal.action` | `claim`, `release`, `recover`, `check`, `answer`, `reason`, `session-start`, `worktree`, `push`, `record`, `checkpoint` or `activity` |
+| `journal.action` | `claim`, `release`, `recover`, `check`, `answer`, `reason`, `session-start`, `worktree`, `push`, `record`, `checkpoint`, `activity` or `severe`. No command writes `severe` yet; `wz profile --gaps` reads it as a severe error in the component that `result` names, or in all |
 | `journal.key` | What exactly was done, so that it is not done twice |
 | `journal.phase` | `intent` before the action, `result` after it, `note` for everything else |
 | `journal.session`, `journal.process` | Who did it |
@@ -319,7 +376,7 @@ In `.wizzed/records/decisions/<project>/`, one file for each decision. Records a
 | Field | Meaning |
 |---|---|
 | `decision.schemaVersion` | 1 |
-| `decision.type` | What was decided: `change`, `contract`, `mandate`, `milestone`, `level`, `plan`, `policy`, `release` or `lesson`. `wz` writes `change`, and also reads `contract`, `milestone` and `plan` |
+| `decision.type` | What was decided: `change`, `contract`, `mandate`, `milestone`, `level`, `plan`, `policy`, `release` or `lesson`. `wz` writes `change` and `level`, and also reads `contract`, `milestone` and `plan` |
 | `decision.project` | Name of the project |
 | `decision.package`, `decision.class` | The package and its class. `null` is possible except for `change` |
 | `decision.commit` | The commit that the owner saw |
@@ -329,7 +386,7 @@ In `.wizzed/records/decisions/<project>/`, one file for each decision. Records a
 | `decision.reason` | Why, may be empty |
 | `decision.at` | When, by universal time |
 | `decision.secondsOnPage` | How long the page was open, or `null` |
-| `decision.details` | More for this type. For `contract`, `objective` names the objective. For `change`: `target`, `base` and `branch` say where it stood, `warnings` and `findings` count what the page showed, and `files` holds checksums of the change of each file, so that it is recognised after a squash merge too |
+| `decision.details` | More for this type. For `contract`, `objective` names the objective. For `change`: `target`, `base` and `branch` say where it stood, `warnings` and `findings` count what the page showed, and `files` holds checksums of the change of each file, so that it is recognised after a squash merge too. For `level`: `pack` or `component`, the levels `from` and `to`, the `range` of versions of the pack, and the `proof` |
 
 Lines written by hand before this command existed lie in `.wizzed/records/approvals/<project>.jsonl`. `wz state` reads them where they are. Each needs `at`, `commit`, `decision` and `by`.
 

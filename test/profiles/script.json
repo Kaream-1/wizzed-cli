@@ -9,6 +9,7 @@
       "kind": "one script that sorts files",
       "runsOn": [ "windows" ],
       "packs": [],
+      "traits": [],
       "familiar": true,
       "documentsLeftOut": [ { "kind": "operate", "reason": "Runs only when a person starts it" } ]
     }

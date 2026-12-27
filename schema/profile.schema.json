@@ -35,6 +35,16 @@
           "runsOn": { "type": "array", "items": { "$ref": "#/$defs/text" } },
           "packs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/name" } },
           "familiar": { "type": "boolean" },
+          "traits": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/name" } },
+          "packsLeftOut": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["pack", "reason"],
+              "additionalProperties": false,
+              "properties": { "pack": { "$ref": "#/$defs/name" }, "reason": { "$ref": "#/$defs/text" } }
+            }
+          },
           "checksLeftOut": {
             "type": "array",
             "items": {

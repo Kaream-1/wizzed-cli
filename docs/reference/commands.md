@@ -11,7 +11,12 @@
 | Command | Does |
 |---|---|
 | `wz profile` | Shows the profile of the target branch and the facts that are unknown |
-| `wz profile --check` | Also tries every need, names missing kinds of proof and of documentation, and reads the `wizzed.json` in the worktree. A named document that does not exist is an error |
+| `wz profile --check` | Also tries every need, names missing kinds of proof and of documentation, and reads the `wizzed.json` and the packs in the worktree. A named document that does not exist is an error |
+| `wz profile --gaps` | Names what the project lacks in expertise: components without a pack or without an answer about their traits, standard packs that were left out, packs outside their range of versions, and missing tools. Shows the level of each component and pack. Changes nothing. [How to](../use.md#packs-and-levels) |
+| `wz profile --level` | Takes 0, 1, 2 or 3, with `--reason` and either `--pack` or `--component`. Shows what it means, asks you, and records your decision. Only for a person at a terminal |
+| `wz profile --pack` | With `--level`: the pack |
+| `wz profile --component` | With `--level`: the component |
+| `wz profile --reason` | With `--level`: what proves the level, or why it falls |
 | `wz check` | Runs the fast checks that match the changed files, in the worktree. For use while working |
 | `wz check --final` | Runs all required checks in a clean copy of the commit, tries new tests on the old code, looks at the documents, looks for secrets and known weaknesses, and stores evidence. Needs a claim |
 | `wz check --status` | Says whether the latest commit is ready and what is missing. Runs no check. If the profile names a command for the CI, it asks that |

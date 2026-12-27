@@ -76,6 +76,17 @@ test('schema check: the schemas have the fields of the specification', () => {
   assert.deepEqual(Object.keys(load('profile').properties.productPlan.properties).sort(), [...Object.keys(example('3.12').productPlan), 'old'].sort());
 });
 
+test('schema check: a pack and a finding have the fields of the specification', () => {
+  const keys = o => Object.keys(o).sort(), pack = load('pack'), finding = load('finding'), packed = example('Pack,'), found = example('Finding,');
+  for (const [schema, shown, more] of [
+    [pack, packed, ['evidenceKinds']], [pack.properties.versions, packed.versions], [pack.properties.sources.items, packed.sources[0]], [pack.properties.riskRules.items, packed.riskRules[0]], [pack.properties.proof.items, packed.proof[0]],
+    [finding, found], [finding.properties.evidence.items, found.evidence[0]], [finding.properties.target, found.target],
+  ]) {
+    assert.deepEqual([...schema.required].sort(), keys(shown));
+    assert.deepEqual(keys(schema.properties), [...keys(shown), ...more ?? []].sort());
+  }
+});
+
 test('schema check: the formats of the objective layer have the fields of the specification', () => {
   const keys = o => Object.keys(o).sort();
   // At each place: the fields of the example, those of them that may be missing, and those that only the text names.
