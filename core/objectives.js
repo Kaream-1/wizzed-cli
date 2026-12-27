@@ -11,6 +11,7 @@ const GOALS = '.wizzed/goals.json', STRONG = 3;
 const PLACE = /^\.wizzed\/objectives\/([^/]+)\/contract\.json$/, INTERFACE = /^contracts\/([^/]+)\.json$/;
 const contractFile = id => `.wizzed/objectives/${id}/contract.json`, planFile = id => `.wizzed/objectives/${id}/plan.json`, interfaceFile = name => `contracts/${name}.json`;
 const branchOf = id => `wz/obj/${id}`;
+const MOVE = 'objective', BEGIN = 'objective-begin'; // Actions of the journal: wz moved this branch, or made the commit where a package begins.
 
 // Names that a list uses twice.
 const twice = (list, place, field = 'id') => list.flatMap((x, i) => list.findIndex(y => y[field] === x[field]) < i ? [{ path: `${place}[${i}].${field}`, message: `"${x[field]}" is already used` }] : []);
@@ -77,4 +78,4 @@ function attempt(work) {
   try { return { value: work() }; } catch (e) { if (!['INVALID_FILE', 'UNKNOWN_VERSION'].includes(e.code)) throw e; return { faults: e.errors }; }
 }
 
-module.exports = { CHECK, GOALS, contractFile, planFile, interfaceFile, branchOf, unsettled, parseContract, parsePlan, parseGoals, parseInterface, misfits, atCommit, inWorktree, blobs, objectivesIn, interfacesIn, attempt };
+module.exports = { CHECK, GOALS, MOVE, BEGIN, contractFile, planFile, interfaceFile, branchOf, unsettled, parseContract, parsePlan, parseGoals, parseInterface, misfits, atCommit, inWorktree, blobs, objectivesIn, interfacesIn, attempt };

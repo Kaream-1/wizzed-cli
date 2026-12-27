@@ -62,10 +62,10 @@ function add(file, entry) {
   return true;
 }
 
-// Adds one entry. `claim` is the claim it belongs to, or null for the file of the device: { project }
-async function append({ project, claim = null }, { action, key, phase, package: name = claim?.package ?? null, commit = null, result = null, exitCode = null, usage = null }) {
+// Adds one entry. `claim` is the claim it belongs to, or null for the file of the device: { project }, for the branch of an objective { project, objective }
+async function append({ project, claim = null, objective = null }, { action, key, phase, package: name = claim?.package ?? null, commit = null, result = null, exitCode = null, usage = null }) {
   const place = claim ? folder(project, claim.package) : folder(project), base = claim ? claim.claimId : DEVICE;
-  const entry = { at: new Date().toISOString(), project, objective: null, package: name, action, key, phase, session: caller(process.env).session, commit, result, exitCode, usage, process: process.pid };
+  const entry = { at: new Date().toISOString(), project, objective, package: name, action, key, phase, session: caller(process.env).session, commit, result, exitCode, usage, process: process.pid };
   // One session can start two wz at once, so its file needs a lock too, but its own one: writers of other files do not wait for it.
   await withLock(claim ? `_${claim.claimId}` : `_${project}`, () => { for (let part = lastPart(place, base); !add(path.join(place, partName(base, part)), entry); part++); });
 }

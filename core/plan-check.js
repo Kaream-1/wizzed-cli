@@ -65,6 +65,9 @@ function orderFaults(plan, fault) {
 
 const packagesOf = plan => plan.milestones.flatMap(m => m.packages);
 
+// Packages of the project that do not belong to the plan of this objective: id → { place, needs }. `known` comes from approval.js
+const elsewhere = (known, id) => new Map(known.packages.filter(p => p.objective !== id).map(p => [p.package, { place: p.objective ? `the plan of ${p.objective}` : `.wizzed/packages/${p.package}.json`, needs: p.value?.needs ?? [] }]));
+
 // Every fault of a plan: [{ path, message }]
 //   elsewhere    packages of the project that are not in this plan: id → { place, needs }
 //   interfaces   names of the interface contracts that exist where the plan lies
@@ -106,4 +109,4 @@ function check(plan, contract, { profile, elsewhere = new Map(), interfaces = []
   return found;
 }
 
-module.exports = { check, outside, cycle, packagesOf };
+module.exports = { check, outside, cycle, packagesOf, elsewhere };

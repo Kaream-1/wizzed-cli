@@ -194,7 +194,7 @@ These come from `wz run`.
 | `APPROVED_COMMIT_GONE` | The commit that the owner accepted cannot be compared any more. The plan needs a new yes |
 | `NO_PLAN_FOUND` | `--adopt`: there is no requirement with an ID at this place |
 | `NOT_FOUND` | `--adopt`: the present commit has nothing at this place |
-| `NO_GIT_IDENTITY` | `--adopt`: Git has no name and address for the commit. The hint says how to set them |
+| `NO_GIT_IDENTITY` | `--adopt`, and the branch of an objective: Git has no name and address for the commit. The hint says how to set them |
 | `BRANCH_EXISTS` | `--adopt`: an earlier proposal is there already |
 | `UNKNOWN_PHASE`, `UNKNOWN_REQUIREMENT` | A contract or a package names a phase or a requirement that the product plan does not have |
 | `ITEM_WITHOUT_REQUIREMENT` | Warning: an acceptance item names no requirement of the product plan |
@@ -206,6 +206,27 @@ These come from `wz run`.
 | `NO_PLAN` | Warning: the objective has no plan yet |
 | `INTERFACE_MISFIT` | An interface contract names a file, a component or a check that does not exist, or a check that would not run when the contract changes |
 | `NOT_AN_INTERFACE` | Warning: a file in `contracts/` has no `schemaVersion`, so it was not read as an interface contract |
+
+## The branch of an objective
+No command moves this branch yet. `wz objective --status` gives the first code as a warning; the others come from the part of `wz` that the later loop uses.
+
+| Code | Meaning |
+|---|---|
+| `OBJECTIVE_CHANGED` | Somebody else changed the branch `wz/obj/<id>`, or made it. The message lists the unknown commits. The objective stops until a person has looked |
+| `NOT_THE_CONTROLLER` | A session tried to change the branch of an objective. It commits on the branch of its package |
+| `OBJECTIVE_NOT_STARTED`, `OBJECTIVE_ELSEWHERE` | The branch does not exist yet, or it was started on another device |
+| `OBJECTIVE_NOT_APPROVED`, `PACKAGE_NOT_APPROVED` | The contract does not count, or the package lies outside the mandate. The reason follows |
+| `NO_PACKAGE`, `NO_COMMIT` | The plan has no package of this name, or there is no such commit |
+| `REVIEW_MISSING`, `REVIEW_FAILED` | Nobody has reviewed exactly this commit, or the review did not pass |
+| `NEED_NOT_INTEGRATED` | The package needs another one that is not on the branch |
+| `OUTSIDE_MANDATE` | The change is outside what the owner agreed to: its files, or its class |
+| `ALREADY_INTEGRATED`, `NOT_INTEGRATED` | The package is on the branch already, or it is not there |
+| `STARTS_BEFORE_REMOVAL` | The package was taken out, and this commit does not begin after that. Git would leave a part of the work out |
+| `BRANCH_OPEN` | The branch is open in a folder, so `wz` does not move it |
+| `TAKEN_OUT` | Warning: a package failed together with the others and was taken out again |
+| `REMOVAL_CONFLICT` | A package cannot be taken out, because its lines changed since, and no other package could go too |
+| `OBJECTIVE_BROKEN` | The fast checks fail even without the packages that could go. Nothing was taken out |
+| `TARGET_BROKEN` | The target branch fails by itself, so it was not merged into the objective |
 
 ## Agents
 | Code | Meaning |
