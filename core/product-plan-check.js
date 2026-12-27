@@ -5,6 +5,7 @@ const path = require('path');
 const order = require('./build-order.js');
 const markdown = require('./markdown.js');
 const { matches } = require('./paths.js');
+const qualities = require('./qualities.js');
 const { LABELS, REQUIREMENT, plain, section, tablesOf, outline, column, indexFaults, placesOf } = require('./product-plan.js');
 
 // The parts that both files of a phase must have: a word of the heading, and the name that is shown. A part that does not apply stays, with its reason.
@@ -135,18 +136,29 @@ function nameFaults(plan, fault) {
   }
 }
 
-// A number has a source, or is marked as a proposal or open (R3-10). A file can say it for all its numbers at once. A row of a requirement
-// has its label, and in the table of packages the numbers are steps.
+// The first number of a line that has no source there and is not marked as a proposal or open (R3-10), or null. Names, dates and links do not count.
+function unsourced(line) {
+  if (/https?:|\b(?:sources?|propos(?:al|ed)|open|stated|agreed|implied|measured)\b/i.test(line)) return null;
+  const text = line.replace(/`[^`]*`/g, ' ').replace(/\]\([^)]*\)/g, ']').replace(/^\s*\d+[.)] /, '').replace(/\b[A-Z][A-Z\d]*[-.]?\d+\b/g, ' ').replace(/\b(?:phases|sections|steps|versions) \d+(?:\.\d+)*(?:(?:,| and|, and| to) \d+(?:\.\d+)*)*/gi, ' ').replace(/\b(?:phases?|sections?|steps?|versions?|spec|scope) \d+(?:\.\d+)*(?: to \d+)?/gi, ' ').replace(/\b\d{1,2} [A-Z][a-z]+ 20\d\d\b|\b20\d\d-\d\d-\d\d\b/g, ' ');
+  return /(?<![\w.])\d+(?:[.,]\d+)*/.exec(text)?.[0] ?? null;
+}
+// A file can say it for all its numbers at once. A row of a requirement has its label, and in the table of packages the numbers are steps.
 function numberFaults(plan, fault) {
   const says = new Set(plan.parts.filter(p => p.lines.some(l => /\b(?:values|numbers) are proposals\b/i.test(l.text))).map(p => p.file));
   for (const p of plan.parts) if (p.side === 'specification' && !says.has(p.file)) {
     const rows = new Set([...plan.requirements, ...plan.packages].filter(x => x.part === p).map(x => x.line));
-    for (const l of p.lines) if (!l.code && !rows.has(l.n) && !/^\s*#/.test(l.text) && !/https?:|\b(?:sources?|propos(?:al|ed)|open|stated|agreed|implied|measured)\b/i.test(l.text)) {
-      const text = l.text.replace(/`[^`]*`/g, ' ').replace(/\]\([^)]*\)/g, ']').replace(/^\s*\d+[.)] /, '').replace(/\b[A-Z][A-Z\d]*[-.]?\d+\b/g, ' ').replace(/\b(?:phases|sections|steps|versions) \d+(?:\.\d+)*(?:(?:,| and|, and| to) \d+(?:\.\d+)*)*/gi, ' ').replace(/\b(?:phases?|sections?|steps?|versions?|spec|scope) \d+(?:\.\d+)*(?: to \d+)?/gi, ' ').replace(/\b\d{1,2} [A-Z][a-z]+ 20\d\d\b|\b20\d\d-\d\d-\d\d\b/g, ' ');
-      const number = /(?<![\w.])\d+(?:[.,]\d+)*/.exec(text)?.[0];
+    for (const l of p.lines) if (!l.code && !rows.has(l.n) && !/^\s*#/.test(l.text)) {
+      const number = unsourced(l.text);
       if (number) fault(`${p.file}:${l.n}`, `the number ${number} has no source and is not marked as a proposal or open`);
     }
   }
+}
+
+// What the product must be especially good at (R3-53). A plan from before, or one that was taken over, can lack it.
+function qualityFaults(plan, fault, warn) {
+  const found = qualities.ofPlan(plan);
+  if (!found) return warn('NO_STRENGTHS', 'The plan does not say what the product must be especially good at', 'A table under "Strengths" in the first file of the scope, as in templates/product-plan/scope/index.md');
+  for (const f of found.faults) fault(f.where, f.message);
 }
 
 // Another plan in the project: a file elsewhere with a table of requirements and one of packages, or such tables side by side in one folder.
@@ -205,7 +217,7 @@ const disproved = plan => plan.assumptions.filter(a => a.wrong).map(a => ({ ...a
 // Everything about one plan: { errors, warnings } with { code, message, hint }
 function check(plan, { approved = [], second = [] } = {}) {
   const errors = [], warnings = [], fault = (where, message, code = 'PLAN_FAULT') => errors.push({ code, message: `${where}: ${message}`, hint: null }), warn = (code, message, hint = null) => warnings.push({ code, message, hint });
-  partFaults(plan, fault); tableFaults(plan, fault); orderFaults(plan, fault); decisionFaults(plan, fault, warn); nameFaults(plan, fault); numberFaults(plan, fault);
+  partFaults(plan, fault); tableFaults(plan, fault); orderFaults(plan, fault); decisionFaults(plan, fault, warn); nameFaults(plan, fault); numberFaults(plan, fault); qualityFaults(plan, fault, warn);
   if (!plan.requirements.length) fault(plan.places.specification, 'there is no table of requirements');
   else if (!plan.labelled) warn('NO_SOURCE_LABELS', 'No requirement of this plan has a source label', 'With the owner\'s yes to the plan its rows count as "agreed"');
   for (const x of second) errors.push({ code: 'SECOND_PLAN', message: `${x} holds a second product plan`, hint: 'A product has only one. Old copies that must stay are named in the profile under productPlan.old' });
@@ -215,4 +227,4 @@ function check(plan, { approved = [], second = [] } = {}) {
   return { errors: errors.filter((e, i) => errors.findIndex(x => x.message === e.message) === i), warnings }; // One file can hold both sides.
 }
 
-module.exports = { PARTS, check, others, differs, changed, disproved, waitingFor, stepped };
+module.exports = { PARTS, unsourced, check, others, differs, changed, disproved, waitingFor, stepped };

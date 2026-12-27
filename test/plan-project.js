@@ -19,13 +19,14 @@ const model = () => ({
   decisions: [['O1', 'Who may take a share back?', 'Recommended: only its owner', 'R2-02, WP2.02']],
   assumptions: [['A1', 'One file is fast enough', 'WP1.01 tests it']],
   proposed: [],
+  strengths: [['No note is lost', 'check:unit']], weaker: 'The speed of the search',
 });
 
 const part = (title, text) => `## ${title}\n${text}\n`;
 // The texts of the plan: file → text
 function texts(m) {
   const found = {
-    [`${SCOPE}/index.md`]: ['# Notes\n', part('Phases', 'Phase 1 keeps notes, phase 2 shares them.'), part('Decisions only the owner can make', table(['ID', 'Decision', 'Answer', 'What waits for it'], m.decisions)), part('Proposed changes', m.proposed.length ? table(['Row', 'What', 'Why', 'Effect'], m.proposed) : 'None.')].join('\n'),
+    [`${SCOPE}/index.md`]: ['# Notes\n', part('Strengths', `${table(['It must be especially good at', 'Number or proof'], m.strengths)}\n\nMay be weaker: ${m.weaker}`), part('Phases', 'Phase 1 keeps notes, phase 2 shares them.'), part('Decisions only the owner can make', table(['ID', 'Decision', 'Answer', 'What waits for it'], m.decisions)), part('Proposed changes', m.proposed.length ? table(['Row', 'What', 'Why', 'Effect'], m.proposed) : 'None.')].join('\n'),
     [`${SPEC}/architecture.md`]: ['# Architecture\n', part('Parts', 'One store and one window.'), part('Assumptions', table(['ID', 'Assumption', 'Tested by'], m.assumptions))].join('\n'),
   };
   for (const [n, p] of Object.entries(m.phases)) {

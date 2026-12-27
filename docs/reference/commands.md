@@ -44,7 +44,7 @@
 | `wz run` | Needs the name of a package and one of the two options |
 | `wz run --watch` | Builds the package with one session of an agent, in a worktree of its own: asks you first, saves checkpoints, changes the session when its context is full, collects the commits, pushes them, runs the final check and writes the handoff. Needs a person at the terminal. [How to](../use.md#build-a-package-while-you-watch) |
 | `wz run --dry` | Shows branch, next step, model and what the session would be told. Starts nothing, changes nothing and does not read the usage |
-| `wz objective --check` | Looks for faults in contracts, plans, goals and interface contracts. Drafts in the worktree count first. With the name of an objective, only that one; interface contracts are always looked at. Changes nothing |
+| `wz objective --check` | Looks for faults in contracts, plans, goals and interface contracts. Drafts in the worktree count first. Of what is new or changed against the target branch it also looks at package files, the specifications that packages name, the current description, and records that compare options. With the name of an objective or of a package, only that one; interface contracts are always looked at. Changes nothing |
 | `wz objective --status` | Shows what the owner approved on the target branch, why something is not approved, what stands on the branch of an objective, and which work has no goal. With the name of an objective, only that one. Changes nothing |
 | `wz objective` | Needs one of the two options |
 | `wz plan --check` | Looks for faults in the product plan as it lies in the worktree, and compares it with what the owner accepted. Changes nothing |

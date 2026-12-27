@@ -8,6 +8,7 @@ const { changes } = require('./check.js');
 const { commitsSince, outside } = require('./branch.js');
 const { matches } = require('./paths.js');
 const { decisions } = require('./approval.js');
+const behaviour = require('./behaviour.js');
 const evidence = require('./evidence.js');
 const { REVERT, saysFinished, short } = require('./state.js');
 
@@ -72,6 +73,17 @@ function nextStep({ contradictions, outside: strange, failed, files, criteria })
     : open ? `Begin with criterion ${open.id}` : 'Every criterion passed here. Look for what is missing, and commit it';
 }
 
+// Where it stands what the package changes, and what the product does now (Spec 03, section 3.7).
+async function behaviourOf({ root, profile }, { source }, commit) {
+  const folder = behaviour.folderOf(profile), at = behaviour.placeOf(source), found = [];
+  const [text, { stdout }] = await Promise.all([at && fileAt(root, commit, at.file), git(['ls-tree', '--full-tree', '--name-only', '-z', commit, `${folder}/`], { cwd: root })]);
+  const change = text ? behaviour.readChange(text, at.file, at.anchor) : null, areas = behaviour.areasIn(profile, stdout.split('\0'));
+  if (change?.areas.size) found.push({ text: `Read ${oneLine(source)} first: it says what this package adds, changes and removes. Bring ${[...change.areas.keys()].map(a => behaviour.areaFile(profile, a)).join(', ')} up to date in the same branch, with the same sentences: the final check compares them`, source: at.file });
+  else if (source?.trim()) found.push({ text: `The package comes from: ${oneLine(source)}`, source: 'package file' });
+  if (areas.length && !change?.areas.size) found.push({ text: `What the product does now stands in ${folder}: ${areas.slice(0, NEWEST).join(', ')}. Change a sentence there only if this package makes it false`, source: folder });
+  return found;
+}
+
 // The entries in the order in which they count. `fixed` ones are never shortened or left out.
 async function entriesOf({ root, profile, target }, facts, stop, saved) {
   const { file, commit } = facts, own = `.wizzed/packages/${facts.name}.json`, found = [];
@@ -95,6 +107,8 @@ async function entriesOf({ root, profile, target }, facts, stop, saved) {
   if (saved) add('Checkpoint', true, `Files as they were at ${saved.at}, before the last session ended. ${saved.restore ? 'They lie here now, not committed' : `The files here are others. Compare with git diff ${saved.commit}, and take over only what is right`}`, 'checkpoint', saved.commit, 'verified');
   const rules = [...new Set([...profile.rules.read, ...profile.rules.stricter])], texts = await Promise.all(rules.map(f => fileAt(root, target.commit, f)));
   rules.forEach((f, i) => add('Rules of the project', true, texts[i] === null ? `${f}: named in the profile, but not there` : `Read ${f} first`, f, target.commit, 'verified'));
+
+  for (const b of await behaviourOf({ root, profile }, file, commit)) add('Behaviour', true, b.text, b.source, commit, 'verified');
 
   for (const d of facts.decisions) add('Decisions', false, d.text, 'commit message', d.commit, 'reported');
   for (const c of facts.criteria.filter(x => x.passed)) add('Finished criteria', false, `${c.id}: ${oneLine(c.statement)}`, `evidence, ${c.proof}`, commit, 'verified');

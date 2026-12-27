@@ -88,6 +88,7 @@
   "ci": { "paths": [ "codemagic.yaml" ], "status": null },
   "limits": { "undecided": 3, "failedAttempts": 2 },
   "rules": { "read": [ "README.md" ], "stricter": [] },
+  "behaviour": "docs/what-it-does",
   "productPlan": { "scope": "docs/scope", "specification": "docs/specification", "index": "docs/requirements.md" },
   "priority": 50
 }
