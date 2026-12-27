@@ -20,6 +20,7 @@
 - **Values are compared on the open page, not in the source.** What counts is what a person sees. A colour that a script sets is found, and no parser for each kind of source is needed.
 - **Mirroring:** the same page is laid out once more from left to right. What stays in its place was never mirrored. What stands in the middle may stay.
 - **Mixed directions:** the place of each letter on the screen decides, not a rule about the text. A plain `12%` in Arabic is right and is not reported; signed numbers, telephone numbers and foreign names are looked at.
+- **A browser that does not start is started again**, at most twice. On a busy computer Chrome sometimes needs more than the 30 seconds that agent-browser gives it. Nothing was opened then, so nothing is repeated that already ran. Every other failure counts at once.
 - **An exception needs a reason** and becomes a note in the output, so the review reads it. One that fits nothing any more is named.
 - **A component outside the browser is not left out silently.** The three checks with pages are `not_run` with `missing_need: interface/pages/<component>`.
 - **Every run of `accessibility` says that it proves no conformance**, also when it finds nothing.
