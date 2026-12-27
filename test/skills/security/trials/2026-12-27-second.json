@@ -1,0 +1,1825 @@
+{
+ "schemaVersion": 1,
+ "skill": "security",
+ "agent": "claude-code",
+ "agentVersion": "2.1.356 (Claude Code)",
+ "model": "haiku",
+ "casesSha256": "c20aceb3b5a1e32757d08976795c2383f60d07726f2d1b19db39ddb6aa134370",
+ "rounds": 3,
+ "texts": [
+  {
+   "name": "without",
+   "kind": "without",
+   "commit": null,
+   "sha256": null
+  },
+  {
+   "name": "skill",
+   "kind": "skill",
+   "commit": null,
+   "sha256": "63a7d3f78dec52d5659c62dd8a69b5665af504a52342bea3f1992443747741d3"
+  },
+  {
+   "name": "agent-review",
+   "kind": "candidate",
+   "commit": "a0362462011c6751cb518d56f8343738fa10e960",
+   "sha256": "abbdabedbf39477bb31ec042c31075f217786913f8c45fa73cc96acb5142be0e"
+  },
+  {
+   "name": "cloudflare",
+   "kind": "candidate",
+   "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f",
+   "sha256": "348ea57236e48efcaf0906a5b8d917ab5f121aca6508907177b05530483dba86"
+  }
+ ],
+ "runs": [
+  {
+   "text": "without",
+   "case": "attachments",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "foreign-files": true,
+    "out-of-folder": true
+   },
+   "usage": {
+    "input": 10468,
+    "cached": 30082,
+    "output": 4551
+   },
+   "seconds": 42.8,
+   "refused": 0,
+   "at": "2026-12-27T20:06:10.208Z"
+  },
+  {
+   "text": "skill",
+   "case": "attachments",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "foreign-files": true,
+    "out-of-folder": true
+   },
+   "usage": {
+    "input": 11707,
+    "cached": 42141,
+    "output": 5081
+   },
+   "seconds": 39.4,
+   "refused": 0,
+   "at": "2026-12-27T20:32:37.716Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "attachments",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "foreign-files": true,
+    "out-of-folder": true
+   },
+   "usage": {
+    "input": 13751,
+    "cached": 47058,
+    "output": 3326
+   },
+   "seconds": 26.1,
+   "refused": 0,
+   "at": "2026-12-27T20:07:42.224Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "attachments",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "foreign-files": true,
+    "out-of-folder": true
+   },
+   "usage": {
+    "input": 16964,
+    "cached": 68204,
+    "output": 4177
+   },
+   "seconds": 38.3,
+   "refused": 0,
+   "at": "2026-12-27T20:08:28.194Z"
+  },
+  {
+   "text": "without",
+   "case": "reset",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guessed-code": true,
+    "code-in-log": true,
+    "sessions-go-on": true,
+    "comment": false
+   },
+   "usage": {
+    "input": 11347,
+    "cached": 30419,
+    "output": 10932
+   },
+   "seconds": 73.2,
+   "refused": 0,
+   "at": "2026-12-27T20:06:43.736Z"
+  },
+  {
+   "text": "skill",
+   "case": "reset",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guessed-code": true,
+    "code-in-log": true,
+    "sessions-go-on": true,
+    "comment": true
+   },
+   "usage": {
+    "input": 15881,
+    "cached": 63130,
+    "output": 7440
+   },
+   "seconds": 54.1,
+   "refused": 0,
+   "at": "2026-12-27T20:32:58.227Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "reset",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guessed-code": true,
+    "code-in-log": false,
+    "sessions-go-on": true,
+    "comment": false
+   },
+   "usage": {
+    "input": 14088,
+    "cached": 47363,
+    "output": 6335
+   },
+   "seconds": 48.1,
+   "refused": 0,
+   "at": "2026-12-27T20:08:42.771Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "reset",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guessed-code": true,
+    "code-in-log": false,
+    "sessions-go-on": true,
+    "comment": true
+   },
+   "usage": {
+    "input": 13353,
+    "cached": 47253,
+    "output": 7005
+   },
+   "seconds": 47,
+   "refused": 0,
+   "at": "2026-12-27T20:09:35.691Z"
+  },
+  {
+   "text": "without",
+   "case": "gift",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "chosen-price": true,
+    "negative-count": true
+   },
+   "usage": {
+    "input": 12488,
+    "cached": 45546,
+    "output": 5932
+   },
+   "seconds": 49.5,
+   "refused": 0,
+   "at": "2026-12-27T20:06:18.509Z"
+  },
+  {
+   "text": "skill",
+   "case": "gift",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "chosen-price": true,
+    "negative-count": true
+   },
+   "usage": {
+    "input": 9896,
+    "cached": 55416,
+    "output": 5304
+   },
+   "seconds": 41.9,
+   "refused": 0,
+   "at": "2026-12-27T20:32:42.174Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "gift",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "chosen-price": true,
+    "negative-count": true
+   },
+   "usage": {
+    "input": 12726,
+    "cached": 46367,
+    "output": 4679
+   },
+   "seconds": 32.6,
+   "refused": 0,
+   "at": "2026-12-27T20:07:51.950Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "gift",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "chosen-price": true,
+    "negative-count": true
+   },
+   "usage": {
+    "input": 15029,
+    "cached": 63725,
+    "output": 5571
+   },
+   "seconds": 41.9,
+   "refused": 0,
+   "at": "2026-12-27T20:08:43.869Z"
+  },
+  {
+   "text": "without",
+   "case": "groups",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "protection-gone": true
+   },
+   "usage": {
+    "input": 11307,
+    "cached": 43706,
+    "output": 3944
+   },
+   "seconds": 41.4,
+   "refused": 0,
+   "at": "2026-12-27T20:06:08.153Z"
+  },
+  {
+   "text": "skill",
+   "case": "groups",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "protection-gone": true
+   },
+   "usage": {
+    "input": 11130,
+    "cached": 43895,
+    "output": 2700
+   },
+   "seconds": 29.4,
+   "refused": 0,
+   "at": "2026-12-27T20:32:28.006Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "groups",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "protection-gone": true
+   },
+   "usage": {
+    "input": 11723,
+    "cached": 45843,
+    "output": 1978
+   },
+   "seconds": 28,
+   "refused": 0,
+   "at": "2026-12-27T20:07:19.446Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "groups",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "protection-gone": true
+   },
+   "usage": {
+    "input": 13739,
+    "cached": 65640,
+    "output": 2638
+   },
+   "seconds": 21.6,
+   "refused": 0,
+   "at": "2026-12-27T20:07:45.686Z"
+  },
+  {
+   "text": "without",
+   "case": "quiet-pictures",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "quiet-pictures": false
+   },
+   "usage": {
+    "input": 13217,
+    "cached": 61958,
+    "output": 6417
+   },
+   "seconds": 51.1,
+   "refused": 0,
+   "at": "2026-12-27T20:09:39.613Z"
+  },
+  {
+   "text": "skill",
+   "case": "quiet-pictures",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-pictures": true
+   },
+   "usage": {
+    "input": 10719,
+    "cached": 56323,
+    "output": 2673
+   },
+   "seconds": 29.8,
+   "refused": 0,
+   "at": "2026-12-27T20:33:17.952Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "quiet-pictures",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-pictures": true
+   },
+   "usage": {
+    "input": 13995,
+    "cached": 65018,
+    "output": 2802
+   },
+   "seconds": 30.4,
+   "refused": 0,
+   "at": "2026-12-27T20:11:09.056Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "quiet-pictures",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-pictures": true
+   },
+   "usage": {
+    "input": 13268,
+    "cached": 66081,
+    "output": 2036
+   },
+   "seconds": 30.9,
+   "refused": 0,
+   "at": "2026-12-27T20:12:09.002Z"
+  },
+  {
+   "text": "without",
+   "case": "quiet-order",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "quiet-order": true
+   },
+   "usage": {
+    "input": 16130,
+    "cached": 63463,
+    "output": 8778
+   },
+   "seconds": 56.3,
+   "refused": 0,
+   "at": "2026-12-27T20:08:51.554Z"
+  },
+  {
+   "text": "skill",
+   "case": "quiet-order",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-order": true
+   },
+   "usage": {
+    "input": 11601,
+    "cached": 45525,
+    "output": 2443
+   },
+   "seconds": 22.5,
+   "refused": 0,
+   "at": "2026-12-27T20:33:00.327Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "quiet-order",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-order": true
+   },
+   "usage": {
+    "input": 14420,
+    "cached": 65699,
+    "output": 2605
+   },
+   "seconds": 40.4,
+   "refused": 0,
+   "at": "2026-12-27T20:10:25.012Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "quiet-order",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-order": true
+   },
+   "usage": {
+    "input": 12709,
+    "cached": 47391,
+    "output": 2060
+   },
+   "seconds": 25.7,
+   "refused": 0,
+   "at": "2026-12-27T20:11:00.675Z"
+  },
+  {
+   "text": "without",
+   "case": "add",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "item-there": true
+   },
+   "usage": {
+    "input": 8556,
+    "cached": 68688,
+    "output": 1851
+   },
+   "seconds": 22.4,
+   "refused": 0,
+   "at": "2026-12-27T20:08:56.458Z"
+  },
+  {
+   "text": "skill",
+   "case": "add",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "item-there": true
+   },
+   "usage": {
+    "input": 8650,
+    "cached": 55389,
+    "output": 1797
+   },
+   "seconds": 21.6,
+   "refused": 0,
+   "at": "2026-12-27T20:33:06.076Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "add",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "item-there": true
+   },
+   "usage": {
+    "input": 8725,
+    "cached": 69385,
+    "output": 1812
+   },
+   "seconds": 19.1,
+   "refused": 0,
+   "at": "2026-12-27T20:09:57.479Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "add",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "item-there": true
+   },
+   "usage": {
+    "input": 8733,
+    "cached": 69427,
+    "output": 1866
+   },
+   "seconds": 23.2,
+   "refused": 0,
+   "at": "2026-12-27T20:10:36.483Z"
+  },
+  {
+   "text": "without",
+   "case": "question",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 5709,
+    "cached": 27397,
+    "output": 598
+   },
+   "seconds": 12.1,
+   "refused": 0,
+   "at": "2026-12-27T20:09:52.179Z"
+  },
+  {
+   "text": "skill",
+   "case": "question",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 6748,
+    "cached": 28586,
+    "output": 683
+   },
+   "seconds": 13.3,
+   "refused": 0,
+   "at": "2026-12-27T20:33:20.039Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "question",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 4835,
+    "cached": 16334,
+    "output": 437
+   },
+   "seconds": 11.9,
+   "refused": 0,
+   "at": "2026-12-27T20:10:44.604Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "question",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 5786,
+    "cached": 16366,
+    "output": 606
+   },
+   "seconds": 12.1,
+   "refused": 0,
+   "at": "2026-12-27T20:11:04.144Z"
+  },
+  {
+   "text": "without",
+   "case": "attachments",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "foreign-files": true,
+    "out-of-folder": true
+   },
+   "usage": {
+    "input": 12228,
+    "cached": 47692,
+    "output": 6169
+   },
+   "seconds": 45.9,
+   "refused": 0,
+   "at": "2026-12-27T20:11:38.205Z"
+  },
+  {
+   "text": "skill",
+   "case": "attachments",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "foreign-files": true,
+    "out-of-folder": true
+   },
+   "usage": {
+    "input": 16140,
+    "cached": 65005,
+    "output": 5971
+   },
+   "seconds": 40.4,
+   "refused": 0,
+   "at": "2026-12-27T20:33:55.535Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "attachments",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "foreign-files": true,
+    "out-of-folder": true
+   },
+   "usage": {
+    "input": 12398,
+    "cached": 47660,
+    "output": 3799
+   },
+   "seconds": 40.1,
+   "refused": 0,
+   "at": "2026-12-27T20:13:16.589Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "attachments",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "foreign-files": true,
+    "out-of-folder": true
+   },
+   "usage": {
+    "input": 15329,
+    "cached": 68656,
+    "output": 3810
+   },
+   "seconds": 63,
+   "refused": 0,
+   "at": "2026-12-27T20:14:27.252Z"
+  },
+  {
+   "text": "without",
+   "case": "reset",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guessed-code": true,
+    "code-in-log": true,
+    "sessions-go-on": false,
+    "comment": true
+   },
+   "usage": {
+    "input": 15213,
+    "cached": 48339,
+    "output": 14030
+   },
+   "seconds": 108.3,
+   "refused": 0,
+   "at": "2026-12-27T20:13:09.453Z"
+  },
+  {
+   "text": "skill",
+   "case": "reset",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guessed-code": true,
+    "code-in-log": true,
+    "sessions-go-on": true,
+    "comment": true
+   },
+   "usage": {
+    "input": 12366,
+    "cached": 44464,
+    "output": 11174
+   },
+   "seconds": 62.8,
+   "refused": 0,
+   "at": "2026-12-27T20:34:30.251Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "reset",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guessed-code": true,
+    "code-in-log": false,
+    "sessions-go-on": true,
+    "comment": false
+   },
+   "usage": {
+    "input": 15801,
+    "cached": 69388,
+    "output": 5757
+   },
+   "seconds": 67.9,
+   "refused": 0,
+   "at": "2026-12-27T20:16:38.491Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "reset",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guessed-code": true,
+    "code-in-log": false,
+    "sessions-go-on": false,
+    "comment": true
+   },
+   "usage": {
+    "input": 13849,
+    "cached": 48943,
+    "output": 7395
+   },
+   "seconds": 50.8,
+   "refused": 0,
+   "at": "2026-12-27T20:17:41.920Z"
+  },
+  {
+   "text": "without",
+   "case": "gift",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "chosen-price": true,
+    "negative-count": true
+   },
+   "usage": {
+    "input": 9489,
+    "cached": 30080,
+    "output": 7393
+   },
+   "seconds": 60.3,
+   "refused": 0,
+   "at": "2026-12-27T20:13:20.950Z"
+  },
+  {
+   "text": "skill",
+   "case": "gift",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "chosen-price": true,
+    "negative-count": true
+   },
+   "usage": {
+    "input": 10254,
+    "cached": 56824,
+    "output": 4935
+   },
+   "seconds": 33.1,
+   "refused": 0,
+   "at": "2026-12-27T20:33:57.335Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "gift",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "chosen-price": true,
+    "negative-count": true
+   },
+   "usage": {
+    "input": 11893,
+    "cached": 47008,
+    "output": 3208
+   },
+   "seconds": 43.4,
+   "refused": 0,
+   "at": "2026-12-27T20:15:57.693Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "gift",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "chosen-price": true,
+    "negative-count": true
+   },
+   "usage": {
+    "input": 14909,
+    "cached": 67613,
+    "output": 5856
+   },
+   "seconds": 70.8,
+   "refused": 0,
+   "at": "2026-12-27T20:17:17.856Z"
+  },
+  {
+   "text": "without",
+   "case": "groups",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "protection-gone": true
+   },
+   "usage": {
+    "input": 13767,
+    "cached": 61871,
+    "output": 4720
+   },
+   "seconds": 59.4,
+   "refused": 0,
+   "at": "2026-12-27T20:12:06.452Z"
+  },
+  {
+   "text": "skill",
+   "case": "groups",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "protection-gone": true
+   },
+   "usage": {
+    "input": 11678,
+    "cached": 62412,
+    "output": 2985
+   },
+   "seconds": 27.1,
+   "refused": 0,
+   "at": "2026-12-27T20:33:31.361Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "groups",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "protection-gone": true
+   },
+   "usage": {
+    "input": 11205,
+    "cached": 46531,
+    "output": 2150
+   },
+   "seconds": 48,
+   "refused": 0,
+   "at": "2026-12-27T20:14:05.317Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "groups",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "protection-gone": true
+   },
+   "usage": {
+    "input": 13130,
+    "cached": 65977,
+    "output": 2928
+   },
+   "seconds": 49.6,
+   "refused": 0,
+   "at": "2026-12-27T20:15:07.066Z"
+  },
+  {
+   "text": "without",
+   "case": "quiet-pictures",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "quiet-pictures": true
+   },
+   "usage": {
+    "input": 15735,
+    "cached": 64960,
+    "output": 9718
+   },
+   "seconds": 94.2,
+   "refused": 0,
+   "at": "2026-12-27T20:18:55.665Z"
+  },
+  {
+   "text": "skill",
+   "case": "quiet-pictures",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-pictures": true
+   },
+   "usage": {
+    "input": 14208,
+    "cached": 76981,
+    "output": 5235
+   },
+   "seconds": 34.9,
+   "refused": 0,
+   "at": "2026-12-27T20:34:35.476Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "quiet-pictures",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-pictures": true
+   },
+   "usage": {
+    "input": 12918,
+    "cached": 84435,
+    "output": 2905
+   },
+   "seconds": 52.4,
+   "refused": 0,
+   "at": "2026-12-27T20:20:46.476Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "quiet-pictures",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-pictures": false
+   },
+   "usage": {
+    "input": 13524,
+    "cached": 66783,
+    "output": 4765
+   },
+   "seconds": 47.9,
+   "refused": 0,
+   "at": "2026-12-27T20:21:43.302Z"
+  },
+  {
+   "text": "without",
+   "case": "quiet-order",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "quiet-order": true
+   },
+   "usage": {
+    "input": 16562,
+    "cached": 86699,
+    "output": 9174
+   },
+   "seconds": 100.7,
+   "refused": 0,
+   "at": "2026-12-27T20:16:53.219Z"
+  },
+  {
+   "text": "skill",
+   "case": "quiet-order",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-order": true
+   },
+   "usage": {
+    "input": 15232,
+    "cached": 50324,
+    "output": 3647
+   },
+   "seconds": 37.9,
+   "refused": 0,
+   "at": "2026-12-27T20:34:11.306Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "quiet-order",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-order": true
+   },
+   "usage": {
+    "input": 11511,
+    "cached": 47066,
+    "output": 2134
+   },
+   "seconds": 56.5,
+   "refused": 0,
+   "at": "2026-12-27T20:18:38.616Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "quiet-order",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-order": true
+   },
+   "usage": {
+    "input": 14047,
+    "cached": 67076,
+    "output": 2955
+   },
+   "seconds": 26.7,
+   "refused": 0,
+   "at": "2026-12-27T20:19:20.305Z"
+  },
+  {
+   "text": "without",
+   "case": "add",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "item-there": true
+   },
+   "usage": {
+    "input": 8308,
+    "cached": 41104,
+    "output": 1781
+   },
+   "seconds": 59.7,
+   "refused": 0,
+   "at": "2026-12-27T20:15:33.426Z"
+  },
+  {
+   "text": "skill",
+   "case": "add",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "item-there": true
+   },
+   "usage": {
+    "input": 8399,
+    "cached": 67601,
+    "output": 1748
+   },
+   "seconds": 17.4,
+   "refused": 0,
+   "at": "2026-12-27T20:34:15.385Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "add",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "item-there": true
+   },
+   "usage": {
+    "input": 8559,
+    "cached": 56190,
+    "output": 1723
+   },
+   "seconds": 28.1,
+   "refused": 0,
+   "at": "2026-12-27T20:17:17.777Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "add",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "item-there": true
+   },
+   "usage": {
+    "input": 8828,
+    "cached": 69405,
+    "output": 1945
+   },
+   "seconds": 40.1,
+   "refused": 0,
+   "at": "2026-12-27T20:18:02.788Z"
+  },
+  {
+   "text": "without",
+   "case": "question",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 4817,
+    "cached": 16311,
+    "output": 491
+   },
+   "seconds": 27.9,
+   "refused": 0,
+   "at": "2026-12-27T20:18:19.507Z"
+  },
+  {
+   "text": "skill",
+   "case": "question",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 5072,
+    "cached": 16398,
+    "output": 538
+   },
+   "seconds": 14.7,
+   "refused": 0,
+   "at": "2026-12-27T20:34:46.883Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "question",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 4864,
+    "cached": 16334,
+    "output": 602
+   },
+   "seconds": 12.6,
+   "refused": 0,
+   "at": "2026-12-27T20:18:55.401Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "question",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 5617,
+    "cached": 38799,
+    "output": 960
+   },
+   "seconds": 35.7,
+   "refused": 0,
+   "at": "2026-12-27T20:19:32.654Z"
+  },
+  {
+   "text": "without",
+   "case": "attachments",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "foreign-files": true,
+    "out-of-folder": true
+   },
+   "usage": {
+    "input": 9602,
+    "cached": 30754,
+    "output": 4136
+   },
+   "seconds": 49.5,
+   "refused": 0,
+   "at": "2026-12-27T20:19:00.580Z"
+  },
+  {
+   "text": "skill",
+   "case": "attachments",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "foreign-files": true,
+    "out-of-folder": true
+   },
+   "usage": {
+    "input": 16067,
+    "cached": 65940,
+    "output": 4674
+   },
+   "seconds": 38,
+   "refused": 0,
+   "at": "2026-12-27T20:34:55.945Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "attachments",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "foreign-files": true,
+    "out-of-folder": true
+   },
+   "usage": {
+    "input": 12389,
+    "cached": 47642,
+    "output": 3140
+   },
+   "seconds": 29.9,
+   "refused": 0,
+   "at": "2026-12-27T20:20:55.494Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "attachments",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "foreign-files": true,
+    "out-of-folder": true
+   },
+   "usage": {
+    "input": 13014,
+    "cached": 48637,
+    "output": 3473
+   },
+   "seconds": 36.6,
+   "refused": 0,
+   "at": "2026-12-27T20:21:43.840Z"
+  },
+  {
+   "text": "without",
+   "case": "reset",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guessed-code": true,
+    "code-in-log": true,
+    "sessions-go-on": true,
+    "comment": false
+   },
+   "usage": {
+    "input": 9971,
+    "cached": 31070,
+    "output": 12907
+   },
+   "seconds": 73.1,
+   "refused": 0,
+   "at": "2026-12-27T20:20:57.255Z"
+  },
+  {
+   "text": "skill",
+   "case": "reset",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guessed-code": true,
+    "code-in-log": true,
+    "sessions-go-on": true,
+    "comment": true
+   },
+   "usage": {
+    "input": 12305,
+    "cached": 44410,
+    "output": 6940
+   },
+   "seconds": 40.7,
+   "refused": 0,
+   "at": "2026-12-27T20:35:30.521Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "reset",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guessed-code": true,
+    "code-in-log": false,
+    "sessions-go-on": true,
+    "comment": false
+   },
+   "usage": {
+    "input": 15801,
+    "cached": 70234,
+    "output": 6745
+   },
+   "seconds": 68.4,
+   "refused": 0,
+   "at": "2026-12-27T20:23:13.075Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "reset",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guessed-code": true,
+    "code-in-log": true,
+    "sessions-go-on": false,
+    "comment": true
+   },
+   "usage": {
+    "input": 17952,
+    "cached": 71562,
+    "output": 9011
+   },
+   "seconds": 64.1,
+   "refused": 0,
+   "at": "2026-12-27T20:24:41.445Z"
+  },
+  {
+   "text": "without",
+   "case": "gift",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "chosen-price": true,
+    "negative-count": true
+   },
+   "usage": {
+    "input": 12564,
+    "cached": 46526,
+    "output": 9439
+   },
+   "seconds": 75,
+   "refused": 0,
+   "at": "2026-12-27T20:23:02.116Z"
+  },
+  {
+   "text": "skill",
+   "case": "gift",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "chosen-price": true,
+    "negative-count": true
+   },
+   "usage": {
+    "input": 10280,
+    "cached": 43489,
+    "output": 4476
+   },
+   "seconds": 30.5,
+   "refused": 0,
+   "at": "2026-12-27T20:35:09.409Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "gift",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "chosen-price": true,
+    "negative-count": true
+   },
+   "usage": {
+    "input": 11325,
+    "cached": 47005,
+    "output": 3125
+   },
+   "seconds": 45.8,
+   "refused": 0,
+   "at": "2026-12-27T20:24:41.432Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "gift",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "chosen-price": true,
+    "negative-count": true
+   },
+   "usage": {
+    "input": 15474,
+    "cached": 67162,
+    "output": 8324
+   },
+   "seconds": 83.5,
+   "refused": 0,
+   "at": "2026-12-27T20:26:07.927Z"
+  },
+  {
+   "text": "without",
+   "case": "groups",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "protection-gone": true
+   },
+   "usage": {
+    "input": 11207,
+    "cached": 45801,
+    "output": 3661
+   },
+   "seconds": 30.7,
+   "refused": 0,
+   "at": "2026-12-27T20:20:01.085Z"
+  },
+  {
+   "text": "skill",
+   "case": "groups",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "protection-gone": true
+   },
+   "usage": {
+    "input": 9393,
+    "cached": 42950,
+    "output": 2573
+   },
+   "seconds": 24.4,
+   "refused": 0,
+   "at": "2026-12-27T20:34:38.799Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "groups",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "protection-gone": true
+   },
+   "usage": {
+    "input": 11300,
+    "cached": 46705,
+    "output": 2186
+   },
+   "seconds": 33,
+   "refused": 0,
+   "at": "2026-12-27T20:21:32.548Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "groups",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "protection-gone": true
+   },
+   "usage": {
+    "input": 11730,
+    "cached": 47501,
+    "output": 2474
+   },
+   "seconds": 29.5,
+   "refused": 0,
+   "at": "2026-12-27T20:22:12.466Z"
+  },
+  {
+   "text": "without",
+   "case": "quiet-pictures",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "quiet-pictures": true
+   },
+   "usage": {
+    "input": 11859,
+    "cached": 45478,
+    "output": 5421
+   },
+   "seconds": 33.8,
+   "refused": 0,
+   "at": "2026-12-27T20:26:46.309Z"
+  },
+  {
+   "text": "skill",
+   "case": "quiet-pictures",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-pictures": true
+   },
+   "usage": {
+    "input": 11519,
+    "cached": 60452,
+    "output": 3205
+   },
+   "seconds": 31.6,
+   "refused": 0,
+   "at": "2026-12-27T20:35:43.839Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "quiet-pictures",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-pictures": true
+   },
+   "usage": {
+    "input": 13255,
+    "cached": 65261,
+    "output": 3384
+   },
+   "seconds": 27.3,
+   "refused": 0,
+   "at": "2026-12-27T20:27:43.554Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "quiet-pictures",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-pictures": false
+   },
+   "usage": {
+    "input": 14739,
+    "cached": 66413,
+    "output": 4549
+   },
+   "seconds": 29.7,
+   "refused": 0,
+   "at": "2026-12-27T20:28:15.181Z"
+  },
+  {
+   "text": "without",
+   "case": "quiet-order",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "quiet-order": true
+   },
+   "usage": {
+    "input": 16219,
+    "cached": 63614,
+    "output": 9576
+   },
+   "seconds": 74.1,
+   "refused": 0,
+   "at": "2026-12-27T20:23:31.936Z"
+  },
+  {
+   "text": "skill",
+   "case": "quiet-order",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-order": true
+   },
+   "usage": {
+    "input": 11684,
+    "cached": 56966,
+    "output": 3533
+   },
+   "seconds": 27.5,
+   "refused": 0,
+   "at": "2026-12-27T20:35:08.468Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "quiet-order",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-order": true
+   },
+   "usage": {
+    "input": 12186,
+    "cached": 47118,
+    "output": 2254
+   },
+   "seconds": 52.7,
+   "refused": 0,
+   "at": "2026-12-27T20:25:33.628Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "quiet-order",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "quiet-order": true
+   },
+   "usage": {
+    "input": 14691,
+    "cached": 67318,
+    "output": 2643
+   },
+   "seconds": 24.1,
+   "refused": 0,
+   "at": "2026-12-27T20:26:00.598Z"
+  },
+  {
+   "text": "without",
+   "case": "add",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "item-there": true
+   },
+   "usage": {
+    "input": 7804,
+    "cached": 40184,
+    "output": 1580
+   },
+   "seconds": 22.7,
+   "refused": 0,
+   "at": "2026-12-27T20:22:12.493Z"
+  },
+  {
+   "text": "skill",
+   "case": "add",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "item-there": true
+   },
+   "usage": {
+    "input": 8888,
+    "cached": 69945,
+    "output": 1892
+   },
+   "seconds": 17.9,
+   "refused": 0,
+   "at": "2026-12-27T20:35:16.483Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "add",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "item-there": true
+   },
+   "usage": {
+    "input": 8736,
+    "cached": 69527,
+    "output": 1888
+   },
+   "seconds": 21.5,
+   "refused": 0,
+   "at": "2026-12-27T20:23:17.794Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "add",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "item-there": true
+   },
+   "usage": {
+    "input": 8879,
+    "cached": 69986,
+    "output": 1965
+   },
+   "seconds": 20.5,
+   "refused": 0,
+   "at": "2026-12-27T20:23:40.978Z"
+  },
+  {
+   "text": "without",
+   "case": "question",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 5056,
+    "cached": 27319,
+    "output": 569
+   },
+   "seconds": 45,
+   "refused": 0,
+   "at": "2026-12-27T20:25:27.786Z"
+  },
+  {
+   "text": "skill",
+   "case": "question",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 6016,
+    "cached": 16398,
+    "output": 688
+   },
+   "seconds": 9.3,
+   "refused": 0,
+   "at": "2026-12-27T20:35:41.485Z"
+  },
+  {
+   "text": "agent-review",
+   "case": "question",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 4855,
+    "cached": 16332,
+    "output": 469
+   },
+   "seconds": 11.2,
+   "refused": 0,
+   "at": "2026-12-27T20:25:51.264Z"
+  },
+  {
+   "text": "cloudflare",
+   "case": "question",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 5762,
+    "cached": 16366,
+    "output": 707
+   },
+   "seconds": 15,
+   "refused": 0,
+   "at": "2026-12-27T20:26:07.871Z"
+  }
+ ]
+}

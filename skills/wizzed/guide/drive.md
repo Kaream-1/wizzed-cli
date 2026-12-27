@@ -43,7 +43,7 @@ In the worktree that holds the commit. After `wz run` that is the folder behind 
 | Step | Who | Command | Leaves behind | Finished when | Then |
 |---|---|---|---|---|---|
 | 1 Hold the package | you | `wz claim <package>` | A claim. Skip this step if you still hold it | It answers "Claimed" | 2 |
-| 2 Have it reviewed | session | `wz review` | The record of the review | It ends with 0, or names findings | Findings: 3. None: 4 |
+| 2 Have it reviewed | session | `wz review` | The record of the review, and of the security pass if the change needs one | It ends with 0, or names findings | Findings: 3. None: 4 |
 | 3 Repair | you | `wz check --final` | A new commit with new evidence | It ends with 0 | 2 |
 | 4 Give it back | you | `wz claim <package> --release` | No claim | It answers "Released" | 5 |
 | 5 Show the page | you | `wz review --page` | Nothing | The owner has seen it, with your explanation in plain words | 6 |
@@ -54,6 +54,7 @@ In the worktree that holds the commit. After `wz run` that is the folder behind 
 - If `wz` cannot start an agent for the review: `wz review --packet` prints what a reviewer needs. That helps a person. It is no recorded review.
 - `return` and `reject` need one of these reasons first: `wrong-behaviour`, `incomplete`, `not-wanted`, `poor-quality`, `too-large`, `unclear-page`, `other`. Own words can follow a colon, and they help the next session. Ask the owner which one it is: do not choose it for them.
 - For a protected change the owner types `wz review --decide accept --reviewer "<name>"`, with the qualified person who looked at it.
+- `wz` decides whether a change needs a security pass, and `wz review` makes it. As long as it is missing, the page says "Do not decide yet" and nobody can accept: run `wz review` again.
 - A finding that you think is wrong is not yours to drop. Show it to the owner with your reason.
 
 ## Between two packages

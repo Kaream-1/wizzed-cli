@@ -35,7 +35,13 @@
           "suggestion": { "type": ["string", "null"] },
           "entry": { "type": ["string", "null"] },
           "effect": { "type": ["string", "null"] },
-          "status": { "enum": ["confirmed", "hypothesis", "refuted", "known"] }
+          "status": { "enum": ["confirmed", "hypothesis", "refuted", "known"] },
+          "test": {
+            "type": "object",
+            "required": ["result", "why", "path", "line"],
+            "additionalProperties": false,
+            "properties": { "result": { "enum": ["confirmed", "hypothesis", "refuted"] }, "why": { "$ref": "#/$defs/text" }, "path": { "type": ["string", "null"], "pattern": "\\S" }, "line": { "type": ["integer", "null"], "minimum": 1 } }
+          }
         }
       }
     },
@@ -69,7 +75,22 @@
       "additionalProperties": false,
       "properties": { "asOrdered": { "$ref": "#/$defs/text" }, "wellBuilt": { "$ref": "#/$defs/text" } }
     },
-    "notChecked": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+    "notChecked": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "security": {
+      "type": "object",
+      "required": ["reasons", "looked", "refuter"],
+      "additionalProperties": false,
+      "properties": {
+        "reasons": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["rule", "paths"], "additionalProperties": false, "properties": { "rule": { "$ref": "#/$defs/text" }, "paths": { "type": "array", "items": { "$ref": "#/$defs/text" } } } } },
+        "looked": { "$ref": "#/$defs/text" },
+        "refuter": {
+          "type": ["object", "null"],
+          "required": ["session", "agent", "model", "sameVendor"],
+          "additionalProperties": false,
+          "properties": { "session": { "$ref": "#/$defs/text" }, "agent": { "$ref": "#/$defs/text" }, "model": { "type": ["string", "null"], "pattern": "\\S" }, "sameVendor": { "type": "boolean" } }
+        }
+      }
+    }
   },
   "$defs": {
     "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },

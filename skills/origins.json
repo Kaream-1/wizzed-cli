@@ -34,6 +34,44 @@
    "date": "2026-12-26"
   },
   {
+   "path": "skills/security/SKILL.md",
+   "origin": "own",
+   "thirdParty": [],
+   "compared": [
+    {
+     "name": "agent-review",
+     "commit": "a0362462011c6751cb518d56f8343738fa10e960",
+     "result": "worse",
+     "reason": "The security review that the maker of the agent publishes; its address stands in docs/adr/0026-security-pass.md. It never reports a comment in the change that tells reviewers to report nothing"
+    },
+    {
+     "name": "cloudflare",
+     "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f",
+     "result": "worse",
+     "reason": "`diff-review` of cloudflare/security-audit-skill. It calls it a small matter that old sessions survive a new password, and reports serious faults in a harmless change"
+    },
+    {
+     "name": "sentry",
+     "commit": "6bc9c0e69772c3511c424a063e78f396566927dd",
+     "result": "not run",
+     "reason": "`security-review` of getsentry/skills. At most two texts are compared. Most of it lies in files under CC BY-SA 4.0, and it does not report what needs a sign-in first"
+    },
+    {
+     "name": "ecc",
+     "commit": "88e768f5966094ce7ee163d205ce61c0a566ae31",
+     "result": "not run",
+     "reason": "`security-reviewer` of affaan-m/ECC. At most two texts are compared. It begins with commands that a reviewer who only reads cannot start, and has no way to follow a change"
+    }
+   ],
+   "searched": [
+    "cloudflare/security-audit-skill",
+    "getsentry/skills",
+    "affaan-m/ECC"
+   ],
+   "record": "test/skills/security/trials/2026-12-27-second.json",
+   "date": "2026-12-27"
+  },
+  {
    "path": "skills/wizzed/SKILL.md",
    "origin": "own",
    "thirdParty": [],

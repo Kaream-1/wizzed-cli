@@ -21,7 +21,34 @@
       "**/.agents/**", "**/.claude/**", "**/.codex/**", "**/.cursor/**", "**/.gemini/**", "**/.opencode/**", "**/.windsurf/**",
       "**/.cursorrules", "**/.windsurfrules", "**/.mcp.json", "**/opencode.json", "**/opencode.jsonc",
       ".github/copilot-instructions.md", ".github/instructions/**"
-    ]
+    ],
+    "security": {
+      "topics": {
+        "sign-in": [
+          "login", "logins", "log in", "logon", "logout", "log out", "signin", "sign in", "signout", "sign out", "signup", "sign up", "password", "passwords", "passwd", "passphrase", "passkey", "passkeys",
+          "credential", "credentials", "auth", "authenticate", "authenticated", "authentication", "session", "sessions", "cookie", "cookies", "oauth", "oauth2", "oidc", "saml", "sso", "jwt", "otp", "totp", "mfa", "2fa"
+        ],
+        "permissions": [
+          "permission", "permissions", "permitted", "role", "roles", "admin", "admins", "administrator", "authorize", "authorized", "authorization", "authorise", "authorised", "authorisation", "unauthorized", "forbidden",
+          "grant", "grants", "revoke", "privilege", "privileges", "acl", "rbac", "tenant", "tenants", "policy", "policies", "access", "sudo", "chmod", "chown", "owner id"
+        ],
+        "outside input": [
+          "request", "requests", "req", "query", "params", "header", "headers", "body", "form", "input", "inputs", "stdin", "argv", "upload", "uploads", "webhook", "webhooks", "route", "routes", "endpoint", "endpoints",
+          "socket", "url", "urls", "uri", "redirect", "cors", "csrf", "html", "sql", "xml", "yaml", "eval", "exec", "spawn", "shell", "subprocess", "deserialize", "unserialize", "unmarshal", "pickle"
+        ],
+        "files": [
+          "file", "files", "filename", "filenames", "filepath", "directory", "directories", "folder", "folders", "mkdir", "readdir", "unlink", "symlink", "tempfile", "tmp", "zip", "unzip", "tar", "archive", "archives", "fs"
+        ],
+        "secrets": [
+          "secret", "secrets", "token", "tokens", "api key", "api keys", "apikey", "private key", "secret key", "access key", "signing key", "certificate", "certificates", "encrypt", "encrypted", "encryption",
+          "decrypt", "decrypted", "cipher", "crypto", "hash", "hashed", "hmac", "signature", "signatures", "salt", "env"
+        ],
+        "money": [
+          "money", "price", "prices", "amount", "amounts", "payment", "payments", "pay", "paid", "payout", "payouts", "invoice", "invoices", "refund", "refunds", "charge", "charges", "currency", "balance", "balances",
+          "cent", "cents", "discount", "discounts", "coupon", "coupons", "tax", "checkout", "billing", "wallet", "subscription", "subscriptions", "fee", "fees"
+        ]
+      }
+    }
   },
   "models": {
     "plan": "strongest",

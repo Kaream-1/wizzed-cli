@@ -26,22 +26,25 @@ async function knownFindings(root, commit) {
   try { const { entries } = JSON.parse(text); return { count: entries.length, until: entries.map(e => e.until).sort()[0] ?? null }; } catch { return { fault: `${KNOWN} cannot be read, so no finding counts as known` }; }
 }
 
-// Everything that the page says. `standing(at, package)` gives the review that counts, or null.
+// Everything that the page says. `standing(at, package, data)` gives the review that counts, with its security pass, or null.
 async function gather(at, claim, standing) {
   const { root, profile, target, commit } = at, state = await checks.status(at), { data } = state;
   const name = claim?.package ?? (data.packages.length === 1 ? data.packages[0] : null);
   if (!name) throw new WzError(EXIT.notReady, 'NO_CLAIM', data.packages.length ? `This commit has evidence of several packages: ${data.packages.join(', ')}` : 'Nobody says which package this is, and there is no evidence for this commit', 'wz claim <package>, then wz check --final');
   const file = await packages.read(root, commit, name);
   if (!file) throw new WzError(EXIT.notReady, 'NO_PACKAGE_FILE', `${name} has no file in this commit, so nobody can say what was asked`, `.wizzed/packages/${name}.json`);
-  const [review, gaps, known, all, given] = await Promise.all([standing(at, name), documents.gapsOf(root, profile, commit, data.changed), knownFindings(root, target.commit), approvals(at), accepted.answers(profile.project)]);
+  const [review, gaps, known, all, given] = await Promise.all([standing(at, name, data), documents.gapsOf(root, profile, commit, data.changed), knownFindings(root, target.commit), approvals(at), accepted.answers(profile.project)]);
   const acceptance = file.acceptance.map(c => ({ ...c, met: 'unproven', evidence: [], ...review?.acceptance.find(a => a.id === c.id) }));
-  const findings = review?.findings.filter(f => f.status !== 'refuted') ?? [], open = findings.filter(counts), unmet = acceptance.filter(a => a.met === 'no'), unproven = acceptance.filter(a => a.met === 'unproven');
+  const reasons = review?.security.reasons ?? [], secure = review?.security.record ?? null, noPass = reasons.length > 0 && !secure;
+  const found = [...(review?.findings ?? []), ...(secure?.findings ?? [])], findings = found.filter(f => f.status !== 'refuted'), refuted = found.filter(f => f.status === 'refuted'), open = findings.filter(counts), unmet = acceptance.filter(a => a.met === 'no'), unproven = acceptance.filter(a => a.met === 'unproven');
 
   // `grave`: something about this change that a person should look at. The others say how far the proof reaches in this project.
   const warnings = [], warn = (text, grave = true) => warnings.push({ text: oneLine(text, 2 * LONG), grave });
   if (!data.ready) warn(`This commit is not ready: ${some(state.errors.map(e => e.message))}`);
   if (!review) warn('Nobody has reviewed this commit');
   else if (unproven.length) warn(`Not shown in the started product: ${some(unproven.map(a => a.id))}`);
+  if (noPass) warn(`The security pass is missing: ${some(reasons.map(r => r.rule))}`);
+  if (refuted.length) warn(`Refuted by a second session, so they do not count: ${some(refuted.map(f => `${where(f)}: ${f.claim}`))}`, false);
   if (!data.ci) warn('No CI: every check ran only on this computer', false);
   else if (data.ci.state !== 'passed') warn(`The CI did not confirm it: ${data.ci.state}${data.ci.message ? `, ${data.ci.message}` : ''}`);
   // The checks that fail or are missing stand in the first line already. What the whole project lacks says nothing about this change.
@@ -50,19 +53,20 @@ async function gather(at, claim, standing) {
   if (review?.reviewer.sameVendor) warn('The reviewer comes from the same maker as the author', review.class === 'protected');
   if (known.fault) warn(known.fault); else if (known.count) warn(`Known findings that are left for now: ${known.count}, the next one ends on ${known.until}`, false);
   for (const n of review?.notChecked ?? []) warn(`Not checked by the reviewer: ${n}`, false);
+  if (secure) warn(`Not checked by the security pass: ${some(secure.notChecked)}`, false);
 
   const own = all.packages.find(p => p.package === name && p.objective !== null) ?? null;
   return {
     package: name, title: file.title, goal: file.goal, commit, base: data.base, target: { branch: target.branch, commit: target.commit }, branch: at.branch, objective: own?.objective ?? null, changed: data.changed.length, class: data.class,
-    protectedUsers: review?.protectedUsers ?? 'not_run', ready: data.ready, review, warnings, checks: [...data.scans, ...data.checks], findings, open, unmet, acceptance, decided: given.filter(d => d.commit === commit).at(-1) ?? null, project: profile.project,
+    protectedUsers: review?.protectedUsers ?? 'not_run', ready: data.ready, review, noPass, warnings, checks: [...data.scans, ...data.checks], findings, open, unmet, acceptance, decided: given.filter(d => d.commit === commit).at(-1) ?? null, project: profile.project,
   };
 }
 
 // What wz advises. It never says that all is good as long as there is a warning.
-function advice({ ready, review, open, unmet, warnings }) {
+function advice({ ready, review, noPass, open, unmet, warnings }) {
   const grave = warnings.filter(w => w.grave).length, rest = warnings.length - grave;
   if (!ready) return { decision: null, text: 'Do not decide yet. First: wz check --final' };
-  if (!review) return { decision: null, text: 'Do not decide yet. First: wz review' };
+  if (!review || noPass) return { decision: null, text: 'Do not decide yet. First: wz review' };
   if (open.length || unmet.length) return { decision: 'return', text: 'Return it: the review found something that has to be repaired' };
   if (grave) return { decision: null, text: `Look at ${grave === 1 ? 'the warning marked' : `the ${grave} warnings marked`} "!" first. Accept only if ${grave === 1 ? 'it is' : 'they are'} right for you` };
   return { decision: 'accept', text: rest ? 'Accept it. The warnings say how far the proof reaches; none is about this change' : 'Accept it. There is no warning' };
@@ -109,6 +113,7 @@ async function answer(at, claim, standing, { decide: decision, reason = '', revi
   if (decision === 'accept') {
     if (!p.ready) no('NOT_READY', `${short(p.commit)} is not ready, so it cannot be accepted`, 'wz check --final');
     if (!p.review) no('NOT_REVIEWED', `Nobody has reviewed ${short(p.commit)}, so it cannot be accepted`, 'wz review');
+    if (p.noPass) no('SECURITY_MISSING', `${short(p.commit)} needs a security pass, and there is none, so it cannot be accepted`, 'wz review');
     if ((p.open.length || p.unmet.length) && !given.reason) throw new WzError(EXIT.refused, 'REASON_NEEDED', `The review asks for repairs: ${some([...p.open.map(f => `${where(f)}: ${f.claim}`), ...p.unmet.map(a => `${a.id} is not met`)])}`, 'If you accept it all the same, say why: --reason "<text>"');
   }
   const details = { target: p.target.commit, base: p.base, branch: p.branch, warnings: p.warnings.length, findings: p.open.length, files: await accepted.patchOf(at.root, p.base, p.commit), ...(why && { reason: why }) };

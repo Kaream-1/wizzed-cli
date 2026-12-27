@@ -63,6 +63,7 @@ They come with the release. `wz` gives a session what it needs. You do not copy 
 |---|---|---|
 | `wizzed` | Finding this guide | `<release>/skills/wizzed/` |
 | `review` | The session that reviews one commit | `<release>/skills/review/` |
+| `security` | The security pass: one session looks for faults, another tries to refute them | `<release>/skills/security/` |
 
 ## Never look here for the state
 Your own memory, an old handoff, a chat, a name of a branch, a message of a commit. They can be right. Only `wz state` compares them with what is there.
