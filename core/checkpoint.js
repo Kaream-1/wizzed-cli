@@ -7,7 +7,7 @@ const branches = require('./branch.js');
 const { home } = require('./config.js');
 const { git } = require('./git.js');
 const { session: { keepCheckpointDays: KEEP } } = require('../schema/defaults.json');
-const decisions = require('./decisions.js');
+const { decisions } = require('./approval.js');
 const journal = require('./journal.js');
 
 const ROOT = 'refs/wizzed/checkpoint', DAY = 24 * 60 * 60 * 1000;
@@ -85,7 +85,7 @@ async function removeOld({ root, profile: { project }, target }, state, now = Da
   const { stdout } = await git(['for-each-ref', '--format=%(refname) %(committerdate:unix)', `${ROOT}/${project}/`], { cwd: root }), old = time => now - time > KEEP * DAY;
   const refs = stdout.split('\n').filter(Boolean).map(l => l.split(' ')).filter(([, at]) => old(at * 1000)).map(([ref]) => ({ ref, name: ref.slice(`${ROOT}/${project}/`.length).split('/')[0] }));
   if (!refs.length) return [];
-  const records = await decisions.readAll(project), removed = [];
+  const records = await decisions(project), removed = [];
   for (const name of new Set(refs.map(r => r.name))) {
     const p = state.packages.get(name), last = records.findLast(r => r.package === name && r.type === 'change'), end = p?.last?.release?.commit;
     if (p?.living) continue;

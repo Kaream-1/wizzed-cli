@@ -27,6 +27,7 @@ const handoff = require('./handoff.js');
 const session = require('./session.js');
 const terminal = require('./terminal.js');
 const usage = require('./usage.js');
+const accepted = require('./accepted.js');
 const activity = require('./activity.js');
 const checkpoints = require('./checkpoint.js');
 const watching = require('./watch.js');
@@ -97,7 +98,10 @@ async function beginning(at, name) {
     return { claim, claimId: claim.claimId, branch: claim.branch, tree: treeOf(first, claim.branch), entries, state: first, adopt: [],
       start: await headOf(root, claim.branch) ?? entries.find(e => e.action === 'claim' && e.commit)?.commit ?? target.commit };
   }
-  if (p.known === 'verified') throw refused('FINISHED', `${name} is finished: every criterion is proven at ${short(p.proof)}, on ${p.at.ref}`, p.at.ref === target.branch ? null : 'It waits for the owner, who decides and merges');
+  // The owner's answer about exactly this commit. A returned package is open again; a rejected one stays closed.
+  const said = accepted.newest(first.given).get(name), about = said?.commit === p.at.commit ? said : null, returned = about?.decision === 'return' ? about : null;
+  if (about?.decision === 'reject') throw refused('REJECTED', `The owner rejected ${name} at ${short(about.commit)}: ${about.reason}`, 'Another decision opens it again: wz review --decide return --reason "<text>"');
+  if (p.known === 'verified' && !returned) throw refused('FINISHED', `${name} is finished: every criterion is proven at ${short(p.proof)}, on ${p.at.ref}`, p.at.ref === target.branch ? null : 'It waits for the owner, who decides and merges');
 
   const goesOn = p.at.ref !== target.branch, claimId = newClaimId(), branch = goesOn ? p.at.ref : `wz/${name}/${claimId.slice(0, 8)}`, tree = goesOn ? treeOf(first, branch) : null;
   if (tree && !isOurs(tree.path)) throw refused('BRANCH_OPEN', `The work on ${name} lies on ${branch}, which is open in ${tree.path}. A run needs a worktree of its own`, 'Commit there, and switch that folder to another branch');
@@ -106,7 +110,7 @@ async function beginning(at, name) {
   // Files that the last run left are known to it, as long as nobody touched them since.
   const left = lastOf(entries).uncommitted?.sha256, adopt = stopping.filter(d => d.kind === 'uncommitted_files' && left && d.place === tree?.path && branches.leftIn(tree).sha256 === left);
   if (stopping.length > adopt.length) throw recovery.refusal(stopping.filter(d => !adopt.includes(d)));
-  return { claim: null, claimId, branch, start, tree, entries, state, adopt };
+  return { claim: null, claimId, branch, start, tree, entries, state, adopt, returned };
 }
 
 // The last packet for a session of this holding, and the checksum of the settings of Git before it.
@@ -121,6 +125,7 @@ async function planOf(at, name) {
   const all = (await git(['ls-tree', '-r', '-z', '--name-only', '--full-tree', target.commit], { cwd: root })).stdout.split('\0').filter(Boolean);
   const paths = file.touches.length ? [...new Set([...all.filter(f => file.touches.some(t => matches(t, f))), ...file.touches.filter(t => !/[*?]/.test(t))])] : all;
   const level = classify(profile, paths).class, choice = choose('build', level), begin = await beginning(at, name), last = lastOf(begin.entries);
+  if (begin.returned) Object.assign(last, { next: 'session', stop: { code: 'RETURNED', message: `The owner looked at ${short(begin.returned.commit)} and returned it: ${begin.returned.reason}` } });
   // The package file of the state is the one of the target branch, too.
   const known = begin.state.packages.get(name), packageFile = known.blobs(begin.branch).target, changed = changesOf(begin.state.journals, name, packageFile), facts = await packet.gather(at, name, begin.start, begin.state, { files: branches.leftIn(begin.tree ?? undefined).files });
   if (last.next === 'session' && changed > MOST) throw tooLarge(name, changed);

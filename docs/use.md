@@ -19,7 +19,7 @@ git config wizzed.targetBranch main
 4. Commit, then run `wz check --final`. It runs every required check in a clean copy of the commit and stores the evidence.
 5. `wz check --status` says whether the latest commit is ready, and what is missing.
 6. `wz review` has the ready commit reviewed by a new session that can only read. It answers each criterion, says whether the change is well built, and names each fault with place and reason. A criterion about something that a user sees is met only if the started product shows it: by a check of the stage `journey`, or by a picture that a check takes (`pictures`).
-7. Give the package back: `wz claim p-012 --release`.
+7. Give the package back: `wz claim p-012 --release`. The owner then [decides](#decide-about-a-change).
 
 ## Several devices
 1. Make an empty private repository that all devices can reach, and write its address into `.wizzed/config.json` of each one: `"coordination": { "repository": "…" }`.
@@ -27,6 +27,25 @@ git config wizzed.targetBranch main
 3. If the holder is gone: `wz claim p-012 --takeover`, and the same again after 30 minutes. The work goes on from the last commit that was pushed.
 
 **"Not run" is not "passed".** A check that could not run keeps the commit from being ready. The reason stands behind it.
+
+## Decide about a change
+You decide as the owner, at a terminal, in the folder where the commit is checked out. An agent can prepare the page, but not answer for you.
+
+1. `wz review --page` shows one page: what changes, how much care it needs, warnings, checks, findings, criteria and how to undo it. It ends with a recommendation.
+2. Look at the warnings marked "!" first. They concern this change. Those marked "-" say how far the proof reaches in this project, for example that there is no CI.
+3. Answer. The page is shown again, and only `y` or `yes` records the answer:
+
+| Answer | Then |
+|---|---|
+| `wz review --decide accept` | The commit counts as accepted. Merge it yourself; `wz` never merges |
+| `wz review --decide return --reason "<text>"` | The package is open again. The next `wz run` tells its session your reason |
+| `wz review --decide reject --reason "<text>"` | The package stays closed. Its branch is left as it is |
+
+- **Accepting needs a ready and reviewed commit.** For a protected change also name the qualified person who looked at it: `--reviewer "<name>"`. `wz` cannot know whether that person really looked.
+- **You can change your mind.** The last answer about a commit counts, and the earlier ones stay in the record.
+- **After the merge,** `wz state` says whether exactly the accepted work arrived, also after a squash merge. Every other commit since your first decision is listed as not accepted. That is a hint and stops nothing. A branch that was rebased with several commits is listed too, because its commits are new.
+
+**An approval on GitHub does not count here yet.** Only the answer at the terminal does.
 
 ## Secrets, known weaknesses and weakened tests
 Every final check also looks at these three. You set nothing up.
@@ -102,7 +121,7 @@ A session of `wz run` does not see the credentials in your environment variables
 4. Wait. The session works in a worktree of its own and commits there. `Ctrl+C` ends it; its commits stay.
 5. Then `wz` looks at what was left, pushes the branch, runs the final check and says how it ended.
 6. If it is not finished, start the same command again. A new session goes on from the last commit and is told what failed. If only the final check is missing, no session starts.
-7. If it is finished, look at the branch, and merge it yourself. `wz` never merges.
+7. If it is finished, have it reviewed with `wz review`, which needs the package held in its worktree, and [decide](#decide-about-a-change). `wz` never merges.
 
 **The session cannot push,** and `wz` does not push either if it changed files outside the package, rewrote old commits, led Git to another address or committed a secret.
 
@@ -112,7 +131,7 @@ A session of `wz run` does not see the credentials in your environment variables
 
 **That is no lock.** The session runs programs with your rights and could get around it. So watch, and use it only for projects you know.
 
-**Limits for now:** one step per run, at most 90 minutes for each session. Nobody reviews the result yet but you. A test that was weakened stops the run, because the session cannot give the reason. You can: in its worktree hold the package yourself, give the reason with `wz check --reason`, and run `wz check --final`.
+**Limits for now:** one step per run, at most 90 minutes for each session. The review does not start by itself. A test that was weakened stops the run, because the session cannot give the reason. You can: in its worktree hold the package yourself, give the reason with `wz check --reason`, and run `wz check --final`.
 
 ## Agree on a larger piece of work
 This prepares the objective layer of a later version: `wz` reads and checks these files, and no command carries out the work yet.

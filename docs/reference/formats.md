@@ -314,22 +314,24 @@ A session can hand something on with a line in a commit message that begins with
 A commit under `refs/wizzed/checkpoint/<project>/<package>/<claim ID>` with the files of a worktree, without ignored ones. Its first parent is the commit on which they lay, the second one the checkpoint before.
 
 ## Decision
-In `.wizzed/records/decisions/<project>/`, one file for each decision. Records are only added. So far `wz` reads them and has no command that writes one.
+In `.wizzed/records/decisions/<project>/`, one file for each decision. Records are only added; the last one about a commit counts. `wz review --decide` writes those about a change. The name of such a file ends with a checksum, so a record that was changed later is refused.
 
 | Field | Meaning |
 |---|---|
 | `decision.schemaVersion` | 1 |
-| `decision.type` | What was decided: `change`, `contract`, `mandate`, `milestone`, `level`, `plan`, `policy`, `release` or `lesson`. Only `contract` is used yet |
+| `decision.type` | What was decided: `change`, `contract`, `mandate`, `milestone`, `level`, `plan`, `policy`, `release` or `lesson`. `wz` writes `change`, and also reads `contract`, `milestone` and `plan` |
 | `decision.project` | Name of the project |
 | `decision.package`, `decision.class` | The package and its class. `null` is possible except for `change` |
 | `decision.commit` | The commit that the owner saw |
 | `decision.decision` | `accept`, `return` or `reject` |
-| `decision.by` | Who decided. A contract counts only with `owner` |
-| `decision.qualifiedReviewer` | Who with the necessary knowledge looked at it, or `null` |
+| `decision.by` | Who decided. It counts only with `owner` |
+| `decision.qualifiedReviewer` | Who with the necessary knowledge looked at it, or `null`. Never `null` if something `protected` was accepted |
 | `decision.reason` | Why, may be empty |
 | `decision.at` | When, by universal time |
 | `decision.secondsOnPage` | How long the page was open, or `null` |
-| `decision.details` | More for this type. For `contract`, `objective` names the objective |
+| `decision.details` | More for this type. For `contract`, `objective` names the objective. For `change`: `target`, `base` and `branch` say where it stood, `warnings` and `findings` count what the page showed, and `files` holds checksums of the change of each file, so that it is recognised after a squash merge too |
+
+Lines written by hand before this command existed lie in `.wizzed/records/approvals/<project>.jsonl`. `wz state` reads them where they are. Each needs `at`, `commit`, `decision` and `by`.
 
 ## Recovery record
 In `records/recovery/<project>/`. It shows what was found before a claim was given.

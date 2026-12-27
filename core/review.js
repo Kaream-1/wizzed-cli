@@ -15,6 +15,7 @@ const records = require('./records.js');
 const packages = require('./packages.js');
 const pictures = require('./pictures.js');
 const packet = require('./review-packet.js');
+const approval = require('./page.js');
 const answers = require('./review-answer.js');
 const recovery = require('./recovery.js');
 const journal = require('./journal.js');
@@ -165,12 +166,17 @@ function shown(record, { again, warnings = [] }) {
 }
 
 const reviewCommand = {
-  usage: 'wz review [--packet]',
-  summary: 'Has a ready commit reviewed by a new session without write access, checks the answer and writes the record. --packet prints what the reviewer gets, for an agent that wz cannot start',
+  usage: 'wz review [--packet | --page | --decide accept | return | reject [--reason <text>] [--reviewer <name>]]',
+  summary: 'Has a ready commit reviewed by a new session without write access, checks the answer and writes the record. --packet prints what the reviewer gets, for an agent that wz cannot start; --page prints the approval page; --decide records what the owner decides about this commit, at a terminal only',
   words: [0, 0],
-  options: { packet: { type: 'boolean' } },
+  options: { packet: { type: 'boolean' }, page: { type: 'boolean' }, decide: { type: 'string' }, reason: { type: 'string' }, reviewer: { type: 'string' } },
   async run({ options, cwd }) {
+    const deciding = options.decide !== undefined, wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
+    if ([options.packet, options.page, deciding].filter(Boolean).length > 1) throw wrong('Use one of --packet, --page and --decide');
+    if (!deciding && (options.reason !== undefined || options.reviewer !== undefined)) throw wrong('--reason and --reviewer belong to --decide');
     const at = await checks.present(cwd), claim = checks.ownClaim(at);
+    if (options.page) return approval.page(at, claim, standing);
+    if (deciding) return approval.answer(at, claim, standing, options);
     if (options.packet) {
       const p = await prepare(at, claim);
       const text = textOf(p, { before: `commit ${at.target.commit}`, after: `commit ${at.commit}`, pictures: null });

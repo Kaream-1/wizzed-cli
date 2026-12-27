@@ -70,7 +70,7 @@ An error or a warning has a code, a message and often a hint. The code stays the
 | `IMPACT_UNKNOWN` | Warning: the engine cannot read one of the files, so nobody knows what uses it |
 | `STOPPED` | Stopped by a person before the first check |
 | `UNKNOWN_CHECK` | A package names a check that the profile does not have |
-| `DAMAGED_RECORD` | A record was changed after it was written |
+| `DAMAGED_RECORD` | A record was changed after it was written, or a line of an older approval record cannot be read |
 | `NOT_READY` | The commit is not ready, so it is not reviewed. The other errors say what is missing |
 | `DIFF_TOO_LARGE` | The change has more lines than one review can read: 1,500 without generated files. Split the package |
 | `CANNOT_REVIEW` | The agent chosen for the review cannot be started without write access |
@@ -125,16 +125,29 @@ The start script of a CI has one more: `RELEASE_REFUSED`. The release is missing
 | `SOURCE_UNREADABLE` | A source could not be read, so nobody can say that there is no difference |
 | `NOT_FINISHED` | Only in the journal: an action ended with an error |
 
+## Your decision
+These come from `wz review --page` and `--decide`, and the last one from `wz state`. `NO_PERSON` and `NOT_AGREED` are explained under [a watched run](#a-watched-run).
+
+| Code | Meaning |
+|---|---|
+| `NOT_REVIEWED` | Nobody has reviewed this commit, so it cannot be accepted. It can be returned or rejected |
+| `REVIEWER_MISSING` | A protected change was accepted without the name of the qualified person who looked at it |
+| `REASON_NEEDED` | The review asks for repairs. Accept it all the same only with `--reason` |
+| `OF_OBJECTIVE` | The package belongs to an objective. You decide about its milestone, not about each package |
+| `NOT_ACCEPTED` | Warning: commits reached the target branch without your yes. `wz` only names them |
+
 ## A watched run
 These come from `wz run`.
 
 | Code | Meaning |
 |---|---|
-| `NO_PERSON` | Nobody sits at the terminal, or an agent asked. A session cannot start another one |
-| `NOT_AGREED` | You did not say yes. Nothing was changed |
+| `NO_PERSON` | Nobody sits at the terminal, or an agent asked. A session can neither start another one nor decide for you |
+| `NOT_AGREED` | You did not say yes. Nothing was changed or recorded |
 | `RUN_ACTIVE` | Another run works in this project. Only one at a time |
 | `WAITS` | The file of the package says under `waitsFor` what has to happen first |
 | `FINISHED` | Every criterion is proven already. The commit waits for your decision |
+| `REJECTED` | You rejected this commit, so no session starts. Return it if the work shall go on |
+| `RETURNED` | Only in what a session is told: you returned the commit, and why |
 | `BRANCH_OPEN` | The work on this package lies on a branch that is open in a folder of yours. Commit there, and switch that folder to another branch |
 | `WORKTREE_EXISTS` | There is a folder where the worktree should come, and Git does not know it. Nothing was overwritten |
 | `PACKAGE_TOO_LARGE` | What a session must be told does not fit, or the context of its sessions was full more than three times. Split the package. A changed file of the package begins the count again |

@@ -9,14 +9,18 @@ const history = require('./history.js');
 const objectives = require('./objectives.js');
 const packages = require('./packages.js');
 const { outside, packagesOf } = require('./plan-check.js');
+const { unchanged } = require('./records.js');
 const schemaCheck = require('./schema-check.js');
 
 const OWNER = 'owner', PACKAGE = /^\.wizzed\/packages\/([^/]+)\.json$/;
+const SUMMED = /-[0-9a-f]{8}-[0-9a-f]{16}\.json$/; // The name of a record that core/decide.js wrote ends with its checksum.
 const today = () => new Date().toISOString().slice(0, 10);
 
 const parseDecision = (text, label) => schemaCheck.parse('decision', text, label, d => [
   ...(d.type === 'change' ? ['package', 'class'].flatMap(f => d[f] === null ? [{ path: f, message: 'is missing: a decision about a change names it' }] : []) : []),
   ...(d.type === 'contract' && typeof d.details.objective !== 'string' ? [{ path: 'details.objective', message: 'is missing: a decision about a contract names its objective' }] : []),
+  // Whatever was decided: of a milestone the class is the highest of its packages (R2-21).
+  ...(d.decision === 'accept' && d.class === 'protected' && d.qualifiedReviewer === null ? [{ path: 'qualifiedReviewer', message: 'is missing: a protected change needs the name of the qualified person' }] : []),
   ...(Number.isNaN(Date.parse(d.at)) ? [{ path: 'at', message: `"${d.at}" is not a time` }] : []),
 ]);
 
@@ -27,7 +31,7 @@ async function decisions(project) {
   let names;
   try { names = fs.readdirSync(place); } catch (e) { if (e.code === 'ENOENT') return []; throw e; }
   const files = names.filter(n => n.endsWith('.json')).sort().map(n => path.join(place, n)), yes = d => d.decision === 'accept' ? 0 : 1;
-  return (await readFiles(files)).map((data, i) => parseDecision(data.toString('utf8'), files[i])).sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || yes(a) - yes(b));
+  return (await readFiles(files)).map((data, i) => { const text = data.toString('utf8'); return parseDecision(SUMMED.test(files[i]) ? unchanged(files[i], text) : text, files[i]); }).sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || yes(a) - yes(b));
 }
 
 // The same agreement. "approved" is left out: the owner sees a draft, and it becomes true with the yes.
@@ -110,4 +114,4 @@ function withoutGoal({ objectives: list, packages: members, goals }) {
   ];
 }
 
-module.exports = { parseDecision, decisions, open, same, plansOf, approvals, withoutGoal };
+module.exports = { OWNER, parseDecision, decisions, open, same, plansOf, approvals, withoutGoal };
