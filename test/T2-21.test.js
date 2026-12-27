@@ -12,7 +12,7 @@ test('T2-21: a protected change alone', async t => {
   for (const more of [[], ['--reviewer', ' ']]) assert.deepEqual((await as(p, [...accept, ...more])).errors.map(e => e.code), ['REVIEWER_MISSING']);
   const r = await as(p, [...accept, '--reviewer', 'A. Person']);
   assert.deepEqual([r.exitCode, r.data.decision?.class, r.data.decision?.qualifiedReviewer], [0, 'protected', 'A. Person']);
-  assert.equal((await as(p, ['review', '--decide', 'return', '--reason', 'Not yet'])).exitCode, 0, 'a no needs nobody else');
+  assert.equal((await as(p, ['review', '--decide', 'return', '--reason', 'incomplete'])).exitCode, 0, 'a no needs nobody else');
 });
 
 test('T2-21: inside a milestone', async t => {
