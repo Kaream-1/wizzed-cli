@@ -350,7 +350,7 @@ In `state/journal/<project>/`, one line per entry. It says what `wz` did, not wh
 | `journal.phase` | `intent` before the action, `result` after it, `note` for everything else |
 | `journal.session`, `journal.process` | Who did it |
 | `journal.commit` | The commit it concerns, or `null` |
-| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, what comes next after a [handoff](#handoff), or, with a key that begins with `change@`, why a session was changed. For `checkpoint`: its commit, or which ones were removed. For `session-start`: how the session ended, the version of `wz`, and in `had` the skills, packs and lessons of its task. For `activity`: see below. For `objective`: how `wz` moved the branch, from which commit, and why |
+| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, what comes next after a [handoff](#handoff), or, with a key that begins with `change@`, why a session was changed. A key that begins with `settings@` says that the person was told about changed settings of Git. For `checkpoint`: its commit, or which ones were removed. For `session-start`: how the session ended, the version of `wz`, and in `had` the skills, packs and lessons of its task. For `activity`: see below. For `objective`: how `wz` moved the branch, from which commit, and why |
 | `journal.usage` | After a session: the [usage reading](#usage-reading). Otherwise `null` |
 
 **What a session did** stands in the note `activity`. What the agent does not report is `unavailable`. No conversation, no output and no command line stands there.

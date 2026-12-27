@@ -3,6 +3,8 @@
 // are here, committed or not, changes none of them, and ends with 1 if something is missing. Every fault counts: none is "old" here.
 const fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
+const { git } = require('../core/git.js');
+const { known, guard, addAll } = require('../core/git-settings.js');
 const documents = require('../core/documents.js');
 const examples = require('../core/examples.js');
 const { controller } = require('../core/process-tree.js');
@@ -10,20 +12,20 @@ const { parse } = require('../core/profile.js');
 
 const root = path.join(__dirname, '..');
 
-// The present files as a tree of Git, through an index of its own, so that the real one stays as it is.
-function present(folder) {
-  const file = path.resolve(root, execFileSync('git', ['rev-parse', '--git-path', 'index'], { cwd: root, encoding: 'utf8' }).trim());
-  if (fs.existsSync(file)) fs.copyFileSync(file, path.join(folder, 'index')); // So Git reads only what changed.
-  const env = { ...process.env, GIT_INDEX_FILE: path.join(folder, 'index') }, git = (...words) => execFileSync('git', ['-c', 'core.safecrlf=false', ...words], { cwd: root, env, encoding: 'utf8' }).trim();
-  git('add', '--all');
-  return git('write-tree');
+// The present files as a tree of Git, through an index of its own, so that the real one stays as it is. Like wz it runs no program that a session wrote into the settings of Git.
+async function present(folder, project) {
+  const file = path.resolve(root, (await git(['rev-parse', '--git-path', 'index'], { cwd: root })).stdout), index = path.join(folder, 'index');
+  if (fs.existsSync(file)) fs.copyFileSync(file, index); // So Git reads only what changed.
+  const set = { 'core.safecrlf': 'false', ...await guard(root, await known(project)) };
+  await addAll(root, { set, index });
+  return (await git(['write-tree'], { cwd: root, index, set })).stdout;
 }
 
 async function main() {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'wz-documents-')), faults = [];
   const control = await controller();
   try {
-    const profile = parse(fs.readFileSync(path.join(root, 'wizzed.json'), 'utf8')), tree = present(folder);
+    const profile = parse(fs.readFileSync(path.join(root, 'wizzed.json'), 'utf8')), tree = await present(folder, profile.project);
     const files = [...(await documents.tree(root, tree)).keys()], log = path.join(folder, 'log');
     for (const g of documents.missing(profile, files)) if (g.reason === null) faults.push(`${g.component}: no documentation of the kind ${g.kind}`);
 
