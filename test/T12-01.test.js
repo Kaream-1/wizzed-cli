@@ -54,11 +54,13 @@ function recorder(p, id) {
 test('T12-01: ten packages, counted by hand', async t => {
   here(t);
   const p = await stateProject(t, { packages: Object.fromEntries(names.map(n => [n, {}])) }), major = finding(), minor = finding({ severity: 'minor', claim: 'A strange name' });
+  // A security pass could not settle the first two, and refuted the third: only a serious one that nobody refuted stops the change.
+  const open = finding({ status: 'hypothesis', claim: 'A stranger may read it' }), small = finding({ status: 'hypothesis', severity: 'minor', claim: 'A long message' }), refuted = finding({ status: 'refuted', claim: 'Nobody checks the owner' });
   const print = fingerprint.of('unit', 'running tests\nError: wrong sum at /elsewhere/b.js:99'), found = f => fingerprint.of('review', f.claim);
   const stories = {
     'p-01': async r => { await r.session({}); r.commit('a'); await r.check(); await r.review(); await r.say('accept'); await r.session({ outcome: 'failed' }); }, // What follows the decision does not belong to it.
     'p-02': async r => { await r.session({}); r.commit('a'); await r.check(false); await r.session({}); r.commit('b'); await r.check(); await r.review(); await r.say('accept'); },
-    'p-03': async r => { await r.session({}); r.commit('a'); await r.check(); await r.review([major, minor]); await r.session({}); r.commit('b'); await r.check(); await r.review([minor]); await r.say('accept'); },
+    'p-03': async r => { await r.session({}); r.commit('a'); await r.check(); await r.review([major, minor, open, small, refuted]); await r.session({}); r.commit('b'); await r.check(); await r.review([minor]); await r.say('accept'); },
     'p-04': async r => { await r.session({ outcome: 'changed', reason: 'the context is full' }); await r.session({}); r.commit('a'); await r.check(); await r.review(); await r.say('accept'); },
     'p-05': async r => { await r.session({ outcome: 'limit', reason: 'the limit of the plan is reached' }); await r.session({}); r.commit('a'); await r.check(); await r.review(); await r.say('accept'); },
     'p-06': async r => { await r.session(null, { activity: { refused: 2 } }); await r.session({ refused: 1 }); r.commit('a'); await r.check(); await r.review(); await r.say('accept'); },
@@ -72,7 +74,7 @@ test('T12-01: ten packages, counted by hand', async t => {
   const expected = {
     'p-01': [1, 0, [], [], 0, times(2), 2],
     'p-02': [2, 1, [F('F3', 'unit', print)], [], 0, times(3), 3],
-    'p-03': [2, 1, [F('F3', 'review', found(major))], [major.claim, minor.claim], 0, times(4), 4],
+    'p-03': [2, 1, [F('F3', 'review', found(major)), F('F3', 'review', found(open))], [major.claim, minor.claim], 0, times(4), 4],
     'p-04': [1, 0, [], [], 0, times(3), 3],
     'p-05': [1, 0, [F('F1', 'session', fingerprint.of('session', 'the limit of the plan is reached'))], [], 0, times(3), 3],
     'p-06': [2, 0, [F('F2', 'session', fingerprint.of('session', 'cut_off'))], [], 3, U, 3],

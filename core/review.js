@@ -1,6 +1,7 @@
 'use strict';
 // `wz review` (Spec 02, sections 3.2, 8 and 9): a new session without write access reads a ready commit and answers; wz checks the
 // answer and writes the record. The reviewer works in a copy of the target branch, so the change cannot tell it what to do (R2-26).
+// A change with a reason for it also gets a security pass, whose serious findings another session tries to refute (R2-28, R2-29).
 const fs = require('fs'), path = require('path');
 const { EXIT, WzError } = require('./envelope.js');
 const { git, readObjects } = require('./git.js');
@@ -18,31 +19,43 @@ const packet = require('./review-packet.js');
 const approval = require('./page.js');
 const outcome = require('./outcome.js');
 const answers = require('./review-answer.js');
+const { skill } = require('./skill.js');
+const pass = require('./security-pass.js');
+const security = require('./security-answer.js');
 const recovery = require('./recovery.js');
 const journal = require('./journal.js');
 const schemaCheck = require('./schema-check.js');
 const session = require('./session.js');
 const shared = require('./shared-claim.js');
 
-const KIND = 'reviews', SECONDS = 1800, TRIES = 2;
+const KIND = 'reviews', GENERAL = 'general', SECURITY = 'security', SECONDS = 1800, TRIES = 2;
 
 const parse = (file, text) => schemaCheck.parse('review', records.unchanged(file, text), file);
-const read = (project, name, commit) => records.files(KIND, project, commit).filter(f => path.basename(path.dirname(f)) === name).map(f => parse(f, fs.readFileSync(f, 'utf8')))
-  .filter(r => r.kind === 'general' && (!commit || r.commit === commit)).sort((a, b) => a.at < b.at ? -1 : 1);
+const read = (project, name, commit, kind = GENERAL) => records.files(KIND, project, commit).filter(f => path.basename(path.dirname(f)) === name).map(f => parse(f, fs.readFileSync(f, 'utf8')))
+  .filter(r => r.kind === kind && (!commit || r.commit === commit)).sort((a, b) => a.at < b.at ? -1 : 1);
 
 const changed = async (root, from, to) => (await git(['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', from, to, '--'], { cwd: root })).stdout.split('\0').filter(Boolean);
 // Whether the rules that a review was made with are still those of the target branch.
 const sameRules = async ({ root, target }, r) => r.rulesCommit === target.commit || !(await changed(root, r.rulesCommit, target.commit)).some(f => f === FILE || packet.isInstruction(f));
 
 // The review that counts for the present commit, or null (R2-18).
-async function standing(at, name) {
-  for (const r of read(at.profile.project, name, at.commit).reverse()) if (await sameRules(at, r)) return r;
+async function standing(at, name, kind = GENERAL) {
+  for (const r of read(at.profile.project, name, at.commit, kind).reverse()) if (await sameRules(at, r)) return r;
   return null;
 }
 
+// The review that counts together with its security pass, or null: { …review, security: { reasons, record } }. With reasons and without a
+// record a pass is missing, and nobody may decide yet (Spec 02, section 9). `data` comes from `wz check --status`.
+async function whole(at, name, data) {
+  const review = await standing(at, name);
+  if (!review) return null;
+  const reasons = pass.reasons(data.class.class, await packet.difference(at.root, data.base, at.commit), at.profile);
+  return { ...review, security: { reasons, record: reasons.length ? await standing(at, name, SECURITY) : null } };
+}
+
 // An earlier review after which only files changed that it asked to correct, or null. Then a short second review is enough (R2-18).
-async function earlier(at, name) {
-  for (const r of read(at.profile.project, name).reverse()) {
+async function earlier(at, name, kind = GENERAL) {
+  for (const r of read(at.profile.project, name, undefined, kind).reverse()) {
     if (r.commit === at.commit || (await git(['merge-base', '--is-ancestor', r.commit, at.commit], { cwd: at.root, accept: [0, 1, 128] })).exitCode) continue;
     const asked = r.findings.filter(f => f.status !== 'refuted').map(f => f.path), since = await changed(at.root, r.commit, at.commit);
     return since.length && since.every(f => asked.includes(f)) && await sameRules(at, r) ? r : null; // Only the last one counts: it saw the most.
@@ -80,18 +93,18 @@ async function prepare(at, claim) {
   if (!name) throw new WzError(EXIT.notReady, 'NO_CLAIM', 'Nobody says which package this is', 'wz claim <package>');
   const file = await packages.read(root, commit, name);
   if (!file) throw new WzError(EXIT.notReady, 'NO_PACKAGE_FILE', `${name} has no file in this commit, so nobody could say whether it does what was asked`, `.wizzed/packages/${name}.json`);
-  const previous = await earlier(at, name), all = await packet.difference(root, data.base, commit), now = previous ? await packet.difference(root, previous.commit, commit) : all;
-  const [parts, docs, before] = [packet.split(now), await packet.documentsFor(at, all), await changedTree(root, target.commit)];
+  const all = await packet.difference(root, data.base, commit), docs = await packet.documentsFor(at, all), before = await changedTree(root, target.commit);
+  const view = async kind => { const previous = await earlier(at, name, kind); return { previous, ...packet.split(previous ? await packet.difference(root, previous.commit, commit) : all) }; };
+  const reasons = pass.reasons(data.class.class, all, profile), general = await view(GENERAL), secure = reasons.length ? await view(SECURITY) : null;
   // Only a clean copy proves something about the commit, and only what passed.
   const passed = evidence.read(profile.project, commit).filter(r => r.ranIn === 'clean_copy' && r.result === 'passed' && !r.repeated);
-  return { name, file, previous, docs, passed, ...parts, rules: before.filter(f => profile.rules.read.includes(f) || packet.isInstruction(f)), base: data.base, class: data.class, states: [...data.scans, ...data.checks], weakened: data.weakened, warnings: state.warnings };
+  const p = { name, file, docs, passed, rules: before.filter(f => profile.rules.read.includes(f) || packet.isInstruction(f)), base: data.base, class: data.class, states: [...data.scans, ...data.checks], weakened: data.weakened, warnings: state.warnings };
+  return { ...p, general: { ...p, ...general }, security: secure && { ...p, ...secure, reasons } };
 }
 const changedTree = async (root, commit) => (await git(['ls-tree', '-r', '-z', '--name-only', '--full-tree', commit], { cwd: root })).stdout.split('\0').filter(Boolean);
 
 const textOf = (p, places) => packet.write({ ...p, package: p.file, ...places });
 
-// The skill stands in the release and goes into the task as text: the agent loads no skill by itself, and none of the change.
-const skill = () => fs.readFileSync(path.join(__dirname, '..', 'skills', 'review', 'SKILL.md'), 'utf8').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim();
 
 // --- The session ---
 
@@ -122,54 +135,86 @@ async function lineCounter({ root, commit }, base) {
 }
 const pathsIn = text => [...new Set([...(text ?? '').matchAll(/"path"\s*:\s*("(?:[^"\\\n]|\\.)+")/g)].map(m => { try { return JSON.parse(m[1]); } catch { return ''; } }))].filter(f => f && !/[\0\n]/.test(f));
 
-async function perform(at, claim, p, who, { signal, run = session.run }) {
-  const { root, profile, target, commit } = at, where = await places(at, p.passed, signal), counter = await lineCounter(at, p.base);
-  const form = `Your last message is only this JSON object, filled in:\n\n${JSON.stringify(answers.EXAMPLE, null, 1)}`;
-  const text = skill(), had = { skills: [{ name: 'review', sha256: records.sha256(text) }], packs: [], lessons: [] }, task = `${text}\n\n${form}\n\n${textOf(p, where)}`, criteria = p.file.acceptance;
+// One opinion: { value, homeless, session }. `read` checks the answer. An answer that cannot be used gets one more session, and after that none is a pass.
+// `used`: the sessions that may not give this opinion, because the change or the findings are theirs.
+async function ask({ at, claim, p, who, where, counter, used, signal, run }, { name, text, example, view, read: readAnswer }) {
+  const task = `${text}\n\nYour last message is only this JSON object, filled in:\n\n${JSON.stringify(example, null, 1)}\n\n${textOf(view, where)}`, had = { skills: [{ name, sha256: records.sha256(text) }], packs: [], lessons: [] };
+  let said, wrong = [];
+  for (let n = 1; n <= TRIES; n++) {
+    // Again in a new session: one session, one result (AR-11).
+    const s = await run({ step: 'review', kind: p.class.class, choice: who, rights: 'read', cwd: where.before, folders: [where.after, where.pictures], seconds: SECONDS, signal, commit: at.commit, had, where: { project: at.profile.project, claim },
+      task: n === 1 ? task : `${task}\n\nAn earlier answer could not be used:\n${wrong.map(w => `- ${w}`).join('\n')}\nReview again, and avoid these faults.\n` });
+    if (s.outcome !== 'finished') throw new WzError(s.exitCode, 'NO_REVIEW', `The review did not finish: ${s.reason}`, `Output: ${s.log}`);
+    if (used.includes(s.session)) throw new WzError(EXIT.outside, 'SAME_SESSION', 'The review ran in the session whose work it should judge, so it does not count');
+    await counter.load(pathsIn(s.answer));
+    said = { ...readAnswer(s.answer, counter.lines), session: s };
+    wrong = [...said.faults, ...said.homeless.map(h => `"${h.claim}" does not count: ${h.why}`)];
+    if (!wrong.length) break;
+  }
+  if (said.faults.length) throw new WzError(EXIT.notReady, 'NO_VALID_ANSWER', `The reviewer gave no valid answer in ${TRIES} sessions: ${said.faults.join('; ')}`, `Output: ${said.session.log}`);
+  return said;
+}
+const reviewerOf = ({ session: number, agent, model, usedModel }, who) => ({ session: number, agent, model: usedModel ?? model ?? null, sameVendor: who.sameVendor });
+
+async function store({ at, claim, p, who }, kind, { previous }, by, parts) {
+  const { profile, target, commit } = at;
+  const record = { schemaVersion: 1, project: profile.project, package: p.name, commit, rulesCommit: target.commit, basedOn: previous?.commit ?? null, claimId: claim.claimId, at: new Date().toISOString(), kind, class: p.class.class, ...parts, reviewer: reviewerOf(by, who) };
+  const text = JSON.stringify(record);
+  schemaCheck.parse('review', text, 'review');
+  await shared.guard(at, claim); // A review takes long: the package may have another holder by now.
+  await journal.around({ project: profile.project, claim }, { action: 'record', key: `${kind === GENERAL ? 'review' : kind}@${commit}`, commit }, async () => { await records.add(KIND, claim, { commit, label: kind, text }); return { entry: { verdict: record.verdict } }; });
+  return record;
+}
+
+async function reviewGeneral(about) {
+  const { at: { profile }, p } = about, view = p.general, criteria = p.file.acceptance;
+  const said = await ask(about, { name: 'review', text: skill('review'), example: answers.EXAMPLE, view, read: (answer, lines) => answers.read(answer, { criteria, lines }) });
+  return store(about, GENERAL, view, said.session, answers.judge(said, { criteria, profile, passed: p.passed, unseen: view.unseen }));
+}
+
+// These fields belong to every record. The criteria and both questions are answered by the general review.
+const ELSEWHERE = 'Answered by the general review', NOT_ASKED = { acceptance: [], answers: { asOrdered: ELSEWHERE, wellBuilt: ELSEWHERE } };
+async function reviewSecurity(about, texts = pass.texts()) {
+  const view = about.p.security, found = await ask(about, { name: 'security', text: texts.find, example: security.EXAMPLE, view, read: (answer, lines) => security.read(answer, { lines }) });
+  const asked = security.toTest(found.value.findings);
+  // Another session, so that nobody defends a finding of their own.
+  const tested = asked.length ? await ask({ ...about, used: [...about.used, found.session.session] }, { name: 'security/refute', text: texts.refute, example: security.TEST_EXAMPLE, read: (answer, lines) => security.readTest(answer, { asked, lines }),
+    view: { ...view, claims: asked.map(({ id, finding: { severity, path: file, line, claim, entry, why, effect } }) => ({ id, severity, path: file, line, claim, entry, why, effect })) } }) : null;
+  const { looked, ...parts } = security.judge(found, tested?.value ?? null, { unseen: view.unseen, leftOut: texts.leftOut });
+  return store(about, SECURITY, view, found.session, { ...parts, ...NOT_ASKED, security: { reasons: view.reasons, looked, refuter: tested && reviewerOf(tested.session, about.who) } });
+}
+
+// What is still missing for this commit. What is recorded already is not asked again: that would only look for a more pleasant answer.
+async function perform(at, claim, p, who, known, { signal, run = session.run }) {
+  const where = await places(at, p.passed, signal);
   try {
-    let said, wrong = [];
-    for (let n = 1; n <= TRIES; n++) {
-      // Again in a new session: one session, one result (AR-11).
-      const s = await run({ step: 'review', kind: p.class.class, choice: who, rights: 'read', cwd: where.before, folders: [where.after, where.pictures], seconds: SECONDS, signal, commit, had, where: { project: profile.project, claim },
-        task: n === 1 ? task : `${task}\n\nAn earlier answer could not be used:\n${wrong.map(w => `- ${w}`).join('\n')}\nReview again, and avoid these faults.\n` });
-      if (s.outcome !== 'finished') throw new WzError(s.exitCode, 'NO_REVIEW', `The review did not finish: ${s.reason}`, `Output: ${s.log}`);
-      if (s.session === claim.session) throw new WzError(EXIT.outside, 'SAME_SESSION', 'The review ran in the session of the author, so it does not count');
-      await counter.load(pathsIn(s.answer));
-      said = { ...answers.read(s.answer, { criteria, lines: counter.lines }), session: s };
-      wrong = [...said.faults, ...said.homeless.map(h => `the finding "${h.claim}" does not count: ${h.why}`)];
-      if (!wrong.length) break;
-    }
-    if (said.faults.length) throw new WzError(EXIT.notReady, 'NO_VALID_ANSWER', `The reviewer gave no valid answer in ${TRIES} sessions: ${said.faults.join('; ')}`, `Output: ${said.session.log}`);
-    const { session: number, agent, model, usedModel } = said.session, judged = answers.judge(said, { criteria, profile, passed: p.passed, unseen: p.unseen });
-    const record = { schemaVersion: 1, project: profile.project, package: p.name, commit, rulesCommit: target.commit, basedOn: p.previous?.commit ?? null, claimId: claim.claimId, at: new Date().toISOString(), kind: 'general', class: p.class.class,
-      ...judged, reviewer: { session: number, agent, model: usedModel ?? model ?? null, sameVendor: who.sameVendor } };
-    const line = JSON.stringify(record);
-    schemaCheck.parse('review', line, 'review');
-    await shared.guard(at, claim); // A review takes long: the package may have another holder by now.
-    await journal.around({ project: profile.project, claim }, { action: 'record', key: `review@${commit}`, commit }, async () => { await records.add(KIND, claim, { commit, label: 'general', text: line }); return { entry: { verdict: record.verdict } }; });
-    return record;
+    const about = { at, claim, p, who, where, counter: await lineCounter(at, p.base), used: [claim.session], signal, run };
+    const general = known.general ?? await reviewGeneral(about);
+    return { general, secure: p.security ? known.secure ?? await reviewSecurity(about) : null };
   } finally { where.remove(); }
 }
 
 // --- The command ---
 
 const placeOf = f => `${f.path}${f.line ? `:${f.line}` : ''}`;
-function shown(record, { again, warnings = [] }) {
-  const open = record.findings.filter(answers.counts), not = record.acceptance.filter(a => a.met === 'no'), unproven = record.acceptance.filter(a => a.met === 'unproven');
+function shown({ general: record, secure }, { again, warnings = [] }) {
+  const found = [...record.findings, ...(secure?.findings ?? [])], open = found.filter(answers.counts), not = record.acceptance.filter(a => a.met === 'no'), unproven = record.acceptance.filter(a => a.met === 'unproven');
   const errors = [...open.map(f => ({ code: 'FINDING', message: `${f.severity}, ${placeOf(f)}: ${f.claim}`, hint: f.why })), ...not.map(a => ({ code: 'NOT_MET', message: `Criterion ${a.id} is not met: ${a.why}` }))];
   return {
-    exitCode: errors.length ? EXIT.problems : EXIT.done, errors, data: { review: record, again },
+    exitCode: errors.length ? EXIT.problems : EXIT.done, errors, data: { review: record, security: secure, again },
     warnings: [...warnings, ...(unproven.length ? [{ code: 'UNPROVEN', message: `Nobody has shown this in the started product: ${unproven.map(a => a.id).join(', ')}`, hint: 'A check of the stage "journey", or one that takes pictures' }] : []),
       ...(record.class === 'protected' && record.reviewer.sameVendor ? [{ code: 'SAME_VENDOR', message: 'A protected change was reviewed by an agent of the same vendor as its author' }] : [])],
     text: [`Review of ${record.commit.slice(0, 12)} for ${record.package}: ${record.verdict}${again ? ' (made before; this commit is not reviewed twice)' : ''}${record.basedOn ? `, only what changed since ${record.basedOn.slice(0, 12)}` : ''}`,
       `Does it do what was asked? ${record.answers.asOrdered}`, `Is it well built? ${record.answers.wellBuilt}`,
-      ...record.acceptance.map(a => `${a.met.padEnd(9)}${a.id}  ${a.why}`), ...record.findings.filter(f => !answers.counts(f)).map(f => `${f.severity}, ${placeOf(f)}: ${f.claim}`), ...record.notChecked.map(n => `Not checked: ${n}`)].join('\n'),
+      ...record.acceptance.map(a => `${a.met.padEnd(9)}${a.id}  ${a.why}`), ...found.filter(f => !answers.counts(f)).map(f => `${f.severity}${f.status === 'refuted' ? ', refuted' : ''}, ${placeOf(f)}: ${f.claim}`),
+      ...(secure ? [`Security pass: ${secure.verdict}. Why: ${secure.security.reasons.map(r => r.rule).join(', ')}`, secure.security.looked] : []),
+      ...[...record.notChecked, ...(secure?.notChecked ?? [])].map(n => `Not checked: ${n}`)].join('\n'),
   };
 }
 
 const reviewCommand = {
   usage: 'wz review [--packet | --page | --decide accept | return | reject [--reason <text>] [--reviewer <name>] | --outcomes]',
-  summary: 'Has a ready commit reviewed by a new session without write access, checks the answer and writes the record. --packet prints what the reviewer gets, for an agent that wz cannot start; --page prints the approval page; --decide records what the owner decides about this commit, at a terminal only; --outcomes shows what became of each decided package and stores what is new',
+  summary: 'Has a ready commit reviewed by a new session without write access, checks the answer and writes the record. A protected change, and a careful one that touches sign-in, permissions, outside input, files, secrets or money, also gets a security pass. --packet prints what the reviewer gets, for an agent that wz cannot start; --page prints the approval page; --decide records what the owner decides about this commit, at a terminal only; --outcomes shows what became of each decided package and stores what is new',
   words: [0, 0],
   options: { packet: { type: 'boolean' }, page: { type: 'boolean' }, outcomes: { type: 'boolean' }, decide: { type: 'string' }, reason: { type: 'string' }, reviewer: { type: 'string' } },
   async run({ options, cwd }) {
@@ -178,23 +223,23 @@ const reviewCommand = {
     if (!deciding && (options.reason !== undefined || options.reviewer !== undefined)) throw wrong('--reason and --reviewer belong to --decide');
     const at = await checks.present(cwd), claim = checks.ownClaim(at);
     if (options.outcomes) { const done = await outcome.settle(at); return { data: done, text: outcome.textOf(done) }; }
-    if (options.page) return approval.page(at, claim, standing);
-    if (deciding) return approval.answer(at, claim, standing, options);
+    if (options.page) return approval.page(at, claim, whole);
+    if (deciding) return approval.answer(at, claim, whole, options);
     if (options.packet) {
-      const p = await prepare(at, claim);
+      const { security: secure, general: p } = await prepare(at, claim);
       const text = textOf(p, { before: `commit ${at.target.commit}`, after: `commit ${at.commit}`, pictures: null });
-      return { data: { package: p.name, commit: at.commit, class: p.class, basedOn: p.previous?.commit ?? null, documents: p.docs, unseen: p.unseen, packet: text }, warnings: p.warnings, text };
+      return { data: { package: p.name, commit: at.commit, class: p.class, basedOn: p.previous?.commit ?? null, documents: p.docs, unseen: p.unseen, security: secure?.reasons ?? [], packet: text }, text,
+        warnings: [...p.warnings, ...(secure ? [{ code: 'SECURITY_PASS', message: `This change also needs a security pass: ${secure.reasons.map(r => r.rule).join(', ')}. This packet is only for the general review`, hint: 'wz review makes both' }] : [])] };
     }
     if (!claim) throw new WzError(EXIT.notReady, 'NO_CLAIM', 'This session holds no package on this branch, so the review could not be recorded', 'wz claim <package>');
-    const known = await standing(at, claim.package);
-    // Asking again until the answer is pleasant would make the review worthless.
-    if (known) return shown(known, { again: true });
+    const review = await whole(at, claim.package, (await checks.status(at)).data), known = { general: review, secure: review?.security.record ?? null };
+    if (review) { const { security: s, ...general } = review; known.general = general; if (!s.reasons.length || s.record) return shown(known, { again: true }); }
     return shared.whileHeld(at, claim, () => checks.interruptible(async signal => {
       await recovery.ensure(at, claim);
       const p = await prepare(at, claim), who = await reviewer({ project: at.profile.project, level: p.class.class, author: claim.agent, cwd: at.root });
-      return shown(await perform(at, claim, p, who, { signal }), { again: false, warnings: p.warnings });
+      return shown(await perform(at, claim, p, who, known, { signal }), { again: false, warnings: p.warnings });
     }));
   },
 };
 
-module.exports = { read, standing, earlier, reviewer, reviewCommand };
+module.exports = { read, standing, whole, earlier, reviewer, reviewCommand };

@@ -404,9 +404,9 @@ Lines written by hand before this command existed lie in `.wizzed/records/approv
 | `outcome.decisions[].at`, `outcome.decisions[].commit`, `outcome.decisions[].decision` | Every decision about this package, the oldest first |
 | `outcome.decisions[].reason`, `outcome.decisions[].words` | The reason from the list, `null` for `accept`, and the owner's own words, or `null` |
 | `outcome.attempts`, `outcome.repairs` | How many sessions built, without planned changes of session and limits of the plan; and how many of these followed a failed final check or a failed review |
-| `outcome.failures[].class` | `F1`: from outside, such as a limit of the plan. `F2`: the session failed or was cut off. `F3`: a check failed, or a critical or major finding. `F4` to `F7` are not used yet |
+| `outcome.failures[].class` | `F1`: from outside, such as a limit of the plan. `F2`: the session failed or was cut off. `F3`: a check failed, or a critical or major finding, also one that a security pass left as `hypothesis`. `F4` to `F7` are not used yet |
 | `outcome.failures[].what`, `outcome.failures[].fingerprint`, `outcome.failures[].commit` | `session`, `review` or the name of the check; its fingerprint; and the commit |
-| `outcome.findings` | Confirmed findings of all reviews, each once. `unavailable` without a review |
+| `outcome.findings` | Confirmed findings of all reviews, each once. A `hypothesis` stands only under `failures`. `unavailable` without a review |
 | `outcome.findings[].severity`, `outcome.findings[].path`, `outcome.findings[].claim` | As in the review |
 | `outcome.findings[].fingerprint`, `outcome.findings[].commit` | Its fingerprint, and the commit at which it was found first |
 | `outcome.refused` | How many actions were refused in all sessions |
@@ -516,7 +516,7 @@ For the maintainers of Wizzed. It is never edited by hand.
 | `defaults.ci` | Files of the usual CI systems, triggers that people outside can cause, and how agents are started |
 | `defaults.intake` | What is known about package managers, words that limit a licence, names of licence files, and the months without a change after which a part that the project names itself counts as unmaintained |
 | `defaults.classes` | Paths that are careful or protected in every project, places of copied components, and the lists of dependencies that are looked at for known weaknesses |
-| `defaults.review` | For `wz review`: how many changed lines one review reads (`mostLines`), and which files steer an agent (`instructions`). Those never lie in the changed state that a reviewer sees |
+| `defaults.review` | For `wz review`: how many changed lines one review reads (`mostLines`), which files steer an agent (`instructions`), and the words by which a careful change gets a security pass (`security.topics`). Files that steer an agent never lie in the changed state that a reviewer sees |
 | `defaults.models` | The first choice of model for each step, as a strength |
 | `defaults.environment` | Names of variables that a session of an agent may see. All others are removed |
 | `defaults.session` | Minutes between two checkpoints, the share of the context at which a session is changed, the most changes in one package, and the days after which outputs of sessions and checkpoints of decided packages are removed |
@@ -539,8 +539,11 @@ One file under `records/reviews/<project>/<package>/`, written by `wz review`. I
 | `review.findings[].severity` | `critical`, `major` or `minor` |
 | `review.findings[].path`, `review.findings[].line` | The place. The line can be `null` |
 | `review.findings[].claim`, `review.findings[].why`, `review.findings[].suggestion` | What is wrong, the reason, and what to do |
-| `review.findings[].entry`, `review.findings[].effect` | Only for the kind `security`: the way in, and the harm |
-| `review.findings[].status` | `confirmed`, `hypothesis`, `refuted` or `known`. The last two do not count |
+| `review.findings[].entry`, `review.findings[].effect` | Only for the kind `security`: who gets in and where, and the harm. `null` for the kind `general` |
+| `review.findings[].status` | `confirmed`, `hypothesis`, `refuted` or `known`. The last two do not count. In a security pass `hypothesis` also means that nobody tried to refute it, because it is minor |
+| `review.findings[].test` | Optional, only for the kind `security`: what the second session said about a critical or major finding |
+| `review.findings[].test.result`, `review.findings[].test.why` | `confirmed`, `hypothesis` or `refuted`, and the reason |
+| `review.findings[].test.path`, `review.findings[].test.line` | The place that shows it. Without a place nothing counts as refuted, and both are `null` |
 | `review.acceptance` | One entry for each criterion of the package |
 | `review.acceptance[].id`, `review.acceptance[].proof` | The criterion and its proof, from the package |
 | `review.acceptance[].visible` | Whether it is about something a user sees or does |
@@ -548,5 +551,11 @@ One file under `records/reviews/<project>/<package>/`, written by `wz review`. I
 | `review.acceptance[].evidence` | What proves it |
 | `review.acceptance[].evidence[].kind`, `review.acceptance[].evidence[].name` | `check`, `screenshot` or `recording`, and its name |
 | `review.acceptance[].evidence[].sha256`, `review.acceptance[].evidence[].place` | The checksum of the record or picture, and where it lies |
-| `review.answers.asOrdered`, `review.answers.wellBuilt` | The two questions: does it do what was asked, and is it well built |
-| `review.notChecked` | What nobody looked at |
+| `review.answers.asOrdered`, `review.answers.wellBuilt` | The two questions: does it do what was asked, and is it well built. The general review answers them; a security pass only points to it, and its `review.acceptance` is empty |
+| `review.notChecked` | What nobody looked at. In a security pass it begins with everything that the used text says it does not look at |
+| `review.security` | Only for the kind `security` |
+| `review.security.reasons` | Why there was a pass |
+| `review.security.reasons[].rule`, `review.security.reasons[].paths` | The rule, and the files that it is about |
+| `review.security.looked` | Which ways into the product the first session followed |
+| `review.security.refuter` | The second session, or `null` if there was no critical or major finding |
+| `review.security.refuter.session`, `review.security.refuter.agent`, `review.security.refuter.model`, `review.security.refuter.sameVendor` | As for `review.reviewer` |

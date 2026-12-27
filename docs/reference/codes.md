@@ -89,7 +89,9 @@ These come from `wz profile --gaps` and `--level`. A pack that is missing or has
 | `CANNOT_REVIEW` | The agent chosen for the review cannot be started without write access and without its own memory |
 | `VENDOR_NOT_ALLOWED` | The change would go to an agent of another maker, and the settings of this device do not allow it for this project |
 | `NO_REVIEW` | The session of the reviewer did not come to its end. Nothing is recorded |
-| `SAME_SESSION` | The review ran in the session of the author, so it does not count |
+| `SAME_SESSION` | The review ran in the session of the author, or the attempt to refute in the session that made the findings, so it does not count |
+| `SECURITY_PASS` | Warning of `--packet`: the change also needs a security pass, and this packet is only for the general review. `wz review` makes both |
+| `NO_LIMITS_NAMED` | The text of the security pass does not list what it leaves out, so no pass was made |
 | `NO_VALID_ANSWER` | Two sessions in a row gave an answer that cannot be used. This is never a pass |
 | `FINDING` | The reviewer found something critical or major. The hint says why |
 | `NOT_MET` | A criterion of the package is not met |
@@ -144,6 +146,7 @@ These come from `wz review --page` and `--decide`, and the last one from `wz sta
 | Code | Meaning |
 |---|---|
 | `NOT_REVIEWED` | Nobody has reviewed this commit, so it cannot be accepted. It can be returned or rejected |
+| `SECURITY_MISSING` | The commit needs a security pass and has none, so it cannot be accepted. `wz review` makes only what is missing |
 | `REVIEWER_MISSING` | A protected change was accepted without the name of the qualified person who looked at it |
 | `REASON_NEEDED` | The review asks for repairs. Accept it all the same only with `--reason` |
 | `OUTCOME_OPEN` | Warning: your decision is stored, but what became of the package could not be worked out. The message says why. Later: `wz review --outcomes` |

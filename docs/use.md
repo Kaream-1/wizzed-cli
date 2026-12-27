@@ -27,8 +27,17 @@ git config wizzed.targetBranch main
 3. While working, run `wz check`. It runs the fast checks that match your files. This never makes a commit ready.
 4. Commit, then run `wz check --final`. It runs every required check in a clean copy of the commit and stores the evidence.
 5. `wz check --status` says whether the latest commit is ready, and what is missing.
-6. `wz review` has the ready commit reviewed by a new session that can only read. It answers each criterion, says whether the change is well built, and names each fault with place and reason. A criterion about something that a user sees is met only if the started product shows it: by a check of the stage `journey`, or by a picture that a check takes (`pictures`).
+6. `wz review` has the ready commit reviewed by a new session that can only read. It answers each criterion, says whether the change is well built, and names each fault with place and reason. A criterion about something that a user sees is met only if the started product shows it: by a check of the stage `journey`, or by a picture that a check takes (`pictures`). Some changes also get a [security pass](#security-pass).
 7. Give the package back: `wz claim p-012 --release`. The owner then [decides](#decide-about-a-change).
+
+## Security pass
+`wz review` adds it by itself if the change is protected, or if it is careful and touches sign-in, permissions, outside input, files, secrets or money. An ordinary change never gets one. Which paths are careful stands in the profile, so name yours there.
+
+1. A new session looks only for security faults. Each finding says who gets in and where, the way from there, and the harm.
+2. If a finding is critical or major, another session tries to refute it. `refuted` needs the place in the code that prevents the harm, and does not count any more. `confirmed` and `hypothesis` count: repair them.
+3. The record and the page say what the pass did not look at.
+
+Nobody attacks the running product; both sessions only read. Without its pass such a change cannot be accepted. If the pass could not finish, start `wz review` again: it makes only what is missing.
 
 ## Several devices
 1. Make an empty private repository that all devices can reach, and write its address into `.wizzed/config.json` of each one: `"coordination": { "repository": "…" }`.
@@ -52,7 +61,7 @@ You decide as the owner, at a terminal, in the folder where the commit is checke
 
 The reason is one of `wrong-behaviour`, `incomplete`, `not-wanted`, `poor-quality`, `too-large`, `unclear-page` and `other`. Your own words are optional: `--reason incomplete` is enough. But they help the next session.
 
-- **Accepting needs a ready and reviewed commit.** For a protected change also name the qualified person who looked at it: `--reviewer "<name>"`. `wz` cannot know whether that person really looked.
+- **Accepting needs a ready and reviewed commit,** with its [security pass](#security-pass) where one is needed. For a protected change also name the qualified person who looked at it: `--reviewer "<name>"`. `wz` cannot know whether that person really looked.
 - **You can change your mind.** The last answer about a commit counts, and the earlier ones stay in the record.
 - **After the merge,** `wz state` says whether exactly the accepted work arrived, also after a squash merge. Every other commit since your first decision is listed as not accepted. That is a hint and stops nothing. A branch that was rebased with several commits is listed too, because its commits are new.
 

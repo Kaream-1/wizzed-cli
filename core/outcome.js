@@ -9,6 +9,7 @@ const { home } = require('./config.js');
 const { withLock } = require('./files.js');
 const { ANSWERS, reasonOf } = require('./decide.js');
 const evidence = require('./evidence.js');
+const { counts } = require('./review-answer.js');
 const fingerprint = require('./fingerprint.js');
 const { lastKnown } = require('./git-settings.js');
 const records = require('./records.js');
@@ -16,7 +17,7 @@ const schemaCheck = require('./schema-check.js');
 const { rebuild } = require('./state.js');
 const observed = require('./observed.js');
 
-const UNKNOWN = 'unavailable', RUN = 'run-', COUNTED = ['critical', 'major'], TOKENS = ['input', 'output', 'cacheRead', 'cacheWrite'];
+const UNKNOWN = 'unavailable', RUN = 'run-', TOKENS = ['input', 'output', 'cacheRead', 'cacheWrite'];
 const known = x => x ?? UNKNOWN;
 const sum = list => list.length && list.every(Number.isFinite) ? list.reduce((a, b) => a + b, 0) : UNKNOWN;
 const fileOf = project => home('records', 'outcomes', `${project}.jsonl`);
@@ -69,13 +70,18 @@ function work(project, name, facts) {
   }
   const counted = whole && attempts > 0 && !byHand.length;
 
-  const reviews = facts.reviews.filter(r => r.package === name && before(r)).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)), once = new Map();
-  for (const r of reviews) for (const f of r.findings.filter(x => x.status === 'confirmed')) { const print = fingerprint.of('review', f.claim), key = `${f.path} ${print}`; if (!once.has(key)) once.set(key, { severity: f.severity, path: f.path, claim: f.claim, fingerprint: print, commit: r.commit }); }
-  const findings = [...once.values()], failure = (level, what, print, commit) => ({ class: level, what, fingerprint: print, commit });
+  const reviews = facts.reviews.filter(r => r.package === name && before(r)).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const each = which => {
+    const once = new Map();
+    for (const r of reviews) for (const f of r.findings.filter(which)) { const print = fingerprint.of('review', f.claim), key = `${f.path} ${print}`; if (!once.has(key)) once.set(key, { severity: f.severity, path: f.path, claim: f.claim, fingerprint: print, commit: r.commit }); }
+    return [...once.values()];
+  };
+  // What a security pass could not settle is not confirmed, but it stops the change like a confirmed finding. So it is a failure and no finding.
+  const findings = each(f => f.status === 'confirmed'), failure = (level, what, print, commit) => ({ class: level, what, fingerprint: print, commit });
   const failures = [
     ...sessions.filter(s => s.outcome === 'limit' || (['stopped', 'failed', 'unavailable', 'cut_off'].includes(s.outcome) && s.commit !== undefined && !s.byPerson)).map(s => failure(s.outcome === 'limit' ? 'F1' : 'F2', 'session', fingerprint.of('session', s.reason ?? s.outcome), s.commit)),
     ...[...new Map(proofs.filter(r => r.result === 'failed').map(r => [`${r.commit} ${r.check}`, r])).values()].sort((a, b) => checked.findIndex(e => e.commit === a.commit) - checked.findIndex(e => e.commit === b.commit) || (a.check < b.check ? -1 : 1)).map(r => failure('F3', r.check, known(r.fingerprint), r.commit)),
-    ...findings.filter(f => COUNTED.includes(f.severity)).map(f => failure('F3', 'review', f.fingerprint, f.commit)),
+    ...each(counts).map(f => failure('F3', 'review', f.fingerprint, f.commit)),
   ];
   const tokens = whole && sessions.length && sessions.every(s => s.tokens !== UNKNOWN) ? Object.fromEntries(TOKENS.map(t => [t, sum(sessions.map(s => s.tokens[t]))])) : UNKNOWN;
   const changed = facts.observed;

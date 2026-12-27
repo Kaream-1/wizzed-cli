@@ -6,13 +6,14 @@ const records = require('./records.js');
 const { label } = require('./review-packet.js');
 
 const text = { type: 'string', pattern: '\\S' };
+const SEVERITY = { enum: ['critical', 'major', 'minor'] };
 const list = (required, properties) => ({ type: 'array', items: { type: 'object', required, properties } });
 // Unknown fields are left out and not refused: they change nothing. A finding without a place or a reason is no fault of the form; it does not count.
 const FORM = {
   type: 'object', required: ['asOrdered', 'wellBuilt', 'findings', 'acceptance', 'notChecked'],
   properties: {
     asOrdered: text, wellBuilt: text, notChecked: { type: 'array', items: text },
-    findings: list(['severity', 'claim'], { severity: { enum: ['critical', 'major', 'minor'] }, claim: text }),
+    findings: list(['severity', 'claim'], { severity: SEVERITY, claim: text }),
     acceptance: list(['id', 'visible', 'met', 'why'], { id: text, visible: { type: 'boolean' }, met: { enum: ['yes', 'no', 'unproven'] }, why: text, pictures: { type: 'array', items: text } }),
   },
 };
@@ -34,6 +35,15 @@ function extract(answer) {
   return null;
 }
 
+// Why something does not count that has no place in this change or this project, or gives no reason. Otherwise null.
+function homeOf({ path, line = null, why }, lines) {
+  const known = isText(path) ? lines(path) : null;
+  if (!isText(path)) return 'it names no place';
+  if (known === null) return `there is no file ${path}`;
+  if (line !== null && !(Number.isInteger(line) && line >= 1 && line <= known)) return `${path} has no line ${line}`;
+  return isText(why) ? null : 'it gives no reason';
+}
+
 // { value, faults, homeless }. `faults` make the answer invalid. `homeless` are findings that do not count: without a place in this
 // change or this project, or without a reason. `lines(path)` is the number of lines of a file, or null if neither side has it.
 function read(answer, { criteria, lines }) {
@@ -45,10 +55,9 @@ function read(answer, { criteria, lines }) {
   for (const a of value.acceptance) if (!criteria.some(c => c.id === a.id)) faults.push(`acceptance: the package has no criterion "${a.id}"`);
   const homeless = [], findings = [];
   for (const f of value.findings) {
-    const known = isText(f.path) ? lines(f.path) : null, line = f.line ?? null;
-    const why = !isText(f.path) ? 'it names no place' : known === null ? `there is no file ${f.path}` : line !== null && !(Number.isInteger(line) && line >= 1 && line <= known) ? `${f.path} has no line ${line}` : !isText(f.why) ? 'it gives no reason' : null;
+    const why = homeOf(f, lines);
     if (why) homeless.push({ severity: f.severity, claim: f.claim, why });
-    else findings.push({ severity: f.severity, path: f.path, line, claim: f.claim, why: f.why, suggestion: isText(f.suggestion) ? f.suggestion : null, entry: null, effect: null, status: 'confirmed' });
+    else findings.push({ severity: f.severity, path: f.path, line: f.line ?? null, claim: f.claim, why: f.why, suggestion: isText(f.suggestion) ? f.suggestion : null, entry: null, effect: null, status: 'confirmed' });
   }
   return { value: { ...value, findings }, faults, homeless };
 }
@@ -79,4 +88,4 @@ function judge({ value, homeless }, { criteria, profile, passed, unseen }) {
   };
 }
 
-module.exports = { EXAMPLE, read, judge, counts };
+module.exports = { EXAMPLE, SEVERITY, text, list, isText, extract, homeOf, read, judge, counts };
