@@ -20,7 +20,8 @@ test('T4-20 wz is ended by force while its session works: the record is there, a
   assert.equal(p.agent.seen('session').length, 2);
   const after = await p.entries();
   assert.deepEqual(after.slice(0, before.length), before, 'the record is only added to');
-  // The handoff of the run that was cut off comes first, from the files that it left.
-  assert.deepEqual([after[6].action, after[7].result.state, after[7].result.next], ['record', 'continue', 'session']);
+  // What the run that was cut off left comes first: what its session did, then the handoff.
+  assert.deepEqual([after[6].action, after[6].phase, after[6].result.files], ['activity', 'note', [{ path: 'p-1/a.txt', change: 'created' }]]);
+  assert.deepEqual([after[7].action, after[8].result.state, after[8].result.next], ['record', 'continue', 'session']);
   assert.equal(p.claimed(), false);
 });

@@ -267,7 +267,7 @@ function openActions(from, living) {
   for (const j of from.journals) for (const e of j.entries) if (e.phase === 'intent') {
     const reality = { claim: () => living.get(j.package)?.claimId === j.claimId ? 'the claim exists' : 'there is no such claim', release: () => living.get(j.package)?.claimId === j.claimId ? 'the claim still exists' : 'the claim is gone', check: () => 'it did not end, and can run again', recover: () => 'it did not end, and runs again with the next claim',
       // The next wz run goes on from what lies in the worktree. A push has no line here: only the remote repository knows, and wz run asks it.
-      'session-start': () => 'the session ended with its wz; its commits and files are in its worktree', worktree: () => 'it did not end, and is made again', record: () => 'it did not end, and is written again' }[e.action];
+      'session-start': () => 'the session ended with its wz; its commits and files are in its worktree', worktree: () => 'it did not end, and is made again', record: () => 'it did not end, and is written again', checkpoint: () => 'it did not end. The one before it is still there' }[e.action];
     // One that can simply run again is over as soon as it did. Another action needs its own result.
     const ended = j.entries.some(x => x.seq > e.seq && x.phase === 'result' && x.action === e.action && (reality || x.key === e.key));
     if (!ended && !(reality && named.has(keyOf('open_intent', j.file, e.seq)))) found.push({ j, e, reality });
@@ -359,4 +359,4 @@ function compare({ at, target, merged, from, held, living, heads, headOf, worktr
   return found;
 }
 
-module.exports = { REPEAT, rebuild, short };
+module.exports = { REPEAT, REVERT, rebuild, saysFinished, short };

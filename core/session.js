@@ -27,6 +27,7 @@ function planOf(adapter, { rights, refuse, folders, model, sessionId, env }) {
 // folders         more folders that it may read
 // seconds, signal how long at most; ends it early                                 where    { project, claim } for the journal
 // before, set     a usage reading that was just taken; more variables for the session
+// beside          ({ adapter, log, signal }) → { signal, settle, end }: stands beside the session, and can end it early (core/watch.js)
 // Returns { session, agent, model, outcome, reason, ended, answer, refused, subagents, removed, usage: { before, after }, log, … }
 async function run(asked) {
   if (!RIGHTS.includes(asked.rights)) throw new WzError(EXIT.wrongUse, 'WRONG_USE', `"${asked.rights}" is not a right of a session. There are: ${RIGHTS.join(', ')}`);
@@ -34,7 +35,7 @@ async function run(asked) {
   try { return await held(asked, choice, control); } finally { await control.close(); }
 }
 
-async function held({ step, kind = null, task, cwd, rights, refuse = [], folders = [], seconds, signal, where, commit = null, before: reading, set = {}, env = process.env }, { adapter, model, by }, control) {
+async function held({ step, kind = null, task, cwd, rights, refuse = [], folders = [], seconds, signal, where, commit = null, before: reading, set = {}, beside, env = process.env }, { adapter, model, by }, control) {
   const before = reading ?? await usage.required(adapter, { env, control }), sessionId = randomUUID();
   const own = { ...set, WZ_SESSION: sessionId, WZ_AGENT: adapter.id, WZ_MODEL: model, WZ_PROCESS: String(process.pid) };
   const { env: cleaned, removed } = clean(env, { keep: adapter.manifest.environment.keep, set: { ...adapter.manifest.environment.set, ...own } });
@@ -44,18 +45,21 @@ async function held({ step, kind = null, task, cwd, rights, refuse = [], folders
 
   const about = { session: sessionId, agent: adapter.id, model, step, class: kind, rights, chosenBy: by, removed };
   return journal.around(where, { action: 'session-start', key: sessionId, commit }, async () => {
-    const end = await control.run(words, { cwd, env: cleaned, input: place.task, log: place.log, errors: place.errors, seconds, signal });
+    const other = beside?.({ adapter, log: place.log, signal });
+    let end, seen = null;
+    try { end = await control.run(words, { cwd, env: cleaned, input: place.task, log: place.log, errors: place.errors, seconds, signal: other?.signal ?? signal, settle: other?.settle }); } finally { seen = await other?.end() ?? null; }
     const { session, tokens, model: usedModel, answer, ...said } = adapter.result(fs.readFileSync(place.log, 'utf8'), { rights, sessionId });
     const after = { ...await usage.read(adapter, { env, control }), session: tokens && { tokens, usd: null } };
-    const done = { ...about, usedModel, ...said, ...endOf(said, end, seconds), ended: end.ended, durationMs: end.durationMs };
-    const exitCode = done.outcome === 'finished' ? EXIT.done : done.outcome === 'limit' || end.ended === 'timeout' ? EXIT.limit : EXIT.outside;
+    const done = { ...about, usedModel, ...said, refused: said.refused ?? seen?.said?.refused ?? null, ...endOf(said, end, seconds, seen), ended: end.ended, durationMs: end.durationMs };
+    const exitCode = ['finished', 'changed'].includes(done.outcome) ? EXIT.done : done.outcome === 'limit' || end.ended === 'timeout' ? EXIT.limit : EXIT.outside;
     // The answer of the agent is not written into the journal: it holds no conversation (R4-32).
-    return { ...done, exitCode, answer, usage: { before, after }, log: place.log, warnings: control.warnings, entry: { ...done, usageBefore: before }, spent: after };
+    return { ...done, exitCode, answer, seen, usage: { before, after }, log: place.log, warnings: control.warnings, entry: { ...done, usageBefore: before }, spent: after };
   });
 }
 
-// A session that was cut off, or whose program failed, did not finish, whatever it said before.
-function endOf(said, end, seconds) {
+// A session that was cut off, or whose program failed, did not finish, whatever it said before. "changed" is a planned change of session and no failure (R4-33).
+function endOf(said, end, seconds, seen) {
+  if (end.ended === 'stopped' && seen?.change) return { outcome: 'changed', reason: seen.change };
   if (end.ended === 'timeout') return { outcome: 'stopped', reason: `stopped after ${seconds} seconds` };
   if (end.ended === 'stopped') return { outcome: 'stopped', reason: 'stopped from outside' };
   return said.outcome === 'finished' && end.exitCode !== 0 ? { outcome: 'failed', reason: `the program ended with exit code ${end.exitCode}` } : {};

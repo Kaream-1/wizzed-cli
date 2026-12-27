@@ -65,8 +65,9 @@ async function controller() {
 
   // Runs the words, writes all output to the file `log`, and stops every program they started, whatever the end was.
   // With `errors` the error output goes into a second file. `input` is a file that the program reads as its standard input.
+  // `settle` is awaited before everything is stopped: on Windows that also ends programs that wz itself runs beside this one.
   // ended: 'normal', 'timeout' or 'stopped' (by `signal`). exitCode is null if the program did not end by itself.
-  async function run(words, { cwd, env = process.env, input, log, errors = log, seconds, signal }) {
+  async function run(words, { cwd, env = process.env, input, log, errors = log, seconds, signal, settle }) {
     const given = input === undefined ? 'ignore' : fs.openSync(input, 'r'), output = fs.openSync(log, 'a'), other = errors === log ? output : fs.openSync(errors, 'a'), began = performance.now();
     try {
       if (signal?.aborted) return { ended: 'stopped', exitCode: null, durationMs: 0 };
@@ -83,6 +84,7 @@ async function controller() {
       });
       try {
         const end = await Promise.race([exit, cut]), durationMs = Math.round(performance.now() - began);
+        await settle?.();
         const fault = await holder.stop(child);
         if (fault && !warnings.length) warnings.push(notHeld(fault));
         return { ...end, durationMs };

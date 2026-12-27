@@ -2,6 +2,7 @@
 // The adapters of the agents (Spec 02, section 3.1). An adapter translates; how a session runs is decided in core/session.js.
 // adapters/index.js lists them; each has its folder with adapter.json and index.js:
 //   session({ rights, refuse, folders, model, sessionId, folder, env }) → { words, files }   result(text, { rights, sessionId }) → what happened
+//   follower() → { read(text), said() }: what a session does while it runs
 //   usageQuery() → { words, input }                                                  usage(text) → { windows } or { reason }
 const fs = require('fs'), path = require('path');
 const { EXIT, WzError } = require('./envelope.js');

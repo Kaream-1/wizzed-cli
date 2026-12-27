@@ -8,10 +8,16 @@ const PLACES = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 
 const PART = 64 * 1024 * 1024;
 const withoutPlaces = env => Object.fromEntries(Object.entries(env).filter(([name]) => !PLACES.includes(name)));
 
-// Runs Git and returns its output. An exit code that is not in `accept` is an outside failure.
-async function git(words, { cwd, accept = [0], input, binary }) {
-  const r = await capture(['git', ...words], { cwd, input, binary, env: { ...withoutPlaces(process.env), GIT_OPTIONAL_LOCKS: '0' } }); // Only asking must change nothing.
-  if (!accept.includes(r.exitCode)) throw new WzError(EXIT.outside, 'GIT', `git ${words.find((w, i) => w !== '-c' && words[i - 1] !== '-c')} failed: ${r.stderr.trim()}`);
+// Settings for one call, { name: value }. With "-c" a name that holds "=" would be cut in the wrong place.
+function settingsFor(env, set) {
+  const first = +env.GIT_CONFIG_COUNT || 0, all = Object.entries(set);
+  return all.length ? { GIT_CONFIG_COUNT: String(first + all.length), ...Object.fromEntries(all.flatMap(([name, value], i) => [[`GIT_CONFIG_KEY_${first + i}`, name], [`GIT_CONFIG_VALUE_${first + i}`, value]])) } : {};
+}
+
+// Runs Git and returns its output. An exit code that is not in `accept` is an outside failure. `index`: a file that takes the place of the index.
+async function git(words, { cwd, accept = [0], input, binary, index, set = {} }) {
+  const r = await capture(['git', ...words], { cwd, input, binary, env: { ...withoutPlaces(process.env), GIT_OPTIONAL_LOCKS: '0', ...settingsFor(process.env, set), ...(index && { GIT_INDEX_FILE: index }) } }); // Only asking must change nothing.
+  if (!accept.includes(r.exitCode)) throw new WzError(EXIT.outside, 'GIT', `git ${words.find((w, i) => w !== '-c' && words[i - 1] !== '-c')} failed: ${r.stderr.trim() || `it said nothing, exit code ${r.exitCode ?? r.signal}`}`);
   return { exitCode: r.exitCode, stdout: binary ? r.stdout : r.stdout.replace(/\n$/, '') };
 }
 

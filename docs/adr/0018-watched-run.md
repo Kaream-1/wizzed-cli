@@ -48,7 +48,7 @@ In that trial `test/person.js` said yes in place of a person, and stand-ins took
 - **Global settings of Git, and files that the settings of the project include, are not watched.**
 - **A2 was tried once,** with one small package. Larger packages, and those that need the CI while they are built, were not tried.
 - **A session cannot give the reason for a weakened test.** The run stops, and a person gives it.
-- **One session per run.** Repair and `--stop` come with WP2.06, the review with WP2.05, checkpoints with WP2.12, the impact list with WP2.11.
+- **One session per run.** Repair and `--stop` come with WP2.06, the review with WP2.05, checkpoints and the planned change of session came with WP2.12 ([0021](0021-checkpoints.md)), the impact list with WP2.11.
 - **On macOS** `wz` cannot end programs that a dead run left. It says so.
 - **Commit messages** reach the handoff and the packet as they are. The scan before the push looks at them, but the handoff is written also if it finds something.
 - **The tokens are estimated:** four bytes count as one.
