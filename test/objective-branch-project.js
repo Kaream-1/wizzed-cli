@@ -54,7 +54,8 @@ async function branchProject(t, { planned, agreed = () => {}, profile = () => {}
     p.git('checkout', '-q', '-b', branch, from);
     p.ok(await p.wz(session, 'claim', name));
     const claim = claims.readClaim(NAME, name);
-    const commit = p.commit(texts, `Work on ${name}`);
+    // The number, because the same work in the same second would be the same commit, with the check and the review of the earlier one.
+    const commit = p.commit(texts, `Work on ${name}\n\nNumber ${number}`);
     if (final) {
       const r = await as(session, async now => {
         const value = JSON.parse(p.git('show', `${BRANCH}:${PLAN}`)).milestones.flatMap(m => m.packages).find(x => x.id === name);
