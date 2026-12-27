@@ -72,3 +72,13 @@ test('commands: only the search path and a named folder count, never the present
 test('commands: a folder that does not exist is named', async t => {
   await assert.rejects(capture([process.execPath, '-e', ''], { cwd: path.join(tempFolder(t), 'gone') }), { code: 'CANNOT_START', exitCode: 5 });
 });
+
+if (windows) test('commands: Git is started itself and not through its starter, if both are there', async t => {
+  const at = tempFolder(t), starter = path.join(at, 'cmd', 'git.exe'), itself = path.join(at, 'mingw64', 'bin', 'git.exe'), other = path.join(at, 'cmd', 'show.exe');
+  for (const file of [starter, itself, other]) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, ''); }
+  const found = word => locate([word], { cwd: at, env: withPath(path.dirname(starter)) }).file.toLowerCase();
+  assert.equal(found('git'), itself.toLowerCase()); assert.equal(found('show'), other.toLowerCase());
+  assert.equal(found(starter), starter.toLowerCase(), 'a file that is named is the one that starts');
+  fs.rmSync(itself); assert.equal(found('git'), starter.toLowerCase(), 'an installation that looks different still works');
+  assert.match((await capture(['git', '--version'], { cwd: at })).stdout, /^git version \d/);
+});

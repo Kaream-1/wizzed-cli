@@ -7,6 +7,7 @@ const root = path.resolve(__dirname, '..');
 const cli = path.join(root, 'core', 'cli.js');
 const windows = process.platform === 'win32';
 const { PARTS } = require('../install/install.js');
+const gitFile = require('../core/process.js').locate(['git'], { cwd: root }).file; // As wz finds it: on Windows without the starter of Git, which costs a second start.
 
 // The real path, because the temporary folder may be given in a short form.
 function tempFolder(t, name = 'wz-') {
@@ -47,7 +48,7 @@ function startWz(words, { cwd, home, env, before = [] }) {
 // Git without the settings of this computer. Returns its output.
 // Without its automatic maintenance: a commit starts it in the background, where it still writes into .git while a test reads there.
 // Only here and not in environment(): maintenance that wz itself starts must stay visible to the tests.
-const git = (cwd, ...words) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'maintenance.auto=false', ...words],
+const git = (cwd, ...words) => execFileSync(gitFile, ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'maintenance.auto=false', ...words],
   { cwd, env: environment(cwd), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 // The folders that the installer creates (T1-28 tests it): Spec 01, section 2. Without the engines, which would have to be fetched.

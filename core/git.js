@@ -14,8 +14,24 @@ function settingsFor(env, set) {
   return all.length ? { GIT_CONFIG_COUNT: String(first + all.length), ...Object.fromEntries(all.flatMap(([name, value], i) => [[`GIT_CONFIG_KEY_${first + i}`, name], [`GIT_CONFIG_VALUE_${first + i}`, value]])) } : {};
 }
 
+// What lies in a commit never changes, so a question that names a whole commit number is asked once in each folder. Only answers are kept:
+// a commit that is missing can still arrive. Everything that can change, such as a branch, is asked every time.
+const MOST = 200, LONGEST = 1024 * 1024, kept = new Map();
+function isFixed([command, ...rest], { binary, input, index, set }) {
+  if (binary || index || set || input !== undefined || !(command === 'ls-tree' || (command === 'cat-file' && rest.shift() === 'blob'))) return false;
+  return /^([0-9a-f]{40}|[0-9a-f]{64})(:|$)/.test(rest.find(w => !w.startsWith('-')));
+}
+
 // Runs Git and returns its output. An exit code that is not in `accept` is an outside failure. `index`: a file that takes the place of the index.
-async function git(words, { cwd, accept = [0], input, binary, index, set = {} }) {
+async function git(words, options) {
+  const key = isFixed(words, options) && JSON.stringify([options.cwd, words]);
+  if (key && kept.has(key)) return { exitCode: 0, stdout: kept.get(key) };
+  const r = await run(words, options);
+  if (key && r.exitCode === 0 && r.stdout.length <= LONGEST) { if (kept.size === MOST) kept.delete(kept.keys().next().value); kept.set(key, r.stdout); }
+  return r;
+}
+
+async function run(words, { cwd, accept = [0], input, binary, index, set = {} }) {
   const r = await capture(['git', ...words], { cwd, input, binary, env: { ...withoutPlaces(process.env), GIT_OPTIONAL_LOCKS: '0', ...settingsFor(process.env, set), ...(index && { GIT_INDEX_FILE: index }) } }); // Only asking must change nothing.
   if (!accept.includes(r.exitCode)) throw new WzError(EXIT.outside, 'GIT', `git ${words.find((w, i) => w !== '-c' && words[i - 1] !== '-c')} failed: ${r.stderr.trim() || `it said nothing, exit code ${r.exitCode ?? r.signal}`}`);
   return { exitCode: r.exitCode, stdout: binary ? r.stdout : r.stdout.replace(/\n$/, '') };
