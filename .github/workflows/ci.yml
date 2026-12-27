@@ -38,6 +38,10 @@ jobs:
       - if: matrix.set == 'test'
         shell: bash
         run: node test/run.js "--test-shard=$SHARD"
+      # Ubuntu 24.04 refuses programs without a profile the user namespaces that the browser needs for its own sandbox. The sandbox stays on.
+      - name: Let the browser build its sandbox
+        if: matrix.set == 'here' && runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: The real engines, from their makers
         if: matrix.set == 'here'
         run: node test/real-engines.js "${{ runner.temp }}/engines"

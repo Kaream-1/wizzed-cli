@@ -40,7 +40,7 @@ Reviews lie in `records/reviews/<project>/<package>/` in the home folder of `wz`
 
 A review uses the plan of the agent, like every session. A commit is reviewed once. To let protected changes go to an agent of another maker, set `"secondVendor": true` for the project in the settings of this device.
 
-On Linux the browser needs things of the system that `wz` does not bring. On Debian 12 these packages were enough: `libnss3 libatk1.0-0 libatk-bridge2.0-0 libgbm1 libasound2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 fonts-liberation`. Without a font every page crashes. The browser also uses its own sandbox, which the usual settings of Docker do not allow. If one of these is missing, the browser does not start, and the check fails. The tool for desktop programs works on Windows only, and the window of the program is on the screen while the check runs.
+On Linux the browser needs things of the system that `wz` does not bring. On Debian 12 these packages were enough: `libnss3 libatk1.0-0 libatk-bridge2.0-0 libgbm1 libasound2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 fonts-liberation`. Without a font every page crashes. The browser also uses its own sandbox, which the usual settings of Docker do not allow, nor those of Ubuntu 24.04 (`kernel.apparmor_restrict_unprivileged_userns`). If one of these is missing, the browser does not start, and the check fails. The tool for desktop programs works on Windows only, and the window of the program is on the screen while the check runs.
 
 ## When something is wrong
 Start with `wz doctor`. It changes nothing.
