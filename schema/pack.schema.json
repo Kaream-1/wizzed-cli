@@ -1,0 +1,108 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "id", "type", "appliesTo", "versions", "sources", "licence", "needs", "standardFor", "checks", "riskRules", "weakenedTestMarkers", "engines", "level", "proof", "qualifiedPerson"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/$defs/name" },
+    "type": { "enum": ["technology", "product", "industry", "practice"] },
+    "appliesTo": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "versions": {
+      "type": ["object", "null"],
+      "required": ["tested", "range", "probe", "match"],
+      "additionalProperties": false,
+      "properties": {
+        "tested": { "$ref": "#/$defs/versionNumber" },
+        "range": { "$ref": "#/$defs/range" },
+        "probe": { "$ref": "#/$defs/commandWords" },
+        "match": { "type": "string" }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["url", "platformId", "licence", "read", "official"],
+        "additionalProperties": false,
+        "properties": {
+          "url": { "type": "string", "pattern": "^https://[^\\s/@]+(/\\S*)?$" },
+          "platformId": { "type": ["string", "null"], "pattern": "\\S" },
+          "licence": { "$ref": "#/$defs/text" },
+          "read": { "$ref": "#/$defs/day" },
+          "official": { "type": "boolean" }
+        }
+      }
+    },
+    "licence": { "$ref": "#/$defs/text" },
+    "needs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["probe", "match"],
+        "additionalProperties": false,
+        "properties": {
+          "probe": { "$ref": "#/$defs/commandWords" },
+          "match": { "type": "string" },
+          "absent": { "enum": ["missing_need", "wrong_system", "device_absent", "network_absent"] }
+        }
+      }
+    },
+    "standardFor": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/name" } },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "purpose", "run", "cwd", "when", "needs", "stage", "timeoutSeconds"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/name" },
+          "purpose": { "enum": ["builds", "behaves", "survives failure", "safe", "performs", "installs", "data correct", "model quality", "documented", "other"] },
+          "run": { "$ref": "#/$defs/commandWords" },
+          "cwd": { "$ref": "#/$defs/folder" },
+          "when": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pathPattern" } },
+          "needs": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+          "stage": { "enum": ["fast", "full", "journey"] },
+          "timeoutSeconds": { "type": "integer", "minimum": 1 },
+          "pictures": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pathPattern" } },
+          "engines": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/name" } }
+        }
+      }
+    },
+    "riskRules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["when", "class"],
+        "additionalProperties": false,
+        "properties": {
+          "when": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pathPattern" } },
+          "class": { "enum": ["careful", "protected"] }
+        }
+      }
+    },
+    "weakenedTestMarkers": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "engines": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/name" } },
+    "level": { "type": "integer", "minimum": 0, "maximum": 3 },
+    "proof": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["project", "commit", "result"],
+        "additionalProperties": false,
+        "properties": { "project": { "$ref": "#/$defs/text" }, "commit": { "$ref": "#/$defs/text" }, "result": { "$ref": "#/$defs/text" } }
+      }
+    },
+    "qualifiedPerson": { "type": ["string", "null"], "pattern": "\\S" },
+    "evidenceKinds": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/name" } }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "text": { "type": "string", "pattern": "\\S" },
+    "versionNumber": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$" },
+    "range": { "type": "string", "pattern": "^(>=|<=|>|<|=)[0-9]+(\\.[0-9]+)*( (>=|<=|>|<|=)[0-9]+(\\.[0-9]+)*)*$" },
+    "folder": { "type": "string", "pattern": "^(\\.|(?!/|[A-Za-z]:|.*//|(.*/)?\\.{1,2}(/|$))[^\\\\*?]*[^\\\\/*?])$" },
+    "pathPattern": { "type": "string", "pattern": "^(?!/|[A-Za-z]:|.*//|(.*/)?\\.{1,2}(/|$))[^\\\\]*[^\\\\/]$" },
+    "commandWords": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "day": { "type": "string", "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$" }
+  }
+}

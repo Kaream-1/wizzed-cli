@@ -9,6 +9,8 @@
       "kind": "application for phones",
       "runsOn": [ "android", "ios" ],
       "packs": [],
+      "traits": [ "phone-app" ],
+      "packsLeftOut": [ { "pack": "look", "reason": "It uses the components of each system as they are" } ],
       "familiar": true
     },
     {

@@ -32,7 +32,7 @@ const reach = (values, [key, ...rest]) => {
 };
 test('T1-08 no field is there for one project only', () => {
   const schema = load('profile'), fields = optional(schema, schema.$defs).filter(f => f !== 'facts.tenants');
-  assert.deepEqual(fields.sort(), ['checks.engines', 'checks.pictures', 'components.checksLeftOut', 'components.documentsLeftOut', 'documents', 'entryPoints', 'impact', 'needs.*.absent', 'productPlan', 'tests.limitFiles', 'tests.skipMarkers']);
+  assert.deepEqual(fields.sort(), ['checks.engines', 'checks.pictures', 'components.checksLeftOut', 'components.documentsLeftOut', 'components.packsLeftOut', 'components.traits', 'documents', 'entryPoints', 'impact', 'needs.*.absent', 'productPlan', 'tests.limitFiles', 'tests.skipMarkers']);
   for (const field of fields) {
     const users = Object.keys(all).filter(name => reach([JSON.parse(all[name])], field.split('.')).length);
     assert.ok(users.length >= 2, `${field} is used by ${users}`);

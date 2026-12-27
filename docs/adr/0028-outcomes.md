@@ -59,5 +59,5 @@ Claude Code 2.1.356 on Windows, 27 December 2026, with a small model. Each of tw
 - **Many commits that nobody accepted make it slow.** Each commit that touches files of a package costs one start of Git, and one more for each such file. Tried on a history with 166 such commits, on a busy computer: after 50 seconds and 124 starts it was not finished, and nearly all of that time was starting Git. A project whose changes are accepted has few of them.
 - **A rebase with several commits is not recognised as accepted work** ([decision 22](0022-approval.md)), so changes to it are not either.
 - **Outcomes lie on this device,** beside the evidence. Sessions on another device are missing there until Phase 4.
-- **Packs and lessons do not exist yet,** so these lists are always empty.
+- **No session is given a pack or a lesson yet,** so these lists are always empty.
 - **An agent could keep something elsewhere than in its memory.** The trial proves the memory of the program, not every file that a session may write.

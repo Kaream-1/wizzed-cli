@@ -143,6 +143,25 @@ A session of `wz run` does not see the credentials in your environment variables
 
 **Limits for now:** one step per run, at most 90 minutes for each session. The review does not start by itself. A test that was weakened stops the run, because the session cannot give the reason. You can: in its worktree hold the package yourself, give the reason with `wz check --reason`, and run `wz check --final`.
 
+## Packs and levels
+A pack is what `wz` and an agent should know about a technology, a product, an industry or a practice: a skill with a file [`pack.json`](reference/formats.md#a-pack-packjson). Wizzed does not bring one yet; write your own in `.agents/skills/<pack>/`.
+
+1. Name the pack under `packs` of a component in the profile. From then on its checks run there, and its rules can raise the class of a change. It cannot switch off anything that you have.
+2. Say under `traits` what the component is, in your own words, or `[]`. A pack can be standard for a trait. If you do without it, give the reason under `packsLeftOut`.
+3. `wz profile --check` finds faults in a pack that you are writing. It counts as soon as it is on the target branch.
+4. `wz profile --gaps` names what is missing: packs, answers, versions that no longer fit, and tools. It also shows how far each component can be trusted:
+
+| Level | Means |
+|---|---|
+| 0 | Unknown. An agent researches and proposes |
+| 1 | Researched. An agent builds, and you approve the design and each package |
+| 2 | Demonstrated. For approved packages without somebody watching, up to a reviewed branch |
+| 3 | Proven. You may consider giving it more |
+
+Only you raise a level: `wz profile --level 2 --pack <pack> --reason "<what proves it>"`, at a terminal. It falls by itself when the project moves to a version for which the pack was not made. The levels are shown so far; nothing runs without you because of them.
+
+**Findings.** What an agent found out can lie in `.wizzed/findings/`, in the form of a [finding](reference/formats.md#a-finding-wizzedfindingsidjson). `wz check` refuses one that says "confirmed" and shows nothing for it.
+
 ## Agree on a larger piece of work
 This prepares the objective layer of a later version: `wz` reads and checks these files, and no command carries out the work yet.
 

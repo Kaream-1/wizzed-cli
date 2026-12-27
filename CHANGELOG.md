@@ -26,5 +26,7 @@ What each version changes for its users. The newest is on top.
 - `wz review --outcomes` shows what became of each decided package: attempts, repairs, findings, tokens, the decision, and later changes to accepted work. What nobody knows is called unknown.
 - `return` and `reject` need a reason from a list, with own words behind a colon if wanted: `--reason "incomplete: <text>"`. Free text alone is refused now.
 - The own memory of an agent is off in every session that `wz` starts. An agent that cannot switch it off is named by `wz doctor` and may not review.
+- Packs: a skill with a file `pack.json` adds checks, rules for the class and marks of weakened tests to the components that name it. It cannot take anything away. `wz profile --gaps` names missing packs, open traits and missing tools and shows a level for each component; `wz profile --level` records a level, only by a person at a terminal. Wizzed does not bring a pack yet.
+- Findings in `.wizzed/findings/`: `wz check` refuses a confirmed one without evidence, with evidence that is gone, or about something that was not found without a complete search.
 - A check can use a browser or, on Windows, a tool for desktop programs (`engines`), and keep pictures (`pictures`).
 - Commands are faster on Windows: Git is started once per question instead of twice, and what lies in a commit is read once.
