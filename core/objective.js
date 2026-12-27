@@ -1,19 +1,18 @@
 'use strict';
-// The command wz objective (Spec 03, section 9). In this step it only reads: --check looks at drafts, --status says what the owner approved
-// and which work has no goal. States and progress come with the scheduler.
+// The command wz objective (Spec 03, section 9). It only reads: --check looks at drafts, --status says what the owner approved,
+// what stands on the branch of an objective, and which work has no goal. States and progress come with the scheduler.
 const { EXIT, WzError } = require('./envelope.js');
 const { present } = require('./check.js');
 const { approvals, plansOf, same, withoutGoal } = require('./approval.js');
+const journal = require('./journal.js');
 const objectives = require('./objectives.js');
+const { look } = require('./objective-branch.js');
 const { matches } = require('./paths.js');
 const planCheck = require('./plan-check.js');
 const productPlan = require('./product-plan.js');
 const { linked } = require('./product-plan-status.js');
 
 const unknown = id => new WzError(EXIT.wrongUse, 'NO_OBJECTIVE', `There is no objective "${id}" here`, objectives.contractFile(id));
-
-// Packages of the project that do not belong to the plan of this objective: id → { place, needs }
-const elsewhere = (known, id) => new Map(known.packages.filter(p => p.objective !== id).map(p => [p.package, { place: p.objective ? `the plan of ${p.objective}` : `.wizzed/packages/${p.package}.json`, needs: p.value?.needs ?? [] }]));
 
 // Contracts, plans, goals and interface contracts as they lie in the worktree. What is not there is read from the target branch, a plan first from the branch of its objective.
 async function check(at, only) {
@@ -40,7 +39,7 @@ async function check(at, only) {
     if (!found) warn('NO_PLAN', `${id} has no plan yet`, objectives.planFile(id));
     if (contract && plan) {
       const place = found.commit && planCheck.packagesOf(plan).some(p => p.interfaces) ? await objectives.atCommit(root, found.commit, found.ref) : here;
-      refuse('PLAN_REFUSED', label, planCheck.check(plan, contract, { profile, elsewhere: elsewhere(known, id), interfaces: objectives.interfacesIn(place) }));
+      refuse('PLAN_REFUSED', label, planCheck.check(plan, contract, { profile, elsewhere: planCheck.elsewhere(known, id), interfaces: objectives.interfacesIn(place) }));
       const [before] = await objectives.blobs(root, [[plan.contractCommit, file]]), old = before === null ? null : objectives.attempt(() => objectives.parseContract(before, 'before', id)).value;
       if (!old || !same(old, contract)) warn('PLAN_OUTDATED', `The plan of ${id} was made for another text of its contract (${plan.contractCommit.slice(0, 12)})`, 'It was checked against the present one');
     }
@@ -67,19 +66,28 @@ async function check(at, only) {
   };
 }
 
+// What stands on the branch of an objective, or null if wz has not started it.
+function branchOf(id, { started, head, packages, foreign, untested }) {
+  const list = [...packages];
+  return started ? { name: objectives.branchOf(id), head, integrated: list.filter(([, p]) => p.state === 'in').map(([name]) => name), takenOut: list.filter(([, p]) => p.state === 'out').map(([name, p]) => ({ package: name, why: p.why })), untested: untested?.package ?? null, unknown: foreign?.commits ?? [] } : null;
+}
+const branchLines = b => b ? [`    ${b.name}: ${b.integrated.length ? `holds ${b.integrated.join(', ')}` : 'holds no package yet'}${b.untested ? `; ${b.untested} is not tried together with the others yet` : ''}`, ...b.takenOut.map(p => `    taken out: ${p.package}, ${p.why}`)] : [];
+
 async function status(at, only) {
   const known = await approvals(at), list = known.objectives.filter(o => only === undefined || o.id === only), members = known.packages.filter(p => only === undefined || p.objective === only);
   if (only !== undefined && !list.length) throw unknown(only);
+  const given = { heads: known.heads, journals: await journal.readAll(at.profile.project) }, stands = new Map(await Promise.all(list.map(async o => [o.id, await look(at, o.id, given)]))), branches = new Map(list.map(o => [o.id, branchOf(o.id, stands.get(o.id))]));
+  const changed = list.filter(o => stands.get(o.id).started && stands.get(o.id).foreign).map(o => ({ code: 'OBJECTIVE_CHANGED', message: `${stands.get(o.id).foreign.message}. ${o.id} stops until a person has looked`, hint: null }));
   const orphans = withoutGoal(known).filter(o => only === undefined || o.id === only), said = x => x.approved ? 'approved' : `not approved: ${x.why.join('; ')}`;
   return {
-    warnings: known.faults,
+    warnings: [...known.faults, ...changed],
     data: {
       target: at.target, withoutGoal: orphans,
-      objectives: list.map(({ id, contract, approved, why, planAt }) => ({ objective: id, title: contract?.title ?? null, goal: contract?.goal ?? null, approved, why, planAt })),
+      objectives: list.map(({ id, contract, approved, why, planAt }) => ({ objective: id, title: contract?.title ?? null, goal: contract?.goal ?? null, approved, why, planAt, branch: branches.get(id) })),
       packages: members.map(m => ({ package: m.package, title: m.title, objective: m.objective, approved: m.approved, why: m.why })),
     },
     text: [
-      `Objectives: ${list.length}, approved: ${list.filter(o => o.approved).length}`, ...list.map(o => `  ${o.id}: ${o.contract?.title ?? 'no title'}; ${said(o)}`),
+      `Objectives: ${list.length}, approved: ${list.filter(o => o.approved).length}`, ...list.flatMap(o => [`  ${o.id}: ${o.contract?.title ?? 'no title'}; ${said(o)}`, ...branchLines(branches.get(o.id))]),
       `Packages: ${members.length}, approved: ${members.filter(m => m.approved).length}`, ...members.map(m => `  ${m.package}${m.objective ? ` (${m.objective})` : ''}: ${said(m)}`),
       ...(orphans.length ? [`Without a goal of the owner: ${orphans.length}. This blocks nothing`, ...orphans.map(o => `  ${o.kind} ${o.id}: ${o.why}`)] : []),
     ].join('\n'),
@@ -88,7 +96,7 @@ async function status(at, only) {
 
 const objectiveCommand = {
   usage: 'wz objective --check [<id>] | --status [<id>]',
-  summary: 'Contracts, plans and goals of larger work. --check looks for faults in drafts, --status shows what the owner approved and which work has no goal. Changes nothing',
+  summary: 'Contracts, plans and goals of larger work. --check looks for faults in drafts, --status shows what the owner approved, what stands on the branch of an objective, and which work has no goal. Changes nothing',
   words: [0, 1],
   options: { check: { type: 'boolean' }, status: { type: 'boolean' } },
   async run({ words: [id], options, cwd }) {

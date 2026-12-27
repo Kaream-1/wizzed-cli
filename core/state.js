@@ -14,6 +14,7 @@ const evidence = require('./evidence.js');
 const { lastKnown } = require('./git-settings.js');
 const history = require('./history.js');
 const journal = require('./journal.js');
+const { MOVE, BEGIN } = require('./objectives.js');
 const { CHECK } = require('./packages.js');
 const schemaCheck = require('./schema-check.js');
 
@@ -133,8 +134,10 @@ async function rebuild(at, { claiming = null, holder = null, planned = new Map()
     for (const c of line(end.commit, start, before(end.commit, end.target) ? h.target : end.target)) p.commits.add(c);
   }
   for (const a of adopted) all.get(a.package).commits.add(a.commit);
-  // The answer about a whole branch speaks for the commits that it had then.
-  const settled = new Set();
+  // The answer about a whole branch speaks for the commits that it had then. What wz itself made for an objective is explained by the journal;
+  // the commit where its branch starts is one of the target branch, so nothing is said about that.
+  const ofObjectives = new Set(from.journals.filter(j => j.claimId === null).flatMap(j => j.entries).filter(e => e.objective && e.commit && (e.action === BEGIN || (e.action === MOVE && e.result?.kind !== 'start'))).map(e => e.commit));
+  const settled = new Set(ofObjectives);
   for (const a of branches) for (const c of line(a.commit, a.target)) (a.answer === 'adopt' ? all.get(a.package).commits : settled).add(c);
 
   for (const p of all.values()) {
@@ -252,7 +255,7 @@ async function rebuild(at, { claiming = null, holder = null, planned = new Map()
   const isRevertOf = c => [...c.message.matchAll(REVERT)].some(([, sha]) => known.has(sha) || log.get(sha)?.parents.slice(1).some(p => known.has(p)));
   const unexplained = strange.filter(c => !known.has(c.sha) && !knownTrees.has(c.tree) && !(isMerge(c) && !changed.has(c.sha)) && !isRevertOf(c));
   const open = openActions(from, living), running = await whoRuns([...living.values()].map(h => h.claim).filter(c => c.process && c.claimId !== holder).map(c => ({ pid: c.process, at: c.claimedAt })), open);
-  const differences = compare({ at, target, merged, from, held, living, heads, headOf, worktrees: folders, all, log, unexplained, everHeld, newHere, early, claiming, holder, open, running }).map(d => ({ ...d, answer: answers.get(d.key)?.answer ?? null }));
+  const differences = compare({ at, target, merged, from, held, living, heads, headOf, worktrees: folders, all, log, unexplained, ofObjectives, everHeld, newHere, early, claiming, holder, open, running }).map(d => ({ ...d, answer: answers.get(d.key)?.answer ?? null }));
   return { packages: all, differences, heads, worktrees: folders, journals: from.journals, living, early, judge, given, arrived };
 }
 
@@ -273,7 +276,7 @@ function openActions(from, living) {
   for (const j of from.journals) for (const e of j.entries) if (e.phase === 'intent') {
     const reality = { claim: () => living.get(j.package)?.claimId === j.claimId ? 'the claim exists' : 'there is no such claim', release: () => living.get(j.package)?.claimId === j.claimId ? 'the claim still exists' : 'the claim is gone', check: () => 'it did not end, and can run again', recover: () => 'it did not end, and runs again with the next claim',
       // The next wz run goes on from what lies in the worktree. A push has no line here: only the remote repository knows, and wz run asks it.
-      'session-start': () => 'the session ended with its wz; its commits and files are in its worktree', worktree: () => 'it did not end, and is made again', record: () => 'it did not end, and is written again', checkpoint: () => 'it did not end. The one before it is still there' }[e.action];
+      'session-start': () => 'the session ended with its wz; its commits and files are in its worktree', worktree: () => 'it did not end, and is made again', [MOVE]: () => 'the branch of the objective says whether it moved, and wz goes on from there', record: () => 'it did not end, and is written again', checkpoint: () => 'it did not end. The one before it is still there' }[e.action];
     // One that can simply run again is over as soon as it did. Another action needs its own result.
     const ended = j.entries.some(x => x.seq > e.seq && x.phase === 'result' && x.action === e.action && (reality || x.key === e.key));
     if (!ended && !(reality && named.has(keyOf('open_intent', j.file, e.seq)))) found.push({ j, e, reality });
@@ -291,7 +294,7 @@ async function whoRuns(claims, open) {
 // The list of differences (section 5.13). Each has a key that stays the same as long as the difference does.
 //   { key, kind, package, place, message, sources: [one, other], paths, owner, clear, concerns }
 //   owner: only a person may decide    clear: named, but it stops nobody    concerns: it stops a claim of `claiming`
-function compare({ at, target, merged, from, held, living, heads, headOf, worktrees, all, log, unexplained, everHeld, newHere, early, claiming, holder, open, running }) {
+function compare({ at, target, merged, from, held, living, heads, headOf, worktrees, all, log, unexplained, ofObjectives, everHeld, newHere, early, claiming, holder, open, running }) {
   const found = [], wanted = claiming && all.get(claiming);
   const add = (kind, parts, d) => {
     const paths = d.paths ?? [], one = { key: keyOf(kind, ...parts), kind, package: null, owner: false, clear: false, ...d, paths };
@@ -331,7 +334,7 @@ function compare({ at, target, merged, from, held, living, heads, headOf, worktr
   }
   for (const [ref, commit] of heads) {
     const branch = ref.slice(LOCAL.length), here = branch === at.branch;
-    if (!ref.startsWith(LOCAL) || everHeld.has(branch) || seen.has(branch) || merged.has(ref) || (here && claiming && !newHere)) continue;
+    if (!ref.startsWith(LOCAL) || everHeld.has(branch) || seen.has(branch) || merged.has(ref) || ofObjectives.has(commit) || (here && claiming && !newHere)) continue;
     const named = branch.match(/^wz\/([^/]+)\//)?.[1];
     add('branch_without_claim', [branch, commit], { package: all.has(named) ? named : null, here, place: branch, commit, message: `No claim ever belonged to branch ${branch}`, sources: ['Git: a branch', 'journal: no claim'] });
   }

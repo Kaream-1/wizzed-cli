@@ -234,15 +234,16 @@ async function whileWorking(at) {
 }
 
 // What the present commit needs, and what it brings: { base, changed, tests, gaps, level, weaker, scans, checks, warnings }
-async function commitNeeds({ root, profile, target, commit, branch }, names) {
+// A package of an objective is compared with the branch of that objective, `against`: { branch, commit }. It has no file: `planned` holds it, id → package.
+async function commitNeeds({ root, profile, target, commit, branch, against = target, planned }, names) {
   const [{ base, paths }, files, open] = await Promise.all([
-    changes(root, target, commit),
-    Promise.all(names.map(async name => [name, await packages.read(root, commit, name)])),
+    changes(root, against, commit),
+    Promise.all(names.map(async name => [name, planned?.get(name) ?? await packages.read(root, commit, name)])),
     known(profile.project).then(before => openFiles(root, before)).then(files => files.length),
   ]);
   const warnings = [];
   if (open) warnings.push({ code: 'UNCOMMITTED', message: `Not committed here and therefore not looked at: ${open} ${open === 1 ? 'file or folder' : 'files or folders'}` });
-  if (!paths.length) throw new WzError(EXIT.notReady, 'NO_CHANGE', `${branch ?? commit.slice(0, 12)} has no committed change compared with ${target.branch}`, open ? 'Commit first' : null);
+  if (!paths.length) throw new WzError(EXIT.notReady, 'NO_CHANGE', `${branch ?? commit.slice(0, 12)} has no committed change compared with ${against.branch}`, open ? 'Commit first' : null);
   for (const [name, file] of files) if (!file) warnings.push({ code: 'NO_PACKAGE_FILE', message: `${name} has no file in this commit, so its criteria are not known`, hint: `.wizzed/packages/${name}.json` });
   const [found, scans, tree, takes] = await Promise.all([weakened.inChange(root, profile, { base, paths }, commit), scan.scansFor(root, commit, paths), documents.tree(root, commit), intake.needed(root, target, paths, { commit, base })]);
   const weaker = await reasons.answered(profile.project, names, found);
@@ -370,4 +371,4 @@ const checkCommand = {
   },
 };
 
-module.exports = { status, ownClaim, changes, select, required, runChecks, outcome, present, recorder, inCleanCopy, interruptible, checkCommand };
+module.exports = { status, finalCheck, ownClaim, changes, select, required, runChecks, outcome, present, recorder, inCleanCopy, interruptible, checkCommand };

@@ -167,9 +167,9 @@ This prepares the objective layer of a later version: `wz` reads and checks thes
 
 1. Write the contract into `.wizzed/objectives/<id>/contract.json`: the request in your own words, the outcome, how each point is proven, and the mandate. The mandate says which files the work may touch, up to which class, and until when. The fields are in [formats](reference/formats.md#an-objective-contract-wizzedobjectivesidcontractjson).
 2. Write your goals into `.wizzed/goals.json` if you want to see which work serves none of them. This is only listed and blocks nothing.
-3. Put the plan with its packages into `plan.json` beside the contract, on the branch `wz/obj/<id>`.
+3. Put the plan with its packages into `plan.json` beside the contract. The branch `wz/obj/<id>` belongs to `wz`, which starts it and stores every later plan there. Do not make it yourself: `wz` does not touch a branch that it did not make.
 4. Run `wz objective --check <id>`. It names every fault, such as packages that need each other in a circle, a point of the contract that nobody works on, or files outside the mandate.
-5. `wz objective --status` shows what counts as approved, and why something does not.
+5. `wz objective --status` shows what counts as approved, and why something does not. Once `wz` has started the branch of an objective, it also shows which packages are in it, which were taken out and why, and commits that did not come from `wz`.
 
 **When a contract counts:** it is on the target branch with `approved: true`, and there is a decision record in which the owner accepted exactly this text. If one word of it changes afterwards, it needs a new yes. The page on which the owner decides comes with a later version. Until then no contract is approved by a command.
 
