@@ -9,6 +9,8 @@
       "kind": "public pages with a contact form",
       "runsOn": [ "any browser" ],
       "packs": [],
+      "traits": [ "public-website", "personal-data" ],
+      "packsLeftOut": [ { "pack": "search", "reason": "Visitors get the address on paper, not from a search" } ],
       "familiar": true,
       "checksLeftOut": [ { "purpose": "survives failure", "reason": "Files only; the host serves them again" } ]
     }
