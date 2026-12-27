@@ -9,6 +9,19 @@ const { OWNER, parseDecision } = require('./approval.js');
 const { sha256 } = require('./records.js');
 const terminal = require('./terminal.js');
 
+const ANSWERS = ['accept', 'return', 'reject'];
+// Why a package goes back or ends (Spec 02, section 3.11). The owner chooses one, and may add own words behind a colon.
+const REASONS = ['wrong-behaviour', 'incomplete', 'not-wanted', 'poor-quality', 'too-large', 'unclear-page', 'other'];
+const split = text => { const [, reason, words] = /^\s*([a-z-]+)\s*(?::\s*([\s\S]*))?$/.exec(text) ?? []; return REASONS.includes(reason) ? { reason, words: words?.trim() || null } : null; };
+// { reason, words } of a stored decision. An older one holds only words, and nobody guesses the reason.
+const reasonOf = d => REASONS.includes(d.details?.reason) ? { reason: d.details.reason, words: split(d.reason ?? '')?.words ?? null } : { reason: 'unavailable', words: d.reason?.trim() || null };
+function chosen(decision, text) {
+  if (decision === 'accept') return null;
+  const found = split(text);
+  if (!found) throw new WzError(EXIT.wrongUse, 'WRONG_USE', `"${decision}" needs one of these reasons: ${REASONS.join(', ')}`, '--reason <reason>, or with your own words: --reason "<reason>: <text>"');
+  return found.reason;
+}
+
 const person = () => terminal.required('decide for the owner', 'The owner decides, in a terminal. An agent prepares the page: wz review --page');
 
 // Whether this answer could be recorded. `level` is the class; of a milestone it is the highest of its packages.
@@ -32,4 +45,4 @@ async function decide({ project, type, name = null, commit, level = null, decisi
   return { record, file };
 }
 
-module.exports = { person, allowed, decide };
+module.exports = { ANSWERS, REASONS, chosen, reasonOf, person, allowed, decide };

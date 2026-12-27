@@ -86,7 +86,7 @@ These come from `wz profile --gaps` and `--level`. A pack that is missing or has
 | `DAMAGED_RECORD` | A record was changed after it was written, or a line of an older approval record cannot be read |
 | `NOT_READY` | The commit is not ready, so it is not reviewed. The other errors say what is missing |
 | `DIFF_TOO_LARGE` | The change has more lines than one review can read: 1,500 without generated files. Split the package |
-| `CANNOT_REVIEW` | The agent chosen for the review cannot be started without write access |
+| `CANNOT_REVIEW` | The agent chosen for the review cannot be started without write access and without its own memory |
 | `VENDOR_NOT_ALLOWED` | The change would go to an agent of another maker, and the settings of this device do not allow it for this project |
 | `NO_REVIEW` | The session of the reviewer did not come to its end. Nothing is recorded |
 | `SAME_SESSION` | The review ran in the session of the author, so it does not count |
@@ -146,6 +146,7 @@ These come from `wz review --page` and `--decide`, and the last one from `wz sta
 | `NOT_REVIEWED` | Nobody has reviewed this commit, so it cannot be accepted. It can be returned or rejected |
 | `REVIEWER_MISSING` | A protected change was accepted without the name of the qualified person who looked at it |
 | `REASON_NEEDED` | The review asks for repairs. Accept it all the same only with `--reason` |
+| `OUTCOME_OPEN` | Warning: your decision is stored, but what became of the package could not be worked out. The message says why. Later: `wz review --outcomes` |
 | `OF_OBJECTIVE` | The package belongs to an objective. You decide about its milestone, not about each package |
 | `NOT_ACCEPTED` | Warning: commits reached the target branch without your yes. `wz` only names them |
 
@@ -236,6 +237,7 @@ No command moves this branch yet. `wz objective --status` gives the first code a
 | `UNKNOWN_AGENT` | `wz` has no adapter for this agent |
 | `AGENT_OLD` | Warning of the doctor: the agent is older than its adapter needs. Update it |
 | `AGENT_UNKNOWN` | Warning of the doctor: the agent is here but does not tell its version |
+| `AGENT_MEMORY` | Warning of the doctor and of a session: `wz` cannot switch off the own memory of this agent. It may bring something into the work that nobody sees, so the agent may not review |
 
 ## What a project takes in
 | Code | Meaning |

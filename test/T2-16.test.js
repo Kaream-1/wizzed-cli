@@ -4,7 +4,7 @@
 const test = require('node:test'), assert = require('assert');
 const { reviewer } = require('../core/review.js');
 
-const agent = (id, vendor, status = 'supported') => ({ id, manifest: { adapterId: id, vendor, models: { strong: `${id}-large` }, capabilities: { readOnly: { status } } } });
+const agent = (id, vendor, status = 'supported') => ({ id, manifest: { adapterId: id, vendor, models: { strong: `${id}-large` }, capabilities: { readOnly: { status }, memoryOff: { status: 'supported' } } } });
 const own = agent('one', 'first'), sibling = agent('three', 'first'), other = agent('two', 'second'), weak = agent('four', 'second', 'partial');
 const settings = secondVendor => ({ projects: [{ project: 'p', path: '/p', ...(secondVendor !== null && { secondVendor }) }] });
 const ask = (level, { all = [own, sibling, other], allowed = true, state = 'tested', author = 'one', first = own } = {}) => reviewer({ project: 'p', level, author, cwd: '.' },

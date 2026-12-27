@@ -101,7 +101,7 @@ async function beginning(at, name) {
   }
   // The owner's answer about exactly this commit. A returned package is open again; a rejected one stays closed.
   const said = accepted.newest(first.given).get(name), about = said?.commit === p.at.commit ? said : null, returned = about?.decision === 'return' ? about : null;
-  if (about?.decision === 'reject') throw refused('REJECTED', `The owner rejected ${name} at ${short(about.commit)}: ${about.reason}`, 'Another decision opens it again: wz review --decide return --reason "<text>"');
+  if (about?.decision === 'reject') throw refused('REJECTED', `The owner rejected ${name} at ${short(about.commit)}: ${about.reason}`, 'Another decision opens it again: wz review --decide return --reason "<reason>: <text>"');
   if (p.known === 'verified' && !returned) throw refused('FINISHED', `${name} is finished: every criterion is proven at ${short(p.proof)}, on ${p.at.ref}`, p.at.ref === target.branch ? null : 'It waits for the owner, who decides and merges');
 
   const goesOn = p.at.ref !== target.branch, claimId = newClaimId(), branch = goesOn ? p.at.ref : `wz/${name}/${claimId.slice(0, 8)}`, tree = goesOn ? treeOf(first, branch) : null;
@@ -233,7 +233,7 @@ async function sessions(at, plan, claim, run, { place, settings, before, signal 
     const { from, packet: { entries, tokens, leftOut, text } } = now;
     run.collected = false;
     await journal.append(where, { action: 'record', key: PACKET + from, phase: 'note', commit: from, result: { entries, tokens, leftOut, ...notedSettings(settings) } });
-    const s = await session.run({ step: 'build', kind: plan.level, choice: plan.choice, task: text, cwd: place, rights: 'edit', refuse: REFUSED, seconds: LIMIT, signal, where, commit: from, before: now.before, set, beside }), { said, tree, faults } = s.seen;
+    const s = await session.run({ step: 'build', kind: plan.level, choice: plan.choice, task: text, cwd: place, rights: 'edit', refuse: REFUSED, seconds: LIMIT, signal, where, commit: from, before: now.before, set, had: { skills: [], packs: [], lessons: [] }, beside }), { said, tree, faults } = s.seen;
     await noteActivity(at, claim, s.session, said, { place, from, tree });
     for (const w of s.warnings) warn(w.code, w.message, w.hint);
     if (faults.length) warn('CHECKPOINT_FAILED', `A checkpoint was not made, or not whole: ${faults.join('; ')}`, 'The files themselves are in the worktree');

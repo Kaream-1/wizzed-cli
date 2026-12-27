@@ -38,14 +38,24 @@ You decide as the owner, at a terminal, in the folder where the commit is checke
 | Answer | Then |
 |---|---|
 | `wz review --decide accept` | The commit counts as accepted. Merge it yourself; `wz` never merges |
-| `wz review --decide return --reason "<text>"` | The package is open again. The next `wz run` tells its session your reason |
-| `wz review --decide reject --reason "<text>"` | The package stays closed. Its branch is left as it is |
+| `wz review --decide return --reason "<reason>: <your words>"` | The package is open again. The next `wz run` tells its session your reason |
+| `wz review --decide reject --reason "<reason>: <your words>"` | The package stays closed. Its branch is left as it is |
+
+The reason is one of `wrong-behaviour`, `incomplete`, `not-wanted`, `poor-quality`, `too-large`, `unclear-page` and `other`. Your own words are optional: `--reason incomplete` is enough. But they help the next session.
 
 - **Accepting needs a ready and reviewed commit.** For a protected change also name the qualified person who looked at it: `--reviewer "<name>"`. `wz` cannot know whether that person really looked.
 - **You can change your mind.** The last answer about a commit counts, and the earlier ones stay in the record.
 - **After the merge,** `wz state` says whether exactly the accepted work arrived, also after a squash merge. Every other commit since your first decision is listed as not accepted. That is a hint and stops nothing. A branch that was rebased with several commits is listed too, because its commits are new.
 
 **An approval on GitHub does not count here yet.** Only the answer at the terminal does.
+
+## See what became of the work
+`wz review --outcomes` shows one line for each package that you decided about: your decision, how many attempts and repairs it took, how many findings the review confirmed, and how many tokens it used. `--json` shows everything, also which agent, model and skill each session had.
+
+- **You set nothing up.** `wz` works the outcome out after each of your decisions, from the records that are there. No model takes part.
+- **"unknown" means that nobody knows it.** So it is for work that `wz run` did not do. `wz` never puts a guess or a 0 there.
+- **If you change accepted work later,** on the target branch, the line says so and names the files and the command for the difference. `wz` does not guess why you did it.
+- **A package that waits for you is only listed.** Your silence counts neither as a yes nor as a no.
 
 ## Secrets, known weaknesses and weakened tests
 Every final check also looks at these three. You set nothing up.
