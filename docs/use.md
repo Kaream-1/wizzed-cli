@@ -106,9 +106,13 @@ A session of `wz run` does not see the credentials in your environment variables
 
 **The session cannot push,** and `wz` does not push either if it changed files outside the package, rewrote old commits, led Git to another address or committed a secret.
 
+**What is not committed is saved, too.** Every five minutes, and before a session ends, `wz` keeps the files of its worktree as a checkpoint: a commit under `refs/wizzed/` that touches no branch, no index and no file. It is never pushed and proves nothing. If the worktree is lost, the next run brings these files back; if the worktree holds other files, `wz` only names the checkpoint, with the command that compares them.
+
+**When the context of a session is full,** that is no failure. At 70 %, or if the agent announces that it shortens its conversation, `wz` lets the present command end, saves, ends the session, commits what passes the fast checks, and starts a new session that is told what is proven, what is open and what already failed. After three such changes the package counts as too large: split it. If the agent does not say how full its context is, a warning says so, and only the time limit counts.
+
 **That is no lock.** The session runs programs with your rights and could get around it. So watch, and use it only for projects you know.
 
-**Limits for now:** one session per run, at most 90 minutes. Nobody reviews the result yet but you. A test that was weakened stops the run, because the session cannot give the reason. You can: in its worktree hold the package yourself, give the reason with `wz check --reason`, and run `wz check --final`.
+**Limits for now:** one step per run, at most 90 minutes for each session. Nobody reviews the result yet but you. A test that was weakened stops the run, because the session cannot give the reason. You can: in its worktree hold the package yourself, give the reason with `wz check --reason`, and run `wz check --final`.
 
 ## Agree on a larger piece of work
 This prepares the objective layer of a later version: `wz` reads and checks these files, and no command carries out the work yet.

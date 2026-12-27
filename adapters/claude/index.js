@@ -74,4 +74,43 @@ function usage(text) {
   return { windows: limits.map(l => ({ windowKey: keyOf(l), usedPercent: l.percent, resetsAt: l.resets_at })) };
 }
 
-module.exports = { session, result, usageQuery, usage };
+// --- What a session does, while it runs (R4-32, R4-33). `read` takes the next whole lines of its output, and `said` tells what is known so far:
+//   files     paths that its own tools wrote       programs  [{ text, exitCode }], where null means that no exit code was told
+//   refused   how many actions were refused        contextPercent  of the window, or null       compactions
+//   busy      a tool is at work                     compacting: it announced that it shortens its conversation. That stays true
+const WRITING = { Write: 'file_path', Edit: 'file_path', NotebookEdit: 'notebook_path' }, SHELLS = ['Bash', 'PowerShell'];
+function follower() {
+  const files = new Set(), programs = [], open = new Map();
+  let refused = 0, tokens = null, window = manifest.contextWindow, compactions = 0, compacting = false;
+  function take(e) {
+    const content = Array.isArray(e.message?.content) ? e.message.content : [];
+    if (e.type === 'assistant') {
+      for (const c of content) if (c.type === 'tool_use') {
+        if (c.input?.[WRITING[c.name]]) files.add(c.input[WRITING[c.name]]);
+        const program = SHELLS.includes(c.name) ? { text: String(c.input?.command ?? ''), exitCode: null } : null;
+        if (program) programs.push(program);
+        open.set(c.id, program);
+      }
+      // A subagent has a window of its own.
+      const u = e.message?.usage, sum = u && !e.parent_tool_use_id ? [u.input_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens, u.output_tokens].reduce((n, x) => n + (x ?? 0), 0) : 0;
+      if (sum) tokens = sum;
+    } else if (e.type === 'user') {
+      for (const c of content) if (c.type === 'tool_result') {
+        const program = open.get(c.tool_use_id), told = [c.content].flat().map(x => typeof x === 'string' ? x : x?.text ?? '').join('');
+        if (program) program.exitCode = c.is_error ? +(told.match(/^Exit code (\d+)/)?.[1] ?? NaN) : 0;
+        if (Number.isNaN(program?.exitCode)) program.exitCode = null;
+        open.delete(c.tool_use_id);
+      }
+    } else if (e.type === 'system') {
+      if (e.subtype === 'permission_denied') refused++;
+      if (e.subtype === 'status' && e.status === 'compacting') compacting = true;
+      if (e.subtype === 'compact_boundary') { compactions++; tokens = e.compact_metadata?.post_tokens ?? null; }
+    } else if (e.type === 'result') window = Object.values(e.modelUsage ?? {}).find(m => m.contextWindow)?.contextWindow ?? window;
+  }
+  return {
+    read: text => { for (const e of events(text)) take(e); },
+    said: () => ({ files: [...files], programs: programs.map(p => ({ ...p })), refused, contextPercent: tokens === null ? null : Math.min(100, Math.round(tokens / window * 100)), compactions, compacting, busy: open.size > 0 }),
+  };
+}
+
+module.exports = { session, result, usageQuery, usage, follower };

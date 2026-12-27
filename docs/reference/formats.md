@@ -287,18 +287,31 @@ In `state/journal/<project>/`, one line per entry. It says what `wz` did, not wh
 | `journal.seq`, `journal.prev` | Number of the entry, and checksum of the line before |
 | `journal.at` | When |
 | `journal.project`, `journal.objective`, `journal.package` | What it belongs to |
-| `journal.action` | `claim`, `release`, `recover`, `check`, `answer`, `reason`, `session-start`, `worktree`, `push` or `record` |
+| `journal.action` | `claim`, `release`, `recover`, `check`, `answer`, `reason`, `session-start`, `worktree`, `push`, `record`, `checkpoint` or `activity` |
 | `journal.key` | What exactly was done, so that it is not done twice |
 | `journal.phase` | `intent` before the action, `result` after it, `note` for everything else |
 | `journal.session`, `journal.process` | Who did it |
 | `journal.commit` | The commit it concerns, or `null` |
-| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, or what comes next after a [handoff](#handoff) |
+| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, what comes next after a [handoff](#handoff), or, with a key that begins with `change@`, why a session was changed. For `checkpoint`: its commit, or which ones were removed. For `activity`: see below |
 | `journal.usage` | After a session: the [usage reading](#usage-reading). Otherwise `null` |
+
+**What a session did** stands in the note `activity`. What the agent does not report is `unavailable`. No conversation, no output and no command line stands there.
+
+| Field of `journal.result` | Meaning |
+|---|---|
+| `files` | Path, and `created`, `changed` or `deleted`. From Git, not from the agent. At most 200; `filesMore` counts the rest |
+| `unconfirmed` | What the agent says it wrote and Git does not show: taken back, ignored, or outside of the worktree |
+| `programs` | The name of each program, the check of the profile that it was, or `null`, and its exit code. A name that is not on the search path is `other` |
+| `refused`, `compactions` | How many actions were refused, and how often the agent shortened its conversation |
+| `contextPercent` | How full the context was at the end |
 
 ## Handoff
 `records/handoff/<project>/<package>.md`, for people. `wz run` writes it at the end of every run from Git, evidence and journal, also if the session ended early: goal, done with evidence, remaining, next actions, decisions, traps, then branch, commit, claim and the state. `State: finished` stands there only after a final check that passed.
 
-A session can hand something on with a line in a commit message that begins with `Decision:` or `Trap:`.
+A session can hand something on with a line in a commit message that begins with `Decision:`, `Trap:` or `Failed:`. `Decision (topic):` takes the place of an earlier one with the same topic. Decisions on the target branch reach a session if their commit changed files of its package.
+
+## Checkpoint
+A commit under `refs/wizzed/checkpoint/<project>/<package>/<claim ID>` with the files of a worktree, without ignored ones. Its first parent is the commit on which they lay, the second one the checkpoint before.
 
 ## Decision
 In `.wizzed/records/decisions/<project>/`, one file for each decision. Records are only added. So far `wz` reads them and has no command that writes one.
@@ -367,6 +380,7 @@ For the maintainers of Wizzed. It says how `wz` starts one agent.
 | `adapter.usageReader` | Words for the question about usage |
 | `adapter.environment.keep`, `adapter.environment.set` | Variables that this agent also needs, and those that it gets |
 | `adapter.models.strongest`, `adapter.models.strong`, `adapter.models.middle` | Its model for each strength |
+| `adapter.contextWindow` | Optional. How many tokens the context of a session holds, for an agent that tells it only at the end |
 | `adapter.capabilities` | What it can do, by name |
 | `adapter.capabilities.<name>.status`, `adapter.capabilities.<name>.note` | `supported`, `partial`, `unavailable` or `experimental`, and a remark |
 
@@ -414,6 +428,7 @@ For the maintainers of Wizzed. It is never edited by hand.
 | `defaults.review` | For `wz review`: how many changed lines one review reads (`mostLines`), and which files steer an agent (`instructions`). Those never lie in the changed state that a reviewer sees |
 | `defaults.models` | The first choice of model for each step, as a strength |
 | `defaults.environment` | Names of variables that a session of an agent may see. All others are removed |
+| `defaults.session` | Minutes between two checkpoints, the share of the context at which a session is changed, the most changes in one package, and the days after which outputs of sessions and checkpoints of decided packages are removed |
 | `defaults.tests` | How tests, marks that switch them off, and limits look in the usual languages and test tools |
 
 ## Record of a review

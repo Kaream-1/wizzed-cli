@@ -5,7 +5,7 @@ const assert = require('assert');
 const { runProject } = require('./run-project.js');
 
 // The entries of one whole run. "3" ends wz right after the third one, "-4" right before the fourth, when its action has already happened.
-const WAY = ['claim intent', 'claim result', 'worktree intent', 'worktree result', 'record note', 'session-start intent', 'session-start result', 'push intent', 'push result', 'check intent', 'check result', 'record intent', 'record result', 'release intent', 'release result'];
+const WAY = ['claim intent', 'claim result', 'worktree intent', 'worktree result', 'record note', 'session-start intent', 'session-start result', 'activity note', 'push intent', 'push result', 'check intent', 'check result', 'record intent', 'record result', 'release intent', 'release result'];
 
 async function cutOff(t, POINTS) {
   const names = POINTS.map((_, i) => `p-${i}`), p = await runProject(t, { packages: Object.fromEntries(names.map(n => [n, {}])), work: [{ own: true }] });
@@ -17,7 +17,7 @@ async function cutOff(t, POINTS) {
       const cut = (await p.entries(name)).map(e => `${e.action} ${e.phase}`);
       assert.deepEqual(cut, WAY.slice(0, point > 0 ? point : -point - 1));
       const r = await p.run(name);
-      if (point === -15) assert.deepEqual([r.exitCode, r.errors[0].code], [3, 'FINISHED'], 'only the note about the release was missing');
+      if (point === -16) assert.deepEqual([r.exitCode, r.errors[0].code], [3, 'FINISHED'], 'only the note about the release was missing');
       else assert.deepEqual([r.exitCode, r.data.state], [0, 'finished'], JSON.stringify(r.errors));
       const [branch, ...more] = p.git('for-each-ref', '--format=%(refname:short)', `refs/heads/wz/${name}`).split('\n');
       assert.deepEqual([more, p.pushes(branch), p.git('rev-list', '--count', `main..${branch}`), p.claimed(name)], [[], 1, '1', false], 'one branch, one push, one commit, no claim');

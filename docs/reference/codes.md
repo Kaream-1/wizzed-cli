@@ -137,7 +137,9 @@ These come from `wz run`.
 | `FINISHED` | Every criterion is proven already. The commit waits for your decision |
 | `BRANCH_OPEN` | The work on this package lies on a branch that is open in a folder of yours. Commit there, and switch that folder to another branch |
 | `WORKTREE_EXISTS` | There is a folder where the worktree should come, and Git does not know it. Nothing was overwritten |
-| `PACKAGE_TOO_LARGE` | What a session must be told does not fit. Split the package |
+| `PACKAGE_TOO_LARGE` | What a session must be told does not fit, or the context of its sessions was full more than three times. Split the package. A changed file of the package begins the count again |
+| `CHECKPOINT_FAILED` | Warning: work that is not committed could not be saved, or not all of it. The files themselves are in the worktree |
+| `CONTEXT_UNKNOWN` | Warning: the agent did not say how full its context was, so only the time limit counted |
 | `SESSION_NOT_FINISHED` | The session ended with an error, ran out of time or was stopped. The next run goes on from its last commit |
 | `GIT_SETTINGS_CHANGED` | Settings that decide where Git pushes, or which programs it starts, changed during the session. Nothing was pushed. Look at them; with the next start you accept them as they are then |
 | `BRANCH_LEFT` | The session left its branch, or the branch is gone. Nothing was pushed |

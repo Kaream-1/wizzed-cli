@@ -31,7 +31,7 @@
 | `wz state --verify` | Runs the checks of finished packages again if their files changed since |
 | `wz state --answer` | Takes the key of a difference and one word: `adopt`, `set-aside`, `repair` or `owner` |
 | `wz run` | Needs the name of a package and one of the two options |
-| `wz run --watch` | Builds the package with one session of an agent, in a worktree of its own: asks you first, collects the commits, pushes them, runs the final check and writes the handoff. Needs a person at the terminal. [How to](../use.md#build-a-package-while-you-watch) |
+| `wz run --watch` | Builds the package with one session of an agent, in a worktree of its own: asks you first, saves checkpoints, changes the session when its context is full, collects the commits, pushes them, runs the final check and writes the handoff. Needs a person at the terminal. [How to](../use.md#build-a-package-while-you-watch) |
 | `wz run --dry` | Shows branch, next step, model and what the session would be told. Starts nothing, changes nothing and does not read the usage |
 | `wz objective --check` | Looks for faults in contracts, plans, goals and interface contracts. Drafts in the worktree count first. With the name of an objective, only that one; interface contracts are always looked at. Changes nothing |
 | `wz objective --status` | Shows what the owner approved on the target branch, why something is not approved, and which work has no goal. With the name of an objective, only that one. Changes nothing |

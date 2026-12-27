@@ -21,6 +21,10 @@
   ],
   "additionalProperties": false,
   "properties": {
+    "contextWindow": {
+      "type": "integer",
+      "minimum": 1
+    },
     "schemaVersion": {
       "const": 1
     },

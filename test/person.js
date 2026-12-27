@@ -7,6 +7,9 @@ const stdin = Object.assign(Readable.from([`${process.env.TEST_SAYS ?? 'y'}\n`])
 Object.defineProperty(process, 'stdin', { value: stdin });
 Object.defineProperty(process.stderr, 'isTTY', { value: true });
 
+// TEST_EVERY: so many milliseconds between two checkpoints.
+if (process.env.TEST_EVERY) Object.assign(require('../core/watch.js').LIMITS, { every: +process.env.TEST_EVERY, look: 100 });
+
 const at = +(process.env.TEST_END_AT ?? 0), fs = require('fs'), { sep } = require('path'), write = fs.writeFileSync, open = fs.openSync, journals = new Set();
 let count = 0;
 if (at) {

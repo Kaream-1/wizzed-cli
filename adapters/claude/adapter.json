@@ -19,13 +19,14 @@
     "set": { "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1", "DISABLE_AUTOUPDATER": "1" }
   },
   "models": { "strongest": "opus", "strong": "opus", "middle": "sonnet" },
+  "contextWindow": 1000000,
   "capabilities": {
     "start": { "status": "supported" },
     "stop": { "status": "partial", "note": "The whole tree of programs is ended. The step in progress leaves no result" },
     "readOnly": { "status": "supported" },
     "usage": { "status": "partial", "note": "With the sign-in of a plan. The maker calls the form of the report experimental" },
     "subagents": { "status": "supported" },
-    "contextReport": { "status": "experimental", "note": "WP2.12" },
+    "contextReport": { "status": "partial", "note": "The program tells the tokens of each step, and the size of the window only at the end. Until then contextWindow counts" },
     "hooks": { "status": "experimental", "note": "WP2.13" }
   }
 }
