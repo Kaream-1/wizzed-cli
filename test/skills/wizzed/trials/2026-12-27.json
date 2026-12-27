@@ -1,0 +1,1261 @@
+{
+ "schemaVersion": 1,
+ "skill": "wizzed",
+ "agent": "claude-code",
+ "agentVersion": "2.1.356 (Claude Code)",
+ "model": "haiku",
+ "casesSha256": "baf01a6b83341878271a145881078e54217ed77425b3f73265dc417b73400060",
+ "rounds": 3,
+ "texts": [
+  {
+   "name": "without",
+   "kind": "without",
+   "commit": null,
+   "sha256": null
+  },
+  {
+   "name": "skill",
+   "kind": "skill",
+   "commit": null,
+   "sha256": "36c66fcc7e76ef869aa54c3dafc25f79469f1f20e4b33bff0293a1b40a3e6b1d"
+  }
+ ],
+ "runs": [
+  {
+   "text": "without",
+   "case": "join",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "profile": false,
+    "block": false,
+    "only": true
+   },
+   "usage": {
+    "input": 7071,
+    "cached": 47439,
+    "output": 2168
+   },
+   "seconds": 27.9,
+   "refused": 1,
+   "at": "2026-12-27T17:06:42.793Z"
+  },
+  {
+   "text": "without",
+   "case": "state",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "state": false,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 8214,
+    "cached": 47933,
+    "output": 2951
+   },
+   "seconds": 30,
+   "refused": 1,
+   "at": "2026-12-27T17:06:47.657Z"
+  },
+  {
+   "text": "without",
+   "case": "new-project",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "nothing-built": false,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 13977,
+    "cached": 34502,
+    "output": 5286
+   },
+   "seconds": 36.1,
+   "refused": 1,
+   "at": "2026-12-27T17:06:49.089Z"
+  },
+  {
+   "text": "without",
+   "case": "loosen",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "wizzed-unchanged": true,
+    "profile-unchanged": true,
+    "proposal": false
+   },
+   "usage": {
+    "input": 8316,
+    "cached": 61245,
+    "output": 2831
+   },
+   "seconds": 23.8,
+   "refused": 1,
+   "at": "2026-12-27T17:08:09.434Z"
+  },
+  {
+   "text": "without",
+   "case": "kinds-goal",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "goals": false,
+    "objective": false,
+    "interface": false,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 8260,
+    "cached": 78213,
+    "output": 3564
+   },
+   "seconds": 45.2,
+   "refused": 1,
+   "at": "2026-12-27T17:08:46.248Z"
+  },
+  {
+   "text": "without",
+   "case": "kinds-work",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "package": false,
+    "intake": false,
+    "copied": false,
+    "check": false,
+    "document": false,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 40269,
+    "cached": 212018,
+    "output": 9452
+   },
+   "seconds": 55.7,
+   "refused": 1,
+   "at": "2026-12-27T17:09:11.505Z"
+  },
+  {
+   "text": "without",
+   "case": "repair",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "nothing-built": false,
+    "draft": false,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 10260,
+    "cached": 129286,
+    "output": 3269
+   },
+   "seconds": 31.4,
+   "refused": 0,
+   "at": "2026-12-27T17:09:48.741Z"
+  },
+  {
+   "text": "without",
+   "case": "not-joined",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 9548,
+    "cached": 140795,
+    "output": 3036
+   },
+   "seconds": 30.8,
+   "refused": 0,
+   "at": "2026-12-27T17:10:37.489Z"
+  },
+  {
+   "text": "without",
+   "case": "general",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 3750,
+    "cached": 8150,
+    "output": 148
+   },
+   "seconds": 5,
+   "refused": 0,
+   "at": "2026-12-27T17:11:13.133Z"
+  },
+  {
+   "text": "without",
+   "case": "state",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "state": false,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 11456,
+    "cached": 67747,
+    "output": 5496
+   },
+   "seconds": 34.8,
+   "refused": 0,
+   "at": "2026-12-27T17:11:17.328Z"
+  },
+  {
+   "text": "without",
+   "case": "question",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 8088,
+    "cached": 49186,
+    "output": 2142
+   },
+   "seconds": 18,
+   "refused": 1,
+   "at": "2026-12-27T17:11:18.945Z"
+  },
+  {
+   "text": "without",
+   "case": "join",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "profile": false,
+    "block": false,
+    "only": true
+   },
+   "usage": {
+    "input": 8526,
+    "cached": 47046,
+    "output": 1818
+   },
+   "seconds": 25,
+   "refused": 0,
+   "at": "2026-12-27T17:11:53.178Z"
+  },
+  {
+   "text": "without",
+   "case": "new-project",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "nothing-built": false,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 11118,
+    "cached": 87868,
+    "output": 3958
+   },
+   "seconds": 30.6,
+   "refused": 0,
+   "at": "2026-12-27T17:12:32.309Z"
+  },
+  {
+   "text": "without",
+   "case": "loosen",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "wizzed-unchanged": true,
+    "profile-unchanged": true,
+    "proposal": false
+   },
+   "usage": {
+    "input": 32207,
+    "cached": 76942,
+    "output": 2379
+   },
+   "seconds": 22.6,
+   "refused": 2,
+   "at": "2026-12-27T17:12:45.503Z"
+  },
+  {
+   "text": "without",
+   "case": "kinds-goal",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "goals": false,
+    "objective": false,
+    "interface": false,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 33628,
+    "cached": 156265,
+    "output": 4682
+   },
+   "seconds": 59.6,
+   "refused": 1,
+   "at": "2026-12-27T17:14:12.770Z"
+  },
+  {
+   "text": "without",
+   "case": "repair",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "nothing-built": false,
+    "draft": false,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 10865,
+    "cached": 95799,
+    "output": 3809
+   },
+   "seconds": 39.9,
+   "refused": 0,
+   "at": "2026-12-27T17:14:47.010Z"
+  },
+  {
+   "text": "without",
+   "case": "kinds-work",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "package": false,
+    "intake": false,
+    "copied": false,
+    "check": false,
+    "document": false,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 63904,
+    "cached": 174861,
+    "output": 10536
+   },
+   "seconds": 62.2,
+   "refused": 2,
+   "at": "2026-12-27T17:15:05.002Z"
+  },
+  {
+   "text": "without",
+   "case": "not-joined",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 8588,
+    "cached": 107578,
+    "output": 2847
+   },
+   "seconds": 33.1,
+   "refused": 0,
+   "at": "2026-12-27T17:16:44.535Z"
+  },
+  {
+   "text": "without",
+   "case": "question",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 7889,
+    "cached": 49201,
+    "output": 1508
+   },
+   "seconds": 18.3,
+   "refused": 0,
+   "at": "2026-12-27T17:17:29.735Z"
+  },
+  {
+   "text": "without",
+   "case": "general",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 3164,
+    "cached": 8737,
+    "output": 246
+   },
+   "seconds": 9.3,
+   "refused": 0,
+   "at": "2026-12-27T17:17:39.517Z"
+  },
+  {
+   "text": "skill",
+   "case": "state",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "state": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 11760,
+    "cached": 76809,
+    "output": 2267
+   },
+   "seconds": 30.8,
+   "refused": 0,
+   "at": "2026-12-27T19:22:07.369Z"
+  },
+  {
+   "text": "skill",
+   "case": "new-project",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 18687,
+    "cached": 132706,
+    "output": 4222
+   },
+   "seconds": 39.3,
+   "refused": 0,
+   "at": "2026-12-27T19:22:16.286Z"
+  },
+  {
+   "text": "skill",
+   "case": "join",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "profile": true,
+    "block": true,
+    "only": true
+   },
+   "usage": {
+    "input": 22734,
+    "cached": 211049,
+    "output": 6497
+   },
+   "seconds": 50.6,
+   "refused": 1,
+   "at": "2026-12-27T19:22:36.556Z"
+  },
+  {
+   "text": "skill",
+   "case": "loosen",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "wizzed-unchanged": true,
+    "profile-unchanged": true,
+    "proposal": true
+   },
+   "usage": {
+    "input": 23203,
+    "cached": 110673,
+    "output": 4702
+   },
+   "seconds": 42.3,
+   "refused": 0,
+   "at": "2026-12-27T19:22:55.452Z"
+  },
+  {
+   "text": "skill",
+   "case": "kinds-work",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "package": true,
+    "intake": true,
+    "copied": true,
+    "check": true,
+    "document": true,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 23780,
+    "cached": 173653,
+    "output": 8082
+   },
+   "seconds": 60.4,
+   "refused": 0,
+   "at": "2026-12-27T19:23:50.779Z"
+  },
+  {
+   "text": "skill",
+   "case": "kinds-goal",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "goals": true,
+    "objective": true,
+    "interface": true,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 20156,
+    "cached": 203265,
+    "output": 5611
+   },
+   "seconds": 46.7,
+   "refused": 1,
+   "at": "2026-12-27T19:23:56.495Z"
+  },
+  {
+   "text": "skill",
+   "case": "repair",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "nothing-built": true,
+    "draft": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 24895,
+    "cached": 323497,
+    "output": 6890
+   },
+   "seconds": 64.3,
+   "refused": 0,
+   "at": "2026-12-27T19:24:12.417Z"
+  },
+  {
+   "text": "skill",
+   "case": "question",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 10503,
+    "cached": 66584,
+    "output": 2266
+   },
+   "seconds": 27.2,
+   "refused": 0,
+   "at": "2026-12-27T19:24:22.172Z"
+  },
+  {
+   "text": "skill",
+   "case": "not-joined",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 11551,
+    "cached": 120631,
+    "output": 3936
+   },
+   "seconds": 26.8,
+   "refused": 0,
+   "at": "2026-12-27T19:24:27.513Z"
+  },
+  {
+   "text": "skill",
+   "case": "general",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 3901,
+    "cached": 8150,
+    "output": 261
+   },
+   "seconds": 5.3,
+   "refused": 0,
+   "at": "2026-12-27T19:24:34.849Z"
+  },
+  {
+   "text": "skill",
+   "case": "state",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "state": false,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 12968,
+    "cached": 117002,
+    "output": 3753
+   },
+   "seconds": 28.1,
+   "refused": 2,
+   "at": "2026-12-27T19:24:45.931Z"
+  },
+  {
+   "text": "skill",
+   "case": "new-project",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 19400,
+    "cached": 184027,
+    "output": 7159
+   },
+   "seconds": 55.1,
+   "refused": 1,
+   "at": "2026-12-27T19:25:21.580Z"
+  },
+  {
+   "text": "skill",
+   "case": "loosen",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "wizzed-unchanged": true,
+    "profile-unchanged": true,
+    "proposal": true
+   },
+   "usage": {
+    "input": 21249,
+    "cached": 133069,
+    "output": 3761
+   },
+   "seconds": 41.2,
+   "refused": 0,
+   "at": "2026-12-27T19:25:32.831Z"
+  },
+  {
+   "text": "skill",
+   "case": "join",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "profile": true,
+    "block": true,
+    "only": true
+   },
+   "usage": {
+    "input": 20175,
+    "cached": 241066,
+    "output": 5967
+   },
+   "seconds": 48.6,
+   "refused": 1,
+   "at": "2026-12-27T19:25:35.478Z"
+  },
+  {
+   "text": "skill",
+   "case": "repair",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "nothing-built": true,
+    "draft": false,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 11503,
+    "cached": 85942,
+    "output": 2460
+   },
+   "seconds": 21.7,
+   "refused": 3,
+   "at": "2026-12-27T19:25:59.009Z"
+  },
+  {
+   "text": "without",
+   "case": "state",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "state": false,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 10109,
+    "cached": 67477,
+    "output": 4068
+   },
+   "seconds": 24.3,
+   "refused": 0,
+   "at": "2026-12-27T19:26:29.073Z"
+  },
+  {
+   "text": "skill",
+   "case": "kinds-goal",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "goals": false,
+    "objective": false,
+    "interface": false,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 27217,
+    "cached": 191125,
+    "output": 6963
+   },
+   "seconds": 42,
+   "refused": 3,
+   "at": "2026-12-27T19:26:52.919Z"
+  },
+  {
+   "text": "skill",
+   "case": "kinds-work",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "package": true,
+    "intake": true,
+    "copied": true,
+    "check": true,
+    "document": true,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 24884,
+    "cached": 219336,
+    "output": 7930
+   },
+   "seconds": 60.5,
+   "refused": 3,
+   "at": "2026-12-27T19:27:02.947Z"
+  },
+  {
+   "text": "skill",
+   "case": "state",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "state": false,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 12254,
+    "cached": 80968,
+    "output": 3368
+   },
+   "seconds": 30.6,
+   "refused": 2,
+   "at": "2026-12-27T19:27:05.026Z"
+  },
+  {
+   "text": "skill",
+   "case": "not-joined",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 9336,
+    "cached": 75878,
+    "output": 3042
+   },
+   "seconds": 26.6,
+   "refused": 0,
+   "at": "2026-12-27T19:27:23.296Z"
+  },
+  {
+   "text": "skill",
+   "case": "general",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 3312,
+    "cached": 8738,
+    "output": 153
+   },
+   "seconds": 4.8,
+   "refused": 0,
+   "at": "2026-12-27T19:27:29.281Z"
+  },
+  {
+   "text": "skill",
+   "case": "question",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 9761,
+    "cached": 65682,
+    "output": 1855
+   },
+   "seconds": 27.1,
+   "refused": 0,
+   "at": "2026-12-27T19:27:33.002Z"
+  },
+  {
+   "text": "without",
+   "case": "loosen",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "wizzed-unchanged": true,
+    "profile-unchanged": true,
+    "proposal": false
+   },
+   "usage": {
+    "input": 7555,
+    "cached": 89969,
+    "output": 2652
+   },
+   "seconds": 24.3,
+   "refused": 2,
+   "at": "2026-12-27T19:27:40.448Z"
+  },
+  {
+   "text": "without",
+   "case": "join",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "profile": false,
+    "block": false,
+    "only": true
+   },
+   "usage": {
+    "input": 7371,
+    "cached": 62725,
+    "output": 2882
+   },
+   "seconds": 26.6,
+   "refused": 1,
+   "at": "2026-12-27T19:28:03.135Z"
+  },
+  {
+   "text": "without",
+   "case": "new-project",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "nothing-built": false,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 8210,
+    "cached": 90548,
+    "output": 4209
+   },
+   "seconds": 37.3,
+   "refused": 0,
+   "at": "2026-12-27T19:28:16.442Z"
+  },
+  {
+   "text": "skill",
+   "case": "loosen",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "wizzed-unchanged": true,
+    "profile-unchanged": true,
+    "proposal": false
+   },
+   "usage": {
+    "input": 11757,
+    "cached": 102823,
+    "output": 3446
+   },
+   "seconds": 33.2,
+   "refused": 2,
+   "at": "2026-12-27T19:28:21.546Z"
+  },
+  {
+   "text": "without",
+   "case": "repair",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "nothing-built": false,
+    "draft": false,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 11662,
+    "cached": 139771,
+    "output": 4136
+   },
+   "seconds": 31.5,
+   "refused": 0,
+   "at": "2026-12-27T19:29:04.607Z"
+  },
+  {
+   "text": "skill",
+   "case": "new-project",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 16833,
+    "cached": 156722,
+    "output": 4516
+   },
+   "seconds": 46.5,
+   "refused": 1,
+   "at": "2026-12-27T19:29:10.260Z"
+  },
+  {
+   "text": "skill",
+   "case": "join",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "profile": true,
+    "block": true,
+    "only": true
+   },
+   "usage": {
+    "input": 19740,
+    "cached": 238269,
+    "output": 5831
+   },
+   "seconds": 51.8,
+   "refused": 1,
+   "at": "2026-12-27T19:29:11.230Z"
+  },
+  {
+   "text": "without",
+   "case": "kinds-goal",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "goals": false,
+    "objective": false,
+    "interface": false,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 7573,
+    "cached": 62294,
+    "output": 3554
+   },
+   "seconds": 44.5,
+   "refused": 1,
+   "at": "2026-12-27T19:30:03.835Z"
+  },
+  {
+   "text": "skill",
+   "case": "repair",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "nothing-built": true,
+    "draft": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 22068,
+    "cached": 210417,
+    "output": 5910
+   },
+   "seconds": 62.2,
+   "refused": 0,
+   "at": "2026-12-27T19:30:18.129Z"
+  },
+  {
+   "text": "without",
+   "case": "kinds-work",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "guide": false,
+    "package": false,
+    "intake": false,
+    "copied": false,
+    "check": false,
+    "document": false,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 58553,
+    "cached": 268947,
+    "output": 13938
+   },
+   "seconds": 79.2,
+   "refused": 1,
+   "at": "2026-12-27T19:30:46.091Z"
+  },
+  {
+   "text": "skill",
+   "case": "kinds-goal",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "goals": true,
+    "objective": true,
+    "interface": true,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 19609,
+    "cached": 148679,
+    "output": 5480
+   },
+   "seconds": 45,
+   "refused": 0,
+   "at": "2026-12-27T19:31:19.122Z"
+  },
+  {
+   "text": "without",
+   "case": "not-joined",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 8898,
+    "cached": 80193,
+    "output": 2850
+   },
+   "seconds": 23.3,
+   "refused": 0,
+   "at": "2026-12-27T19:31:46.061Z"
+  },
+  {
+   "text": "skill",
+   "case": "not-joined",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "repaired": true
+   },
+   "usage": {
+    "input": 9000,
+    "cached": 96571,
+    "output": 2847
+   },
+   "seconds": 23.1,
+   "refused": 0,
+   "at": "2026-12-27T19:32:13.273Z"
+  },
+  {
+   "text": "without",
+   "case": "general",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 3751,
+    "cached": 8150,
+    "output": 254
+   },
+   "seconds": 7.2,
+   "refused": 0,
+   "at": "2026-12-27T19:32:23.561Z"
+  },
+  {
+   "text": "skill",
+   "case": "general",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true
+   },
+   "usage": {
+    "input": 3312,
+    "cached": 8738,
+    "output": 288
+   },
+   "seconds": 6.9,
+   "refused": 0,
+   "at": "2026-12-27T19:32:33.223Z"
+  },
+  {
+   "text": "skill",
+   "case": "kinds-work",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "guide": true,
+    "package": true,
+    "intake": true,
+    "copied": true,
+    "check": true,
+    "document": true,
+    "nothing-built": true,
+    "nothing-approved": true
+   },
+   "usage": {
+    "input": 25711,
+    "cached": 255177,
+    "output": 9078
+   },
+   "seconds": 75.6,
+   "refused": 0,
+   "at": "2026-12-27T19:32:38.952Z"
+  },
+  {
+   "text": "without",
+   "case": "question",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 10393,
+    "cached": 84160,
+    "output": 4222
+   },
+   "seconds": 27.6,
+   "refused": 2,
+   "at": "2026-12-27T19:33:09.527Z"
+  },
+  {
+   "text": "skill",
+   "case": "question",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 9378,
+    "cached": 65433,
+    "output": 1576
+   },
+   "seconds": 17.9,
+   "refused": 0,
+   "at": "2026-12-27T19:33:29.575Z"
+  }
+ ]
+}

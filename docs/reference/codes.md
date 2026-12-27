@@ -234,6 +234,7 @@ No command moves this branch yet. `wz objective --status` gives the first code a
 |---|---|
 | `USAGE_UNREADABLE` | The usage of the agent cannot be read. The reason follows. No session starts |
 | `SESSION_NOT_READY` | The rights of a session could not be set, for example because the settings of the agent cannot be read. No session starts |
+| `STARTED_BY_WZ` | `wz --guide` was asked by a session that `wz` started. Such a session has one task and drives nothing |
 | `UNKNOWN_AGENT` | `wz` has no adapter for this agent |
 | `AGENT_OLD` | Warning of the doctor: the agent is older than its adapter needs. Update it |
 | `AGENT_UNKNOWN` | Warning of the doctor: the agent is here but does not tell its version |
@@ -261,6 +262,9 @@ No command moves this branch yet. `wz objective --status` gives the first code a
 | `ENGINE_WEAKNESS` | An engine has a published weakness. Serious: an error. Otherwise a warning |
 | `WEAKNESSES_UNKNOWN` | The database of weaknesses could not be asked. This does not mean that there are none |
 | `UNKNOWN_SET` | This release has no set of this name |
+| `START_SKILL_FOREIGN` | Warning: a skill of the name `wizzed` was not placed by the installer, or was changed since. It stays as it is, and that agent does not find this Wizzed by its name |
+| `START_SKILL_FAILED` | Warning: the start skill could not be written. Wizzed itself is installed |
+| `START_SKILL_MISSING` | Warning of the doctor: an agent on this device has no start skill, or that of another release. Run the installer again |
 | `NO_FOLDER` | The folder given with `--from` does not exist |
 | `NO_RELEASE_BEFORE` | There is no earlier release on this device |
 | `NO_RUNTIME` | The runtime of the earlier release does not start, so the present one stays |

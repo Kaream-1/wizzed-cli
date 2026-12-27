@@ -22,13 +22,15 @@ The repository of a project also holds checkpoints: work of sessions that was no
 So back up `records/`, `state/`, `worktrees/runs/` and `config.json`. There is no command for that yet.
 
 ## Install, repair, go back
+The installer writes to one place outside `.wizzed`: the start skill, one file `wizzed/SKILL.md` in the folder where an agent on this device looks for skills of all projects. A mark in the file says that it is ours. A skill of the same name that is not ours, or that was changed, stays as it is, and the installer says so.
+
 | Goal | Do |
 |---|---|
 | Install or update | Start the installer of the new release: `install\install.cmd` or `sh install/install.sh` |
 | Repair | Start the same installer again. It fetches only what is missing or damaged |
 | Install without network | `wz-install --from <folder>`, with the files that another device keeps in `.wizzed/engines/files` |
 | Take an update back | `wz-install --back`. Once more goes forward again |
-| Remove Wizzed | Delete the folder `.wizzed` in the user profile. Evidence is lost with it |
+| Remove Wizzed | Delete the folder `.wizzed` in the user profile. Evidence is lost with it. Also delete the start skill: the folder `wizzed` among the skills for all projects of each agent, such as `.claude/skills/wizzed` in the user profile |
 
 ## A release for the CI of a project
 1. In a clean checkout of Wizzed, with the runtime of `wz`: `node Tools/make-release.js <folder>`. It writes `wizzed-<version>.tar.gz` and `wizzed.sha256`.

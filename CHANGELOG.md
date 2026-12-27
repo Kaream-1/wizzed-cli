@@ -29,4 +29,5 @@ What each version changes for its users. The newest is on top.
 - Packs: a skill with a file `pack.json` adds checks, rules for the class and marks of weakened tests to the components that name it. It cannot take anything away. `wz profile --gaps` names missing packs, open traits and missing tools and shows a level for each component; `wz profile --level` records a level, only by a person at a terminal. Wizzed does not bring a pack yet.
 - Findings in `.wizzed/findings/`: `wz check` refuses a confirmed one without evidence, with evidence that is gone, or about something that was not found without a complete search.
 - A check can use a browser or, on Windows, a tool for desktop programs (`engines`), and keep pictures (`pictures`).
+- An agent finds Wizzed by its name: the installer places a small start skill, and `wz --guide` prints the driving guide of the release in six parts, with a valid example of each file that a project can need. `wz doctor` says if an agent has no start skill.
 - Commands are faster on Windows: Git is started once per question instead of twice, and what lies in a commit is read once.

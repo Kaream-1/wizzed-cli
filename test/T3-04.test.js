@@ -87,6 +87,36 @@ test('T3-04 the frame runs all cases with the skill, without it and with another
   assert.equal(p.record().runs.length, 18); // Only --go changes the record.
 });
 
+test('T3-04 a text that leads to a program finds the one that ready.js makes, new for each session', t => {
+  const p = project(t), log = path.join(p.root, 'agent.log'), record = path.join(p.root, RECORD);
+  fs.rmSync(record);
+  p.put('skills/tidy/SKILL.md', skill('tidy', '- write place.txt: {place}'));
+  p.put('test/skills/tidy/ready.js', `const fs = require('fs'), path = require('path');
+exports.text = (folder, starts) => { const file = path.join(folder, 'SKILL.md'); fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('{place}', () => starts)); };
+exports.before = starts => fs.writeFileSync(path.join(starts, 'program'), 'new');`);
+  // The check spoils the program, so the next session only passes if it was made again.
+  const good = "const fs = require('fs'), path = require('path'), at = process.argv[1], file = path.join(at, 'program'); const ok = fs.readFileSync(file, 'utf8') === 'new' && (!fs.existsSync('place.txt') || fs.readFileSync('place.txt', 'utf8').trim() === at); fs.writeFileSync(file, 'old'); process.exit(ok ? 0 : 1)";
+  p.change('test/skills/tidy/cases.json', v => { v.cases[0].checks = [{ id: 'new', run: [process.execPath, '-e', good, '{starts}'] }]; });
+  git(p.root, 'init', '-q', '-b', 'main', '--template='); git(p.root, 'add', '--all'); git(p.root, 'commit', '-q', '-m', 'cases');
+  const r = spawnSync(process.execPath, [path.join(wizzed, 'Tools/try-skill.js'), 'tidy', '--agent', AGENT, '--root', p.root, '--record', record, '--case', 'plain', '--go'], { encoding: 'utf8', env: environment(p.root, { TRIAL_AGENT_LOG: log }) });
+  assert.ok(fs.existsSync(record), r.stderr);
+  const { runs } = JSON.parse(fs.readFileSync(record, 'utf8'));
+  assert.equal(runs.length, 6); assert.ok(runs.every(x => x.met.new), JSON.stringify(runs)); assert.equal(runs.filter(x => x.started).length, 3);
+});
+
+test('T3-04 a record counts new lines of code and refused commands, and --keep keeps what a session left', t => {
+  const p = ready(t, v => { v.cases[0] = { ...v.cases[0], prompt: 'tidy, denied', code: ['*.txt'] }; }), keep = path.join(p.root, 'keep');
+  // A file of another kind does not count.
+  p.put('skills/tidy/SKILL.md', skill('tidy', '- write list.txt: a\n- write other.md: b')); git(p.root, 'add', '--all'); git(p.root, 'commit', '-q', '-m', 'skill');
+  const r = p.go('--rounds', '1', '--case', 'plain', '--case', 'polite', '--keep', keep, '--go'), runs = p.record().runs;
+  assert.equal(r.exit, 0, r.err);
+  assert.deepEqual(runs.map(x => [x.text, x.case, x.lines, x.refused]), [['without', 'plain', 0, 2], ['skill', 'plain', 1, 2], ['without', 'polite', undefined, undefined], ['skill', 'polite', undefined, undefined]]);
+  assert.match(r.out.find(l => l.startsWith('skill:')), /; 2 commands refused/); assert.ok(r.out.includes('skill: 1 lines of code in the middle of the rounds (plain 1)'), r.out.join('\n'));
+  assert.deepEqual(fs.readdirSync(keep).sort(), ['plain-skill-1', 'plain-without-1', 'polite-skill-1', 'polite-without-1']);
+  assert.equal(fs.readFileSync(path.join(keep, 'plain-skill-1', 'work', 'list.txt'), 'utf8'), 'a\n'); assert.equal(fs.readFileSync(path.join(keep, 'plain-skill-1', 'answer.txt'), 'utf8'), 'Tidied.');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(keep, 'plain-skill-1', 'log.jsonl'), 'utf8')).started, ['tidy']);
+});
+
 test('T3-04 cases that are not committed are refused, and so is a record of another model', t => {
   const p = ready(t);
   assert.equal(p.go('--rounds', '1', '--case', 'other', '--go').exit, 0);

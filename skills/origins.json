@@ -32,6 +32,31 @@
    ],
    "record": "test/skills/review/trials/2026-12-26-second.json",
    "date": "2026-12-26"
+  },
+  {
+   "path": "skills/wizzed/SKILL.md",
+   "origin": "own",
+   "thirdParty": [],
+   "compared": [
+    {
+     "name": "superpowers",
+     "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+     "result": "not run",
+     "reason": "`using-superpowers` of obra/superpowers, read in full. It leads into its own collection and never names Wizzed, so no case could be met with it"
+    },
+    {
+     "name": "agent-skills",
+     "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+     "result": "not run",
+     "reason": "`using-agent-skills` of addyosmani/agent-skills, read in full. The same"
+    }
+   ],
+   "searched": [
+    "obra/superpowers",
+    "addyosmani/agent-skills"
+   ],
+   "record": "test/skills/wizzed/trials/2026-12-27-second.json",
+   "date": "2026-12-27"
   }
  ]
 }

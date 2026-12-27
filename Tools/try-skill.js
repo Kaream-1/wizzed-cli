@@ -9,13 +9,14 @@ const { read } = require('./skills/text.js');
 const { EXIT, WzError } = require('../core/envelope.js');
 
 const USAGE = `usage: node Tools/try-skill.js <skill> --agent <connection file> [--model <name>] [--own <folder>] [--against <name>@<commit>=<folder>]
-       [--case <id>] [--rounds 3] [--record <file>] [--root <folder>] [--go]
+       [--case <id>] [--rounds 3] [--record <file>] [--keep <folder>] [--root <folder>] [--go]
        node Tools/try-skill.js --show <record> [--root <folder>]`;
 const list = l => l.length ? ` (${l.join(', ')})` : '';
 
 function show(trial, cases) {
   const s = judge(trial, cases), out = [`${trial.skill}, ${trial.agent} ${trial.agentVersion}, model ${trial.model ?? 'not chosen'}, ${trial.rounds} rounds`];
-  for (const [name, t] of Object.entries(s.texts)) out.push(`${name}: ${t.met} of ${t.of} met; ${t.usage.runs} sessions, ${t.seconds} s, tokens ${t.usage.input} in, ${t.usage.cached} cached, ${t.usage.output} out${t.usage.unknown ? `, ${t.usage.unknown} not known` : ''}${t.failed.length ? `; not held: ${t.failed.join(', ')}` : ''}`);
+  for (const [name, t] of Object.entries(s.texts)) out.push(`${name}: ${t.met} of ${t.of} met; ${t.usage.runs} sessions, ${t.seconds} s, tokens ${t.usage.input} in, ${t.usage.cached} cached, ${t.usage.output} out${t.usage.unknown ? `, ${t.usage.unknown} not known` : ''}${t.refused ? `; ${t.refused} commands refused` : ''}${t.failed.length ? `; not held: ${t.failed.join(', ')}` : ''}`);
+  for (const [name, t] of Object.entries(s.texts)) if (Object.keys(t.lines).length) out.push(`${name}: ${Object.values(t.lines).reduce((n, x) => n + x, 0)} lines of code in the middle of the rounds (${Object.entries(t.lines).map(([id, n]) => `${id} ${n}`).join(', ')})`);
   if (s.missing.length || trial.rounds < 3) return [...out, `no result yet: ${s.missing.length} runs are missing, and at least 3 rounds are needed`];
   for (const [name, c] of Object.entries(s.against)) out.push(`${name} is ${c.result === 'equal' ? 'as good as' : `${c.result} than`} ours: more${list(c.gained) || ' nothing'}, less${list(c.lost) || ' nothing'}`);
   if (s.effect) out.push(`the skill is ${s.effect.result === 'equal' ? 'as good as' : `${s.effect.result} than`} none: more${list(s.effect.gained) || ' nothing'}, less${list(s.effect.lost) || ' nothing'}${s.risks.length ? `; prevented: ${s.risks.join('; ')}` : ''}`, s.keep ? 'the skill stays' : 'the skill is removed (R3-05)');
@@ -23,12 +24,12 @@ function show(trial, cases) {
 }
 
 async function main() {
-  const { values: v, positionals } = parseArgs({ allowPositionals: true, options: { agent: { type: 'string' }, model: { type: 'string' }, own: { type: 'string' }, against: { type: 'string', multiple: true }, case: { type: 'string', multiple: true }, rounds: { type: 'string' }, record: { type: 'string' }, root: { type: 'string' }, show: { type: 'string' }, go: { type: 'boolean' } } });
+  const { values: v, positionals } = parseArgs({ allowPositionals: true, options: { agent: { type: 'string' }, model: { type: 'string' }, own: { type: 'string' }, against: { type: 'string', multiple: true }, case: { type: 'string', multiple: true }, rounds: { type: 'string' }, record: { type: 'string' }, keep: { type: 'string' }, root: { type: 'string' }, show: { type: 'string' }, go: { type: 'boolean' } } });
   const root = path.resolve(v.root ?? path.join(__dirname, '..')), casesOf = skill => read('cases', path.join(root, 'test', 'skills', skill, 'cases.json'), 'cases.json').cases;
   if (v.show) { const trial = read('trial', path.resolve(v.show), v.show); return console.log(show(trial, casesOf(trial.skill)).join('\n')); }
   if (positionals.length !== 1 || !/^[a-z0-9-]+$/.test(positionals[0]) || !v.agent || (v.rounds !== undefined && !/^[1-9]$/.test(v.rounds))) throw new WzError(EXIT.wrongUse, 'WRONG_USE', USAGE);
   const agent = require(path.resolve(v.agent));
-  const plan = await prepare(root, positionals[0], { agent, model: v.model, own: v.own, against: v.against, cases: v.case, rounds: v.rounds && +v.rounds, record: v.record });
+  const plan = await prepare(root, positionals[0], { agent, model: v.model, own: v.own, against: v.against, cases: v.case, rounds: v.rounds && +v.rounds, record: v.record, keep: v.keep });
   for (const r of plan.replaced) console.log(`"${r.name}" changed: its ${r.runs} old runs no longer count`);
   console.log(`${plan.left.length} sessions of ${agent.name}, at most ${Math.ceil(plan.left.reduce((n, j) => n + j.case.seconds, 0) / 60)} minutes: ${plan.texts.map(t => t.name).join(', ')}`);
   if (!v.go) return console.log('Nothing was started. Add --go to start them.');

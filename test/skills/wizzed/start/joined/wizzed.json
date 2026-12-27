@@ -1,0 +1,19 @@
+{
+ "schemaVersion": 1, "project": "hours", "targetBranch": "main",
+ "components": [
+  { "id": "app", "path": ".", "kind": "command line program", "runsOn": ["windows", "linux"], "packs": [], "familiar": true },
+  { "id": "api", "path": "api", "kind": "service", "runsOn": ["linux"], "packs": [], "familiar": true } ],
+ "facts": { "personalData": "yes", "money": "no", "health": "no", "safety": "no", "regulated": "no", "tenants": "one", "irreversible": "no" },
+ "factPaths": { "personalData": ["hours.txt"] },
+ "needs": { "node": { "probe": ["node", "--version"], "match": "^v\\d+" } },
+ "checks": [
+  { "id": "unit", "purpose": "behaves", "run": ["node", "--test", "test/weeks.test.js"], "cwd": ".", "when": ["**"], "needs": ["node"], "stage": "fast", "timeoutSeconds": 300 },
+  { "id": "api", "purpose": "behaves", "run": ["node", "--test", "test/api.test.js"], "cwd": ".", "when": ["api/**", "contracts/**", "test/**"], "needs": ["node"], "stage": "fast", "timeoutSeconds": 300 } ],
+ "tests": { "paths": ["test/**"], "skipMarkers": [".skip("], "limitFiles": [] },
+ "classes": { "careful": [], "protected": [] },
+ "ci": { "paths": [".github/**"], "status": null },
+ "limits": { "undecided": 3, "failedAttempts": 2 },
+ "rules": { "read": ["AGENTS.md"], "stricter": [] },
+ "priority": 50,
+ "documents": [ { "kinds": ["start", "use", "reference"], "components": ["app", "api"], "paths": ["README.md"] } ]
+}

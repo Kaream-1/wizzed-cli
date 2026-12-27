@@ -37,4 +37,6 @@ const list = [
   ...Object.values(EXIT).map(n => `exit ${n}`),
   ...codes, ...settings, ...formats, ...Object.keys(read('defaults.json')).map(k => `defaults.${k}`),
 ];
-if (require.main === module) console.log([...new Set(list)].join('\n'));
+const names = [...new Set(list)];
+if (require.main === module) console.log(names.join('\n'));
+module.exports = { names };

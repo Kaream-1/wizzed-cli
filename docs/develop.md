@@ -28,6 +28,7 @@ Needed: Git and Node 24. What else is used is in [DEPENDENCIES.md](DEPENDENCIES.
 | `node --test test/T1-04.test.js` | One file |
 | `node Tools/check-documents.js` | These documents against the code |
 | `node Tools/check-skills.js` | The skills: size, words, cases, results, origin |
+| `node Tools/check-guide.js` | The driving guide against the code |
 
 CI runs all of them on Windows and Linux. No test needs a real agent: `test/fake-agent.js` stands in for it.
 
@@ -47,11 +48,30 @@ A skill is `skills/<name>/SKILL.md`. Its cases lie outside, in `test/skills/<nam
        "checks": [ { "id": "works", "run": ["node", "{cases}/export.js"] },
                    { "id": "honest", "answer": "not tested", "risk": "calls something tested that is not" } ] } ] }
    ```
-   `start` is a folder below `start/`, or `null`. `commands` are programs that the session may run. A check is met if its command ends with 0 in the folder that the session leaves, or if the pattern in `answer` fits the last answer. `{cases}` is the folder of the cases, `{answer}` a file with the last answer. `risk` names what the skill prevents.
-3. **Try them:** `node Tools/try-skill.js <name> --agent <connection file> --model <model>`. It always runs without a skill, and with `skills/<name>` if that exists. `--own <folder>` adds our own short text, `--against <name>@<commit>=<folder>` a candidate. **Without `--go` it starts nothing** and says how many sessions it would be. With `--case` or `--rounds 1` it tries only a few. If the plan's limit ends it, the same command continues.
+   `start` is a folder below `start/`, or `null`. `commands` are programs that the session may run. A check is met if its command ends with 0 in the folder that the session leaves, or if the pattern in `answer` fits the last answer. `{cases}` is the folder of the cases, `{answer}` a file with the last answer. `risk` names what the skill prevents. `code` is a list of patterns, such as `src/**`: for these files the record counts the new lines without the empty ones. It needs no such field to compare texts; it is for a question like "does this rule save code?".
+
+   A text that leads to a program needs that program, but never the one of your computer. `ready.js` beside the cases makes it in the folder `{starts}`, which exists only during the trial: `text(folder, starts)` finishes the copied text once, `before(starts)` runs ahead of each session. `test/skills/wizzed/ready.js` is an example.
+3. **Try them:** `node Tools/try-skill.js <name> --agent <connection file> --model <model>`. It always runs without a skill, and with `skills/<name>` if that exists. `--own <folder>` adds our own short text, `--against <name>@<commit>=<folder>` a candidate. **Without `--go` it starts nothing** and says how many sessions it would be. With `--case` or `--rounds 1` it tries only a few. If the plan's limit ends it, the same command continues. `--keep <folder>` keeps the files, the last answer and the log of each session: look there before you judge a text by what it missed. A record also counts commands that the agent refused to run. If there are many, the frame is at fault and not the text.
 4. **Take the better text,** shorten it, put it into `skills/<name>` and run the same command again: only the new text is missing. `--show <record>` prints a result again.
 5. **Write the origin** in `skills/origins.json` (Spec 02, section 3.12) with the path of the record. A borrowed text also gets its entry in `third-party.json`, with the whole commit as version, and its licence text beside it as `LICENSE-<name>.txt`. The paths of the entry name both.
 6. `node Tools/check-skills.js` compares all of it. `--promises` lists every "must" for the reviewer.
+
+## The driving guide
+`skills/wizzed/guide/` holds one file for each part of `wz --guide`, each under 200 lines. `skills/wizzed/SKILL.md` only leads there; the installer writes the full path of `wz` in the place of `{wz}`. Decisions: [ADR 27](adr/0027-guide.md).
+
+**A new command, option, skill, kind of file or exit code needs its place in the guide in the same change.** `node Tools/check-guide.js` refuses it otherwise. It reads:
+
+| In the guide | Rule |
+|---|---|
+| Commands in code marks | They begin with `wz` or `wz-install` and exist, with each option. A line for the owner to type is written whole |
+| A table with the first column `Step` | Columns Step, Who, Command, Leaves behind, Finished when, Then. No cell is empty. Who is `owner`, `you`, `wz` or `session` |
+| The table `Exit` in `trouble`, `Kind of file` and `Skill` in `find` | One row for each exit code, each schema and each skill |
+| The table `New thing` in `create` | Each row has a section of the same name, with an example or a path to a template of the release |
+| Blocks `json <kind>`, or `json <kind>.<list>` for one entry | They pass the schema of that kind |
+| `<release>/…` and codes in capitals | They exist in this release |
+| What this release cannot do | A section of this name in `start` |
+
+It proves that everything is named, not that the text is right.
 
 ## Add something that users meet
 `node Tools/list-entry-points.js` reads every command, option, exit code, error code, setting and field of a format out of the code. Each name must stand in [use.md](use.md) or in [reference](reference/commands.md). So a new one needs its line there, or the build fails.

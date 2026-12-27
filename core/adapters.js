@@ -4,6 +4,7 @@
 //   session({ rights, refuse, folders, model, sessionId, folder, env }) → { words, files }   result(text, { rights, sessionId }) → what happened
 //   follower() → { read(text), said() }: what a session does while it runs
 //   usageQuery() → { words, input }                                                  usage(text) → { windows } or { reason }
+//   startSkillFolder(env) → the folder for skills of all projects if a setting of the device moved it, else null. An adapter may leave it out.
 const fs = require('fs'), path = require('path');
 const { EXIT, WzError } = require('./envelope.js');
 const { capture } = require('./process.js');

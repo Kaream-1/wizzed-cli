@@ -14,7 +14,8 @@
     { "id": "security", "purpose": "safe", "run": ["node", "--test", "--test-concurrency=3", "test/T1-28.test.js", "test/T4-14.test.js", "test/profile.test.js", "test/process.test.js", "test/session.test.js"], "cwd": ".",
       "when": ["adapters/**", "core/**", "engines/**", "install/**", "schema/**", "test/**", "package.json", "wizzed.json"], "needs": ["node"], "stage": "full", "timeoutSeconds": 900 },
     { "id": "documents", "purpose": "documented", "run": ["node", "Tools/check-documents.js"], "cwd": ".", "when": ["**"], "needs": ["node"], "stage": "fast", "timeoutSeconds": 120 },
-    { "id": "skills", "purpose": "documented", "run": ["node", "Tools/check-skills.js"], "cwd": ".", "when": ["skills/**", "test/skills/**", "third-party.json", "templates/**", "Tools/**"], "needs": ["node"], "stage": "fast", "timeoutSeconds": 60 }
+    { "id": "skills", "purpose": "documented", "run": ["node", "Tools/check-skills.js"], "cwd": ".", "when": ["skills/**", "test/skills/**", "third-party.json", "templates/**", "Tools/**"], "needs": ["node"], "stage": "fast", "timeoutSeconds": 60 },
+    { "id": "guide", "purpose": "documented", "run": ["node", "Tools/check-guide.js"], "cwd": ".", "when": ["skills/**", "core/**", "install/**", "schema/**", "templates/**", "Tools/**"], "needs": ["node"], "stage": "fast", "timeoutSeconds": 60 }
   ],
   "tests": { "paths": ["test/**"], "skipMarkers": [".skip(", ".todo("], "limitFiles": [] },
   "classes": { "careful": [], "protected": ["adapters/**", "engines/**", "install/**", "schema/**"] },
