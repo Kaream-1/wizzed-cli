@@ -183,10 +183,18 @@ These come from `wz run`.
 ## Objectives, plans and goals
 | Code | Meaning |
 |---|---|
-| `NO_OBJECTIVE` | There is no objective of this name, neither here nor on the target branch |
+| `NO_OBJECTIVE` | There is no objective of this name, neither here nor on the target branch, and no package file here |
 | `PLAN_REFUSED` | The plan has a fault, or a package lies outside the mandate. The message names the place |
 | `PLAN_OUTDATED` | Warning: the plan was made for another text of its contract. It was checked against the present one |
-| `QUESTION_OPEN` | Warning: an assumption that would change the outcome is not confirmed. The contract cannot be approved before |
+| `QUESTION_OPEN` | Warning: an assumption that would change the outcome is not confirmed, so the contract cannot be approved before. Or a sentence of a specification has the label `open` |
+| `SPECIFICATION_REFUSED` | The specification that a package names has a fault: a sentence without a source, a number without one, words that the description does not say, or a description that the package may not touch. The message names file and line |
+| `DESCRIPTION_REFUSED` | A sentence of the current description has no source label |
+| `CHOICE_UNEXPLAINED` | A record compares options and does not say which one is chosen, or the chosen one harms a named quality and no reason is given |
+| `QUALITY_NOT_COMPARED` | Warning: a record compares options and says nothing about a quality that the contract or the product plan names |
+| `NO_QUALITIES` | Warning: a contract brings a new component and does not say what it must be especially good at |
+| `NO_STRENGTHS` | Warning: the product plan does not say what the product must be especially good at |
+| `APPROVED_IN_DRAFT` | Warning: a draft says `"approved": true`, and the target branch does not. Only the owner says yes |
+| `SOURCE_MISSING` | Warning: a new package names a file as its source that is not there |
 | `NO_GOAL` | Warning: the objective names no goal, or one that `goals.json` does not have. It blocks nothing |
 | `NO_PRODUCT_PLAN` | The project has no product plan at the place that its profile names. As a warning: a contract names a phase or requirements, but there is no plan |
 | `PLAN_FAULT` | The product plan breaks a rule. The message names the file and the line |

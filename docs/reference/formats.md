@@ -53,6 +53,7 @@ Written by the owner of the project, valid on the target branch.
 | `profile.productPlan.scope`, `profile.productPlan.specification` | A folder or a file for each side |
 | `profile.productPlan.index` | The index of requirements |
 | `profile.productPlan.old` | Path patterns of old copies and background, which are no second plan |
+| `profile.behaviour` | Optional. The folder of the [current description](#the-current-description-docsbehaviourareamd). Without it: `docs/behaviour` |
 | `profile.impact` | Which engine tells what uses a file, for `wz check --impact`. Without it there is no answer |
 | `profile.impact.engine` | Its name |
 | `profile.impact.needs` | Names from `needs` |
@@ -125,7 +126,7 @@ A fact that somebody found out, with its evidence. `wz check` looks at all of th
 | `package.id`, `package.title` | Its name, the same as that of the file, and a title for people |
 | `package.component` | The component it works on |
 | `package.goal`, `package.exclusions` | What it is for, and what does not belong to it |
-| `package.source` | Where the plan describes it, or `null` |
+| `package.source` | Where the plan describes it, or `null`. A Markdown file of the project, with `#<heading>` if only a part of it counts, can be the [specification of the change](#the-specification-of-a-change) |
 | `package.acceptance[].id`, `package.acceptance[].statement` | A criterion: its name in this package, and what must be true |
 | `package.acceptance[].proof` | How it is proven: `check:<id>`, `session` or `owner` |
 | `package.needs` | Packages that must be proven first |
@@ -136,6 +137,52 @@ A fact that somebody found out, with its evidence. `wz check` looks at all of th
 | `package.approved` | Whether the owner approved it |
 | `package.unattended` | Whether it may be done while nobody watches |
 | `package.waitsFor` | Something outside the code that it waits for, or `null` |
+
+## The current description, `docs/behaviour/<area>.md`
+What the product does now, one file for each area. The name of the file is the name of the area. Each entry of a list is one sentence, with the label of its source in the last bracket. Other text is for people only; `wz` reads the lists. An area gets its file with the first change that is written against it.
+```markdown
+# Loans
+- A book is lent for 14 days. (stated)
+- A guest pays 2 euros. (agreed: with the library, 3 May 2026)
+```
+
+| Label | Meaning |
+|---|---|
+| `stated` | The owner said it |
+| `agreed` | It was proposed, and the owner said yes. Silence is no yes |
+| `implied` | It follows from what was said |
+| `proposed` | Nobody said it yet. The owner sees it before the work begins |
+| `open` | Somebody has to decide it |
+| `replaced` | It counts no more. It cannot be built |
+
+## The specification of a change
+A Markdown file of the project that `source` of a package names. `wz` knows it by at least one of the three headings Added, Changed and Removed, at any level. Below each stand the areas, one level deeper. A source without these headings is left alone.
+```markdown
+# Longer loans
+## Added
+### loans
+- A reader can ask for more time once. (proposed)
+## Changed
+### loans
+- Before: A book is lent for 14 days.
+- Now: A book is lent for 21 days. (stated)
+## Removed
+### loans
+- A guest pays 2 euros. (agreed)
+```
+What stands under Before and Removed has the same words as in the description; only spaces, emphasis and the full stop at the end may differ. A number outside the sentences needs its source in the same line, or a mark that it is a proposal or open. After the merge this text is history, and only the description counts.
+
+## A record that compares options
+A Markdown file anywhere in the project with a table whose columns are named Option, Helps and Harms. The columns name the qualities of the contract or of the product plan in the same words. If the chosen option harms one of them, a line says why.
+```markdown
+| Option | Helps | Harms |
+|---|---|---|
+| A file on the till | No sale is lost | Reports of all tills |
+| Only on the server | Reports of all tills | No sale is lost |
+
+Chosen: Only on the server
+Accepted: No sale is lost, because each till also prints a paper roll
+```
 
 ## An objective contract, `.wizzed/objectives/<id>/contract.json`
 What the owner and `wz` agree on for a larger piece of work. Read from the target branch; a draft anywhere else grants nothing. [Format examples](format-examples.md) has one.
@@ -157,7 +204,7 @@ What the owner and `wz` agree on for a larger piece of work. Read from the targe
 | `contract.assumptions` | What was assumed instead of asked |
 | `contract.assumptions[].text`, `contract.assumptions[].status` | The assumption, and whether it is `open`, `confirmed` or `wrong` |
 | `contract.assumptions[].changesOutcome` | Whether the outcome would be another one if it is wrong |
-| `contract.qualities.strong` | At most three qualities that matter most. `qualities` can be left out |
+| `contract.qualities.strong` | At most three qualities that matter most. `qualities` can be left out; `wz objective --check` asks for it if the contract brings a new component |
 | `contract.qualities.strong[].what`, `contract.qualities.strong[].proof` | The quality, and how it is proven, as above |
 | `contract.qualities.weaker` | What may be weaker in return |
 | `contract.mandate.paths` | Patterns of the files that the work may touch |

@@ -10,6 +10,8 @@ Every example below is valid. Change the values and keep the fields: an unknown 
 | Check | A kind of proof is missing: nothing shows that a component behaves, or is safe | A test inside an existing check is enough | A package that changes the profile | `wizzed.json` | `wz check --final` | The owner, because the profile is protected |
 | Package | A piece of work that changes files | A question, or work that an open package covers | You, from the example | `.wizzed/packages/<id>.json` | `wz state <package>`, after the commit | The owner |
 | Document | A kind of documentation is missing, or behaviour changes | The same is already said somewhere: change it there | The package that changes the behaviour | Where the profile names it | `wz check --final` | As for the package |
+| Specification of a change | Behaviour changes, and more than one sentence of it is new or unclear | A correction, or a change of a few words | You, from the example, in the owner's words where there are any | `docs/changes/<name>.md`, named as `source` of the package | `wz objective --check <package>` | As for the package |
+| Current description | The first change with a specification for an area | A small change that makes no sentence false | The package that changes the behaviour | `docs/behaviour/<area>.md` | `wz check --final` | As for the package |
 | Goals | The owner names what the project is for, and wants to see which work serves it | A single wish | You, in the owner's words | `.wizzed/goals.json` | `wz objective --check` | The owner |
 | Product plan | A new product, or more than one objective | One or a few packages | You, from the texts of the release | `docs/plan/` | `wz plan --check` | The owner |
 | Objective with contract | One result needs several packages | One package is enough | You, from the example | `.wizzed/objectives/<id>/` | `wz objective --check <id>` | The owner |
@@ -74,6 +76,29 @@ Six kinds are expected of a component: `start`, `use`, `reference`, `develop`, `
 Open the booking and choose "Cancel". The page asks once. The place is free again at once.
 ```
 
+## Specification of a change
+Collect what was said, then write what is added, changed and removed, by area. Each sentence says where it comes from: `stated` (the owner said it), `agreed` (you proposed it and the owner said yes), `implied` (it follows from what was said), `proposed` (it is yours) or `open`. An owner who says nothing has not agreed. A number needs a source too. What the area says now stands under "Before", word for word.
+```markdown
+# Move a booking
+## Added
+### bookings
+- A person moves a booking to a free day. (stated)
+- Moving is possible until the evening before. (proposed)
+## Changed
+### bookings
+- Before: A cancelled booking disappears from the list.
+- Now: A cancelled booking stays in the list and is marked. (agreed)
+```
+Give the package `docs/behaviour/**` under `touches`: its branch brings the description up to date.
+
+## Current description
+One file for each area, one sentence for each entry, only what is true now. After the merge of a change nobody reads its specification any more.
+```markdown
+# Bookings
+- A person moves a booking to a free day. (stated)
+- A cancelled booking stays in the list and is marked. (agreed)
+```
+
 ## Goals
 ```json goals
 { "schemaVersion": 1, "goals": [
@@ -84,7 +109,7 @@ Open the booking and choose "Cancel". The page asks once. The place is free agai
 Copy `<release>/templates/product-plan/small/` for one or two phases, else `<release>/templates/product-plan/scope/` and `<release>/templates/product-plan/specification/`. Fill it with the owner, then `wz plan --order` sorts the packages, `wz plan --index` writes the index, and `wz plan --check` names the faults. A plan that is there already stays where it is: `wz plan --adopt <path>` proposes what is missing. In this release no command records the owner's yes to a plan.
 
 ## Objective with contract
-`contract.json` holds what the owner wants, `request` in their own words. The mandate says what the work may touch. In this release no command records the owner's yes to it, so each package still needs its own.
+`contract.json` holds what the owner wants, `request` in their own words. The mandate says what the work may touch. If the work brings a new component, `wz objective --check` asks for `qualities`: at most three things that it is especially good at, each with a proof, and one that may be weaker: `"qualities": { "strong": [ { "what": "No booking is lost", "proof": "check:unit" } ], "weaker": "Speed of the reports" }`. In this release no command records the owner's yes to it, so each package still needs its own.
 ```json contract
 { "schemaVersion": 1, "id": "self-service", "title": "People manage their bookings", "approved": false,
   "request": "They should do it themselves", "goal": "g-1",

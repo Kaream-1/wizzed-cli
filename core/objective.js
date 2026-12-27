@@ -1,8 +1,9 @@
 'use strict';
-// The command wz objective (Spec 03, section 9). It only reads: --check looks at drafts, --status says what the owner approved,
+// The command wz objective (Spec 03, section 9). It only reads: --check looks at drafts, also of single packages and specifications, --status says what the owner approved,
 // what stands on the branch of an objective, and which work has no goal. States and progress come with the scheduler.
 const { EXIT, WzError } = require('./envelope.js');
 const { present } = require('./check.js');
+const drafts = require('./drafts.js');
 const { approvals, plansOf, same, withoutGoal } = require('./approval.js');
 const journal = require('./journal.js');
 const objectives = require('./objectives.js');
@@ -17,8 +18,8 @@ const unknown = id => new WzError(EXIT.wrongUse, 'NO_OBJECTIVE', `There is no ob
 // Contracts, plans, goals and interface contracts as they lie in the worktree. What is not there is read from the target branch, a plan first from the branch of its objective.
 async function check(at, only) {
   const { root, profile, target } = at, known = await approvals(at), here = await objectives.inWorktree(root);
-  const mine = objectives.objectivesIn(here), all = [...new Set([...mine, ...known.objectives.map(o => o.id)])].sort(), ids = all.filter(id => only === undefined || id === only);
-  if (only !== undefined && !ids.length) throw unknown(only);
+  const mine = objectives.objectivesIn(here), all = [...new Set([...mine, ...known.objectives.map(o => o.id)])].sort(), ids = all.filter(id => only === undefined || id === only), alone = only !== undefined && !ids.length;
+  if (alone && !drafts.isDraft(here, only)) throw unknown(only);
   const errors = [], warnings = [], warn = (code, message, hint = null) => warnings.push({ code, message, hint });
   const read = work => { const r = objectives.attempt(work); errors.push(...r.faults ?? []); return r.value ?? null; };
   const refuse = (code, label, faults) => errors.push(...faults.map(f => ({ code, message: `${label}: ${f.path}: ${f.message}` })));
@@ -47,6 +48,9 @@ async function check(at, only) {
     checked.push({ objective: id, contract, plan, approved: status?.approved ?? false, why: status?.why ?? [`it is not on ${target.branch}`] });
   }
 
+  const left = await drafts.look({ root, profile, target, here, there: known.view, checked, product, only: alone ? only : undefined });
+  errors.push(...left.errors); warnings.push(...left.warnings);
+
   // Interface contracts belong to the project and not to one objective, so all of them are looked at each time.
   const interfaces = [];
   for (const name of names) {
@@ -60,8 +64,9 @@ async function check(at, only) {
     interfaces.push(name);
   }
   return {
-    data: { objectives: checked, interfaces }, warnings, errors, exitCode: errors.length ? EXIT.problems : EXIT.done,
+    data: { objectives: checked, interfaces, packages: left.packages.map(p => p.id), specifications: left.specifications }, warnings, errors, exitCode: errors.length ? EXIT.problems : EXIT.done,
     text: [`Looked at ${checked.length} ${checked.length === 1 ? 'objective' : 'objectives'} and ${interfaces.length} interface ${interfaces.length === 1 ? 'contract' : 'contracts'}`,
+      ...(left.packages.length ? [`Packages that are new or changed here: ${left.packages.map(p => p.id).join(', ')}`] : []), ...left.specifications.map(s => `${s.source}: changes ${s.areas.join(', ')}`),
       ...checked.map(o => `${o.objective}: ${o.contract?.title ?? 'its contract cannot be read'}${o.plan ? `, ${planCheck.packagesOf(o.plan).length} packages planned` : ''}; ${o.approved ? 'approved' : `not approved: ${o.why.join('; ')}`}`)].join('\n'),
   };
 }
@@ -96,7 +101,7 @@ async function status(at, only) {
 
 const objectiveCommand = {
   usage: 'wz objective --check [<id>] | --status [<id>]',
-  summary: 'Contracts, plans and goals of larger work. --check looks for faults in drafts, --status shows what the owner approved, what stands on the branch of an objective, and which work has no goal. Changes nothing',
+  summary: 'Contracts, plans and goals of larger work. --check looks for faults in drafts, also of a single package and of the specification that it names, --status shows what the owner approved, what stands on the branch of an objective, and which work has no goal. Changes nothing',
   words: [0, 1],
   options: { check: { type: 'boolean' }, status: { type: 'boolean' } },
   async run({ words: [id], options, cwd }) {

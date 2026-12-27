@@ -69,6 +69,7 @@
   "ci": { "paths": [ ".github/**" ], "status": null },
   "limits": { "undecided": 3, "failedAttempts": 2 },
   "rules": { "read": [ "README.md" ], "stricter": [] },
+  "behaviour": "plan/behaviour",
   "productPlan": { "scope": "plan/scope", "specification": "plan/specification", "index": "plan/requirements.md", "old": [ "plan/archive/**" ] },
   "priority": 50
 }

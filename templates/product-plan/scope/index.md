@@ -4,7 +4,11 @@
 <The product in a few sentences, and for whom.>
 
 ## Strengths
-<At most three things that it must be especially good at, and what may be weaker for them.>
+| It must be especially good at | Number or proof |
+|---|---|
+| <at most three, each in a few words> | <a number, `check:<id>`, session or owner> |
+
+May be weaker: <what may suffer for them>
 
 ## Phases
 | Phase | What a user can do after it | It ends when | Gate before it, only with its reason |

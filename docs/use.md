@@ -195,6 +195,18 @@ This prepares the objective layer of a later version: `wz` reads and checks thes
 
 **Two components that rely on each other** can write down their interface in `contracts/<name>.json`, with a test for each side. `wz objective --check` says if one side has no test, or if its check would not run when the interface changes.
 
+## Say what changes, and keep one description
+For a change of behaviour that is more than a few words, write down first what changes. A small change of text needs none of this.
+
+1. Write a Markdown file, for example `docs/changes/loans.md`, with what is **added**, **changed** and **removed**, by area. Each sentence says where it comes from: stated, agreed, implied, proposed or open. The form is in [formats](reference/formats.md#the-specification-of-a-change).
+2. Name the file as `source` of the package, and let `touches` of the package allow `docs/behaviour/**`.
+3. Run `wz objective --check <package>`, or with the name of the objective. It names sentences and numbers without a source, and words that do not fit to what the description says now.
+4. The branch that makes the change also brings `docs/behaviour/<area>.md` up to date, in the same words. The final check compares both (`wz.behaviour`), so the description becomes true with the merge and not later.
+
+After the merge the file of the change is history. What the product does now stands in the description only, and each new session is told where. If your project keeps it elsewhere, name the folder under `behaviour` in the profile.
+
+**What it must be especially good at.** A product plan, and a contract for a new component, names at most three qualities, each with a number or a proof, and one that may be weaker. A record that compares options says for each which quality it helps or harms. `wz objective --check` reports a choice that harms a named quality without a reason. Whether these are the right qualities, only you can say.
+
 ## Plan a whole product
 The plan of a product is plain Markdown with a few fixed tables: a scope and a specification for each phase. Start from the texts in `templates/product-plan/`; for one or two phases take those in `small/`. The plan lies in `docs/plan/`, or where `productPlan` in the profile says.
 

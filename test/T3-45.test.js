@@ -56,7 +56,7 @@ test('T3-45 a contract without the owner\'s yes proves nothing, whatever it says
 test('T3-45 an item without a requirement is named at once, and so is a contract that does not fit to the plan', async t => {
   const p = await objectiveProject(t), { files } = await build();
   p.commit(files);
-  const said = async change => { p.write({ [CONTRACT]: json(agreed(change)) }); const r = await p.check(ID); return [r.exitCode, [...r.errors, ...r.warnings].map(e => e.code).filter(c => !['NO_PLAN', 'NO_GOAL'].includes(c)), r]; };
+  const said = async change => { p.write({ [CONTRACT]: json(agreed(c => { c.approved = false; change(c); })) }); const r = await p.check(ID); return [r.exitCode, [...r.errors, ...r.warnings].map(e => e.code).filter(c => !['NO_PLAN', 'NO_GOAL'].includes(c)), r]; };
   const [exit, codes, r] = await said(c => { delete c.acceptance[1].requirements; });
   assert.deepEqual([exit, codes], [0, ['ITEM_WITHOUT_REQUIREMENT']]);
   assert.match(r.warnings.map(w => w.message).join('\n'), /obj-1: the acceptance item a2 names no requirement of the product plan: "A damaged file is named"/);

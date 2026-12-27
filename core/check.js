@@ -19,6 +19,7 @@ const { cleanCopy } = require('./copy.js');
 const packages = require('./packages.js');
 const { classify } = require('./class.js');
 const evidence = require('./evidence.js');
+const behaviour = require('./behaviour.js');
 const documents = require('./documents.js');
 const intake = require('./intake.js');
 const journal = require('./journal.js');
@@ -251,7 +252,7 @@ async function commitNeeds({ root, profile, target, commit, branch, against = ta
   if (!checks.length) warnings.push(noCheck(paths));
   const tests = oldCode.testsIn(profile, tree, paths), untested = oldCode.untested(profile, paths, tests), gaps = proof.missingFor(profile, [...tree.keys()], paths);
   warnings.push(...takes.warnings, ...reasons.notes(weaker.filter(w => w.reason)), ...oldCode.untestedNotes(untested), ...proof.report(gaps).warnings);
-  return { base, changed: paths, tests, untested, gaps, level, weaker, scans, checks: [...checks, ...builtIn(profile, { commit, base }), ...findings.checks(profile, { commit, base }, [...tree.keys()]), ...takes.checks], warnings };
+  return { base, changed: paths, tests, untested, gaps, level, weaker, scans, checks: [...checks, ...builtIn(profile, { commit, base }), ...behaviour.checks(profile, { commit }, files, tree.keys()), ...findings.checks(profile, { commit, base }, [...tree.keys()]), ...takes.checks], warnings };
 }
 
 // What the evidence says about the present commit.

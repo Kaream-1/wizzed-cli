@@ -1,0 +1,18 @@
+{
+  "project": "shelf",
+  "components": [
+    {
+      "id": "app",
+      "path": "."
+    }
+  ],
+  "checks": [
+    {
+      "id": "unit",
+      "run": [
+        "node",
+        "--test"
+      ]
+    }
+  ]
+}

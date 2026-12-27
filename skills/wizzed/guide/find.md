@@ -20,7 +20,8 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | What has the owner to decide, and on what ground? | `wz review --page` |
 | What does a reviewer get to read? | `wz review --packet` |
 | What did the owner approve, what stands on the branch of an objective, and which work has no goal? | `wz objective --status` |
-| Are contract, plan and goals without a fault? | `wz objective --check` |
+| Are contract, plan, goals, draft packages and the specification of a change without a fault? | `wz objective --check` |
+| What does the product do now? | None: read `docs/behaviour/`, or the folder that the profile names under `behaviour` |
 | What of the product plan is proven, and which packages can start? | `wz plan --status` |
 | Is the product plan without a fault? | `wz plan --check` |
 | Is Wizzed healthy? | `wz doctor` |
@@ -54,7 +55,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `adapter` | How `wz` speaks with one agent | `<release>/adapters/` | Wizzed | `wz doctor` |
 | `engines` | Which outside programs belong to the release | `<release>/engines/engines.json` | Wizzed | `wz doctor` |
 
-Without a format of its own: the handoff of each run, a text for people, in `~/.wizzed/records/handoff/`; the output of checks in `~/.wizzed/logs/`; the worktrees of runs in `~/.wizzed/worktrees/runs/`; the product plan in `docs/plan/`, or where the profile says.
+Without a format of its own: the handoff of each run, a text for people, in `~/.wizzed/records/handoff/`; the output of checks in `~/.wizzed/logs/`; the worktrees of runs in `~/.wizzed/worktrees/runs/`; the product plan in `docs/plan/`, the current description of the product in `docs/behaviour/`, both elsewhere if the profile says so; the specification of a change, where `source` of its package says.
 
 ## Skills
 They come with the release. `wz` gives a session what it needs. You do not copy them into a project.

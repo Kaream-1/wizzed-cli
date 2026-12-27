@@ -176,6 +176,7 @@
       }
     },
     "entryPoints": { "$ref": "#/$defs/commandWords" },
+    "behaviour": { "$ref": "#/$defs/folder" },
     "productPlan": {
       "type": "object",
       "additionalProperties": false,
