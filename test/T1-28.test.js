@@ -71,6 +71,16 @@ test('T1-28 the installer asks only the named addresses, and the engine is start
   assert.deepEqual(fs.readdirSync(home).filter(n => n !== 'AppData').sort(), ['.claude', '.wizzed', 'false']);
 });
 
+test('T1-28 an engine that is a script starts with the program that runs wz, and stays apart from the settings of the user', async t => {
+  const home = tempFolder(t), from = await maker(t), folder = release(t, from, { change: (list, sum) => { const files = list[1].files.slice(1); Object.assign(list[1], { files, sums: sum(files), start: { [engines.system]: ['{runtime}', '{engine}/lib/tool.js'] } }); } });
+  assert.equal((await install(folder, home)).exitCode, 0);
+  assert.deepEqual(fs.readdirSync(toolFolder(home)), ['lib'], 'it brings no program of its own');
+  const r = await wz(home, ['check'], { cwd: project(t, ['wz:tool', 'env']), env: { ANY_API_KEY: 'secret' } });
+  assert.equal(r.exitCode, 0, r.stdout);
+  const seen = JSON.parse(fs.readFileSync(r.value.data.results[0].log, 'utf8'));
+  assert.deepEqual([seen.ANY_API_KEY, seen.HOME], [undefined, path.join(home, '.wizzed', 'state', 'engines', 'tool')]);
+});
+
 test('T1-28 an unknown engine is named and nothing is searched', async t => {
   const home = tempFolder(t), cwd = project(t, ['wz:no-such-engine']);
   const r = await start(process.execPath, [path.join(root, 'core', 'cli.js'), 'check', '--json'], { home, cwd });

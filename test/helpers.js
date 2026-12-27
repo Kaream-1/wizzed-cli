@@ -9,10 +9,20 @@ const windows = process.platform === 'win32';
 const { PARTS } = require('../install/install.js');
 const gitFile = require('../core/process.js').locate(['git'], { cwd: root }).file; // As wz finds it: on Windows without the starter of Git, which costs a second start.
 
+// A program that has just ended can keep its file for half a minute on Windows, while a virus scanner still looks at it. Nothing is left
+// behind silently: what cannot be removed is a failure and is named, because the error of rmSync names only the folder.
+const PATIENCE = 90_000;
+async function remove(folder) {
+  for (const until = Date.now() + PATIENCE; ;) try { return fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch (e) {
+    if (Date.now() > until) throw new Error(`${folder} cannot be removed (${e.code}). Left: ${filesIn(folder).slice(0, 5).join(', ')}`);
+    await new Promise(r => setTimeout(r, 250));
+  }
+}
+
 // The real path, because the temporary folder may be given in a short form.
 function tempFolder(t, name = 'wz-') {
   const folder = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), name)));
-  t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  t.after(() => remove(folder));
   return folder;
 }
 

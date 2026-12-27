@@ -11,7 +11,7 @@ const engines = require('./engines.js');
 const schemaCheck = require('./schema-check.js');
 
 const FOLDER = '.agents/skills', SHARED = 'packs', PLACE = /^\.agents\/skills\/([^/]+)\/pack\.json$/;
-const OWN = '{pack}'; // In the words of a check: the folder of its pack.
+const OWN = '{pack}', COMPONENT = '{component}'; // In the words of a check or a need: the folder of its pack, and in a need that of the component.
 const LIMIT = 30_000;
 
 // --- Versions ---
@@ -61,13 +61,15 @@ function faults(pack, { id, skill, known }) {
   if (pack.type !== 'practice' && !pack.sources.length) fault('sources', `is empty: a pack of the type "${pack.type}" names where its knowledge comes from`);
   // Only programs of Wizzed's list, or tools of the project that `needs` asks for (R3-16). A pack brings none itself.
   pack.engines.forEach((e, i) => { if (!known.includes(e)) fault(`engines[${i}]`, `"${e}" is not in the list of engines of this wz. A pack cannot bring a program itself`); });
+  const undeclared = program => program.startsWith(engines.PREFIX) && !pack.engines.includes(program.slice(engines.PREFIX.length));
+  for (const [name, need] of Object.entries(pack.needs)) if (undeclared(need.probe[0])) fault(`needs.${name}.probe`, `"${need.probe[0]}" is not declared under engines`);
   pack.checks.forEach((c, i) => {
     const place = `checks[${i}]`, [program] = c.run, declared = c.needs.filter(n => Object.hasOwn(pack.needs, n));
     if (pack.checks.findIndex(x => x.id === c.id) < i) fault(`${place}.id`, `"${c.id}" is already used`);
     c.needs.forEach((n, j) => { if (!declared.includes(n)) fault(`${place}.needs[${j}]`, `"${n}" is not declared under needs`); });
     (c.engines ?? []).forEach((e, j) => { if (!pack.engines.includes(e)) fault(`${place}.engines[${j}]`, `"${e}" is not declared under engines`); });
-    if (program.startsWith(engines.PREFIX)) { if (!pack.engines.includes(program.slice(engines.PREFIX.length))) fault(`${place}.run`, `"${program}" is not declared under engines`); }
-    else if (!declared.some(n => pack.needs[n].probe[0] === program)) fault(`${place}.run`, `starts "${program}", which is neither an engine nor a program that one of its needs asks for`);
+    if (undeclared(program)) fault(`${place}.run`, `"${program}" is not declared under engines`);
+    else if (!program.startsWith(engines.PREFIX) && !declared.some(n => pack.needs[n].probe[0] === program)) fault(`${place}.run`, `starts "${program}", which is neither an engine nor a program that one of its needs asks for`);
   });
   return found;
 }
@@ -117,15 +119,20 @@ async function all(root, commit) {
 const named = profile => [...new Set(profile.components.flatMap(c => c.packs))];
 const absent = id => ({ code: 'PACK_MISSING', message: `The profile names the pack "${id}", but this project has none of that name on its target branch, and this wz brings none`, hint: `Bring ${FOLDER}/${id}/ onto the target branch, update wz, or take the name out of the profile` });
 
+// What a pack needs for one component: [[name, need]]. A probe runs in the folder of the project. One that asks about the component has
+// an answer, and so a name, for each.
+const about = need => need.probe.some(w => w.includes(COMPONENT));
+const needName = ({ id, pack }, n, component) => `${id}/${n}${about(pack.needs[n]) ? `/${component.id}` : ''}`;
+const needsFor = (entry, component) => Object.entries(entry.pack.needs).map(([n, need]) => [needName(entry, n, component), { ...need, probe: need.probe.map(w => w.replaceAll(OWN, entry.folder).replaceAll(COMPONENT, component.path)) }]);
+
 // The parts of one pack for one component. All paths of a pack begin at the folder of the component.
-function partsFor({ id, source, folder, pack }, component) {
-  const inside = p => component.path === '.' ? p : path.posix.join(component.path, p);
-  const need = n => `${id}/${n}`;
+function partsFor(entry, component) {
+  const { id, source, folder, pack } = entry, inside = p => component.path === '.' ? p : path.posix.join(component.path, p);
   return {
-    needs: Object.entries(pack.needs).map(([n, value]) => [need(n), value]),
+    needs: needsFor(entry, component),
     checks: pack.checks.map(c => {
       const cwd = inside(c.cwd), own = source === 'project' ? path.posix.relative(cwd, folder) : folder;
-      return { ...c, id: `${id}.${c.id}.${component.id}`, cwd, when: c.when.map(inside), needs: c.needs.map(need), run: c.run.map(w => w.replaceAll(OWN, own)), ...(c.pictures && { pictures: c.pictures.map(inside) }) };
+      return { ...c, id: `${id}.${c.id}.${component.id}`, cwd, when: c.when.map(inside), needs: c.needs.map(n => needName(entry, n, component)), run: c.run.map(w => w.replaceAll(OWN, own)), ...(c.pictures && { pictures: c.pictures.map(inside) }) };
     }),
     rules: pack.riskRules.map(r => ({ pack: id, class: r.class, when: r.when.map(inside) })),
     markers: pack.weakenedTestMarkers,
@@ -151,4 +158,4 @@ async function applied(root, commit, profile, check) {
 // Where the named packs of a project lie: evidence from before they changed does not count.
 const placesOf = profile => named(profile).map(id => `${FOLDER}/${id}`);
 
-module.exports = { FOLDER, SHARED, inRange, versionIn, parse, shipped, here, all, named, absent, applied, placesOf };
+module.exports = { FOLDER, SHARED, inRange, versionIn, parse, shipped, here, all, named, absent, needsFor, applied, placesOf };

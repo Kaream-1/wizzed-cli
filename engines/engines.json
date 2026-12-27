@@ -225,5 +225,28 @@
     "env": { "AGENT_BROWSER_IDLE_TIMEOUT": "10m", "AGENT_BROWSER_NO_WEBMCP": "1" },
     "test": [ "--version" ],
     "sums": { "windows-x64": "4e76bb3427cd05800e20ec3cfc1a2bf73e14f45d2427c31ec40be06598b7d711", "linux-x64": "0cb8c8a16454d5b0a3edbe941a7d77fedc8ff38b8fe310ff942b927ec116d2d1" }
+  },
+  {
+    "id": "design-file",
+    "name": "DESIGN.md",
+    "version": "0.5.0",
+    "set": "base",
+    "sourceUrl": "https://github.com/google-labs-code/design.md",
+    "commit": "326ec860e51fce0241ce4d750df0fe880a374759",
+    "mayBePassedOn": true,
+    "licence": "Apache-2.0",
+    "licenceFile": "licences/design-file.txt",
+    "purpose": "Checks the design file of a project and gives out its values",
+    "isolation": "none",
+    "network": false,
+    "files": [
+      { "system": "windows-x64", "url": "https://registry.npmjs.org/@google/design.md/-/design.md-0.5.0.tgz", "path": ".", "sha256": "15c57cc19c91d85ccc191be596840f5328bbfd0a07a17aa611b43ba4c82f05a5", "bytes": 539789, "unpack": "tar.gz", "take": { "package/package.json": "package.json", "package/LICENSE": "LICENSE", "package/dist/index.js": "dist/index.js", "package/dist/spec-config.yaml": "dist/spec-config.yaml", "package/dist/spec.md": "dist/spec.md" }, "part": { "ecosystem": "npm", "name": "@google/design.md", "version": "0.5.0" } },
+      { "system": "linux-x64", "url": "https://registry.npmjs.org/@google/design.md/-/design.md-0.5.0.tgz", "path": ".", "sha256": "15c57cc19c91d85ccc191be596840f5328bbfd0a07a17aa611b43ba4c82f05a5", "bytes": 539789, "unpack": "tar.gz", "take": { "package/package.json": "package.json", "package/LICENSE": "LICENSE", "package/dist/index.js": "dist/index.js", "package/dist/spec-config.yaml": "dist/spec-config.yaml", "package/dist/spec.md": "dist/spec.md" }, "part": { "ecosystem": "npm", "name": "@google/design.md", "version": "0.5.0" } }
+    ],
+    "start": { "windows-x64": [ "{runtime}", "{engine}/dist/index.js" ], "linux-x64": [ "{runtime}", "{engine}/dist/index.js" ] },
+    "test": [ "--version" ],
+    "releasedOn": "2026-12-10",
+    "readOn": "2026-12-27",
+    "sums": { "windows-x64": "3d846af75629788b403eb1221210914c709a63de0648879d0d50f9a43fdee39f", "linux-x64": "3d846af75629788b403eb1221210914c709a63de0648879d0d50f9a43fdee39f" }
   }
 ] }

@@ -1,0 +1,22 @@
+{
+  "name": "Shelf",
+  "skip": "Skip to the books",
+  "language": "العربية",
+  "menu": "Main",
+  "books": "Books",
+  "rules": "House rules",
+  "welcome": "Borrow a book from your neighbours",
+  "search": "Search by title",
+  "find": "Find",
+  "found": { "one": "1 book found", "many": "{count} books found" },
+  "borrow": "Borrow",
+  "borrowed": "Reserved for you until Thursday",
+  "save": "Add to my list",
+  "saved": "On your list",
+  "pages": "{count} pages",
+  "more": "{percent} more readers than last year",
+  "ask": "Questions? Call {phone}",
+  "cover": "Cover of {title}",
+  "back": "Back to all books",
+  "overdue": "One book is overdue"
+}
