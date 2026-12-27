@@ -16,9 +16,16 @@ const OWNER = 'owner', PACKAGE = /^\.wizzed\/packages\/([^/]+)\.json$/;
 const SUMMED = /-[0-9a-f]{8}-[0-9a-f]{16}\.json$/; // The name of a record that core/decide.js wrote ends with its checksum.
 const today = () => new Date().toISOString().slice(0, 10);
 
+// A level is that of one pack or of one component.
+const levelFaults = ({ pack, component, from, to }) => [
+  ...([pack, component].filter(x => typeof x === 'string').length === 1 ? [] : [{ path: 'details', message: 'needs either pack or component' }]),
+  ...Object.entries({ from, to }).filter(([, n]) => ![0, 1, 2, 3].includes(n)).map(([field]) => ({ path: `details.${field}`, message: 'must be a level from 0 to 3' })),
+];
+
 const parseDecision = (text, label) => schemaCheck.parse('decision', text, label, d => [
   ...(d.type === 'change' ? ['package', 'class'].flatMap(f => d[f] === null ? [{ path: f, message: 'is missing: a decision about a change names it' }] : []) : []),
   ...(d.type === 'contract' && typeof d.details.objective !== 'string' ? [{ path: 'details.objective', message: 'is missing: a decision about a contract names its objective' }] : []),
+  ...(d.type === 'level' ? levelFaults(d.details) : []),
   // Whatever was decided: of a milestone the class is the highest of its packages (R2-21).
   ...(d.decision === 'accept' && d.class === 'protected' && d.qualifiedReviewer === null ? [{ path: 'qualifiedReviewer', message: 'is missing: a protected change needs the name of the qualified person' }] : []),
   ...(Number.isNaN(Date.parse(d.at)) ? [{ path: 'at', message: `"${d.at}" is not a time` }] : []),

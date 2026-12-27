@@ -30,6 +30,7 @@ function classify(profile, paths, weakened = [], fits = matches) {
   apply('protected', 'ci.paths', touched(profile.ci.paths));
   apply('protected', 'product plan', touched(planPaths(profile))); // R3-44: only the owner changes what will be built.
   apply('protected', 'classes.protected', touched(profile.classes.protected));
+  for (const rule of profile.packRules ?? []) apply(rule.class, `pack ${rule.pack}`, touched(rule.when)); // A pack can only raise a class (core/packs.js).
   for (const [fact, value] of Object.entries(profile.facts)) {
     if (value === 'yes' || value === 'several') apply('protected', `facts.${fact} is ${value}`, concerned(fact));
   }

@@ -44,12 +44,25 @@ An error or a warning has a code, a message and often a hint. The code stays the
 | `NO_PROOF` | Warning: no check of the project shows for a component that it behaves as wanted, or that it is safe. It stops nothing |
 | `NO_DOCUMENT` | Warning: a component has no documentation of a kind. It stops nothing |
 
+## Packs and levels
+These come from `wz profile --gaps` and `--level`. A pack that is missing or has a fault also stops every check, so that its rules do not vanish unseen.
+
+| Code | Meaning |
+|---|---|
+| `PACK_MISSING` | The profile names a pack that neither the target branch nor this `wz` has |
+| `NO_PACK` | Warning: a component has no pack for its technology, product or industry, and is not marked as familiar |
+| `TRAITS_UNANSWERED` | Warning: nobody said which traits a component has. It stops nothing |
+| `STANDARD_PACK_MISSING` | Warning: a pack is standard for a trait of the component, but it is not entered and no reason is given |
+| `PACK_OUT_OF_RANGE` | Warning: the project uses a version for which the pack was not made. Its level falls |
+| `PACK_VERSION_UNKNOWN` | Warning: the command of the pack does not tell the version of the project. Its level falls |
+| `LEVEL_REFUSED` | The pack or component cannot have this level, also with your yes. The message says what holds it down |
+
 ## Checks and evidence
 | Code | Meaning |
 |---|---|
 | `CHECK_FAILED` | A check failed. The hint names its log |
 | `CHECK_NOT_RUN` | A check could not run. The reason follows |
-| `CHECK_MISSING` | There is no evidence for this commit, or only from before the profile changed |
+| `CHECK_MISSING` | There is no evidence for this commit, or only from before the profile or one of its packs changed |
 | `CHECK_UNSTABLE` | The check passed and failed on the same commit. That counts as failed |
 | `NO_CHECK` | Warning: no check matches the changed files, so nothing is proven |
 | `NO_CHANGE` | The branch has no committed change. After a session: it committed nothing |

@@ -7,6 +7,9 @@ const { repositoryRoot, targetBranch, fileAt } = require('./git.js');
 const { probe } = require('./needs.js');
 const { controller } = require('./process-tree.js');
 const documents = require('./documents.js');
+const gapsOf = require('./gaps.js');
+const levels = require('./levels.js');
+const packs = require('./packs.js');
 const proof = require('./proof.js');
 const schemaCheck = require('./schema-check.js');
 
@@ -27,6 +30,7 @@ function contradictions(profile) {
   const needs = Object.keys(profile.needs), components = profile.components.map(c => c.id);
   profile.checks.forEach((c, i) => declared(`checks[${i}].needs`, c.needs, needs, 'needs'));
   if (profile.impact) declared('impact.needs', profile.impact.needs, needs, 'needs');
+  profile.components.forEach((c, i) => (c.packsLeftOut ?? []).forEach(({ pack }, j) => { if (c.packs.includes(pack)) fault(`components[${i}].packsLeftOut[${j}].pack`, `"${pack}" is also entered under packs`); }));
   (profile.documents ?? []).forEach((d, i) => declared(`documents[${i}].components`, d.components, components, 'components'));
   for (const fact of Object.keys(profile.factPaths)) if (!Object.hasOwn(profile.facts, fact)) fault(`factPaths.${fact}`, 'is not declared under facts');
   for (const [name, need] of Object.entries(profile.needs)) {
@@ -42,8 +46,8 @@ function draft(root) {
   try { return fs.readFileSync(path.join(root, FILE), 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; throw e; }
 }
 
-// The profile that counts: the one on the target branch (R1-06). { profile, target: { branch, ref, commit } }
-async function load(root) {
+// The profile that counts, as it is written: the one on the target branch (R1-06). { profile, target: { branch, ref, commit } }
+async function read(root) {
   const target = await targetBranch(root), text = await fileAt(root, target.commit, FILE);
   if (text === null) {
     throw new WzError(EXIT.wrongUse, 'NO_PROFILE', `The target branch ${target.branch} of this project has no ${FILE}`,
@@ -57,6 +61,13 @@ async function load(root) {
   return { profile, target };
 }
 
+// The same with what its packs add. Everything that checks or judges a change uses this one.
+const whole = (root, { profile, target }) => packs.applied(root, target.commit, profile, text => parse(text, `${FILE} on ${target.branch} with its packs`));
+async function load(root) {
+  const found = await read(root);
+  return { ...found, profile: await whole(root, found) };
+}
+
 // A named document that is not there is a fault of the file too (section 5.15), but it needs the files to be seen.
 function requireDocuments(profile, files, label) {
   const absent = documents.absent(profile, files);
@@ -66,19 +77,26 @@ function requireDocuments(profile, files, label) {
 const unknownFacts = profile => Object.keys(profile.facts).filter(f => profile.facts[f] === 'unknown');
 
 const profileCommand = {
-  usage: 'wz profile [--check]',
-  summary: 'Shows the profile of the target branch; with --check it also tries every need, names missing kinds of proof and of documentation, and reads the file in the worktree',
+  usage: 'wz profile [--check] [--gaps] | --level <0-3> --pack <pack> | --component <component> --reason <text>',
+  summary: 'Shows the profile of the target branch; with --check it also tries every need, names missing kinds of proof and of documentation, and reads the files in the worktree; --gaps names missing packs, traits and tools and shows the levels; --level records a level that the owner decides',
   words: [0, 0],
-  options: { check: { type: 'boolean' } },
-  async run({ options: { check }, cwd }) {
+  options: { check: { type: 'boolean' }, gaps: { type: 'boolean' }, level: { type: 'string' }, pack: { type: 'string' }, component: { type: 'string' }, reason: { type: 'string' } },
+  async run({ options, cwd }) {
+    const { check, gaps, level, pack, component, reason } = options, stray = ['pack', 'component', 'reason'].find(o => options[o] !== undefined);
+    const wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
+    if (level !== undefined && (check || gaps)) throw wrong('--level stands alone');
+    if (level === undefined && stray) throw wrong(`--${stray} belongs to --level`);
     const root = await repositoryRoot(cwd), here = draft(root);
+    if (level !== undefined) return levels.set({ root, ...await read(root) }, { level, pack, component, reason });
     const readHere = async () => { const label = `${FILE} in the worktree`, value = parse(here, label); requireDocuments(value, await documents.filesHere(root), label); return value; };
+    if (check) { const errors = (await packs.here(root)).flatMap(p => p.errors); if (errors.length) throw new WzError(EXIT.wrongUse, errors[0].code, errors[0].message, errors[0].hint, { errors }); }
     let found;
-    try { found = await load(root); } catch (e) {
+    try { found = await read(root); } catch (e) {
       if (check && e.code === 'NO_PROFILE' && here !== null) await readHere(); // Its faults come first.
       throw e;
     }
     const { profile, target } = found, unknown = unknownFacts(profile), warnings = [], errors = [], needs = [];
+    const all = check ? await whole(root, found) : profile;
     let missing = [], unproven = [], documented = { warnings: [], lines: [] }, proven = documented;
     if (unknown.length) warnings.push({ code: 'UNKNOWN_FACTS', message: `Not known: ${unknown.join(', ')}`, hint: 'An unknown fact raises the class of a change' });
     if (check) {
@@ -89,23 +107,25 @@ const profileCommand = {
       }
       missing = documents.missing(profile, files);
       documented = documents.report(missing);
-      unproven = proof.missing(profile, files);
+      unproven = proof.missing(all, files);
       proven = proof.report(unproven);
       warnings.push(...proven.warnings, ...documented.warnings);
     }
-    if (check && Object.keys(profile.needs).length) {
+    if (check && Object.keys(all.needs).length) {
       const control = await controller();
       try {
-        for (const [name, need] of Object.entries(profile.needs)) needs.push(await probe(name, need, { cwd: root, control }));
+        for (const [name, need] of Object.entries(all.needs)) needs.push(await probe(name, need, { cwd: root, control }));
       } finally { await control.close(); }
       warnings.push(...control.warnings);
       for (const n of needs) if (!n.present) errors.push({ code: 'NEED_ABSENT', message: n.message });
     }
+    const lacks = gaps ? await gapsOf.report({ root, profile, target }) : null;
+    if (lacks) { warnings.push(...lacks.warnings); errors.push(...lacks.errors.filter(e => !errors.some(x => x.message === e.message))); }
     return {
-      data: { profile, target, unknownFacts: unknown, needs, missingProof: unproven, missingDocuments: missing }, warnings, errors, exitCode: errors.length ? EXIT.notReady : EXIT.done,
-      text: [`${profile.project}, from ${target.ref} at ${target.commit.slice(0, 12)}`, JSON.stringify(profile, null, 2), ...needs.filter(n => n.present).map(n => n.message), ...proven.lines, ...documented.lines].join('\n'),
+      data: { profile, target, unknownFacts: unknown, needs, missingProof: unproven, missingDocuments: missing, ...lacks?.data }, warnings, errors, exitCode: errors.length ? EXIT.notReady : EXIT.done,
+      text: [`${profile.project}, from ${target.ref} at ${target.commit.slice(0, 12)}`, JSON.stringify(profile, null, 2), ...needs.filter(n => n.present).map(n => n.message), ...proven.lines, ...documented.lines, ...lacks?.lines ?? []].join('\n'),
     };
   },
 };
 
-module.exports = { FILE, parse, load, unknownFacts, profileCommand };
+module.exports = { FILE, parse, read, load, unknownFacts, profileCommand };

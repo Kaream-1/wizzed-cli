@@ -238,4 +238,4 @@ const notNamed = profile => [
   ...(profile.entryPoints ? [] : ['entry points: the profile names no command that lists them']),
 ];
 
-module.exports = { tree, filesHere, componentOf, missing, absent, report, gapsOf, line, follow, deadLinks, examplesAt, names, undocumented, checks, notNamed };
+module.exports = { tree, filesHere, componentOf, missing, absent, report, gapsOf, line, follow, deadLinks, examplesAt, names, undocumented, checks, notNamed, compare, conclude };

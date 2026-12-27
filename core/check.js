@@ -6,6 +6,8 @@ const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
 const { git, withoutPlaces, repositoryRoot, presentBranch } = require('./git.js');
 const { matches } = require('./paths.js');
+const findings = require('./findings.js');
+const packs = require('./packs.js');
 const engines = require('./engines.js');
 const { probe } = require('./needs.js');
 const { controller } = require('./process-tree.js');
@@ -208,7 +210,7 @@ async function inCleanCopy({ root, profile }, commit, checks, record, { base, sc
 async function whileWorking(at) {
   const { root, profile, target } = at, claim = ownClaim(at), { base, paths } = await changes(root, target);
   const weaker = await weakened.inChange(root, profile, { base, paths }, null);
-  const matching = select(profile, paths), now = matching.filter(c => c.stage === 'fast');
+  const matching = select(profile, paths), now = [...matching.filter(c => c.stage === 'fast'), ...findings.here(profile, root, base)];
   const level = classify(profile, paths, weaker);
   const takes = await intake.needed(root, target, paths, { base });
   const later = [...required(profile, paths, level.class).filter(c => !now.includes(c)), ...(paths.length ? builtIn(profile, { base }) : []), ...takes.checks].map(c => c.id);
@@ -246,15 +248,15 @@ async function commitNeeds({ root, profile, target, commit, branch }, names) {
   if (!checks.length) warnings.push(noCheck(paths));
   const tests = oldCode.testsIn(profile, tree, paths), untested = oldCode.untested(profile, paths, tests), gaps = proof.missingFor(profile, [...tree.keys()], paths);
   warnings.push(...takes.warnings, ...reasons.notes(weaker.filter(w => w.reason)), ...oldCode.untestedNotes(untested), ...proof.report(gaps).warnings);
-  return { base, changed: paths, tests, untested, gaps, level, weaker, scans, checks: [...checks, ...builtIn(profile, { commit, base }), ...takes.checks], warnings };
+  return { base, changed: paths, tests, untested, gaps, level, weaker, scans, checks: [...checks, ...builtIn(profile, { commit, base }), ...findings.checks(profile, { commit, base }, [...tree.keys()]), ...takes.checks], warnings };
 }
 
 // What the evidence says about the present commit.
 async function standing({ root, profile, target, commit }, checks, records) {
   const same = new Map([[target.commit, true]]);
   for (const { profileCommit: c } of records) {
-    // 1: the profile differs, or the rules for what comes in. 128: the commit is not known here.
-    if (!same.has(c)) same.set(c, (await git(['diff', '--quiet', c, target.commit, '--', FILE, intake.FILE], { cwd: root, accept: [0, 1, 128] })).exitCode === 0);
+    // 1: the profile differs, a pack that it names, or the rules for what comes in. 128: the commit is not known here.
+    if (!same.has(c)) same.set(c, (await git(['diff', '--quiet', c, target.commit, '--', FILE, intake.FILE, ...packs.placesOf(profile)], { cwd: root, accept: [0, 1, 128] })).exitCode === 0);
   }
   return evidence.verdict(checks, records, c => same.get(c));
 }

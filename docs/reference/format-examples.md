@@ -124,3 +124,22 @@ One complete example of each file. `test/schema-check.test.js` compares them wit
 ```json
 { "productPlan": { "scope": "docs/plan/scope", "specification": "docs/plan/specification", "index": "docs/plan/requirements.md" } }
 ```
+
+### Pack, `pack.json`
+```json
+{ "schemaVersion": 1, "id": "example-pack", "type": "technology", "appliesTo": ["…"],
+  "versions": { "tested": "3.2", "range": ">=3.0 <4", "probe": ["example", "--version"], "match": "^example (\\S+)$" },
+  "sources": [ { "url": "…", "platformId": "… or null", "licence": "…", "read": "2026-12-23", "official": true } ],
+  "licence": "own text", "needs": {}, "standardFor": [], "checks": [], "riskRules": [ { "when": ["…"], "class": "careful" } ],
+  "weakenedTestMarkers": [], "engines": [], "level": 1,
+  "proof": [ { "project": "example", "commit": "…", "result": "example passed" } ],
+  "qualifiedPerson": null }
+```
+
+### Finding, `.wizzed/findings/<id>.json`
+```json
+{ "schemaVersion": 1, "id": "f-007", "status": "confirmed", "statement": "…", "notFound": false,
+  "evidence": [ { "kind": "command", "ref": "…", "sha256": "…" } ],
+  "target": { "name": "…", "version": "…", "identity": "<sha or address and date>" },
+  "method": "…", "searchComplete": false, "limits": "…", "by": "…", "at": "…" }
+```
