@@ -128,7 +128,7 @@ The start script of a CI has one more: `RELEASE_REFUSED`. The release is missing
 | `RELEASE_UNKNOWN` | The network failed while the package was given back. Give it back again |
 | `NO_COORDINATION` | This device has no coordination repository, so there is nothing to renew, take over or resolve |
 | `WRONG_ADDRESS` | The address of the coordination repository holds a password or begins with "-" |
-| `COORDINATION_UNREACHABLE`, `COORDINATION_REFUSED`, `COORDINATION_DAMAGED` | The coordination repository gives no answer, does not accept what is sent, or holds something that is no claim |
+| `COORDINATION_UNREACHABLE`, `COORDINATION_REFUSED`, `COORDINATION_DAMAGED` | The coordination repository gives no answer, does not accept what is sent, or holds something that is no claim. If a package cannot be given back: a Git host never deletes the main branch of a repository, so choose another one there, for example `main` |
 | `SEVERAL_CLAIMS` | The session holds several packages on this branch. Release all but one |
 | `UNNAMED_SESSION` | Warning: the session has no name. Set `WZ_SESSION` and `WZ_AGENT` |
 | `NO_PACKAGE_FILE` | Warning: the package has no file in this commit, so its criteria are not known. For `wz run` an error: the file must be on the target branch |
