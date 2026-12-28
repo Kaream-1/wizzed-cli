@@ -6,7 +6,7 @@ const { spawnSync } = require('child_process');
 const { root, tempFolder, copyTree, wz } = require('./helpers.js');
 const { PARTS } = require('../core/guide.js');
 
-const RELEASE = ['core', 'adapters', 'schema', 'engines', 'install', 'packs', 'skills', 'templates', 'Tools', 'package.json'];
+const RELEASE = ['core', 'adapters', 'schema', 'engines', 'install', 'packs', 'skills', 'templates', 'workflows', 'Tools', 'package.json'];
 
 test('T3-58 the guide agrees with the release, and each planted fault fails the build', t => {
   const cwd = tempFolder(t);

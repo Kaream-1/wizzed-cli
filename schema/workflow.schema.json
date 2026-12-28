@@ -4,7 +4,7 @@
   "additionalProperties": false,
   "properties": {
     "schemaVersion": { "const": 1 },
-    "id": { "$ref": "#/$defs/name" },
+    "id": { "$ref": "#/$defs/stepId" },
     "trigger": {
       "type": "object",
       "required": ["type"],
@@ -19,16 +19,16 @@
         "required": ["id", "kind"],
         "additionalProperties": false,
         "properties": {
-          "id": { "$ref": "#/$defs/name" },
+          "id": { "$ref": "#/$defs/stepId" },
           "kind": { "enum": ["session", "check", "gate", "decide", "each"] },
           "when": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/condition" } },
           "session": { "enum": ["plan", "build", "review", "diagnose", "accept"] },
-          "skill": { "$ref": "#/$defs/name" },
-          "task": { "$ref": "#/$defs/name" },
+          "skill": { "$ref": "#/$defs/stepId" },
+          "task": { "$ref": "#/$defs/stepId" },
           "stage": { "enum": ["fast", "all", "journey"] },
           "question": { "enum": ["contract-and-plan", "milestone"] },
           "of": { "enum": ["packages", "phases"] },
-          "run": { "$ref": "#/$defs/name" },
+          "run": { "$ref": "#/$defs/stepId" },
           "then": { "enum": ["integrate"] }
         }
       }
@@ -36,7 +36,7 @@
     "onFailure": { "const": "classes" }
   },
   "$defs": {
-    "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "stepId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
     "condition": { "type": "string", "pattern": "^(fact:[A-Za-z][A-Za-z0-9]*|class:(ordinary|careful|protected)|result:[a-z0-9][a-z0-9-]*=(passed|failed|not_run)|outside-mandate)$" }
   }
 }

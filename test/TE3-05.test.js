@@ -43,11 +43,14 @@ test('TE3-05 without the final check, the review or a place in the plan nothing 
   await no('NOT_READY', 1, later);
   assert.match((await no('OUTSIDE_PACKAGE', 3, await p.finished(3, { ...ONE, 'src/export/three.txt': '3\n' }))).message, /src\/export\/one\.txt$/);
   assert.match((await no('OUTSIDE_PACKAGE', 3, await p.finished(3, { 'src/export/three.txt': '3\n', [PLAN]: p.show(BRANCH, PLAN).replace('Title of', 'Name of') + '\n' }))).message, /plan\.json$/);
-  assert.match((await no('NEED_NOT_INTEGRATED', 4, await p.finished(4, { 'src/export/four.txt': '4\n' }))).message, /it needs obj-1-p1/);
   await no('NO_PACKAGE', 9, before);
   await no('NO_COMMIT', 1, 'nothing');
   // Taking the plan out of the mandate takes the right away, also for a package that is finished.
   const good = await p.finished(1, ONE);
+  // A need that is proven and not integrated: refused at the claim, and also if the work begins on that of the other package.
+  await assert.rejects(p.finished(4, { 'src/export/four.txt': '4\n' }), /NEED_NOT_VERIFIED[^]*its work is not in/);
+  p.git('checkout', '-q', 'main');
+  assert.match((await no('NEED_NOT_INTEGRATED', 4, await p.finished(4, { 'src/export/four.txt': '4\n' }, { from: good }))).message, /it needs obj-1-p1/);
   p.decide(p.agreement, { decision: 'reject', reason: 'not now' });
   await no('OBJECTIVE_NOT_APPROVED', 1, good);
 });
