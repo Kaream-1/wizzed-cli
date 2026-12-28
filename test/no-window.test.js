@@ -6,7 +6,7 @@ const { windows, tempFolder } = require('./helpers.js');
 const { real } = require('./real-engines.js');
 const engines = require('../core/engines.js');
 
-const pause = ms => new Promise(r => setTimeout(r, ms)), WAIT = 60_000;
+const pause = ms => new Promise(r => setTimeout(r, ms)), WAIT = 60_000, CONSOLES = ['ConsoleWindowClass', 'PseudoConsoleWindow', 'CASCADIA_HOSTING_WINDOW_CLASS'];
 
 // The windows that appear while work() runs: [{ program, kind }]
 async function seen(folder, work) {
@@ -27,14 +27,14 @@ test('T2-38: the browser opens no window on Windows', { skip: real.skip || (!win
     const run = words => new Promise((done, fail) => execFile(program, [...fixed, '--session', session, ...words], { env: given.env, timeout: 90_000, windowsHide: true }, (e, said) => e ? fail(e) : done(said)));
     try { await run(['open', 'data:text/html,<title>Trial</title><p>Hello']); assert.match(await run(['get', 'text', 'body']), /Hello/); await pause(1000); } finally { await run(['close']).catch(() => {}); }
   };
-  // Only windows of this engine count: a person or another test may open one meanwhile.
-  const own = found => found.filter(w => w.program.startsWith(place)), all = [];
+  // A console belongs to its program or to the terminal of Windows. A person may open a terminal meanwhile, so there only the program counts.
+  const own = found => found.filter(w => w.program.startsWith(place) || (process.env.CI && CONSOLES.includes(w.kind)));
   // Several at once, as the checks of one project come.
   assert.deepEqual(own(await seen(home, () => Promise.all(['one', 'two', 'three'].map(s => visit(s, given.words))))), []);
 
   // Proof that the list would show it: started directly, the browser does open one. Not on the computer of a person.
   if (process.env.CI) {
-    all.push(...await seen(home, () => visit('direct', given.words.slice(2))));
+    const all = await seen(home, () => visit('direct', given.words.slice(2)));
     assert.notDeepEqual(own(all), [], `the list of windows has only ${JSON.stringify(all)}`);
   }
 });
