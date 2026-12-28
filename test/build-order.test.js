@@ -101,6 +101,11 @@ test('the command writes the view, finds one that is out of date, and says what 
   const starts = text => text.split('\n').filter(l => /^  WP/.test(l)).map(l => l.trim().split(/ \(| waits/)[0]);
   const [status, today] = run('now'), [ready, next] = today.split('Open next');
   assert.equal(status, 0); assert.match(today, /^2 of 9 packages are built\./);
+  // The same with a test that is cut into files. A test of another requirement does not count.
+  const at = name => path.join(cwd, 'test', name), again = () => /^\d+/.exec(run('now')[1])[0];
+  fs.renameSync(at('T1-02.test.js'), at('T1-021.test.js')); assert.equal(again(), '1');
+  fs.renameSync(at('T1-021.test.js'), at('T1-02-data.test.js')); assert.equal(again(), '2');
+  fs.renameSync(at('T1-02-data.test.js'), at('T1-02.test.js'));
   assert.deepEqual([starts(ready).sort(), starts(next).sort()], [['WP1.03', 'WP2.01'], ['WP1.04', 'WP2.02', 'WP2.03']]);
   // With everything else built, the last one still waits for the owner.
   assert.match(run('now', 'WP1.03', 'WP1.04', 'WP2.01', 'WP2.02', 'WP2.03', 'WP2.04')[1], /Can start now:\n  none\n\nCan start once this is there:\n  WP3\.01 [^\n]*\n      waits for: O3$/);
