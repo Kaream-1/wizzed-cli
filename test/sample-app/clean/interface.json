@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "runsIn": "browser",
+  "design": "DESIGN.md",
+  "site": { "run": ["node", "server.js", "{port}"] },
+  "pages": ["/en/", "/en/books/1", "/ar/", "/ar/books/1"],
+  "texts": { "en": "texts/en.json", "ar": "texts/ar.json" }
+}

@@ -80,7 +80,7 @@ function now(extra) {
   const { all } = read(), done = built(all), decided = new Set(owner().filter(o => o.decided).map(o => o.id));
   for (const id of extra) { if (!all.has(id)) throw new Error(`${id} does not exist`); done.add(id); }
   let branches = [];
-  try { branches = require('child_process').execFileSync('git', ['for-each-ref', '--format=%(refname:short)', 'refs/heads', 'refs/remotes'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n'); } catch { /* No Git: no hint about branches. */ }
+  try { branches = require('child_process').execFileSync('git', ['for-each-ref', '--format=%(refname:short)', 'refs/heads', 'refs/remotes'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).split('\n'); } catch { /* No Git: no hint about branches. */ }
   const begun = p => branches.filter(b => new RegExp(`wp0*${p.phase}[.-]${p.id.split('.')[1]}(?!\\d)`, 'i').test(b));
   const say = p => `  ${p.id} (${p.size}, holds up ${p.holds}) ${short(p.text)}${p.finish.length ? `\n      before its end: ${p.finish.join(', ')}` : ''}${begun(p).length ? `\n      a branch exists, so ask who has it: ${begun(p).join(', ')}` : ''}`;
   const { free, held, next } = order.startable(all, done, decided);

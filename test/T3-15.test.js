@@ -31,6 +31,13 @@ test('T3-15 one project with each gap', t => {
   assert.deepEqual(r.data.levels.packs.map(p => [p.id, p.version]), [['checks', null], ['fits', '3.1.4'], ['outgrown', '4.0.1'], ['silent', null], ['tooled', '3.1.4']]);
 });
 
+test('T3-15 a need that asks about the component is probed for each one, and the runtime is never missing', t => {
+  const says = { probe: ['wz:runtime', '-e', 'console.log(process.argv[1])', '{component}'], match: '^good$' };
+  const r = gaps(t, [component('good', { packs: ['asks'] }), component('bad', { packs: ['asks'] }), component('other')], [[pack('asks', { needs: { own: says }, engines: ['runtime'] })]]);
+  assert.deepEqual(r.gaps, [['NEED_ABSENT', 'asks']]);
+  assert.match(r.errors[0].message, /^asks\/own\/bad: /);
+});
+
 test('T3-15 a project without a gap: nothing is named, and nothing changes in its profile', t => {
   const r = gaps(t, [component('good', { familiar: false, packs: ['fits'] })], [[pack('fits')]]);
   assert.deepEqual([r.exitCode, r.gaps], [0, []], JSON.stringify(r.errors));

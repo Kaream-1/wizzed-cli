@@ -96,16 +96,21 @@ const expected = engine => Object.hasOwn(engine.sums, system) || !engine.onlyFor
 const fault = (engine, state) => { const [code, text, hint] = FAULTS[state]; return { code, message: `The engine "${engine.id}" (${engine.name} ${engine.version}) ${text}${state === 'unsupported' && engine.onlyFor ? `. It is only for ${engine.onlyFor}` : ''}`, hint }; };
 
 // Without looking at the files first: only for the installer and for renewing, which have just done so. { words, env }
-// "{engine}" in the words of the release stands for the folder of the engine, because it runs in the folder of a project.
+// "{engine}" in the words of the release stands for the folder of the engine, because it runs in the folder of a project. "{runtime}" as
+// the program stands for the one that runs wz: such an engine is a script. "{release}" stands for the folder of the release, which may bring a
+// starter of its own for an engine.
 function startOf(engine, words, env, folder) {
   const [program, ...fixed] = engine.start[system];
-  return { words: [path.join(folder, program), ...fixed.map(w => w.replaceAll('{engine}', folder)), ...words], env: environment(engine, env) };
+  return { words: [program === '{runtime}' ? process.execPath : path.join(folder, program), ...fixed.map(w => w.replaceAll('{engine}', folder).replaceAll('{release}', RELEASE)), ...words], env: environment(engine, env) };
 }
 
-// What to start for these words: { words, env }. Words that name no engine stay as they are.
+// What to start for these words: { words, env }. Words that name no engine stay as they are. The runtime is the program that runs wz at
+// this moment, and it keeps the variables: what it starts belongs to the project or to a pack, and may start the product.
 async function command(words, env) {
   if (!words[0].startsWith(PREFIX)) return { words, env };
-  const id = words[0].slice(PREFIX.length), engine = list().engines.find(e => e.id === id);
+  const id = words[0].slice(PREFIX.length);
+  if (id === RUNTIME) return { words: [process.execPath, ...words.slice(1)], env };
+  const engine = list().engines.find(e => e.id === id);
   if (!engine) throw new WzError(EXIT.notReady, 'ENGINE_UNKNOWN', `This release of wz has no engine "${id}"`, 'Update wz, or correct the name', { data: { engine: id } });
   const state = await stateOf(engine);
   if (state !== 'ok') { const f = fault(engine, state); throw new WzError(EXIT.notReady, f.code, f.message, f.hint, { data: { engine: id } }); }

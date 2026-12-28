@@ -13,7 +13,7 @@ const startSkill = require('../core/start-skill.js');
 const { obtain } = require('./fetch.js');
 const { unpack } = require('./unpack.js');
 
-const PARTS = ['core', 'adapters', 'schema', 'engines', 'install', 'skills', 'templates', 'package.json'], USAGE = 'wz-install [--from <folder>] [--set <set>] | --back';
+const PARTS = ['core', 'adapters', 'schema', 'engines', 'install', 'packs', 'skills', 'templates', 'package.json'], USAGE = 'wz-install [--from <folder>] [--set <set>] | --back';
 const LINE = 400, AT_ONCE = 6, TEST_LIMIT = 120_000, windows = process.platform === 'win32';
 const releaseFolder = version => home('app', version);
 const remove = place => fs.rmSync(place, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
