@@ -25,6 +25,9 @@
 - **A window is known by its reset, within ten minutes.** Another reset before the old one has passed means another account; each keeps its own count.
 - **Only the fields that do something are accepted.** `undecidedTotal` and `sessions` come with the packages that use them (WP5.04, WP5.14).
 
+## Measured
+With the real program on Windows, 28 December 2026: the question beside a session gave the same two numbers as the one with a controller, 21 seconds against 13, and used no tokens. Interrupted, it ended at once. No real session was run with a budget; the tests use the stand-in.
+
 ## Limits
 - **The first reserves** (10 % of the 5-hour window, 2 % of the week) and their upper ends (30 % and 6 %) are proposals. No real session was measured for them.
 - **A session can end above a limit** by what is used within five minutes.
