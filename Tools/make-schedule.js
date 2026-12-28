@@ -69,7 +69,8 @@ function build(plan = read()) {
 
 // Built = every requirement of the package has its test on this branch, or the package stands on the line in the Scope Index.
 function built(all) {
-  const has = r => fs.existsSync(path.join(root, 'test', `T${r.replace(/^R/, '')}.test.js`));
+  // The test of a requirement may be cut into files that run side by side: T4-36-data.test.js, T4-36-program.test.js.
+  const tests = fs.readdirSync(path.join(root, 'test')), has = r => { const name = `T${r.replace(/^R/, '')}`; return tests.some(f => f === `${name}.test.js` || (f.startsWith(`${name}-`) && f.endsWith('.test.js'))); };
   const index = fs.readFileSync(path.join(root, 'Scope', 'WIZZED-Scope-Index.md'), 'utf8');
   const line = (/^\*\*Built without a test file:\*\*.*$/m.exec(index) || [''])[0];
   const listed = new Set(line.match(/WP\d+\.\d\d/g) || []);
