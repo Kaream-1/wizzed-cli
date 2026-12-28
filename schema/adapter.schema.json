@@ -213,6 +213,41 @@
             "$ref": "#/$defs/text"
           }
         }
+      },
+      "properties": {
+        "message": {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "enum": [
+                "running",
+                "restart",
+                "queued"
+              ]
+            },
+            "note": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        }
+      }
+    },
+    "goingOn": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "talking": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
       }
     }
   },

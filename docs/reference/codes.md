@@ -304,6 +304,12 @@ These come from `wz run`.
 | `AGENT_OLD` | Warning of the doctor: the agent is older than its adapter needs. Update it |
 | `AGENT_UNKNOWN` | Warning of the doctor: the agent is here but does not tell its version |
 | `AGENT_NOT_TRIED` | Exit code 4. This agent has not passed a trial with Wizzed yet, so it gets no session. As a warning of `wz doctor --agents`: the same, before one starts |
+| `CANNOT_GO_ON` | Warning: the agent could not go on in a session that was cut off, although its adapter says that it can. A new session did it, and read the old conversation |
+| `ABILITY_NOT_TRUE` | Warning of the doctor: the same, until it worked once |
+| `MESSAGE_WAITS` | Warning: a message of the owner has not reached a session yet. It arrives with the next one |
+| `MESSAGE_UNKNOWN` | Warning: a file lies among the messages that no person wrote with `wz run --tell`. No session got it |
+| `MESSAGE_FORBIDDEN` | Warning of `wz run --tell`: the message names a command that no session may run. It is sent, and the command stays refused |
+| `MESSAGE_FAILED` | Warning: the input of a session could not be served. What did not arrive waits for the next session |
 | `AGENT_SIGNED_OUT` | Warning of `wz doctor --agents`: nobody is signed in to this agent on this device |
 | `AGENT_SIGN_IN_UNKNOWN` | Warning of `wz doctor --agents`: the agent does not tell whether it is signed in. The message says why |
 | `AGENT_LIMITS_UNKNOWN` | Warning of `wz doctor --agents`: the limits of the plan cannot be read. Without them no session starts |

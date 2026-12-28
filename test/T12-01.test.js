@@ -20,10 +20,10 @@ function recorder(p, id) {
   const as = async (session, work) => { const was = process.env.WZ_SESSION; process.env.WZ_SESSION = session; try { await work(); } finally { if (was === undefined) delete process.env.WZ_SESSION; else process.env.WZ_SESSION = was; } await new Promise(r => setTimeout(r, 3)); };
   let count = 0;
   const me = {
-    async session(result, { step = 'build', tokens = TOKENS, activity } = {}) {
+    async session(result, { step = 'build', tokens = TOKENS, activity, goesOn } = {}) {
       const key = `${id}-session-${++count}`, commit = head();
       await as(`run-${id}`, async () => {
-        await journal.append(where(), { action: 'session-start', key, commit, phase: 'intent' });
+        await journal.append(where(), { action: 'session-start', key, commit, phase: 'intent', ...(goesOn && { result: { step, goesOn } }) });
         if (activity) await journal.append(where(), { action: 'activity', key, commit, phase: 'note', result: activity });
         if (result) await journal.append(where(), { action: 'session-start', key, commit, phase: 'result', exitCode: 0, usage: { session: tokens && { tokens, usd: null } },
           result: { step, outcome: 'finished', reason: null, agent: 'one', version: '2.0.0', model: 'm', usedModel: 'm-9', wizzed: '0.1.0', had: { skills: [{ name: 'build', sha256: 'a'.repeat(64) }], packs: [], lessons: [] }, refused: 0, ended: 'normal', ...result } });
@@ -62,7 +62,7 @@ test('T12-01: ten packages, counted by hand', async t => {
     'p-02': async r => { await r.session({}); r.commit('a'); await r.check(false); await r.session({}); r.commit('b'); await r.check(); await r.review(); await r.say('accept'); },
     'p-03': async r => { await r.session({}); r.commit('a'); await r.check(); await r.review([major, minor, open, small, refuted]); await r.session({}); r.commit('b'); await r.check(); await r.review([minor]); await r.say('accept'); },
     'p-04': async r => { await r.session({ outcome: 'changed', reason: 'the context is full' }); await r.session({}); r.commit('a'); await r.check(); await r.review(); await r.say('accept'); },
-    'p-05': async r => { await r.session({ outcome: 'limit', reason: 'the limit of the plan is reached' }); await r.session({}); r.commit('a'); await r.check(); await r.review(); await r.say('accept'); },
+    'p-05': async r => { await r.session({ outcome: 'limit', reason: 'the limit of the plan is reached' }); await r.session({ outcome: 'unavailable', reason: 'no such session', outside: true, began: false }, { goesOn: 'p-05-session-1' }); await r.session({}); r.commit('a'); await r.check(); await r.review(); await r.say('accept'); },
     'p-06': async r => { await r.session(null, { activity: { refused: 2 } }); await r.session({ refused: 1 }); r.commit('a'); await r.check(); await r.review(); await r.say('accept'); },
     'p-07': async r => { await r.session({}, { tokens: null }); r.commit('a'); await r.check(); await r.review(); await r.say('accept'); },
     'p-08': async r => { r.commit('a'); await r.check(true, 's-p-08'); await r.review(); await r.say('accept'); },
@@ -76,7 +76,7 @@ test('T12-01: ten packages, counted by hand', async t => {
     'p-02': [2, 1, [F('F3', 'unit', print)], [], 0, times(3), 3],
     'p-03': [2, 1, [F('F3', 'review', found(major)), F('F3', 'review', found(open))], [major.claim, minor.claim], 0, times(4), 4],
     'p-04': [1, 0, [], [], 0, times(3), 3],
-    'p-05': [1, 0, [F('F1', 'session', fingerprint.of('session', 'the limit of the plan is reached'))], [], 0, times(3), 3],
+    'p-05': [1, 0, [F('F1', 'session', fingerprint.of('session', 'the limit of the plan is reached'))], [], 0, times(4), 4],
     'p-06': [2, 0, [F('F2', 'session', fingerprint.of('session', 'cut_off'))], [], 3, U, 3],
     'p-07': [1, 0, [], [], 0, U, 2],
     'p-08': [U, U, [], [], U, U, 2],

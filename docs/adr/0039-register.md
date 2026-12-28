@@ -30,3 +30,4 @@ OpenCode has no adapter yet, so it is not in the register. Known so far, and not
 - **"Signed in" is what the program says.** Whether the service still accepts it shows only the reading of the limits or a session.
 - **The trial says that the adapter worked once with that version,** not that each ability is true. R4-18 proves that.
 - **The trials of skills** (`Tools/skills/trial.js`) start their agent through `adapters/skill-trials/`, without the register. That is a tool for the makers of Wizzed.
+- **`goOn`, `message` and `list`** have values since WP4.14 ([0042](0042-go-on-and-message.md)).

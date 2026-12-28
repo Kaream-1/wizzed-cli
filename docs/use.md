@@ -212,7 +212,7 @@ To give it less, write a `budget` into the [device settings](reference/formats.m
 | What failed | What `wz` does | How often |
 |---|---|---|
 | Network, service, or the limit of your plan | Waits 1, 2, 4, 8, 16 and 32 minutes, then goes on | 6 waits in a run. They do not count as an attempt |
-| A session crashed or printed nothing for 10 minutes | A new session goes on from the last commit | 2 |
+| A session crashed or printed nothing for 10 minutes | Another session goes on from the last commit | 2 |
 | The final check failed, or the review found something serious | A repair session gets exactly what failed | 2 |
 | The same failure came twice, or both repairs did not help | A diagnose session looks for the cause in a copy that is thrown away. It has to name a command that it ran and a line that this command printed; otherwise it is refused. Then one more session builds | 1 |
 | The package cannot work as it is, or only you can decide something | Stops and shows it | – |
@@ -223,6 +223,10 @@ A used-up [budget](#say-how-much-of-your-plan-wz-may-use) is no failure: the run
 When these limits are used up, the package stops, also for the next run. A changed file of the package, or a return with `wz review --decide return`, begins the count again.
 
 **Stop it at any time,** in one of three ways: `Ctrl+C`; `wz run --stop` in another terminal; or a file named `stop` in the folder `.wizzed` of your user profile, which stops every project and lets no run start until you remove it. The session ends with all its programs, its work is saved, and the next run goes on from there.
+
+**A session that was cut off in its step is gone on with,** by a limit, a crash, a stop, or because `wz` itself ended. If the agent can, the next session has the conversation of the old one. If not, it is a new session that can read that conversation in a fixed size. In both ways `wz` first compares everything with what is really there, and the bans that count now hold. `wz` does not take up the old conversation of a session that was full, took too long or fell silent.
+
+**Say something to a session that works,** in another terminal: `wz run --tell p-012 "Use the short names"`. `wz` says in which way it arrives, because that depends on the agent: in the turn that runs, by a stop after which the session goes on, or with the next session. It arrives once, also if you send it twice, and it is not lost if the session ends before it. If it comes during the final check or the review, one more session takes it up. It gives no further right, path or limit, and changes no criterion. Only you can do this, at a terminal; a session cannot.
 
 **These also stop a run:** a new dependency or a change of `wizzed.json` that the package does not name by its file name under `touches`, a file about which a fact in the profile is still `unknown`, a check that cannot run, and a check that fails on the target branch too. Repair the target branch first in that case.
 

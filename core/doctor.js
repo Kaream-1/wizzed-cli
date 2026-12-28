@@ -79,6 +79,7 @@ async function agentStates(cwd, all = adapters.list(), known = []) {
   const warnings = found.flatMap(f => f.state === 'older' ? [{ code: 'AGENT_OLD', message: `The agent "${f.id}" has version ${f.version}; its adapter needs ${f.min}`, hint: 'Update the agent' }]
     : f.state === 'unknown' ? [{ code: 'AGENT_UNKNOWN', message: `The agent "${f.id}" is here but does not tell its version`, hint: null }] : []);
   for (const f of found) if (f.state !== 'absent' && !f.memoryOff) warnings.push({ code: 'AGENT_MEMORY', message: `The own memory of the agent "${f.id}" cannot be switched off, so it may not review`, hint: null });
+  for (const a of all) if (register.untrue(a)) warnings.push({ code: 'ABILITY_NOT_TRUE', message: `The agent "${a.id}": ${register.notTrue(a)}`, hint: 'wz goes on with a new session, which reads the old conversation' });
   return { found, warnings, errors: [] };
 }
 const agentLine = f => `${AGENT_STATES[f.state].padEnd(12)}${f.id}  ${f.version ?? 'version unknown'}${f.state === 'newer' ? `, tried up to ${f.maxTested}` : ''}`;
@@ -88,12 +89,13 @@ const PARTS = [['AGENT_NOT_TRIED', f => f.trial === null, () => 'has not passed 
   ['AGENT_SIGNED_OUT', f => f.signedIn === false, () => 'is signed out', 'Sign in to it. wz does not do that'],
   ['AGENT_SIGN_IN_UNKNOWN', f => f.signedIn === register.UNKNOWN, f => `does not tell whether it is signed in: ${f.reasons.signedIn}`, null],
   ['AGENT_LIMITS_UNKNOWN', f => f.limits === register.UNKNOWN && f.signedIn !== false, f => `does not tell its limits: ${f.reasons.limits}`, 'No session starts without them']];
-const lacking = f => Object.entries(f.abilities).filter(([, status]) => status !== 'supported').map(([name, status]) => `${name} ${status}`);
+const ARRIVES = { running: 'in the turn that runs', restart: 'by a stop, after which it goes on', queued: 'with the next session' };
+const lacking = f => Object.entries(f.abilities).filter(([name, status]) => status !== 'supported' && name !== 'message').map(([name, status]) => `${name} ${status}`);
 function agentText(f) {
   if (!f.installed) return [`${f.agent}  not on this device`];
   const limits = f.limits === register.UNKNOWN ? register.UNKNOWN : f.limits.windows.map(w => `${w.windowKey} ${w.usedPercent} %`).join(', ');
   return [`${f.agent}  ${f.version === register.UNKNOWN ? 'version unknown' : `${f.version} (${f.versionState})`}`, `  signed in: ${{ true: 'yes', false: 'no' }[f.signedIn] ?? register.UNKNOWN}${f.signInEnds === register.UNKNOWN ? '' : `, until ${f.signInEnds.slice(0, 10)}`}`,
-    `  trial: ${f.trial ? `passed with ${f.trial.version} on ${f.trial.at}` : 'none passed'}`, `  models: ${f.models.join(', ')}`, `  limits: ${limits}`,
+    `  trial: ${f.trial ? `passed with ${f.trial.version} on ${f.trial.at}` : 'none passed'}`, `  models: ${f.models.join(', ')}`, `  a message of the owner arrives ${ARRIVES[f.abilities.message] ?? 'with the next session'}`, `  limits: ${limits}`,
     `  can do: ${Object.entries(f.abilities).filter(([, status]) => status === 'supported').map(([name]) => name).join(', ') || 'nothing for certain'}`, ...(lacking(f).length ? [`  not or not wholly: ${lacking(f).join(', ')}`] : [])];
 }
 async function registerOf({ cwd }, all = adapters.list()) {

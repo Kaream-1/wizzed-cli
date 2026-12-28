@@ -30,6 +30,9 @@ const shared = require('./shared-claim.js');
 const packet = require('./packet.js');
 const handoff = require('./handoff.js');
 const session = require('./session.js');
+const adapters = require('./adapters.js');
+const goOn = require('./go-on.js');
+const message = require('./message.js');
 const { skill } = require('./skill.js');
 const { sha256 } = require('./records.js');
 const terminal = require('./terminal.js');
@@ -106,8 +109,9 @@ async function onObjective(at, name, p) {
   return { start: commit, why, taken: again };
 }
 
+// `words`: how many messages of the owner wait. They open a package again that is proven and not merged.
 // Where this run begins: { claim or null, claimId, branch, start, tree, entries, state, adopt }. Only reads.
-async function beginning(at, name) {
+async function beginning(at, name, words) {
   const { root, profile: { project }, target } = at, claim = readClaim(project, name);
   if (claim && !(claim.session.startsWith(RUN) && claim.process && !await isRunning(claim.process, claim.claimedAt))) throw held(claim);
   const first = await rebuild({ ...at, commit: (at.against ?? target).commit, branch: null }, { holder: claim?.claimId ?? null }), p = first.packages.get(name);
@@ -123,7 +127,7 @@ async function beginning(at, name) {
   // A run that was proven but not reviewed, or has findings to repair, goes on: its handoff says so.
   const earlier = p.last ? entriesOf(first.journals, p.last.claimId) : [], open = earlier.some(e => e.action === 'record' && e.result?.next) && lastOf(earlier).next !== 'nothing';
   const there = at.objective ? await onObjective(at, name, p) : null, anew = Boolean(there?.start);
-  if (p.known === 'verified' && !returned && !open && !anew) throw refused('FINISHED', `${name} is finished: every criterion is proven at ${short(p.proof)}, on ${p.at.ref}`, p.at.ref === target.branch ? null : at.objective ? `It waits for its place on ${at.against.branch}` : 'It waits for the owner, who decides and merges');
+  if (p.known === 'verified' && !returned && !open && !anew && !(words && p.at.ref !== target.branch)) throw refused('FINISHED', `${name} is finished: every criterion is proven at ${short(p.proof)}, on ${p.at.ref}`, p.at.ref === target.branch ? null : at.objective ? `It waits for its place on ${at.against.branch}` : 'It waits for the owner, who decides and merges');
 
   const goesOn = p.at.ref !== target.branch && !anew, claimId = newClaimId(), branch = goesOn ? p.at.ref : `wz/${name}/${claimId.slice(0, 8)}`, tree = goesOn ? treeOf(first, branch) : null;
   if (tree && !isOurs(tree.path)) throw refused('BRANCH_OPEN', `The work on ${name} lies on ${branch}, which is open in ${tree.path}. A run needs a worktree of its own`, 'Commit there, and switch that folder to another branch');
@@ -154,7 +158,10 @@ async function planOf(at, name) {
   const paths = file.touches.length ? [...new Set([...all.filter(f => file.touches.some(t => matches(t, f))), ...file.touches.filter(t => !/[*?]/.test(t))])] : all;
   const found = classify(profile, paths), level = found.class, unknown = unknownIn(found);
   if (unknown) throw refused('UNKNOWN_FACT', `${name} touches what an unknown fact is about: ${unknown}`, SAY);
-  const choice = choose('build', level), begin = await beginning(at, name), last = lastOf(begin.entries);
+  const choice = choose('build', level), box = message.post(profile.project, name, choice.adapter);
+  await box.load(false);
+  const words = (await box.waiting()).length, begin = await beginning(at, name, words), last = lastOf(begin.entries);
+  if (words) last.next = 'session';
   if (begin.returned) Object.assign(last, { next: 'session', stop: { code: 'RETURNED', message: `The owner looked at ${short(begin.returned.commit)} and returned it: ${begin.returned.reason}` } });
   if (begin.why) last.stop = { code: begin.taken ? TAKEN : 'DOES_NOT_FIT', message: begin.why };
   // The package file of the state is the one of the target branch, too.
@@ -167,7 +174,8 @@ async function planOf(at, name) {
   if (begin.taken && past.some(f => f.code === TAKEN)) throw new WzError(EXIT.notReady, 'LIMITS_USED_UP', `${name} was taken out of ${at.objective} again after a diagnosis: ${begin.why}`, 'A person decides, or the plan changes');
   // What the last holding saved, if the worktree does not show it.
   const holding = { project: profile.project, package: name, claimId: begin.claim?.claimId ?? known.last?.claimId }, saved = last.next === 'session' && holding.claimId ? await checkpoints.offered(root, holding, begin.tree?.path ?? null, begin.start, lastKnown(begin.state.journals)) : null;
-  return { ...begin, ...last, name, objective: at.objective ?? null, file, packageFile, changed, since, due: last.next === 'session' && (begin.taken || failure.due(past)), saved, level, choice, facts, needs: needed(begin.state, name, begin.start).map(n => n.id), known: known.known,
+  const again = last.next === 'session' && (begin.taken || failure.due(past)), anew = Boolean(begin.returned || begin.why || again), cut = last.next === 'session' && !anew ? goOn.cutOf(begin.entries) : null;
+  return { ...begin, ...last, name, words, anew, cut, objective: at.objective ?? null, file, packageFile, changed, since, due: again, saved, level, choice, facts, needs: needed(begin.state, name, begin.start).map(n => n.id), known: known.known,
     packet: last.next === 'session' ? await packet.build(at, facts, { task: taskOf(name), stop: last.stop, saved, more: told(past) }) : null };
 }
 
@@ -193,6 +201,8 @@ function shown(plan, reading = null, limits = []) {
     `Next:     ${plan.due ? 'a diagnose session, then ' : ''}${STEP[next]}`,
     ...(next === 'session' ? [`Session:  ${choice.adapter.id}, model ${choice.model}, class ${level}, at most ${minutes()} minutes`, `Packet:   ${plan.packet.tokens} tokens, ${plan.packet.entries.length} entries${plan.packet.leftOut ? `, left out: ${plan.packet.leftOut}` : ''}`] : []),
     ...(reading ? [`Usage:    ${reading.windows.map(w => `${w.windowKey} ${w.usedPercent} %`).join(', ')}`, ...limits.map(l => `Limit:    ${l}`)] : []),
+    ...(plan.cut ? [`Goes on:  with what session ${plan.cut.id} did, which was cut off`] : []),
+    ...(plan.words ? [`Owner:    ${plan.words} ${plan.words === 1 ? 'message waits' : 'messages wait'} for the session`] : []),
     ...(needs.length ? [`Needs:    ${needs.join(', ')}: not proven here, checked with the claim`] : []),
     ...(adopt.length ? [`Files:    ${plan.facts.files.length} not committed, left by the last run and unchanged since`] : []),
     ...(plan.saved ? [`Saved:    a checkpoint of ${plan.saved.at} ${plan.saved.restore ? 'brings back the files that were not committed' : `holds other files. Compare: git diff ${plan.saved.commit}`}`] : []),
@@ -218,7 +228,7 @@ async function noteActivity({ root, profile }, claim, key, said, { place, from, 
 
 // The output of old sessions, with complete command lines in it, and each index that a wz left which was ended while it saved a checkpoint.
 function removeOldLogs() {
-  for (const [folder, ours] of [[home('state', 'sessions'), () => true], [home('state', 'runs'), n => /\.index(\.lock)?$/.test(n)]]) {
+  for (const [folder, ours] of [[home('state', 'sessions'), () => true], [home('state', 'conversations'), () => true], [home('state', 'runs'), n => /\.index(\.lock)?$/.test(n)]]) {
     let names;
     try { names = fs.readdirSync(folder).filter(ours); } catch (e) { if (e.code === 'ENOENT') continue; throw e; }
     for (const n of names) try { const place = path.join(folder, n); if (Date.now() - fs.statSync(place).mtimeMs > KEEP * 24 * 60 * 60 * 1000) fs.rmSync(place, { recursive: true, force: true }); } catch { /* The next run tries again. */ }
@@ -282,14 +292,31 @@ async function takeOver(at, plan, warnings) {
 async function sessions(at, plan, claim, run, { place, settings, now: first, signal }) {
   const { root, profile: { project } } = at, where = { project, claim }, set = await branches.withoutPush(root, home('state', 'runs', `${project}.gitconfig`));
   const warn = (code, message, hint = null) => { if (!run.warnings.some(w => w.code === code)) run.warnings.push({ code, message, hint }); };
-  const beside = asked => watching.watch({ ...asked, save: () => checkpoints.save({ root, claim, place, settings }) }), how = skill('build'), had = { skills: [{ name: 'build', sha256: sha256(how) }], packs: [], lessons: [] };
+  const { box } = run, { adapter } = plan.choice, called = box.way === 'restart' ? async () => (await box.waiting()).length > 0 : undefined;
+  const beside = asked => watching.watch({ ...asked, called, save: () => checkpoints.save({ root, claim, place, settings }) }), how = skill('build'), had = { skills: [{ name: 'build', sha256: sha256(how) }], packs: [], lessons: [] };
   terminal.tell(`The session works in ${place}. Ctrl+C ends it.`);
-  for (let now = first; ;) {
-    const { from, packet: { entries, tokens, leftOut, text } } = now;
+  const own = entriesOf(await journal.readAll(project), claim.claimId), before = plan.claim ? own : [...plan.entries, ...own], worked = own.some(e => e.action === 'session-start' && e.result?.step === 'build');
+  for (let now = { ...first, cut: plan.anew && !worked ? null : goOn.cutOf(before) }; ;) {
+    const { from, packet: { entries, tokens, leftOut, text } } = now, id = randomUUID(), mark = message.newMark(), words = await box.waiting();
+    const way = goOn.choose(adapter, now.cut, { folder: place, entries: entriesOf(await journal.readAll(project), claim.claimId).concat(plan.entries) });
+    const task = `${goOn.told(way)}${text}${message.told(mark, { now: words, earlier: way.goesOn ? [] : box.given() })}\n${way.goesOn ? '' : `${how}\n`}`;
     run.collected = false;
     await journal.append(where, { action: 'record', key: PACKET + from, phase: 'note', commit: from, result: { entries, tokens, leftOut, ...notedSettings(settings) } });
     // The skill does not count for the limit of the packet: a longer skill must not make a package too large.
-    const s = await session.run({ step: 'build', kind: plan.level, choice: plan.choice, task: `${text}\n${how}\n`, cwd: place, rights: 'edit', refuse: REFUSED, seconds: watching.LIMITS.session / 1000, signal, where, commit: from, before: now.before, set, had, beside }), { said, tree, faults } = s.seen;
+    for (const m of words) await box.sent(m, id, 'task');
+    let s = null;
+    try { s = await session.run({ id, goesOn: way.goesOn ?? null, folders: way.old ? [path.dirname(way.old)] : [], talk: box.way === 'running' ? at => message.talk({ ...at, adapter, post: box, mark, task, warn: why => warn('MESSAGE_FAILED', `The input of the session could not be served: ${why}`) }) : null,
+      step: 'build', kind: plan.level, choice: plan.choice, task, cwd: place, rights: 'edit', refuse: REFUSED, seconds: watching.LIMITS.session / 1000, signal, where, commit: from, before: now.before, set, had, beside }); } finally { for (const m of words) if (s?.began) await box.arrived(m, id); else m.step = 'written'; }
+    if (way.goesOn && !s.began && s.outcome === 'unavailable') {
+      // The reserve, once (Spec 04, section 8).
+      register.couldNot(adapter, { session: way.goesOn, reason: s.reason });
+      await journal.append(where, { action: 'record', key: goOn.NOTE + way.goesOn, phase: 'note', commit: from, result: { agent: adapter.id, reason: s.reason } });
+      warn('CANNOT_GO_ON', `The agent "${adapter.id}" could not go on in session ${way.goesOn}, although its manifest says so. A new session does it`, 'wz doctor --agents');
+      now = { ...now, cut: { id: way.goesOn, again: true } };
+      continue;
+    }
+    if (way.goesOn) register.could(adapter);
+    const { said, tree, faults } = s.seen;
     await noteActivity(at, claim, s.session, said, { place, from, tree });
     for (const w of s.warnings) warn(w.code, w.message, w.hint);
     if (faults.length) warn('CHECKPOINT_FAILED', `A checkpoint was not made, or not whole: ${faults.join('; ')}`, 'The files themselves are in the worktree');
@@ -301,7 +328,13 @@ async function sessions(at, plan, claim, run, { place, settings, now: first, sig
       const word = wordOf((await branches.collect({ root, place, branch: claim.branch, from, settings })).commits);
       if (word) return { stop: word };
     }
-    if (s.outcome === 'changed') {
+    if (s.called) {
+      await shared.guard(at, claim);
+      run.next = 'session';
+      if ((await branches.collect({ root, place, branch: claim.branch, from, settings })).faults.length) return { from }; // The usual way names them.
+      terminal.tell(`Session ${s.session} ended in order: ${s.reason}. It goes on with it.`);
+      now = { ...await fresh(at, plan, claim, run, { place, stop: null, past: [], before: null }), cut: { id: s.session, again: false } };
+    } else if (s.outcome === 'changed') {
       const next = await changeOver(at, plan, claim, run, { place, from, settings, ended: s });
       if (next.stop) return next;
       if (!next.packet) return { from };
@@ -497,6 +530,8 @@ async function steps(at, plan, claim, run, { before, signal }) {
   const { root } = at;
   if (run.next === 'nothing') return null;
   const place = run.worktree = await branches.prepare(root, claim, plan.start, { half: opened(plan.entries, 'worktree').length > 0, before: lastKnown(plan.state.journals) });
+  const box = run.box = message.post(plan.claim?.project ?? claim.project, plan.name, plan.choice.adapter);
+  await box.load();
   let now = { from: plan.start, packet: plan.packet, before, saved: plan.saved };
   // The failure that took the package out is counted like one of its own, and its cause is looked for before anything is repaired.
   if (plan.taken) await journal.append({ project: claim.project, claim }, { action: 'record', key: `${failure.FAILURE}${TAKEN}`, phase: 'note', commit: plan.start, result: { packageFile: plan.packageFile, run: claim.claimId, class: 'F3', code: TAKEN, next: 'diagnose', message: packet.oneLine(plan.why, 600) } });
@@ -512,6 +547,12 @@ async function steps(at, plan, claim, run, { before, signal }) {
     // A session that reviews can fail like one that builds.
     try { stop = await round(at, plan, claim, run, { place, now, signal }); } catch (e) { if (signal.aborted || !e.failure) throw e; stop = stopFrom(e); }
     if (signal.aborted && stop && !stop.severe) return halted();
+    if (!stop && (await box.waiting()).length) {
+      terminal.tell('A message of the owner came in the meantime. Another session takes it up.');
+      run.next = 'session';
+      now = await fresh(at, plan, claim, run, { place, stop: null, past: [], before: null });
+      continue;
+    }
     if (!stop?.failure) return stop;
     const then = await respond(at, plan, claim, run, stop, { place, signal });
     if (then.stop) return then.stop;
@@ -572,6 +613,9 @@ async function watched(at, plan, { asked = false } = {}) {
     try { lost = await finish(at, plan, claim, run, stop); } catch (e) { throw fault ?? e; } // The claim stays, and the next run takes it over.
     if (fault && !(fault instanceof WzError)) throw fault;
     if (lost && stop?.code !== lost.code) await stopNoted(claim.project, name, lost); // Not into the journal of the claim: somebody else may hold the package.
+    const unheard = run.box ? (await run.box.waiting()).length : 0;
+    if (unheard) run.warnings.push({ code: 'MESSAGE_WAITS', message: `${unheard} ${unheard === 1 ? 'message of the owner has' : 'messages of the owner have'} not reached a session yet`, hint: `wz run ${name} --watch` });
+    if (run.box?.strange.size) run.warnings.push({ code: 'MESSAGE_UNKNOWN', message: `Not from the owner, so no session got it: ${[...run.box.strange].join(', ')}`, hint: 'Only wz run --tell writes a message, at a terminal' });
     const end = lost ? { exitCode: lost.exitCode, ...lost.errors[0] } : stop;
     // The page on which the owner decides (section 6, step 7).
     let page = null;
@@ -610,6 +654,25 @@ function nameIn(root) {
   try { const { project } = JSON.parse(fs.readFileSync(path.join(root, 'wizzed.json'), 'utf8')); return packages.isId(project) ? project : null; } catch { return null; }
 }
 
+// A word of the owner for the session that works on a package (R4-63). It says in which way it arrives.
+const WAYS = { running: 'arrives in the turn that runs now, as soon as the tool that is at work has ended', restart: 'the session is ended in order and goes on with it', queued: 'waits, and arrives with the next session' };
+async function tellSession(at, name, given) {
+  terminal.required('send a message of the owner', 'The owner writes it at a terminal');
+  const here = await inPlan(at, name), { root, target, profile: { project } } = here;
+  if (!(here.planned?.get(name) ?? await packages.read(root, target.commit, name))) throw new WzError(EXIT.notReady, 'NO_PACKAGE_FILE', `${name} has no package file on ${target.branch}`, `.wizzed/packages/${name}.json`);
+  const claim = readClaim(project, name), works = Boolean(claim?.session.startsWith(RUN) && claim.process && await isRunning(claim.process, claim.claimedAt)), journals = await journal.readAll(project);
+  if (!works && (await rebuild({ ...here, commit: (here.against ?? target).commit, branch: null })).packages.get(name)?.known === 'verified') throw refused('FINISHED', `${name} is finished, so no session would get the message`, 'wz review --decide return --reason "<reason>: <text>" opens it again');
+  const { id, text, before } = await message.write(project, name, given);
+  if (before) return { data: { package: name, message: id, way: before.way ?? 'queued', step: before.step, again: true }, text: `This message was written at ${before.at} already and ${before.step === 'arrived' ? 'has arrived' : 'is on its way'}. It counts once. Other words make another message` };
+  const atWork = works && opened(entriesOf(journals, claim.claimId), 'session-start').some(e => (e.result?.step ?? 'build') === 'build'), way = atWork ? adapters.addition(adapters.get(claim.agent), 'message') : 'queued';
+  const plain = ` ${text.toLowerCase().replace(/\s+/g, ' ')} `, forbidden = [...bans.look().value?.bans ?? [], ...REFUSED.map(words => ({ kind: 'command', words }))].filter(b => b.kind === 'command' && plain.includes(` ${b.words.join(' ').toLowerCase()} `)).map(b => b.words.join(' '));
+  return {
+    data: { package: name, message: id, way, step: 'written', again: false },
+    warnings: forbidden.length ? [{ code: 'MESSAGE_FORBIDDEN', message: `The message names what no session may do: ${[...new Set(forbidden)].join(', ')}. It stays refused`, hint: 'A message widens no right' }] : [],
+    text: `Message for ${name}: ${WAYS[way]}. It widens no right, no path and no limit, and changes no criterion`,
+  };
+}
+
 async function askToStop(project) {
   let other = null;
   try { other = JSON.parse(fs.readFileSync(home('state', 'runs', `${project}.json`), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
@@ -638,26 +701,28 @@ async function inPlan(at, name) {
 const one = (at, name, { refit = null, ...more } = {}) => recorded(at.profile.project, name, async () => { const here = { ...await inPlan(at, name), refit }, plan = await planOf(here, name); return watched(await inPlan({ ...at, refit }, name), plan, more); }); // Asked again: planOf can have made the commit where it begins.
 
 const runCommand = {
-  usage: 'wz run <package> --watch | --dry | wz run --objective <id> --watch | wz run --stop | wz run --restart',
-  summary: 'Builds a package with sessions of an agent, in a worktree of its own, while a person watches: wz pushes the commits, runs the final check and has them reviewed, and repairs or diagnoses what fails, within limits. --dry says what would happen and starts nothing. --objective builds the packages of an approved objective one after the other, and merges each into the branch of the objective. --stop ends the run that works now. --restart lets runs start again after a severe error',
-  words: [0, 1],
-  options: { objective: { type: 'string' }, watch: { type: 'boolean' }, dry: { type: 'boolean' }, stop: { type: 'boolean' }, restart: { type: 'boolean' } },
-  async run({ words: [name], options: { objective: id, watch, dry, stop, restart: again }, cwd }) {
+  usage: 'wz run <package> --watch | --dry | wz run --objective <id> --watch | wz run --tell <package> "<text>" | wz run --stop | wz run --restart',
+  summary: 'Builds a package with sessions of an agent, in a worktree of its own, while a person watches: wz pushes the commits, runs the final check and has them reviewed, and repairs or diagnoses what fails, within limits. --dry says what would happen and starts nothing. --objective builds the packages of an approved objective one after the other, and merges each into the branch of the objective. --tell gives a message of the owner to the session of a package. --stop ends the run that works now. --restart lets runs start again after a severe error',
+  words: [0, 2],
+  options: { objective: { type: 'string' }, tell: { type: 'boolean' }, watch: { type: 'boolean' }, dry: { type: 'boolean' }, stop: { type: 'boolean' }, restart: { type: 'boolean' } },
+  async run({ words: [name, text], options: { objective: id, tell, watch, dry, stop, restart: again }, cwd }) {
     const root = await repositoryRoot(cwd), wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
     // A run can be stopped also when the profile became invalid since.
-    if (stop && !name && !watch && !dry && !again && nameIn(root)) return askToStop(nameIn(root));
+    if (stop && !name && !watch && !dry && !again && !tell && nameIn(root)) return askToStop(nameIn(root));
     const at = { root, ...await recorded(watch ? nameIn(root) : null, name ?? null, () => load(root)) }, { project } = at.profile;
-    if ([watch, dry, stop, again].filter(Boolean).length !== 1) throw wrong('Use one of --watch, --dry, --stop and --restart');
+    if ([watch, dry, stop, again, tell].filter(Boolean).length !== 1) throw wrong('Use one of --watch, --dry, --tell, --stop and --restart');
+    if (tell ? text === undefined : text !== undefined) throw wrong(tell ? 'Name the package, and write the message between quotation marks' : 'Only --tell takes a text');
     if (id !== undefined) {
       if (!watch || name) throw wrong('--objective goes with --watch, and without a package');
       if (!packages.isId(id)) throw wrong(`"${id}" cannot be the name of an objective`);
       terminal.required();
       return alone(project, id, () => recorded(project, null, () => runObjective(root, id, one)));
     }
-    if (Boolean(name) !== Boolean(watch || dry)) throw wrong(watch || dry ? 'Name the package' : 'This needs no package');
+    if (Boolean(name) !== Boolean(watch || dry || tell)) throw wrong(watch || dry ? 'Name the package' : 'This needs no package');
     if (stop) return askToStop(project);
     if (again) return restart(project);
     if (!packages.isId(name)) throw wrong(`"${name}" cannot be the name of a package`);
+    if (tell) return tellSession(at, name, text);
     if (watch) { terminal.required(); return alone(project, name, () => one(at, name)); }
     const plan = await planOf({ ...await inPlan(at, name), dry: true }, name), { branch, start, next, level, choice, needs } = plan;
     return {

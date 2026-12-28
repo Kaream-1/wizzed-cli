@@ -31,11 +31,11 @@ test('T4-31 wz is ended by force and the worktree is lost: the files come back f
 
   fs.rmSync(place, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   // Outputs of sessions, and what a wz left that was ended while it saved, go after 30 days.
-  const old = [p.at('state', 'sessions', 'old', 'output'), p.at('state', 'runs', 'old.index')], young = p.at('state', 'runs', 'young.index'), long = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+  const old = [p.at('state', 'sessions', 'old', 'output'), p.at('state', 'conversations', 'old', 'conversation.md'), p.at('state', 'runs', 'old.index')], young = p.at('state', 'runs', 'young.index'), long = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
   for (const f of [...old, young]) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, ''); }
-  for (const f of [path.dirname(old[0]), old[1]]) fs.utimesSync(f, long, long);
+  for (const f of [path.dirname(old[0]), path.dirname(old[1]), old[2]]) fs.utimesSync(f, long, long);
   const r = p.ok(await p.run()).data;
-  assert.deepEqual([...old, young].map(f => fs.existsSync(f)), [false, false, true]);
+  assert.deepEqual([...old, young].map(f => fs.existsSync(f)), [false, false, false, true]);
   assert.match(p.asked.join('\n'), /^Saved: .* brings back the files that were not committed$/m);
   assert.match(p.agent.seen('session')[1].input, /^## Checkpoint\n- Files as they were at .*They lie here now, not committed/m);
   assert.deepEqual([r.state, p.git('show', `${r.commit}:p-1/half.txt`), p.git('show', `${r.commit}:p-1/rest.txt`)], ['finished', half.trim(), 'rest']);

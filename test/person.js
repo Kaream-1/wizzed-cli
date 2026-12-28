@@ -7,6 +7,9 @@ const stdin = Object.assign(Readable.from([`${process.env.TEST_SAYS ?? 'y'}\n`])
 Object.defineProperty(process, 'stdin', { value: stdin });
 Object.defineProperty(process.stderr, 'isTTY', { value: true });
 
+// TEST_ABILITIES: what the adapters can do here, see abilities.js.
+if (process.env.TEST_ABILITIES) require('./abilities.js').abilities(JSON.parse(process.env.TEST_ABILITIES));
+
 // TEST_EVERY: so many milliseconds between two checkpoints.
 if (process.env.TEST_EVERY) Object.assign(require('../core/watch.js').LIMITS, { every: +process.env.TEST_EVERY, look: 100 });
 
