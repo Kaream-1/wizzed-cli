@@ -232,6 +232,7 @@ No command moves this branch yet. `wz objective --status` gives the first code a
 | `OBJECTIVE_NOT_APPROVED`, `PACKAGE_NOT_APPROVED` | The contract does not count, or the package lies outside the mandate. The reason follows |
 | `NO_PACKAGE`, `NO_COMMIT` | The plan has no package of this name, or there is no such commit |
 | `REVIEW_MISSING`, `REVIEW_FAILED` | Nobody has reviewed exactly this commit, or the review did not pass |
+| `SECURITY_MISSING`, `SECURITY_FAILED` | The commit needs a security pass and has none that counts, or the pass did not pass |
 | `NEED_NOT_INTEGRATED` | The package needs another one that is not on the branch |
 | `OUTSIDE_MANDATE` | The change is outside what the owner agreed to: its files, or its class |
 | `ALREADY_INTEGRATED`, `NOT_INTEGRATED` | The package is on the branch already, or it is not there |
