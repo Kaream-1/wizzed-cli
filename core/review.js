@@ -107,7 +107,7 @@ async function prepare(at, claim) {
   if (!data.ready) throw new WzError(EXIT.notReady, 'NOT_READY', `${commit.slice(0, 12)} is not ready, so there is nothing to review yet`, 'wz check --final', { errors: [{ code: 'NOT_READY', message: `${commit.slice(0, 12)} is not ready, so there is nothing to review yet`, hint: 'wz check --final' }, ...state.errors] });
   const name = claim?.package ?? (data.packages.length === 1 ? data.packages[0] : null);
   if (!name) throw new WzError(EXIT.notReady, 'NO_CLAIM', 'Nobody says which package this is', 'wz claim <package>');
-  const file = await packages.read(root, commit, name);
+  const file = at.planned?.get(name) ?? await packages.read(root, commit, name);
   if (!file) throw new WzError(EXIT.notReady, 'NO_PACKAGE_FILE', `${name} has no file in this commit, so nobody could say whether it does what was asked`, `.wizzed/packages/${name}.json`);
   const all = await packet.difference(root, data.base, commit), docs = await packet.documentsFor(at, all), before = await changedTree(root, target.commit);
   const view = async kind => { const previous = await earlier(at, name, kind); return { previous, ...packet.split(previous ? await packet.difference(root, previous.commit, commit) : all) }; };

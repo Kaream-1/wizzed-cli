@@ -1,17 +1,16 @@
 'use strict';
 // The command wz objective (Spec 03, section 9). It only reads: --check looks at drafts, also of single packages and specifications, --status says what the owner approved,
-// what stands on the branch of an objective, and which work has no goal. States and progress come with the scheduler.
+// how far it is, what stands on its branch, and which work has no goal. States and progress are those of core/scheduler.js.
 const { EXIT, WzError } = require('./envelope.js');
 const { present } = require('./check.js');
 const drafts = require('./drafts.js');
 const { approvals, plansOf, same, withoutGoal } = require('./approval.js');
-const journal = require('./journal.js');
 const objectives = require('./objectives.js');
-const { look } = require('./objective-branch.js');
 const { matches } = require('./paths.js');
 const planCheck = require('./plan-check.js');
 const productPlan = require('./product-plan.js');
 const { linked } = require('./product-plan-status.js');
+const { see } = require('./scheduler.js');
 
 const unknown = id => new WzError(EXIT.wrongUse, 'NO_OBJECTIVE', `There is no objective "${id}" here`, objectives.contractFile(id));
 
@@ -79,21 +78,21 @@ function branchOf(id, { started, head, packages, foreign, untested }) {
 const branchLines = b => b ? [`    ${b.name}: ${b.integrated.length ? `holds ${b.integrated.join(', ')}` : 'holds no package yet'}${b.untested ? `; ${b.untested} is not tried together with the others yet` : ''}`, ...b.takenOut.map(p => `    taken out: ${p.package}, ${p.why}`)] : [];
 
 async function status(at, only) {
-  const known = await approvals(at), list = known.objectives.filter(o => only === undefined || o.id === only), members = known.packages.filter(p => only === undefined || p.objective === only);
+  const { known, stands, objectives: worked, packages } = await see(at), list = known.objectives.filter(o => only === undefined || o.id === only), members = known.packages.filter(p => only === undefined || p.objective === only);
   if (only !== undefined && !list.length) throw unknown(only);
-  const given = { heads: known.heads, journals: await journal.readAll(at.profile.project) }, stands = new Map(await Promise.all(list.map(async o => [o.id, await look(at, o.id, given)]))), branches = new Map(list.map(o => [o.id, branchOf(o.id, stands.get(o.id))]));
+  const progress = id => worked.find(o => o.objective === id), stateOf = m => packages.find(p => p.package === m.package && p.objective === m.objective), branches = new Map(list.map(o => [o.id, branchOf(o.id, stands.get(o.id))]));
   const changed = list.filter(o => stands.get(o.id).started && stands.get(o.id).foreign).map(o => ({ code: 'OBJECTIVE_CHANGED', message: `${stands.get(o.id).foreign.message}. ${o.id} stops until a person has looked`, hint: null }));
   const orphans = withoutGoal(known).filter(o => only === undefined || o.id === only), said = x => x.approved ? 'approved' : `not approved: ${x.why.join('; ')}`;
   return {
     warnings: [...known.faults, ...changed],
     data: {
       target: at.target, withoutGoal: orphans,
-      objectives: list.map(({ id, contract, approved, why, planAt }) => ({ objective: id, title: contract?.title ?? null, goal: contract?.goal ?? null, approved, why, planAt, branch: branches.get(id) })),
-      packages: members.map(m => ({ package: m.package, title: m.title, objective: m.objective, approved: m.approved, why: m.why })),
+      objectives: list.map(({ id, contract, approved, why, planAt }) => ({ objective: id, title: contract?.title ?? null, goal: contract?.goal ?? null, approved, why, planAt, state: progress(id).state, done: progress(id).done, of: progress(id).of, milestones: progress(id).milestones, branch: branches.get(id) })),
+      packages: members.map(m => ({ package: m.package, title: m.title, objective: m.objective, approved: m.approved, why: m.why, state: stateOf(m).state, waits: stateOf(m).waits })),
     },
     text: [
-      `Objectives: ${list.length}, approved: ${list.filter(o => o.approved).length}`, ...list.flatMap(o => [`  ${o.id}: ${o.contract?.title ?? 'no title'}; ${said(o)}`, ...branchLines(branches.get(o.id))]),
-      `Packages: ${members.length}, approved: ${members.filter(m => m.approved).length}`, ...members.map(m => `  ${m.package}${m.objective ? ` (${m.objective})` : ''}: ${said(m)}`),
+      `Objectives: ${list.length}, approved: ${list.filter(o => o.approved).length}`, ...list.flatMap(o => [`  ${o.id}: ${o.contract?.title ?? 'no title'}; ${said(o)}${o.approved ? `; ${progress(o.id).state}, ${progress(o.id).done} of ${progress(o.id).of} packages finished` : ''}`, ...progress(o.id).milestones.map(m => `    ${m.id}: ${m.title}; ${m.detail === 'full' ? `${m.done} of ${m.of}` : 'not planned in full yet'}`), ...branchLines(branches.get(o.id))]),
+      `Packages: ${members.length}, approved: ${members.filter(m => m.approved).length}`, ...members.map(m => `  ${m.package}${m.objective ? ` (${m.objective})` : ''}: ${said(m)}${m.approved ? `; ${stateOf(m).state}` : ''}`),
       ...(orphans.length ? [`Without a goal of the owner: ${orphans.length}. This blocks nothing`, ...orphans.map(o => `  ${o.kind} ${o.id}: ${o.why}`)] : []),
     ].join('\n'),
   };

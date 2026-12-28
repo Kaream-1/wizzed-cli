@@ -12,6 +12,7 @@ const shared = require('./shared-claim.js');
 const { pushedWork, prepare } = require('./branch.js');
 const { present, required, recorder, inCleanCopy } = require('./check.js');
 const { provingChecks } = require('./packages.js');
+const { placed } = require('./planned.js');
 const journal = require('./journal.js');
 const recovery = require('./recovery.js');
 const schemaCheck = require('./schema-check.js');
@@ -95,7 +96,8 @@ const others = (differences, name) => differences.length ? [{ code: 'OTHER_DIFFE
 // The recovery and then the claim (section 5.14). It is refused as long as something is open that concerns the package.
 // `claimId`: a run names its branch after it, so it knows it before. With a coordination repository the package is held there first:
 // `over` is the claim that this one replaces there, `won` one of this device that is there already.
-async function claimPackage(at, name, who, claimId = newClaimId(), { over = null, won = null } = {}) {
+async function claimPackage(from, name, who, claimId = newClaimId(), { over = null, won = null } = {}) {
+  const at = await placed(from, name);
   const { profile: { project }, commit, target, branch } = at, key = `${branch}@${commit}`, warnings = [], common = shared.active();
   if (common && !over && !won) await shared.mustBeFree({ project, package: name });
   // A claim of this device that is taken over stays until the new one is certain.

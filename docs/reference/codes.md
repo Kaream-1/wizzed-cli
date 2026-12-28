@@ -239,7 +239,7 @@ These come from `wz run`.
 | `NOT_AN_INTERFACE` | Warning: a file in `contracts/` has no `schemaVersion`, so it was not read as an interface contract |
 
 ## The branch of an objective
-No command moves this branch yet. `wz objective --status` gives the first code as a warning; the others come from the part of `wz` that the later loop uses.
+`wz run --objective` moves this branch and gives these codes. `wz objective --status` gives the first one as a warning.
 
 | Code | Meaning |
 |---|---|
@@ -259,6 +259,12 @@ No command moves this branch yet. `wz objective --status` gives the first code a
 | `REMOVAL_CONFLICT` | A package cannot be taken out, because its lines changed since, and no other package could go too |
 | `OBJECTIVE_BROKEN` | The fast checks fail even without the packages that could go. Nothing was taken out |
 | `TARGET_BROKEN` | The target branch fails by itself, so it was not merged into the objective |
+| `MANDATE_USED` | The sessions of this objective used the share of the weekly limit that its mandate allows, counted over the last seven days. No further session starts |
+| `CONFLICT_UNPLANNED` | The target branch does not fit to the objective any more, and the plan cannot take a package that solves it, for example because the files lie outside the mandate |
+| `DOES_NOT_FIT` | In the handoff and the packet: the package does not fit to the branch of its objective any more, and a session joins both |
+| `NO_PROGRESS` | The same step of a package came a second time without any change, so the package stops |
+| `NOTHING_OFFERED` | The objective is not finished, and none of its packages can start. `wz next` says why |
+| `PUSH_LATER` | Warning: the branch of the objective is not in the remote repository yet. The next run pushes it |
 
 ## Agents
 | Code | Meaning |

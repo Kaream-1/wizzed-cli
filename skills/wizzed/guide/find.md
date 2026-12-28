@@ -7,6 +7,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | Question | Command |
 |---|---|
 | Where does the project stand, and what is next? | `wz state` |
+| Which package comes next, and why do the others wait? | `wz next` |
 | What is known about one package? | `wz state <package>` |
 | What belongs into the settings of the project, so that each session you start by hand gets the state and a warning before an edit without a claim? | `wz early <agent> --settings` |
 | Do the finished packages still hold after other files changed? | `wz state --verify` |
@@ -20,7 +21,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | What would a run do and tell its session? | `wz run <package> --dry` |
 | What has the owner to decide, and on what ground? | `wz review --page` |
 | What does a reviewer get to read? | `wz review --packet` |
-| What did the owner approve, what stands on the branch of an objective, and which work has no goal? | `wz objective --status` |
+| What did the owner approve, how far is an objective, what stands on its branch, and which work has no goal? | `wz objective --status` |
 | Are contract, plan, goals, draft packages and the specification of a change without a fault? | `wz objective --check` |
 | What does the product do now? | None: read `docs/behaviour/`, or the folder that the profile names under `behaviour` |
 | What of the product plan is proven, and which packages can start? | `wz plan --status` |
@@ -57,6 +58,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `outcome` | What became of each decided package. Nobody edits it: it can be made again from the other records | `~/.wizzed/records/outcomes/` | `wz` | `wz review --outcomes` |
 | `usage` | How much of the plan of an agent is used | In the evidence of a run | `wz` | `wz run <package> --watch` |
 | `envelope` | The form of every answer with `--json` | Nowhere, it is printed | `wz` | `wz state --json` |
+| `workflow` | The steps of a package, a repair and an objective | `<release>/workflows/` | Wizzed | `wz next` |
 | `adapter` | How `wz` speaks with one agent | `<release>/adapters/` | Wizzed | `wz doctor` |
 | `engines` | Which outside programs belong to the release | `<release>/engines/engines.json` | Wizzed | `wz doctor` |
 

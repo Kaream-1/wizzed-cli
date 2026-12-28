@@ -52,6 +52,6 @@ The tests ran with Git 2.39 too, so nothing here needs a newer one.
 
 ## Limits
 - **The journal is a file of this device.** On another device the branch counts as started elsewhere. Taking an objective over comes in Phase 4.
-- **Not built here:** the loop and the push of the branch (WP3.05), the milestone branch (WP3.07), decision cards and a new plan after a removal (WP3.06).
-- **`wz run` and `wz review` do not know packages of an objective yet.** Both compare with the target branch and read the package from its own file. WP3.05 has to give them `against` and `planned`; the places are `core/packet.js`, `core/run.js` and `prepare` in `core/review.js`.
+- **Not built here:** the milestone branch (WP3.07), decision cards and a new plan after a removal (WP3.06).
+- **The loop, the push of the branch and the way of `wz run` and `wz review` to a package of a plan** came with WP3.05: [0037](0037-scheduler.md).
 - **Only the fast checks run after an integration,** as the specification says. What needs all checks shows at the milestone.

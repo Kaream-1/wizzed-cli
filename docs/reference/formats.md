@@ -264,6 +264,25 @@ How an objective is divided. It lies on the branch `wz/obj/<id>`. `wz` looks the
 | `plan.changes[].revision`, `plan.changes[].at` | Which revision it made, and when |
 | `plan.changes[].what`, `plan.changes[].why` | What was changed, and the reason |
 
+## A workflow, `workflows/<id>.json`
+Shipped with the release: the steps of a package, of a repair and of an objective. It is data and no language, and a project does not write one.
+
+| Field | Meaning |
+|---|---|
+| `workflow.schemaVersion` | 1 |
+| `workflow.id` | Name, the same as that of the file |
+| `workflow.trigger.type` | What begins it: `controller`, `objective` or `failure` |
+| `workflow.steps` | The steps in their order |
+| `workflow.steps[].id` | Name of the step, used once |
+| `workflow.steps[].kind` | `session`, `check`, `gate` (goes on only if its conditions hold), `decide` (a person) or `each` (repeats another workflow) |
+| `workflow.steps[].when` | Conditions that must all hold: `fact:<name>`, `class:<class>`, `result:<step>=passed`, `failed` or `not_run`, or `outside-mandate`. Nothing else is accepted. Without them, a step that is no gate is left out |
+| `workflow.steps[].session`, `workflow.steps[].skill`, `workflow.steps[].task` | Which kind of session, with which skill, and a special task |
+| `workflow.steps[].stage` | Of a check: `fast`, `all` or `journey` |
+| `workflow.steps[].question` | Of a decision: `contract-and-plan` or `milestone` |
+| `workflow.steps[].of`, `workflow.steps[].run` | Of a repetition: over `packages` or `phases`, and which workflow |
+| `workflow.steps[].then` | Of a gate: `integrate` |
+| `workflow.onFailure` | Always `classes`: no workflow has rules of its own for failures |
+
 ## Goals of the owner, `.wizzed/goals.json`
 Optional. Valid on the target branch.
 

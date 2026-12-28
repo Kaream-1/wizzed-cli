@@ -1,0 +1,11 @@
+{ "schemaVersion": 1, "id": "feature", "trigger": { "type": "objective" },
+  "steps": [
+    { "id": "plan", "kind": "session", "session": "plan", "skill": "design" },
+    { "id": "ok", "kind": "decide", "question": "contract-and-plan" },
+    { "id": "work", "kind": "each", "of": "packages", "run": "package" },
+    { "id": "slice", "kind": "check", "stage": "all" },
+    { "id": "journeys", "kind": "check", "stage": "journey" },
+    { "id": "accept", "kind": "session", "session": "accept" },
+    { "id": "as-user", "kind": "session", "session": "accept", "task": "act-as-user" },
+    { "id": "yours", "kind": "decide", "question": "milestone" } ],
+  "onFailure": "classes" }
