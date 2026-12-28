@@ -10,7 +10,14 @@ const journal = require('../core/journal.js');
 
 // `work`: what the sessions do, see run-session.js. `agent`: more for the plan of the stand-in.
 async function runProject(t, { packages = { 'p-1': {} }, work = [{ files: { 'p-1/a.txt': 'one\n' } }], agent: more = {}, remote = true, change } = {}) {
+  // Only a test that fails says how its sessions ended: that stands nowhere else. It comes before the folders are removed.
+  let at = null;
+  t.after(() => {
+    const end = file => { try { return fs.readFileSync(file, 'utf8').trim().slice(-700); } catch { return 'no such file'; } };
+    if (t.passed === false && at && fs.existsSync(at)) for (const id of fs.readdirSync(at)) t.diagnostic(`session ${id}\n  output: ${end(path.join(at, id, 'output.jsonl'))}\n  errors: ${end(path.join(at, id, 'errors.txt'))}`);
+  });
   const agent = fakeAgent(t), p = await stateProject(t, { packages, change }), bare = path.join(tempFolder(t), 'remote.git');
+  at = p.at('state', 'sessions');
   if (remote) {
     git(p.home, 'init', '-q', '--bare', '--template=', '-b', 'main', bare);
     git(bare, 'config', 'core.logAllRefUpdates', 'true');
