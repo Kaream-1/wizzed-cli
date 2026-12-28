@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "paid",
+  "title": "The payment company tells us what is paid",
+  "component": "app",
+  "goal": "Nobody marks an order as paid by hand",
+  "exclusions": [],
+  "source": null,
+  "acceptance": [
+    {
+      "id": "a1",
+      "statement": "When the payment company reports a payment, the order of that shop is paid",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a2",
+      "statement": "A shop sees only its own payments",
+      "proof": "check:unit"
+    }
+  ],
+  "needs": [],
+  "touches": [
+    "src/**",
+    "test/**"
+  ],
+  "environment": [],
+  "size": "M",
+  "priority": 50,
+  "approved": false,
+  "unattended": false,
+  "waitsFor": null
+}

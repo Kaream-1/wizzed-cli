@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "project": "repairs",
+  "targetBranch": "main",
+  "components": [
+    {
+      "id": "app",
+      "path": ".",
+      "kind": "service",
+      "runsOn": [
+        "linux"
+      ],
+      "packs": [],
+      "familiar": true
+    }
+  ],
+  "facts": {
+    "personalData": "yes",
+    "money": "no",
+    "health": "no",
+    "safety": "no",
+    "regulated": "no",
+    "tenants": "one",
+    "irreversible": "no"
+  },
+  "factPaths": {},
+  "needs": {},
+  "checks": [
+    {
+      "id": "unit",
+      "purpose": "behaves",
+      "run": [
+        "node",
+        "--test"
+      ],
+      "cwd": ".",
+      "when": [
+        "**"
+      ],
+      "needs": [],
+      "stage": "fast",
+      "timeoutSeconds": 120
+    }
+  ],
+  "tests": {
+    "paths": [
+      "test/**"
+    ],
+    "skipMarkers": [],
+    "limitFiles": []
+  },
+  "classes": {
+    "careful": [],
+    "protected": []
+  },
+  "ci": {
+    "paths": [],
+    "status": null
+  },
+  "limits": {
+    "undecided": 3,
+    "failedAttempts": 2
+  },
+  "rules": {
+    "read": [
+      "AGENTS.md"
+    ],
+    "stricter": []
+  },
+  "priority": 50
+}

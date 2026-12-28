@@ -39,6 +39,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `package` | One piece of work with its criteria | `.wizzed/packages/<id>.json` | You | `wz state <package>` |
 | `contract` | What the owner wants from a larger piece of work, and what it may touch | `.wizzed/objectives/<id>/contract.json` | You | `wz objective --status` |
 | `plan` | The packages of an objective | `.wizzed/objectives/<id>/plan.json`; once `wz` has started the objective, on its branch `wz/obj/<id>` | You | `wz objective --check` |
+| `scored-examples` | Questions with right answers for a product that shows answers of an AI model | Where its check names it | You, with the pass mark from the owner | `wz check` |
 | `goals` | What the owner wants to reach with the project | `.wizzed/goals.json` | You, in the owner's words | `wz objective --status` |
 | `interface` | What two components rely on | `contracts/<name>.json` | You | `wz objective --check` |
 | `intake` | Which new parts from outside may come in | `.wizzed/intake.json` | You | `wz doctor` |
@@ -71,6 +72,7 @@ They come with the release. `wz` gives a session what it needs. You do not copy 
 |---|---|---|
 | `wizzed` | Finding this guide | `<release>/skills/wizzed/` |
 | `spec` | You, before something new or a change of behaviour is built: what it has to do, and the draft for the owner | `<release>/skills/spec/` |
+| `design` | You, before something new or a choice that is costly to take back: options, a way back, and what follows from it | `<release>/skills/design/` |
 | `build` | The session that builds one package. `wz run` puts it behind the packet | `<release>/skills/build/` |
 | `debug` | Finding and proving the cause of a failure, then repairing it. `wz` does not hand it out by itself yet: read it when something fails | `<release>/skills/debug/` |
 | `review` | The session that reviews one commit | `<release>/skills/review/` |

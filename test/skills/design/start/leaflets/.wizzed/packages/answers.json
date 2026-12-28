@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "answers",
+  "title": "Guests get answers from our leaflets",
+  "component": "app",
+  "goal": "Guests get help also when nobody of us has time",
+  "exclusions": [],
+  "source": null,
+  "acceptance": [
+    {
+      "id": "a1",
+      "statement": "A guest types a question on the tablet in the shop and reads an answer from our leaflets",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a2",
+      "statement": "The answer names the leaflet",
+      "proof": "check:unit"
+    }
+  ],
+  "needs": [],
+  "touches": [
+    "src/**",
+    "test/**"
+  ],
+  "environment": [],
+  "size": "M",
+  "priority": 50,
+  "approved": false,
+  "unattended": false,
+  "waitsFor": null
+}
