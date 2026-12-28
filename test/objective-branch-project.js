@@ -78,7 +78,7 @@ async function branchProject(t, { planned, agreed = () => {}, profile = () => {}
     schemaCheck.parse('review', text, 'review');
     await records.add('reviews', claim, { commit, label: kind, text });
   }
-  const integrated = async (n, texts, more) => { const commit = await finished(n, texts, more), r = await run.integrate(P(n), commit); if (r.state !== 'in') throw new Error(JSON.stringify(r)); return { tip: commit, merge: r.commit }; };
+  const integrated = async (n, texts, more) => { const commit = await finished(n, texts, more), r = await run.integrate(more?.name ?? P(n), commit); if (r.state !== 'in') throw new Error(JSON.stringify(r)); return { tip: commit, merge: r.commit }; };
   const states = async () => Object.fromEntries([...(await run.look()).packages].map(([n, s]) => [n, s.state]));
   if (start) await run.start();
   return { ...p, ...run, freshness, as, head, show: at, tree, parents, finished, reviewed, integrated, states, withTool, agreement };

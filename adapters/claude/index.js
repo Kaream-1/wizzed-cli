@@ -50,12 +50,13 @@ function settingsBans(env) {
 }
 
 // What starts one session: { words, files }. The task is given over standard input, so no shell ever reads it.
-// `folders`: more places that it may read. `rights` is "read" or "edit", `forbidden` a list of rules from `forbid`; `folder` is the session's own and gets `files`.
+// `folders`: more places that it may read. `rights` is "read", "edit" or "use" (run programs, but no tool that writes a file), `forbidden` a list of rules from `forbid`; `folder` is the session's own and gets `files`.
+const WORDS = { read: manifest.readOnly, edit: manifest.editing, use: manifest.using };
 function session({ rights, forbidden = [], folders = [], model, sessionId, folder, env }) {
   const file = path.join(folder, 'settings.json');
   const forbids = [...new Set([...manifest.permissionFloor, ...userRefusals(env), ...forbidden])], settings = { autoMemoryEnabled: false, permissions: { deny: forbids, disableBypassPermissionsMode: 'disable' } };
   return {
-    words: [...manifest.program, ...manifest.headless, ...{ read: manifest.readOnly, edit: manifest.editing }[rights], '--model', model, '--session-id', sessionId, '--settings', file, ...folders.flatMap(f => ['--add-dir', f])],
+    words: [...manifest.program, ...manifest.headless, ...WORDS[rights], '--model', model, '--session-id', sessionId, '--settings', file, ...folders.flatMap(f => ['--add-dir', f])],
     files: { [file]: JSON.stringify(settings, null, 1) }, forbids,
   };
 }
@@ -83,7 +84,7 @@ function result(text, { rights, sessionId }) {
   const is = (outcome, reason = null) => ({ ...found, outcome, reason });
   if (!init) return is('unavailable', 'the program did not report the start of a session');
   if (init.session_id !== sessionId) return is('failed', 'the program started another session than the one that was asked for');
-  const allowed = [...toolsOf({ read: manifest.readOnly, edit: manifest.editing }[rights]), ...ALWAYS], more = (init.tools ?? ['no list of tools']).filter(t => !allowed.includes(t));
+  const allowed = [...toolsOf(WORDS[rights]), ...ALWAYS], more = (init.tools ?? ['no list of tools']).filter(t => !allowed.includes(t));
   if (more.length) return { ...is('failed', `the session had more rights than it was given: ${more.join(', ')}`), excess: true };
   // What was used, also by a subagent: it never gets more rights than its session (R4-60). A call that was refused is no use.
   const calls = all.flatMap(e => Array.isArray(e.message?.content) ? e.message.content : []), worked = new Set(calls.filter(c => c.type === 'tool_result' && !c.is_error).map(c => c.tool_use_id));

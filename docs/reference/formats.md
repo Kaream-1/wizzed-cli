@@ -53,6 +53,7 @@ Written by the owner of the project, valid on the target branch.
 | `profile.productPlan.scope`, `profile.productPlan.specification` | A folder or a file for each side |
 | `profile.productPlan.index` | The index of requirements |
 | `profile.productPlan.old` | Path patterns of old copies and background, which are no second plan |
+| `profile.journeys` | Optional. The file with the [user journeys](#user-journeys-journeysjson). Without it: `journeys.json` |
 | `profile.behaviour` | Optional. The folder of the [current description](#the-current-description-docsbehaviourareamd). Without it: `docs/behaviour` |
 | `profile.impact` | Which engine tells what uses a file, for `wz check --impact`. Without it there is no answer |
 | `profile.impact.engine` | Its name |
@@ -323,6 +324,37 @@ How an objective is divided. It lies on the branch `wz/obj/<id>`. `wz` looks the
 | `plan.changes[].revision`, `plan.changes[].at` | Which revision it made, and when |
 | `plan.changes[].what`, `plan.changes[].why` | What was changed, and the reason |
 
+## User journeys, `journeys.json`
+What users do with the product, from the beginning to their goal. Written by the project. In this version `wz` reads it at the end of a milestone and names each journey that no document explains. It does not run them yet.
+
+| Field | Meaning |
+|---|---|
+| `journeys.schemaVersion` | 1 |
+| `journeys.users[].id`, `journeys.users[].who`, `journeys.users[].wants` | A kind of user, in your own words, and what they want. `journeys.users` lists them |
+| `journeys.journeys` | The journeys |
+| `journeys.journeys[].id`, `journeys.journeys[].title` | Name and title |
+| `journeys.journeys[].user` | Which kind of user goes this way |
+| `journeys.journeys[].start`, `journeys.journeys[].goal` | Where it begins, and what is reached at the end |
+| `journeys.journeys[].steps` | What the user does, in order |
+| `journeys.journeys[].parts` | The components that it passes through |
+| `journeys.journeys[].covers` | What it shows, such as requirements or items of a contract |
+| `journeys.journeys[].check` | Optional. The check that runs it, or `null` |
+| `journeys.journeys[].explainedIn` | Optional. The document that explains it, with its heading: `docs/use.md#the-heading`. Without it the journey counts as not explained |
+| `journeys.journeys[].safeLive` | Optional. Whether it may run in the product that people use |
+| `journeys.gaps[].what`, `journeys.gaps[].reason` | Optional. What no journey covers, and why. `journeys.gaps` lists them |
+
+## Hidden checks, `~/.wizzed/records/hidden/<objective>/checks.json`
+Checks of the owner that nobody who builds may know. The owner writes them, at best before the work begins. `wz` runs them in a clean copy at the end of a milestone. A session that builds learns only which item of the contract is not met, never what a check is called, does or prints. [How to](../use.md#agree-on-a-larger-piece-of-work)
+
+| Field | Meaning |
+|---|---|
+| `hidden-checks.schemaVersion` | 1 |
+| `hidden-checks.project` | The project of the objective. If it is another one, none of them runs, and a warning says so |
+| `hidden-checks.checks[].id` | Name of the check. `hidden-checks.checks` lists them |
+| `hidden-checks.checks[].item` | The item of the contract that it proves |
+| `hidden-checks.checks[].run` | The command as a list of words. It starts in the root of the product. `{hidden}` stands for the folder of this file, so a script can lie beside it |
+| `hidden-checks.checks[].timeoutSeconds` | Optional. 600 without it |
+
 ## A workflow, `workflows/<id>.json`
 Shipped with the release: the steps of a package, of a repair and of an objective. It is data and no language, and a project does not write one.
 
@@ -564,7 +596,7 @@ In `.wizzed/records/decisions/<project>/`, one file for each decision. Records a
 | Field | Meaning |
 |---|---|
 | `decision.schemaVersion` | 1 |
-| `decision.type` | What was decided: `change`, `contract`, `mandate`, `milestone`, `level`, `plan`, `policy`, `release` or `lesson`. `wz` writes `change` and `level`, and also reads `contract`, `milestone` and `plan` |
+| `decision.type` | What was decided: `change`, `contract`, `mandate`, `milestone`, `level`, `plan`, `policy`, `release` or `lesson`. `wz` writes `change`, `level` and `milestone`, and also reads `contract` and `plan` |
 | `decision.project` | Name of the project |
 | `decision.package`, `decision.class` | The package and its class. `null` is possible except for `change` |
 | `decision.commit` | The commit that the owner saw |
@@ -577,6 +609,32 @@ In `.wizzed/records/decisions/<project>/`, one file for each decision. Records a
 | `decision.details` | More for this type. For `contract`, `objective` names the objective. For `change`: `target`, `base` and `branch` say where it stood, `warnings` and `findings` count what the page showed, and `files` holds checksums of the change of each file, so that it is recognised after a squash merge too. For `level`: `pack` or `component`, the levels `from` and `to`, the `range` of versions of the pack, and the `proof`. For `return` and `reject`, `reason` holds the reason from the list; `decision.reason` keeps the text as it was given |
 
 Lines written by hand before this command existed lie in `.wizzed/records/approvals/<project>.jsonl`. `wz state` reads them where they are. Each needs `at`, `commit`, `decision` and `by`.
+
+## Record of a milestone
+One file under `records/milestones/<project>/<objective>/` for each last look at a milestone, written by `wz run --objective`. It is only ever added. The page of the milestone is made from it.
+
+| Field | Meaning |
+|---|---|
+| `milestone.schemaVersion` | 1 |
+| `milestone.project`, `milestone.objective`, `milestone.milestone` | What was looked at |
+| `milestone.at`, `milestone.commit` | When, and which commit of the branch of the objective |
+| `milestone.base`, `milestone.target` | The commit it is compared with, and the commit of the target branch at that time |
+| `milestone.class`, `milestone.packages` | The class of the whole change, and the packages that are in it |
+| `milestone.offered`, `milestone.branch` | Whether it was offered to the owner, and the branch that was made for it, or `null` |
+| `milestone.checks[].check`, `milestone.checks[].result`, `milestone.checks[].message` | Every check with its result. `milestone.checks` lists them |
+| `milestone.hidden[].id`, `milestone.hidden[].item`, `milestone.hidden[].result` | The hidden checks: name, item and result. `milestone.hidden` is empty if there are none, or if another check failed before |
+| `milestone.started` | Whether the accept session could start the product |
+| `milestone.acceptance[].id`, `milestone.acceptance[].proof` | An item of the contract that this milestone covers, and how the contract wants it proven. `milestone.acceptance` lists them |
+| `milestone.acceptance[].met` | `yes`, `no` or `unproven`: what counts after the session, the checks and the hidden checks |
+| `milestone.acceptance[].why`, `milestone.acceptance[].how` | The reason, and what the session did to see it, or `null` |
+| `milestone.documents.missing[].component`, `milestone.documents.missing[].kind` | Documentation that a component of this milestone does not have. `milestone.documents.missing` lists it |
+| `milestone.documents.untouched[].component`, `milestone.documents.untouched[].kind` | The same for components that it did not change. That stops nothing. `milestone.documents.untouched` lists it |
+| `milestone.documents.leftOut[].component`, `milestone.documents.leftOut[].kind`, `milestone.documents.leftOut[].reason` | What the profile leaves out, and why. `milestone.documents.leftOut` lists it |
+| `milestone.documents.journeys[].journey`, `milestone.documents.journeys[].message` | Journeys that no document explains. `milestone.documents.journeys` lists them |
+| `milestone.problems[].kind`, `milestone.problems[].id`, `milestone.problems[].message` | What had to be repaired: `check`, `item`, `document` or `journey`. `milestone.problems` is empty if it was offered |
+| `milestone.warnings[].code`, `milestone.warnings[].message` | What the owner should know. `milestone.warnings` lists it |
+| `milestone.notChecked` | What the accept session left out |
+| `milestone.session.session`, `milestone.session.agent`, `milestone.session.model`, `milestone.session.sameVendor` | Who accepted, and whether the author comes from the same maker. `null` if no session was asked |
 
 ## Outcome
 `records/outcomes/<project>.jsonl`: what became of each decided package, one line each. Only `wz` writes it, and only adds. The last line with an `id` counts. It is worked out from the other records, so it can be deleted and made again. What nobody knows is `unavailable`, never 0.
@@ -656,6 +714,7 @@ For the maintainers of Wizzed. It says how `wz` starts one agent.
 | `adapter.program`, `adapter.version` | The words that start it, and those that ask for its version |
 | `adapter.headless` | Words for every session without a person |
 | `adapter.readOnly`, `adapter.editing` | Words for a session that may only read, and for one that may change files |
+| `adapter.using` | Optional. Words for a session that uses a finished product: it may start programs, but has no tool that writes files. Without it the agent cannot accept a milestone |
 | `adapter.permissionFloor` | What is forbidden to every session on every device, in the words of this agent. Without it no session starts |
 | `adapter.usageReader` | Words for the question about usage |
 | `adapter.signInReader` | Optional. Words for the question whether somebody is signed in |

@@ -11,7 +11,7 @@
   "checks": [
     { "id": "tests", "purpose": "behaves", "run": ["npm", "test"], "cwd": ".", "when": ["adapters/**", "skills/**", "core/**", "schema/**", "engines/**", "install/**", "test/**", "docs/**", "Tools/**", "README.md", "package.json", "wizzed.json"],
       "needs": ["node"], "stage": "full", "timeoutSeconds": 1800 },
-    { "id": "security", "purpose": "safe", "run": ["node", "--test", "--test-concurrency=3", "test/T1-28.test.js", "test/T4-14.test.js", "test/T4-60.test.js", "test/T4-61.test.js", "test/profile.test.js", "test/process.test.js", "test/session.test.js"], "cwd": ".",
+    { "id": "security", "purpose": "safe", "run": ["node", "--test", "--test-concurrency=3", "test/T1-28.test.js", "test/T4-14.test.js", "test/T4-60.test.js", "test/T4-61.test.js", "test/profile.test.js", "test/process.test.js", "test/session.test.js", "test/TE3-08.test.js"], "cwd": ".",
       "when": ["adapters/**", "core/**", "engines/**", "install/**", "schema/**", "test/**", "package.json", "wizzed.json"], "needs": ["node"], "stage": "full", "timeoutSeconds": 900 },
     { "id": "documents", "purpose": "documented", "run": ["node", "Tools/check-documents.js"], "cwd": ".", "when": ["**"], "needs": ["node"], "stage": "fast", "timeoutSeconds": 120 },
     { "id": "skills", "purpose": "documented", "run": ["node", "Tools/check-skills.js"], "cwd": ".", "when": ["skills/**", "test/skills/**", "third-party.json", "templates/**", "Tools/**"], "needs": ["node"], "stage": "fast", "timeoutSeconds": 60 },

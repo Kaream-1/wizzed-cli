@@ -280,7 +280,7 @@ Only you raise a level: `wz profile --level 2 --pack <pack> --reason "<what prov
 **Findings.** What an agent found out can lie in `.wizzed/findings/`, in the form of a [finding](reference/formats.md#a-finding-wizzedfindingsidjson). `wz check` refuses one that says "confirmed" and shows nothing for it.
 
 ## Agree on a larger piece of work
-`wz` builds the packages of such a piece of work one after the other while you watch. The last look at a milestone, with an independent acceptance and a page for your decision, comes with a later version.
+`wz` builds the packages of such a piece of work one after the other while you watch. At the end of each milestone a session that built nothing uses the product, and you decide on a page.
 
 1. Write the contract into `.wizzed/objectives/<id>/contract.json`: the request in your own words, the outcome, how each point is proven, and the mandate. The mandate says which files the work may touch, up to which class, and until when. The fields are in [formats](reference/formats.md#an-objective-contract-wizzedobjectivesidcontractjson).
 2. Write your goals into `.wizzed/goals.json` if you want to see which work serves none of them. This is only listed and blocks nothing.
@@ -289,6 +289,15 @@ Only you raise a level: `wz profile --level 2 --pack <pack> --reason "<what prov
 5. `wz objective --status` shows what counts as approved, and why something does not. Once `wz` has started the branch of an objective, it also shows which packages are in it, which were taken out and why, and commits that did not come from `wz`. How much is finished is worked out each time and never typed in.
 6. `wz next` names the next step, what else can start, and why the rest waits.
 7. `wz run --objective <id> --watch` does the work. It shows the mandate and what comes next, and asks once. Then each package is built, checked, reviewed and merged into `wz/obj/<id>`, never into your target branch. If a package fails together with the others, it is taken out, its cause is found, and it is repaired. If a package needs you, it stops alone and the others go on. Stop it as you stop every run; the next start goes on from there.
+8. When all packages of a milestone are in, `wz` takes the last look: all checks on one commit, the documentation of the changed components, your hidden checks if there are any, and a session that knows only the contract and uses the product. What is wrong becomes a package, is repaired, and `wz` looks again. A milestone without a fault is offered to you on the branch `wz/milestone/<id>-<milestone>`, which never moves afterwards.
+9. `wz objective --page <id>` shows it. Read the warnings first; those with `!` need a look. Then answer at your terminal:
+   - `wz objective --decide <id> accept`. If an item is not proven, say with `--reason` why you accept it all the same. If something protected changed, name with `--reviewer` the qualified person who looked at it. That is also so if only the plan changed, for example by a repair, because its file is protected.
+   - `wz objective --decide <id> return --reason "incomplete: the date is missing"`. The next run makes a package of your words and offers the result again.
+   - `wz objective --decide <id> reject --reason "..."`. The objective rests.
+
+   Accepting does not merge. Merge the branch of the milestone yourself; `wz state` then shows whether exactly this arrived.
+
+**Hidden checks** show whether the work does what you meant, or only what the visible checks ask. Write them into `~/.wizzed/records/hidden/<id>/checks.json`, before the work begins and without an agent that will build it. The fields are in [formats](reference/formats.md#hidden-checks-wizzedrecordshiddenobjectivechecksjson). If one fails, the building session learns only which item is not met. The page shows for each item how many of them passed, and leaves out the words of the accept session, because they could tell what the checks do.
 
 **What the mandate limits:** the files, the class and the date are kept. The share of the weekly limit is looked at before each package begins, over the last seven days, so the last package can go above it. Money is not kept, because no agent tells what a session cost; `wz` says so before it asks.
 

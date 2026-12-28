@@ -25,7 +25,7 @@
 - **If the target branch fails by itself,** it stays outside, a warning says so, and the work goes on from the older state.
 
 ## Limits
-- **The steps of `feature` after `work` are not carried out:** all checks together, journeys, acceptance and the page of a milestone come with WP3.07. The loop says so at the start and at the end.
+- **The steps of `feature` after `work`** came with WP3.07: [0040](0040-milestone.md). Only the journeys do not run yet.
 - **Cards and a new plan** come with WP3.06. Until then a package that needs the owner stops with its reason.
 - **The share is looked at between packages.** One package can go above it. Money (`usd`) is not kept, because no agent reports it; the person is told before the question.
 - **A commit on the target branch that nobody explained still stops the claim** of a package whose files it touches, also of the one that solves the conflict with it. That is the rule of every package ([0007](0007-state-and-recovery.md)). The loop ends with the question, and goes on after the owner's answer.

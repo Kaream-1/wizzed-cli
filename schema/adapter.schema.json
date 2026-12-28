@@ -129,6 +129,13 @@
         "type": "string"
       }
     },
+    "using": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
     "usageReader": {
       "type": "array",
       "minItems": 1,

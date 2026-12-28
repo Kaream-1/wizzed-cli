@@ -5,7 +5,7 @@
 ## Interfaces that later packages build on
 | Part | Offers | Rule |
 |---|---|---|
-| `core/objective-branch.js` | `start`, `integrate`, `takeOut`, `freshness`, `refresh`, `savePlan`, `beginning`, `look` | The only place that moves `wz/obj/<id>`. There is no command for it: the loop of the controller (WP3.05) calls it |
+| `core/objective-branch.js` | `start`, `integrate`, `takeOut`, `freshness`, `refresh`, `savePlan`, `beginning`, `look`; since WP3.07 also `addFirst`, `free` and `fix` ([0040](0040-milestone.md)) | The only place that moves `wz/obj/<id>`. There is no command for it: the loop of the controller (WP3.05) calls it |
 | `look` | What is in, what was taken out and why, unknown commits, what is not tried yet | Only reads. `wz objective --status` shows it |
 | `beginning` | The commit where the branch of a package begins, the files with marks of a conflict, and the reason | The only right start for a repair. An integration refuses a commit that does not begin there |
 | `core/journal.js` | `append` and `around` take `objective` | The entries `objective`, `objective-begin` and `objective-conflict` belong to this file |
@@ -52,6 +52,6 @@ The tests ran with Git 2.39 too, so nothing here needs a newer one.
 
 ## Limits
 - **The journal is a file of this device.** On another device the branch counts as started elsewhere. Taking an objective over comes in Phase 4.
-- **Not built here:** the milestone branch (WP3.07), decision cards and a new plan after a removal (WP3.06).
+- **Not built here:** decision cards and a new plan after a removal (WP3.06). The branch of a milestone came with WP3.07: [0040](0040-milestone.md).
 - **The loop, the push of the branch and the way of `wz run` and `wz review` to a package of a plan** came with WP3.05: [0037](0037-scheduler.md).
 - **Only the fast checks run after an integration,** as the specification says. What needs all checks shows at the milestone.

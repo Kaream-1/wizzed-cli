@@ -268,6 +268,17 @@ These come from `wz run`.
 | `DOES_NOT_FIT` | In the handoff and the packet: the package does not fit to the branch of its objective any more, and a session joins both |
 | `NO_PROGRESS` | The same step of a package came a second time without any change, so the package stops |
 | `NOTHING_OFFERED` | The objective is not finished, and none of its packages can start. `wz next` says why |
+| `MILESTONE_UNPLANNED` | The last look at a milestone found something, or you returned it, and the plan cannot take a package for that. The message says why, for example that the files lie outside the mandate, or that the milestone already has five packages |
+| `OBJECTIVE_REJECTED` | You rejected a milestone, so the objective rests. Its branches are left as they are |
+| `NO_ACCEPTANCE` | The accept session did not come to its end. Nothing is recorded, and the next run looks at the milestone again |
+| `CANNOT_ACCEPT` | The chosen agent cannot use a product without tools that write files and without its own memory. Choose another one for the step `accept` |
+| `HIDDEN_CHECKS_INVALID` | The file with the hidden checks of this objective cannot be read, or does not fit to the contract. The message does not repeat what stands in it |
+| `HIDDEN_CHECKS_ELSEWHERE` | Warning: hidden checks of this name belong to another project, so none ran |
+| `NOT_RUN` | Warning: a check did not run at the last look at a milestone. The message names it |
+| `TARGET_BEHIND` | Warning: the target branch has commits that the milestone does not hold, so nobody tried both together |
+| `NO_MILESTONE` | `--page` or `--decide`, and no milestone of this objective is finished yet |
+| `NO_MILESTONE_RECORD` | What `wz` found out about the milestone is not on this device. Look on the device where the run was |
+| `MILESTONE_MOVED` | The branch of the milestone is gone or stands at another commit than the one that `wz` looked at. Only that one can be accepted |
 | `PUSH_LATER` | Warning: the branch of the objective is not in the remote repository yet. The next run pushes it |
 
 ## Agents

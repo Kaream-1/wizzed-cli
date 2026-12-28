@@ -23,6 +23,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | What has the owner to decide, and on what ground? | `wz review --page` |
 | What does a reviewer get to read? | `wz review --packet` |
 | What did the owner approve, how far is an objective, what stands on its branch, and which work has no goal? | `wz objective --status` |
+| Which milestone waits for the owner, and what is proven of it? | `wz objective --page <id>` |
 | Are contract, plan, goals, draft packages and the specification of a change without a fault? | `wz objective --check` |
 | What does the product do now? | None: read `docs/behaviour/`, or the folder that the profile names under `behaviour` |
 | What of the product plan is proven, and which packages can start? | `wz plan --status` |
@@ -42,6 +43,8 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `contract` | What the owner wants from a larger piece of work, and what it may touch | `.wizzed/objectives/<id>/contract.json` | You | `wz objective --status` |
 | `plan` | The packages of an objective | `.wizzed/objectives/<id>/plan.json`; once `wz` has started the objective, on its branch `wz/obj/<id>` | You | `wz objective --check` |
 | `scored-examples` | Questions with right answers for a product that shows answers of an AI model | Where its check names it | You, with the pass mark from the owner | `wz check` |
+| `journeys` | What users do with the product, and which document explains it | `journeys.json` | You | `wz objective --page <id>` |
+| `hidden-checks` | Checks of the owner that nobody who builds may know | `~/.wizzed/records/hidden/<id>/` | The owner. Never read them and never ask what they do | Only the result: `wz objective --page <id>` |
 | `goals` | What the owner wants to reach with the project | `.wizzed/goals.json` | You, in the owner's words | `wz objective --status` |
 | `interface` | What two components rely on | `contracts/<name>.json` | You | `wz objective --check` |
 | `intake` | Which new parts from outside may come in | `.wizzed/intake.json` | You | `wz doctor` |
@@ -58,6 +61,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `recovery` | What a session found when it took up a package | `~/.wizzed/records/recovery/` | `wz` | `wz state <package>` |
 | `review` | What the reviewer found | `~/.wizzed/records/reviews/` | `wz` | `wz review --page` |
 | `decision` | What the owner decided about which commit | `~/.wizzed/records/decisions/` | `wz` | `wz state` |
+| `milestone` | What the last look at a milestone found | `~/.wizzed/records/milestones/` | `wz` | `wz objective --page <id>` |
 | `outcome` | What became of each decided package. Nobody edits it: it can be made again from the other records | `~/.wizzed/records/outcomes/` | `wz` | `wz review --outcomes` |
 | `usage` | How much of the plan of an agent is used | In the evidence of a run | `wz` | `wz run <package> --watch` |
 | `envelope` | The form of every answer with `--json` | Nowhere, it is printed | `wz` | `wz state --json` |
