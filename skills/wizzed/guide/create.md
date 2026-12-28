@@ -78,7 +78,7 @@ Open the booking and choose "Cancel". The page asks once. The place is free agai
 ```
 
 ## Specification of a change
-Collect what was said, then write what is added, changed and removed, by area. Each sentence says where it comes from: `stated` (the owner said it), `agreed` (you proposed it and the owner said yes), `implied` (it follows from what was said), `proposed` (it is yours) or `open`. An owner who says nothing has not agreed. A number needs a source too. What the area says now stands under "Before", word for word.
+Read `<release>/skills/spec/SKILL.md` and work as it says: with the owner there it asks them first, without one it writes down what is open. In short: collect what was said, then write what is added, changed and removed, by area. Each sentence says where it comes from: `stated` (the owner said it), `agreed` (you proposed it and the owner said yes), `implied` (it follows from what was said), `proposed` (it is yours) or `open`. An owner who says nothing has not agreed. A number needs a source too. What the area says now stands under "Before", word for word.
 ```markdown
 # Move a booking
 ## Added
@@ -110,7 +110,7 @@ One file for each area, one sentence for each entry, only what is true now. Afte
 Copy `<release>/templates/product-plan/small/` for one or two phases, else `<release>/templates/product-plan/scope/` and `<release>/templates/product-plan/specification/`. Fill it with the owner, then `wz plan --order` sorts the packages, `wz plan --index` writes the index, and `wz plan --check` names the faults. A plan that is there already stays where it is: `wz plan --adopt <path>` proposes what is missing. In this release no command records the owner's yes to a plan.
 
 ## Objective with contract
-`contract.json` holds what the owner wants, `request` in their own words. The mandate says what the work may touch. If the work brings a new component, `wz objective --check` asks for `qualities`: at most three things that it is especially good at, each with a proof, and one that may be weaker: `"qualities": { "strong": [ { "what": "No booking is lost", "proof": "check:unit" } ], "weaker": "Speed of the reports" }`. In this release no command records the owner's yes to it, so each package still needs its own.
+`<release>/skills/spec/SKILL.md` says how the wish becomes a contract. `contract.json` holds what the owner wants, `request` in their own words. The mandate says what the work may touch. If the work brings a new component, `wz objective --check` asks for `qualities`: at most three things that it is especially good at, each with a proof, and one that may be weaker: `"qualities": { "strong": [ { "what": "No booking is lost", "proof": "check:unit" } ], "weaker": "Speed of the reports" }`. In this release no command records the owner's yes to it, so each package still needs its own.
 ```json contract
 { "schemaVersion": 1, "id": "self-service", "title": "People manage their bookings", "approved": false,
   "request": "They should do it themselves", "goal": "g-1",

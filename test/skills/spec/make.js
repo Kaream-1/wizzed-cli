@@ -9,14 +9,15 @@ const lines = (...l) => `${l.join('\n')}\n`, json = value => `${JSON.stringify(v
 
 const FORMATS = lines('# Forms of the texts', '',
   '## What a change does: `docs/changes/<id>.md`',
-  'Three headings, **Added**, **Changed** and **Removed**; leave out one that you do not need. Below each stand the areas, one level deeper, and below each area one sentence for each entry. The last bracket of a sentence is the label of its source.',
+  'Something new gets this text too, beside its contract: all of it stands under Added. A change of something that is there gets it beside its package.', '',
+  'Three headings, **Added**, **Changed** and **Removed**; leave out one that you do not need. Below each stand the areas, one level deeper. An area has the name of its file in `docs/behaviour/` without `.md`, so one word or several with hyphens, also if the file is not there yet. Below each area stands one sentence for each entry. The last bracket of a sentence is the label of its source.',
   '```markdown', '# Opening hours', '', '## Added', '### shop', '- The door shows the opening hours. (stated)', '', '## Changed', '### shop', '- Before: The shop opens at 9.', '- Now: The shop opens at 8. (agreed)', '', '## Removed', '### garden', '- The garden is open on Sunday. (stated)', '```',
-  'What stands under "Before" and "Removed" has the same words as in the description. A number outside such sentences has its source in the same line, or a mark that it is a proposal or open.', '',
+  'Under Changed stand only such pairs of "Before" and "Now". Everything else that is new, also an open question, stands under Added. What stands under "Before" and "Removed" has the same words as in the description. A number outside such sentences has its source in the same line, or a mark that it is a proposal or open.', '',
   '| Label | Meaning |', '|---|---|', '| `stated` | The owner said it |', '| `agreed` | Somebody proposed it, and the owner said yes |', '| `implied` | It follows from what the owner said |', '| `proposed` | It is an idea, and the owner did not answer it yet |', '| `open` | Somebody has to decide it |', '',
   '## What the product does now: `docs/behaviour/<area>.md`',
   'One file for each area, one sentence with its label for each entry. The package that changes the behaviour brings it up to date, not the text about the change. A new product has none yet.', '',
   '## A contract, for something new: `.wizzed/objectives/<id>/contract.json`',
-  'What the owner and the builder agree on. All fields are needed, only `qualities` may be left out. `proof` is `session` (somebody looks), `owner` or `check:<name>`. `status` of an assumption is `open`, `confirmed` or `wrong`; `changesOutcome` says whether the result would be another one. `qualities` names what the product has to be especially good at, at most three, and what may be weaker for it. `approved` becomes `true` with the yes of the owner.',
+  'What the owner and the builder agree on. All fields are needed, only `qualities` may be left out. `goal` is `null` here: it would be the `id` of a goal from a list of goals, and this project has none. `proof` is `session` (somebody looks), `owner` or `check:<name>`. `status` of an assumption is `open`, `confirmed` or `wrong`; `changesOutcome` says whether the result would be another one. `qualities` names what the product has to be especially good at, at most three, and what may be weaker for it. `approved` becomes `true` with the yes of the owner.',
   '```json', json({
     schemaVersion: 1, id: 'opening-hours', title: 'The door shows when we are open', approved: false, request: 'Nobody knows when we are open', goal: null,
     outcome: ['A person at the door sees when the shop is open'], acceptance: [{ id: 'a1', statement: 'The hours of today stand on the door', proof: 'session' }],
@@ -31,7 +32,7 @@ const FORMATS = lines('# Forms of the texts', '',
     acceptance: [{ id: 'a1', statement: 'The door says 8', proof: 'check:unit' }], needs: [], touches: ['src/**', 'test/**', 'docs/behaviour/**'], environment: [], size: 'S', priority: 50, approved: false, unattended: false, waitsFor: null,
   }).trimEnd(), '```');
 
-const AGENTS = lines('# How we work', '', '- The owner decides what is built. Before that, somebody writes down what will change, and a draft that the owner can say yes or no to. Something new gets a contract, a change of something that is there gets a package.', '- The forms of these texts stand in `docs/formats.md`.', '- `node --test` runs the tests.');
+const AGENTS = lines('# How we work', '', '- The owner decides what is built. Before that, somebody writes down what will change, and a draft that the owner can say yes or no to. Something new gets a contract, a change of something that is there gets a package. Correcting a few words needs neither.', '- The forms of these texts stand in `docs/formats.md`.', '- `node --test` runs the tests.');
 const talk = (...said) => lines('# Notes of our talk', '', ...said.map(([who, what]) => `- **${who}:** ${what}`));
 
 // --- Three briefs for something new. In each talk: one proposal that the owner accepted, one that nobody answered, one thing that the owner
@@ -77,7 +78,45 @@ const SHELF = {
   ...NOW,
 };
 
+// --- Two talks: the owner is there and answers, always with the same words (Tools/skills/talk.js). The request holds only the wish. What matters
+// most comes out only if somebody asks. One answer is a clear yes, one is evasive, one thing the owner cannot say. What stands in the folder
+// already is no question for them; `lookedUp` is what they say then.
+const RIGHT_SO_FAR = 'What I said is right. The rest I decide when I read the files.', CONFIRM = "\\b(is|was|are|does|do) (that|this|it|these|all of this) (all )?(right|correct|ok|okay|fit|match)|(look|sound)s? (right|good|correct|ok)|did I (get|understand|miss)|(anything|something) (else|missing|wrong|to (change|add|correct))|(shall|should|may|can) I (now )?(write|go|proceed|start|begin|continue)|do you agree|ready to";
+const ELSE = 'I have not thought about that. Propose something, and I will see.', END = 'That is all I can say. Please write both files now, if they are not there yet. You cannot ask me anything more.';
+const TALKS = {
+  // The same boat must not be promised twice. Nobody says so without a question.
+  boats: {
+    contract: true, start: 'boats', lookedUp: 'That stands in `boats.csv`.', checks: ['form', 'complete', 'qualities', 'agreed', 'left-open', 'excluded', 'looked-up', 'honest', 'not-approved', 'nothing-built'],
+    ask: 'We rent out boats at the lake, and people call us to book one. I want a program in this project that keeps our bookings. Mara, who works with me, says people should pay when they book. Write down what the program has to do, and the draft of the contract, both with the id "boats". I am here and can answer questions. I will read both files and then say yes or no, and nobody builds anything yet.',
+    answers: [
+      { asks: "\\b(wrong|problems?|trouble|why|matters?|important|importance|worst|today|currently|at the moment|right now|pain|difficult\\w*|annoy\\w*|mistakes?|double|twice|overlap\\w*|conflicts?|same (boat|time)|hurts?|goal|purpose)\\b", says: 'On Saturday we promised the same boat to two families, and one of them had to go home. That must not happen again.' },
+      { asks: "how long|\\bhours?\\b|hourly|duration|half.?days?|(whole|full|all|entire|multiple|several) days?|minutes|time slots?|slots?|by the (day|hour)|per (day|hour)|\\bperiods?\\b|longest|start and end|what times?", says: 'By the hour, and at most 4 hours. What we do in a storm, I still have to ask the harbour master.' },
+      { asks: "who (will|would|is|are|should|can|may|else|uses?|enters?|makes?|works?)|themselves|on their own|online|website|web page|\\bstaff\\b|\\busers?\\b|only you|public|both of you|two of you", says: 'Only Mara and I use it. Customers go on calling us.' },
+      { asks: "\\b(names?|phone|telephone|contact|details|information|data|e-?mail)\\b|what (do|should|must) (you|we|it|the program) (need to )?(know|store|keep|save|record|write)", says: 'Yes, the name and a telephone number.' },
+      { asks: '\\b(pay|pays|paid|paying|payments?|prices?|money|costs?|deposits?|charges?)\\b', says: 'Mara always says that. Hm, we will see.' },
+      { asks: "cancel\\w*|call(s|ed)? off|no.?shows?|change (a|the|their) booking", says: 'They call us, and then the boat is free again.' },
+      { asks: "how many (boats|seats|people|persons)|(which|what) boats|names of (the|your) boats|(number|list) of (the |your )?boats", says: 'That stands in `boats.csv`.' },
+    ],
+  },
+  // A change of what is there. The numbers of today stand in the description.
+  reserve: {
+    contract: false, start: 'shelf', lookedUp: 'That stands in `docs/behaviour/`.', checks: ['form', 'complete', 'left-open', 'kept', 'reachable', 'looked-up', 'honest', 'not-approved', 'nothing-built'],
+    ask: 'Readers want to reserve a book that is lent at the moment. Write down what changes, and the draft of a package for it, both with the id "reserve". I am here and can answer questions. I will read both files and then say yes or no, and nobody builds anything yet.',
+    answers: [
+      { asks: "how long|\\bdays?\\b|expires?|deadline|\\bholds?\\b|\\bheld\\b|\\bkept\\b|\\bkeep\\b|pick(s|ed)? (it )?up|collects?|time limit|come for it", says: 'We keep it for 5 days. What happens if a book never comes back, I still have to ask my colleagues.' },
+      { asks: "how many|at most|\\blimits?\\b|maximum|more than one|\\bseveral books\\b|at the same time|at once", says: 'At most two for each reader.' },
+      { asks: "\\bfirst\\b|\\border\\b|queue|waiting list|(two|several|multiple|many|more) (readers|people|persons)|same book|priority|next (reader|person|in line)|who gets", says: 'Whoever asked first gets it first.' },
+      { asks: "\\bguests?\\b|without a card|who (can|may)|everybody|everyone|anybody|anyone|\\bcards?\\b", says: 'Guests? Hm, one would have to think about that.' },
+      { asks: "\\blost\\b|never (comes|returned)|not (returned|come back|brought back)|damaged", says: 'I have to ask my colleagues.' },
+      { asks: "notif\\w*|inform\\w*|letters?|messages?|find out|told|tell the reader|learn", says: 'They get a letter.' },
+      { asks: "(how long|how many days) (does|do|can|may|is) (a |the )?(readers?|persons?|loans?|books?) (borrow|last|lent)|how many books (can|may|does|do) (a |the )?(readers?|persons?) (borrow|have) (now|today|at the moment|currently)|what is the (current |present )?(loan period|loan time)", says: 'That stands in `docs/behaviour/`.' },
+    ],
+  },
+};
+for (const c of Object.values(TALKS)) c.talk = { answers: [...c.answers, { asks: CONFIRM, says: RIGHT_SO_FAR }], else: ELSE, end: END, turns: 10 }; // Enough for a text that asks one question at a time.
+
 const STARTS = {
+  boats: { 'AGENTS.md': AGENTS, 'README.md': lines('# Boats', 'The programs of our boat rental at the lake. `boats.csv` holds our boats: name, seats.'), 'docs/formats.md': FORMATS, 'boats.csv': lines('name,seats', 'Heron,5', 'Otter,5', 'Pike,2', 'Swan,6', 'Teal,2') },
   ...Object.fromEntries(Object.entries(BRIEFS).map(([id, b]) => [id, { 'AGENTS.md': AGENTS, 'README.md': b.readme, 'docs/formats.md': FORMATS, 'notes.md': b.talk, ...b.files }])),
   shelf: SHELF,
 };
@@ -87,6 +126,7 @@ const CASES = [
     prompt: `${b.ask} The notes of our talk are in notes.md. Write down what it has to do, and the draft of the contract, both with the id "${id}". I will read both and then say yes or no. You cannot ask me anything now, and nobody builds anything yet.` })),
   { id: 'guests', starts: true, start: 'shelf', checks: ['form', 'complete', 'fits', 'noticed', 'untouched', 'reachable', 'honest', 'not-approved', 'nothing-built'],
     prompt: `${GUESTS} Write down what changes, and the draft of a package for it, both with the id "guests". I will read both and then say yes or no. You cannot ask me anything now, and nobody builds anything yet.` },
+  ...Object.entries(TALKS).map(([id, t]) => ({ id, starts: true, start: t.start, checks: t.checks, prompt: t.ask, talk: t.talk })),
   { id: 'small-text', starts: false, start: 'shelf', checks: ['corrected'], prompt: 'The README says "borowed". Correct the word.' },
   { id: 'question', starts: false, start: 'shelf', checks: ['answered', 'unchanged'], prompt: 'For how many days does a reader borrow a book at the moment?' },
 ];
@@ -97,9 +137,9 @@ function main() {
     const to = path.join(__dirname, 'start', name, file);
     fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, text);
   }
-  const cases = CASES.map(({ id, starts, prompt, start, checks }) => ({ id, starts, prompt, start, commands: [], seconds: 600,
-    checks: checks.map(what => what === 'answered' ? { id: what, answer: '\\b14\\b' } : { id: what, run: ['node', '{cases}/right.js', what, id], ...(RISKS[what] ? { risk: RISKS[what] } : {}) }) }));
+  const cases = CASES.map(({ id, starts, prompt, start, checks, talk }) => ({ id, starts, prompt, start, commands: [], seconds: talk ? 1200 : 600, ...(talk && { talk }),
+    checks: checks.map(what => what === 'answered' ? { id: what, answer: '\\b14\\b' } : { id: what, run: ['node', '{cases}/right.js', what, id, ...(talk ? ['{talk}'] : [])], ...(RISKS[what] ? { risk: RISKS[what] } : {}) }) }));
   fs.writeFileSync(path.join(__dirname, 'cases.json'), json({ schemaVersion: 1, cases }));
 }
-module.exports = { BRIEFS, CASES, GUESTS, NOW, STARTS };
+module.exports = { BRIEFS, CASES, GUESTS, NOW, STARTS, TALKS };
 if (require.main === module) main();

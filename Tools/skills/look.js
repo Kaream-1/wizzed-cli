@@ -2,7 +2,7 @@
 // Everything about the skills of a folder that can be seen without starting an agent (R3-01 to R3-05, R3-55, R3-56).
 const fs = require('fs'), path = require('path');
 const text = require('./text.js');
-const { judge } = require('./judge.js');
+const { casesOf: casesIn, judge } = require('./judge.js');
 const { matches, roots } = require('../../core/paths.js');
 const schemaCheck = require('../../core/schema-check.js');
 const { nameOf } = require('../../engines/licence-texts.js');
@@ -107,23 +107,34 @@ function look(root) {
   function compared(o, own) {
     const name = o.path.split('/')[1], tried = o.compared.filter(c => c.result !== 'not run');
     if (!tried.length && !o.searched.length) faults.push(`${own}: compares nothing and does not say where was searched (R3-55)`);
-    if (tried.length > CANDIDATES) faults.push(`${own}: compares ${tried.length} texts, at most ${CANDIDATES} (R3-55)`);
     if (!o.record) return faults.push(`${own}: names no record of the test frame (R3-55)`);
-    if (!o.record.startsWith(`test/skills/${name}/`)) return faults.push(`${own}: its record belongs to another skill (R3-55)`);
-    const trial = reading(() => text.read('trial', at(o.record), o.record), null), cases = casesOf.get(name);
-    if (!trial || !cases) return;
-    if (trial.casesSha256 !== text.casesSum(at(`test/skills/${name}`))) return faults.push(`${o.record}: the cases changed after it, so it proves nothing about them (R3-05)`);
+    // A skill with two ways of working may have a second record: each holds some of the cases and its own candidates, and is judged alone.
+    const records = [o.record, ...(o.secondRecord ? [o.secondRecord] : [])], cases = casesOf.get(name);
+    if (records.some(r => !r.startsWith(`test/skills/${name}/`))) return faults.push(`${own}: its record belongs to another skill (R3-55)`);
+    const trials = records.map(r => reading(() => text.read('trial', at(r), r), null));
+    if (trials.includes(null) || !cases) return;
+    const covered = trials.flatMap(t => casesIn(t, cases).map(c => c.id)), candidates = trials.flatMap(t => t.texts.filter(x => x.kind === 'candidate').map(x => x.name));
+    for (const c of cases) if (!covered.includes(c.id)) faults.push(`${own}: no record holds the case ${c.id} (R3-05)`);
+    if (new Set(covered).size < covered.length) faults.push(`${own}: its two records hold the same case, so nobody knows which one counts (R3-05)`);
+    if (tried.length > CANDIDATES * records.length) faults.push(`${own}: compares ${tried.length} texts, at most ${CANDIDATES} for each record (R3-55)`);
+    for (const c of tried) if (!candidates.includes(c.name)) faults.push(`${own}: "${c.name}" does not stand in the record (R3-55)`);
+    trials.forEach((trial, i) => shown(o, own, records[i], trial, cases));
+  }
+  function shown(o, own, record, trial, cases) {
+    const name = o.path.split('/')[1];
+    if (trial.casesSha256 !== text.casesSum(at(`test/skills/${name}`))) return faults.push(`${record}: the cases changed after it, so it proves nothing about them (R3-05)`);
     const said = judge(trial, cases);
-    if (trial.rounds < ROUNDS || said.missing.length) return faults.push(`${o.record}: is not complete: ${ROUNDS} rounds of all cases are needed${said.missing.length ? `, missing are ${said.missing.slice(0, 3).join('; ')}` : ''} (R3-05)`);
-    if (!said.texts.skill || !said.texts.without) return faults.push(`${o.record}: must hold runs with the skill and without any (R3-05)`);
+    if (trial.rounds < ROUNDS || said.missing.length) return faults.push(`${record}: is not complete: ${ROUNDS} rounds of all cases are needed${said.missing.length ? `, missing are ${said.missing.slice(0, 3).join('; ')}` : ''} (R3-05)`);
+    if (!said.texts.skill || !said.texts.without) return faults.push(`${record}: must hold runs with the skill and without any (R3-05)`);
     faults.push(...said.texts.skill.failed.map(f => `${o.path}: does not pass ${f} (R3-04)`));
     if (!said.keep) faults.push(`${o.path}: is no better than no skill and prevents no named risk, so it is removed (R3-05)`);
-    for (const c of trial.texts.filter(x => x.kind === 'candidate')) {
+    const candidates = trial.texts.filter(x => x.kind === 'candidate');
+    if (candidates.length > CANDIDATES) faults.push(`${record}: compares ${candidates.length} texts, at most ${CANDIDATES} (R3-55)`);
+    for (const c of candidates) {
       const written = o.compared.find(x => x.name === c.name);
       if (!written) faults.push(`${own}: does not name "${c.name}", which was compared (R3-55)`);
       else if (written.commit !== c.commit || written.result !== said.against[c.name].result) faults.push(`${own}: says "${c.name}" ${written.commit.slice(0, 7)} was ${written.result}, but the record says ${c.commit?.slice(0, 7)} was ${said.against[c.name].result} (R3-55)`);
     }
-    for (const c of tried) if (!trial.texts.some(x => x.kind === 'candidate' && x.name === c.name)) faults.push(`${own}: "${c.name}" does not stand in the record (R3-55)`);
     for (const better of said.betterThanSkill) faults.push(`${o.path}: "${better}" was better in the same cases and is not used (R3-55)`);
     if (trial.texts.find(x => x.name === 'skill').sha256 !== text.sumOf(at(`skills/${name}`))) notes.push(`${o.path}: changed after its last trial; the result is that of the older text`);
   }

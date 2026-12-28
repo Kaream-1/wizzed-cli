@@ -1,7 +1,8 @@
 'use strict';
 // R3-55: no skill is written from nothing. Its record names what was compared and the result, or where was searched.
 const test = require('node:test'), assert = require('assert');
-const { project, COMMIT } = require('./skill-project.js');
+const fs = require('fs'), path = require('path');
+const { project, COMMIT, RECORD } = require('./skill-project.js');
 
 const candidate = (result, name = 'Other/tidy') => ({ name, commit: COMMIT, result, reason: 'the same five cases' });
 const texts = held => [{ name: 'without', held: 'bad' }, { name: 'skill', held: 'good' }, { name: 'Other/tidy', kind: 'candidate', held }];
@@ -38,4 +39,20 @@ test('T3-55 the record and the comparison name the same texts, and at most two',
   p.record(texts('bad')); says(/does not name "Other\/tidy", which was compared/);
   p.origin(o => { o.compared = [candidate('worse'), candidate('worse', 'Third/tidy')]; }); says(/"Third\/tidy" does not stand in the record/);
   p.origin(o => { o.compared.push(candidate('worse', 'Fourth/tidy')); }); says(/compares 3 texts, at most 2/);
+});
+
+test('T3-55 two records: each holds its own cases and candidates, and together they hold every case once', t => {
+  const p = project(t), fails = (...says) => { const f = p.faults(); assert.equal(f.length, says.length, f.join('\n')); says.forEach((s, i) => assert.match(f[i], s)); };
+  const second = 'test/skills/tidy/trials/second.json', third = [{ name: 'without', held: 'bad' }, { name: 'skill', held: 'good' }, { name: 'Third/tidy', kind: 'candidate', held: 'bad' }];
+  const only = (file, ...ids) => p.change(file, v => { v.cases = ids; v.runs = v.runs.filter(r => ids.includes(r.case)); });
+  const both = () => { p.record(third); fs.copyFileSync(path.join(p.root, RECORD), path.join(p.root, second)); p.record(texts('bad')); only(RECORD, 'plain', 'other', 'close'); only(second, 'polite', 'answer'); };
+  both(); p.origin(o => { o.secondRecord = second; o.compared = [candidate('worse'), candidate('worse', 'Third/tidy')]; });
+  assert.deepEqual(p.faults(), []);
+
+  only(second, 'polite'); fails(/no record holds the case answer/);
+  both(); p.change(second, v => { v.cases.push('plain'); v.runs.push(...JSON.parse(fs.readFileSync(path.join(p.root, RECORD), 'utf8')).runs.filter(r => r.case === 'plain').map(r => ({ ...r, text: r.text === 'Other/tidy' ? 'Third/tidy' : r.text }))); }); fails(/hold the same case/);
+  // The skill helps in one of the two only.
+  both(); p.change(second, v => { for (const r of v.runs) if (r.text !== 'skill') r.met = structuredClone(v.runs.find(x => x.text === 'skill' && x.case === r.case).met); for (const r of v.runs) if (r.text === 'Third/tidy') r.started = true; }); p.origin(o => { o.compared[1].result = 'equal'; });
+  fails(/is no better than no skill/);
+  p.origin(o => { delete o.secondRecord; }); assert.ok(p.faults().some(f => /no record holds the case polite/.test(f)));
 });

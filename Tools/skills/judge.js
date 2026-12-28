@@ -3,8 +3,12 @@
 
 const STARTS = 'starts';
 
+// A record may hold only some cases of its skill, those that `cases` names. Then it is judged on them alone.
+const casesOf = (trial, cases) => trial.cases ? cases.filter(c => trial.cases.includes(c.id)) : cases;
+
 // { texts: { name: { met, of, failed, usage, lines } }, against: { candidate: comparison }, betterThanSkill, keep, risks, missing }
-function judge(trial, cases) {
+function judge(trial, all) {
+  const cases = casesOf(trial, all);
   const runs = new Map(), key = (...x) => x.join('\0');
   for (const r of trial.runs) runs.set(key(r.text, r.case, r.round), r);
   const rounds = Array.from({ length: trial.rounds }, (_, i) => i + 1), missing = [];
@@ -45,4 +49,4 @@ function judge(trial, cases) {
     betterThanSkill: skill ? trial.texts.filter(t => ['own', 'candidate'].includes(t.kind) && compare(t.name, skill).result === 'better').map(t => t.name) : [],
   };
 }
-module.exports = { judge };
+module.exports = { casesOf, judge };
