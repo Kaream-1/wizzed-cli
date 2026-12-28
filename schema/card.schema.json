@@ -1,0 +1,53 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "id", "project", "objective", "package", "about", "reason", "question", "recommendation", "options", "proof", "costOfWaiting", "withoutAnswer", "blocks", "at"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^card-[0-9a-f]{12}$" },
+    "project": { "$ref": "#/$defs/name" },
+    "objective": { "$ref": "#/$defs/name" },
+    "package": { "type": ["string", "null"], "pattern": "\\S" },
+    "about": { "enum": ["plan", "requirement", "dependency", "owner", "replans", "share"] },
+    "reason": { "enum": ["requirement", "money", "account", "publication", "not-undoable", "outside-mandate"] },
+    "question": { "$ref": "#/$defs/text" },
+    "recommendation": { "$ref": "#/$defs/text" },
+    "options": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "effect"],
+        "additionalProperties": false,
+        "properties": { "id": { "$ref": "#/$defs/name" }, "text": { "$ref": "#/$defs/text" }, "effect": { "$ref": "#/$defs/text" } }
+      }
+    },
+    "proof": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "costOfWaiting": { "$ref": "#/$defs/text" },
+    "withoutAnswer": { "const": "nothing happens" },
+    "blocks": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
+    "at": { "$ref": "#/$defs/text" },
+    "class": { "enum": ["ordinary", "careful", "protected"] },
+    "grants": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "packages": { "type": "array", "items": { "type": "object", "required": ["package", "sha256"], "additionalProperties": false, "properties": { "package": { "$ref": "#/$defs/text" }, "sha256": { "$ref": "#/$defs/text" } } } },
+        "files": { "type": "array", "items": { "type": "object", "required": ["package", "sha256", "paths"], "additionalProperties": false, "properties": { "package": { "$ref": "#/$defs/text" }, "sha256": { "$ref": "#/$defs/text" }, "paths": { "type": "array", "items": { "$ref": "#/$defs/text" } } } } },
+        "count": { "type": "integer", "minimum": 1 },
+        "replans": { "type": "integer", "minimum": 1 },
+        "share": { "type": "number", "minimum": 0 }
+      }
+    },
+    "proposal": {
+      "type": "object",
+      "required": ["revision", "before", "after", "what", "why"],
+      "additionalProperties": false,
+      "properties": { "revision": { "type": "integer", "minimum": 1 }, "before": { "type": "array" }, "after": { "type": "array" }, "what": { "$ref": "#/$defs/text" }, "why": { "$ref": "#/$defs/text" } }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" }
+  }
+}
