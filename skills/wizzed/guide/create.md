@@ -26,7 +26,7 @@ Every example below is valid. Change the values and keep the fields: an unknown 
 | Something of Wizzed itself | Never from a project | Always: it becomes a proposal | You write the proposal | In your answer to the owner | Wizzed's own tests, later | The owner |
 
 ## Project profile
-Look at the project first: its parts, how it is tested, which files are delicate. Put `unknown` where nobody can tell you a fact: the change then counts as more careful, and `wz run` builds no package that the fact concerns until the owner has answered it. Without `factPaths` a fact concerns every file. `wizzed.json`:
+Look at the project first: its parts, how it is tested, which files are delicate. Put `unknown` where nobody can tell you a fact: the change then counts as more careful, and `wz run` builds no package that the fact concerns until the owner has answered it. Without `factPaths` a fact concerns every file. If the project needs an installation before anything runs, name it in `prepare`: `[{ "run": ["npm", "ci"], "cwd": ".", "needs": ["node"], "timeoutSeconds": 600 }]`; `wz` runs it once in each new worktree. `wizzed.json`:
 ```json profile
 { "schemaVersion": 1, "project": "booking", "targetBranch": "main",
   "components": [

@@ -31,6 +31,7 @@ function contradictions(profile) {
   });
   const needs = Object.keys(profile.needs), components = profile.components.map(c => c.id);
   profile.checks.forEach((c, i) => declared(`checks[${i}].needs`, c.needs, needs, 'needs'));
+  (profile.prepare ?? []).forEach((c, i) => declared(`prepare[${i}].needs`, c.needs, needs, 'needs'));
   if (profile.impact) declared('impact.needs', profile.impact.needs, needs, 'needs');
   profile.components.forEach((c, i) => (c.packsLeftOut ?? []).forEach(({ pack }, j) => { if (c.packs.includes(pack)) fault(`components[${i}].packsLeftOut[${j}].pack`, `"${pack}" is also entered under packs`); }));
   (profile.documents ?? []).forEach((d, i) => declared(`documents[${i}].components`, d.components, components, 'components'));

@@ -49,6 +49,7 @@ const budget = require('./budget.js');
 const accepted = require('./accepted.js');
 const activity = require('./activity.js');
 const checkpoints = require('./checkpoint.js');
+const { makeReady, outputOf } = require('./ready.js');
 const watching = require('./watch.js');
 const evidence = require('./evidence.js');
 const failure = require('./failure.js');
@@ -207,7 +208,7 @@ async function planOf(at, name) {
   // What the last holding saved, if the worktree does not show it.
   const holding = { project: profile.project, package: name, claimId: begin.claim?.claimId ?? known.last?.claimId }, saved = last.next === 'session' && holding.claimId ? await checkpoints.offered(root, holding, begin.tree?.path ?? null, begin.start, lastKnown(begin.state.journals)) : null;
   const again = last.next === 'session' && (begin.taken || failure.due(past)), anew = Boolean(begin.returned || begin.why || again), cut = last.next === 'session' && !anew ? goOn.cutOf(begin.entries) : null;
-  return { ...begin, ...last, news, name, words, anew, cut, objective: at.objective ?? null, file, packageFile, changed, since, due: again, saved, level, choice, facts, needs: needed(begin.state, name, begin.start).map(n => n.id), known: known.known,
+  return { ...begin, ...last, prepare: profile.prepare ?? [], news, name, words, anew, cut, objective: at.objective ?? null, file, packageFile, changed, since, due: again, saved, level, choice, facts, needs: needed(begin.state, name, begin.start).map(n => n.id), known: known.known,
     packet: last.next === 'session' ? await packet.build(at, facts, { task: taskOf(name), stop: last.stop, saved, more: [...told(past), ...news] }) : null };
 }
 
@@ -232,6 +233,7 @@ function shown(plan, reading = null, limits = []) {
     `Branch:   ${branch}, ${claim ? `taken over at ${short(start)} from a run that is gone` : plan.entries.length ? `goes on at ${short(start)}` : `new, from ${short(start)}`}`,
     `Next:     ${plan.due ? 'a diagnose session, then ' : ''}${STEP[next]}`,
     ...(next === 'session' ? [`Session:  ${choice.adapter.id}, model ${choice.model}, class ${level}, at most ${minutes()} minutes`, `Packet:   ${plan.packet.tokens} tokens, ${plan.packet.entries.length} entries${plan.packet.leftOut ? `, left out: ${plan.packet.leftOut}` : ''}`] : []),
+    ...(next === 'session' && plan.prepare.length ? [`Prepare:  ${plan.prepare.map(c => packet.oneLine(c.run.join(' '), 200)).join('; ')}, once in a new worktree`] : []),
     ...(reading ? [`Usage:    ${reading.windows.map(w => `${w.windowKey} ${w.usedPercent} %`).join(', ')}`, ...limits.map(l => `Limit:    ${l}`)] : []),
     ...(plan.cut ? [`Goes on:  with what session ${plan.cut.id} did, which was cut off`] : []),
     ...(plan.words ? [`Owner:    ${plan.words} ${plan.words === 1 ? 'message waits' : 'messages wait'} for the session`] : []),
@@ -423,6 +425,12 @@ async function round(at, plan, claim, run, { place, now, signal }) {
   let from = now.from, settings, programs;
 
   if (run.next === 'session') {
+    if (!run.ready) {
+      await present(); // What the last session did to the settings of Git comes first.
+      if (profile.prepare?.length) terminal.tell('The worktree is made ready, if that was not done yet.');
+      try { run.warnings.push(...(await makeReady(at, claim, place, { signal })).warnings); } catch (e) { const output = outputOf(e); if (output) terminal.tell(output); throw e; }
+      run.ready = true;
+    }
     settings = run.settings = await present();
     if (now.saved?.restore) await checkpoints.restore(place, now.saved, lastKnown(plan.state.journals));
     const done = await sessions(at, plan, claim, run, { place, settings, now, signal });

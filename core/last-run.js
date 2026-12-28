@@ -30,9 +30,9 @@ function unseen(journals, settings) {
   return !journals.some(j => j.entries.some(e => e.action === 'record' && e.key === SEEN + now && e.at > last.at));
 }
 // Tells the person once: with the next start these settings count as seen. `where`: whose journal keeps that.
-async function tell(where, settings, more = {}) {
+async function tell(where, settings, more = {}, message = 'Settings of Git in this project changed since the last session began, and that session did not end in order') {
   await journal.append(where, { action: 'record', key: SEEN + digestOf(settings), phase: 'note', ...more });
-  return new WzError(EXIT.refused, 'GIT_SETTINGS_CHANGED', 'Settings of Git in this project changed since the last session began, and that session did not end in order', 'Look at them with git config --local --includes --list. With the next start you accept them');
+  return new WzError(EXIT.refused, 'GIT_SETTINGS_CHANGED', message, 'Look at them with git config --local --includes --list. With the next start you accept them');
 }
 // The present settings. Throws, once, if the person has to see them first.
 async function seenSettings(root, journals, where, more) {
@@ -41,4 +41,4 @@ async function seenSettings(root, journals, where, more) {
   return settings;
 }
 
-module.exports = { entriesOf, lastOf, unseen, seenSettings };
+module.exports = { entriesOf, lastOf, unseen, tell, seenSettings };

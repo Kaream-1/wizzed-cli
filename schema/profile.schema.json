@@ -162,6 +162,20 @@
         "timeoutSeconds": { "type": "integer", "minimum": 1 }
       }
     },
+    "prepare": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["run", "cwd", "needs", "timeoutSeconds"],
+        "additionalProperties": false,
+        "properties": {
+          "run": { "$ref": "#/$defs/commandWords" },
+          "cwd": { "$ref": "#/$defs/folder" },
+          "needs": { "type": "array", "uniqueItems": true, "items": {"type": "string"} },
+          "timeoutSeconds": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
     "documents": {
       "type": "array",
       "items": {

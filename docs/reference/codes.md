@@ -192,6 +192,8 @@ These come from `wz run`.
 | `SESSION_PUSHED` | A session brought a commit into the remote repository by itself, which it must not. Severe |
 | `PAGE_FAILED` | Warning: the page for your decision could not be made. `wz review --page` tries it again |
 | `GIT_SETTINGS_CHANGED` | Settings that decide where Git pushes, or which programs it starts, changed during the session. Nothing was pushed. It also comes at the start of a run, or of a takeover from another device, if the last session was cut off or did not finish, and they changed since it began. Look at them; with the next start you accept them as they are then |
+| `PREPARE_FAILED` | A command in `prepare` failed, took too long or could not start, so the new worktree is not ready and no session starts. The end of its output is on the screen, all of it in the log. The next start tries again. With `wz claim` it is a warning, and the claim stays |
+| `PREPARE_CHANGED_FILES` | Warning: a command in `prepare` changed files of the commit, which were put back, or left files that Git does not ignore |
 | `BRANCH_LEFT` | The session left its branch, or the branch is gone. Nothing was pushed |
 | `HISTORY_CHANGED` | The session rewrote commits that were there before it. Nothing was pushed |
 | `OUTSIDE_PACKAGE` | Files changed that `touches` does not name, or the file of the package itself. Nothing was pushed. The next session is told to take it back |

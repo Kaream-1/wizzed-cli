@@ -51,6 +51,7 @@ A stop is an answer, not an obstacle. Read the message and its hint first: the h
 | `AGENT_NOT_TRIED` | This agent has not passed a trial with Wizzed, so it gets no session. The owner chooses another one for the step |
 | `BAN_NOT_ENFORCED` | This agent cannot keep to a ban, so it gets no session. Tell the owner which ban and why. They word it in another way, or another agent does the step |
 | `PUSH_KEPT` | The commits may hold a secret. Tell the owner at once: a real key is exchanged at its maker first |
+| `PREPARE_FAILED` | A command in `prepare` of the profile did not make the new worktree ready, so no session started. Read the log that the hint names and repair the cause. Another command needs the owner's yes, because the profile is protected |
 | `GIT_SETTINGS_CHANGED`, `HISTORY_CHANGED`, `BRANCH_LEFT` | A session did what it was not allowed to. Nothing was pushed. Show it to the owner before the next run |
 | `OBJECTIVE_CHANGED` | Commits on the branch of an objective did not come from `wz`. Leave the branch alone and show them to the owner |
 | `GUARD_FOREIGN`, `GUARD_OFF` | A setting of the owner. Tell them, and change nothing |

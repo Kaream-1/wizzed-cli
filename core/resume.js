@@ -10,7 +10,8 @@ const { seenSettings } = require('./last-run.js');
 const { UNNAMED, newClaimId, caller, held, claimOf, readClaim, takeClaim, releaseClaim } = require('./claim.js');
 const shared = require('./shared-claim.js');
 const { pushedWork, prepare } = require('./branch.js');
-const { present, required, recorder, inCleanCopy } = require('./check.js');
+const { present, required, recorder, inCleanCopy, interruptible } = require('./check.js');
+const { makeReady, outputOf } = require('./ready.js');
 const { provingChecks } = require('./packages.js');
 const { placed } = require('./planned.js');
 const journal = require('./journal.js');
@@ -162,8 +163,15 @@ async function claimForAll(at, name, who, takeover) {
   return inWorktree(at, start, await claimPackage({ ...at, commit: start, branch: `wz/${name}/${claimId.slice(0, 8)}` }, name, who, claimId, { over }));
 }
 async function inWorktree(at, start, done) {
-  const worktree = await prepare(at.root, done.data.claim, start, { before: await known(at.profile.project) });
-  return { ...done, data: { ...done.data, worktree }, text: `${done.text}\nWork here: ${worktree}` };
+  const { claim } = done.data, worktree = await prepare(at.root, claim, start, { before: await known(at.profile.project) }), warnings = [...done.warnings ?? []];
+  // The package is held already, and whoever claimed it decides what to do in a folder that is not ready.
+  let output = null;
+  try { warnings.push(...(await interruptible(signal => shared.whileHeld(at, claim, () => makeReady(at, claim, worktree, { signal })))).warnings); } catch (e) {
+    if (!['PREPARE_FAILED', 'GIT_SETTINGS_CHANGED', 'STOPPED'].includes(e.code)) throw e;
+    output = outputOf(e);
+    warnings.push({ code: e.code, message: `The worktree is not ready. ${e.message}`, hint: e.errors[0].hint });
+  }
+  return { ...done, warnings, data: { ...done.data, worktree }, text: [done.text, ...(output ? [output] : []), `Work here: ${worktree}`].join('\n') };
 }
 
 // A claim without a clear answer: once it is certain that it is ours, the rest of the claim follows.

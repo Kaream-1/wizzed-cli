@@ -60,6 +60,10 @@ Written by the owner of the project, valid on the target branch.
 | `profile.impact.needs` | Names from `needs` |
 | `profile.impact.update`, `profile.impact.ask` | Commands: bring its data up to date, and ask it. Both are `["wz:impact"]` for the engine that Wizzed brings. A tool of the project gets the files as further words and prints JSON in the form of the specification, section 5.9 |
 | `profile.impact.timeoutSeconds` | How long each may take |
+| `profile.prepare` | Optional. The commands that make a new worktree ready, in their order. `wz` runs them there once, before a session works in it. They count from the target branch |
+| `profile.prepare[].run`, `profile.prepare[].cwd` | The command as a list of words, and its folder in the worktree |
+| `profile.prepare[].needs` | Names from `needs`. If one is missing, the command does not start |
+| `profile.prepare[].timeoutSeconds` | How long it may take |
 | `profile.documents[].kinds` | What these files serve: `start`, `use`, `reference`, `develop`, `operate`, `changes` |
 | `profile.documents[].components` | The components they describe |
 | `profile.documents[].paths` | Patterns of the files. One that matches no file is an error |
@@ -622,7 +626,7 @@ In `state/journal/<project>/`, one line per entry. It says what `wz` did, not wh
 | `journal.seq`, `journal.prev` | Number of the entry, and checksum of the line before |
 | `journal.at` | When |
 | `journal.project`, `journal.objective`, `journal.package` | What it belongs to |
-| `journal.action` | `claim`, `release`, `recover`, `check`, `answer`, `reason`, `session-start`, `worktree`, `push`, `record`, `checkpoint`, `activity`, `stop`, `severe`, `restart`, or for the branch of an objective `objective`, `objective-begin` or `objective-conflict`. `stop` says why a run ended or did not begin. `severe` stops the project until a `restart`; `wz profile --gaps` reads it as a severe error in the component that `result` names, or in all |
+| `journal.action` | `claim`, `release`, `recover`, `check`, `answer`, `reason`, `session-start`, `worktree`, `prepare`, `push`, `record`, `checkpoint`, `activity`, `stop`, `severe`, `restart`, or for the branch of an objective `objective`, `objective-begin` or `objective-conflict`. `stop` says why a run ended or did not begin. `severe` stops the project until a `restart`; `wz profile --gaps` reads it as a severe error in the component that `result` names, or in all |
 | `journal.key` | What exactly was done, so that it is not done twice |
 | `journal.phase` | `intent` before the action, `result` after it, `note` for everything else |
 | `journal.session`, `journal.process` | Who did it |
