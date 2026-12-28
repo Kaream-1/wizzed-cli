@@ -89,7 +89,8 @@
   },
   "session": { "checkpointMinutes": 5, "mostMinutes": 90, "silentMinutes": 10, "contextShare": 70, "mostChanges": 3, "keepLogDays": 30, "keepCheckpointDays": 14 },
   "guard": {
-    "readings": [{ "below": 50, "minutes": 30 }, { "below": 75, "minutes": 15 }, { "below": 90, "minutes": 7 }, { "below": 1000, "minutes": 3 }]
+    "readings": [{ "below": 50, "minutes": 30 }, { "below": 75, "minutes": 15 }, { "below": 90, "minutes": 7 }, { "below": 1000, "minutes": 3 }],
+    "context": { "noteAt": 160000, "handoverAt": 275000, "repeatEvery": 25000 }
   },
   "budget": {
     "fiveHourPercent": 90, "weeklyPercent": 95, "ownerSharePercent": 30, "readMinutes": 5, "unreadableMinutes": 15,
