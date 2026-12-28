@@ -27,3 +27,14 @@ test('TE2-03 a run that is stopped before the diagnosis is there: the next one d
   assert.deepEqual([p.ok(await p.run()).data.state, counted(p)], ['finished', [3, 1, 2]]);
   assert.deepEqual(fs.readdirSync(p.at('worktrees')).filter(n => n !== 'runs' && fs.existsSync(path.join(p.at('worktrees'), n, '.git'))), [], 'no copy was left behind');
 });
+
+test('TE2-03 wz is ended by force when the diagnosis began: the next run diagnoses, and does not check or repair the same failure again', async t => {
+  const names = ['p-1', 'p-2'], work = [broken(1), broken(2), { files: { 'broken-1': null } }];
+  const p = await runProject(t, { packages: Object.fromEntries(names.map(n => [n, { touches: ['**'] }])), work: [...work, ...work], agent: { diagnose: [diagnosis()] } });
+  p.ok(await p.run());
+  const at = (await p.entries()).findIndex(e => e.action === 'session-start' && e.result?.step === 'diagnose') + 1;
+  await p.runApart({ TEST_END_AT: String(at) }, 'p-2');
+  assert.deepEqual([(await p.entries('p-2')).at(-1).result, await failures(p, 'p-2'), counted(p)], [{ step: 'diagnose' }, ['F3 repair', 'F3 diagnose'], [5, 1, 1]]);
+  assert.equal(p.ok(await p.run('p-2')).data.state, 'finished');
+  assert.deepEqual([await failures(p, 'p-2'), counted(p)], [['F3 repair', 'F3 diagnose', 'F4 diagnosis'], [6, 2, 2]]);
+});

@@ -16,7 +16,7 @@
 
 ## Decisions
 - **What was counted belongs to one version of the package file.** A new version, or a return by the owner, begins the count again. A new run does not. Otherwise "at most twice" would mean twice per start.
-- **A diagnosis that is due comes first, whatever happened in between.** The note about a failure says what follows from it. If the run ends before the diagnosis is there, the next one makes it before any session builds. Otherwise a stop at the right moment would allow a third repair.
+- **A diagnosis that is due comes first, whatever happened in between.** The note about a failure says what follows from it. If the run ends before the diagnosis is there, the next one makes it before any session builds. Otherwise a stop at the right moment would allow a third repair. This holds also if `wz` itself was ended by force: `core/last-run.js` reads the note about the failure, and only a session that builds counts as one that left work.
 - **A diagnosis counts only with a command that the session ran and a line that this command printed.** `wz` compares both with the output of the session. So a theory that was only taken over is refused, with the reason, and a second session tries. After that the package stops. Whether the cause is true, `wz` cannot know: the build and the final check after it show that.
 - **What earlier sessions thought reaches the diagnosis as "reported",** what `wz` saw as "verified". Findings of a review count as "reported": they are the word of a session.
 - **Waits belong to one run.** A person who starts anew has seen why the last one ended. While the service is away, the usage cannot be read either; during a wait that is one more wait. At the start of a run it stops it, as section 4.2 says.

@@ -429,7 +429,7 @@ async function respond(at, plan, claim, run, first, { place, signal }) {
     if (stop?.failure) {
       next = failure.answer(await past(), stop.failure, claim.claimId);
       const used = next.do === 'stop' && stop.failure.class !== 'F1' && next.why;
-      await note({ ...stop.failure, next: next.do, message: packet.oneLine(stop.message, 600), ...(used && { used }) });
+      await note({ ...stop.failure, code: stop.code, next: next.do, message: packet.oneLine(stop.message, 600), ...(used && { used }) });
       if (next.do === 'stop') return { stop: used ? { ...stop, also: also(used) } : { ...stop, message: next.why ? `${stop.message}. ${next.why}` : stop.message } };
       if (stop.stops) return { stop };
       terminal.tell(next.do === 'wait' ? `${stop.message}. Waiting ${Math.round(next.pause / 60_000)} minutes, then it goes on. Ctrl+C ends the run.`
