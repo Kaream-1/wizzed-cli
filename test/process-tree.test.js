@@ -2,6 +2,7 @@
 // Spec 01, section 8: a check leaves no program behind, however it ends.
 const test = require('node:test'), assert = require('assert');
 const fs = require('fs'), path = require('path');
+const { spawn } = require('child_process');
 const { tempFolder } = require('./helpers.js');
 const { controller } = require('../core/process-tree.js');
 
@@ -69,4 +70,26 @@ test('programs: a program that cannot be started is an error with a name', async
   t.after(() => control.close());
   await assert.rejects(control.run(['no-such-program'], { cwd, log: path.join(cwd, 'log'), seconds: 5 }), { code: 'COMMAND_NOT_FOUND' });
   await assert.rejects(control.run([process.execPath], { cwd: path.join(cwd, 'gone'), log: path.join(cwd, 'log'), seconds: 5 }), { code: 'CANNOT_START' });
+});
+
+// Windows puts wz into one more job with each helper, and after about a hundred no program below it could start another one.
+test('programs: after 150 controllers in one process, a program can still start another one, and nothing stays behind', async t => {
+  const cwd = tempFolder(t), log = path.join(cwd, 'log');
+  for (let n = 0; n < 150; n++) await (await controller()).close();
+  const control = await controller(), js = 'process.exit(require("child_process").spawnSync(process.execPath, ["-e", "process.exit(7)"]).status)';
+  t.after(() => control.close());
+  assert.deepEqual([await control.run([process.execPath, '-e', js], { cwd, log, seconds: 60 }), control.warnings].map(x => x.exitCode ?? x), [7, []]);
+});
+
+test('programs: a controller leaves alone what ran before it began, and what was started after the last one was closed', async t => {
+  const cwd = tempFolder(t), log = path.join(cwd, 'log'), wait = ['-e', 'setTimeout(() => {}, 60000)'], start = () => spawn(process.execPath, wait, { stdio: 'ignore', windowsHide: true });
+  await (await controller()).close();
+  const before = start(), control = await controller();
+  t.after(() => before.kill());
+  await control.run([process.execPath, '-e', ''], { cwd, log, seconds: 60 });
+  await control.close();
+  const after = start();
+  t.after(() => after.kill());
+  await new Promise(r => setTimeout(r, 300));
+  assert.deepEqual([before, after].map(p => alive(p.pid)), [true, true]);
 });

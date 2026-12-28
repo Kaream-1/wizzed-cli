@@ -29,6 +29,7 @@
 - **The target branch is looked at only after a failed check.** A check that also fails there stops the run, except when this package has to make it pass for the first time. A package that is merged already and needed the same check shows that it passed there once.
 - **A new dependency needs its file by name under `touches`,** not only a pattern that happens to fit it. The owner approved the package with that name in it, and it counts only for the places that the entry fits. Which files count stands in `schema/defaults.json`: `classes.dependencies`, and `classes.manifests` for files like `package.json`, where only the fields that name parts and tools count.
 - **A fact that is unknown is looked for twice:** in what the package names, and in what the session really changed, because a new file fits no list before.
+- **A long run needs few jobs of Windows.** Repairs, reviews and waits open many controllers in one process; the helper is therefore used again ([0002](0002-target-branch-and-formats.md)).
 - **The permission floor belongs to `wz`, not to the device.** So nobody has to write rules by hand, and what the person forbids counts as well. It is in the words of the agent and takes the place of no isolation, which comes with Phase 5.
 
 ## Limits

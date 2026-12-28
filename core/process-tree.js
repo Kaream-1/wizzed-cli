@@ -10,8 +10,22 @@ const { start } = require('./process.js');
 const HOLDER_LIMIT = 30_000;
 const notHeld = why => ({ code: 'TREE_NOT_HELD', message: `wz could not make sure that no program of a check stayed behind: ${why}`, hint: 'Look for programs of this project that still run' });
 
-// Windows: a helper of the system's own shell holds everything that comes out of wz (process-tree.ps1).
-async function windowsHolder() {
+// Windows: a helper of the system's own shell holds everything that comes out of wz (process-tree.ps1). It puts wz into a job, which a process never
+// leaves again, and after about a hundred of them, one inside the other, no program below wz can start another one. So a helper that is done waits here
+// for the next controller. It takes that one only if nothing else is in its job; otherwise there is a new one.
+const idle = [];
+async function windowsHelper() {
+  for (const tried = []; ;) {
+    const one = idle.pop();
+    if (!one) { idle.push(...tried); return newHelper(); }
+    one.wait(true);
+    const said = await one.ask('open');
+    if (said === 'ready') { idle.push(...tried); return one; }
+    if (said === 'busy') { one.wait(false); tried.push(one); } else await one.end();
+  }
+}
+
+async function newHelper() {
   const shell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const helper = spawn(shell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'process-tree.ps1'), String(process.pid)],
     // Not in the folder of the project: without a usual user profile this shell writes its cache where it was started.
@@ -20,18 +34,31 @@ async function windowsHolder() {
   helper.stdin.on('error', () => {}); // The helper has ended: the next answer is then missing, and that is reported.
   const lines = readline.createInterface({ input: helper.stdout })[Symbol.asyncIterator]();
   const answer = () => Promise.race([lines.next().then(l => l.value ?? 'its helper ended'), ended.then(() => 'its helper ended'), new Promise(r => setTimeout(r, HOLDER_LIMIT, 'its helper gave no answer').unref())]);
-  const first = await answer(), held = first === 'ready';
-  if (!held) helper.kill();
+  const first = await answer();
+  if (first !== 'ready') helper.kill();
+  return {
+    first, ask: word => { helper.stdin.write(`${word}\n`); return answer(); }, end: () => { helper.stdin.end(); return ended; },
+    // Whether wz stays because of it. If wz ends, the helper sees that and ends too.
+    wait: yes => { for (const part of [helper, helper.stdin, helper.stdout]) part[yes ? 'ref' : 'unref'](); },
+  };
+}
+
+async function windowsHolder() {
+  const helper = await windowsHelper(), { first } = helper, held = first === 'ready';
+  let closed = null, sound = held; // A helper that gave another answer than expected is not used again.
   return {
     fault: held ? null : first,
     // null, or why programs may have stayed.
     async stop(child) {
-      if (held) { helper.stdin.write('stop\n'); const said = await answer(); return said === 'stopped' ? null : said; }
+      if (held) { const said = await helper.ask('stop'); if (said === 'stopped') return null; sound = false; return said; }
       // Without the helper at least what still hangs together is stopped.
       if (child.exitCode === null) await new Promise(r => spawn('taskkill.exe', ['/T', '/F', '/PID', String(child.pid)], { stdio: 'ignore', windowsHide: true }).on('error', r).on('exit', r));
       return first;
     },
-    async close() { helper.stdin.end(); await ended; },
+    close: () => closed ??= (async () => {
+      if (!sound || await helper.ask('close') !== 'stopped') return helper.end();
+      helper.wait(false); idle.push(helper);
+    })(),
   };
 }
 
