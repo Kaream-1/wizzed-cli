@@ -5,6 +5,7 @@ const { EXIT, WzError } = require('./envelope.js');
 const { present } = require('./check.js');
 const drafts = require('./drafts.js');
 const { approvals, decisions, plansOf, same, withoutGoal } = require('./approval.js');
+const assumptions = require('./assumptions.js');
 const milestonePage = require('./milestone-page.js');
 const objectives = require('./objectives.js');
 const { matches } = require('./paths.js');
@@ -104,6 +105,23 @@ async function status(at, only) {
   };
 }
 
+// What was assumed in each objective, the one that the owner would most likely change first.
+async function assumed(at, only) {
+  const { known, assumed: all } = await see(at), list = known.objectives.filter(o => only === undefined || o.id === only);
+  if (only !== undefined && !list.length) throw unknown(only);
+  const found = list.map(({ id }) => ({ objective: id, assumptions: assumptions.ordered(all.get(id)?.list ?? []) })).map(o => ({ ...o, forNextCommission: assumptions.questions(o.assumptions) }));
+  return { data: { objectives: found }, text: found.flatMap(o => [`${o.objective}: ${o.assumptions.length} assumed`, ...o.assumptions.flatMap(a => [...milestonePage.assumedLines(a), `      Needed by: ${a.dependsOnIt.join(', ')}`])]).join('\n') || 'There is no objective' };
+}
+// The owner says that an assumption is wrong. The next run makes a package of their words.
+async function wrongOne(at, id, name, { reason = '', reviewer = null }) {
+  terminal.required('correct an assumption', 'The owner says it, in a terminal. wz objective --assumptions shows them');
+  const { assumed: all } = await see(at), a = all.get(id)?.list.find(x => x.id === name);
+  if (!a) throw new WzError(EXIT.wrongUse, 'NO_ASSUMPTION', `There is no assumption "${name ?? ''}" in ${id}`, `wz objective --assumptions ${id}`);
+  if (!reason.trim()) throw new WzError(EXIT.wrongUse, 'WRONG_USE', 'Say what is right instead, because the next session works with your words', `wz objective --wrong ${id} ${name} --reason "<what is right>"`);
+  await decide({ project: at.profile.project, type: 'mandate', name: null, commit: at.target.commit, level: null, decision: 'return', reviewer, reason: reason.trim(), details: { objective: id, assumption: name } }, `${a.text}\n${a.howToChange}`);
+  return { data: { objective: id, assumption: name, dependsOnIt: a.dependsOnIt }, text: `Recorded: ${name} is wrong. It depends on it: ${a.dependsOnIt.join(', ')}. The next run changes that: wz run --objective ${id} --watch` };
+}
+
 // The questions that wait for the owner, and what was answered three times in the same way.
 async function show({ profile: { project } }, only) {
   const all = cards.all(project, await decisions(project)).filter(c => only === undefined || c.objective === only), open = all.filter(c => !c.answer), habits = cards.habits(all);
@@ -125,21 +143,23 @@ async function answer({ profile: { project }, target }, id, option, { reason = '
 }
 
 const objectiveCommand = {
-  usage: 'wz objective --check [<id>] | --status [<id>] | --cards [<id>] | --answer <card> <option> | --page <id> | --decide <id> accept | return | reject [--reason <text>] [--reviewer <name>]',
+  usage: 'wz objective --check [<id>] | --status [<id>] | --cards [<id>] | --answer <card> <option> | --assumptions [<id>] | --wrong <id> <assumption> --reason <text> | --page <id> | --decide <id> accept | return | reject [--reason <text>] [--reviewer <name>]',
   summary: 'Contracts, plans and goals of larger work. --check looks for faults in drafts, also of a single package and of the specification that it names, --status shows what the owner approved, what stands on the branch of an objective, and which work has no goal, --cards shows the questions that only the owner can answer, --page prints the page of the milestone that waits for the owner. These change nothing. --answer records the answer to a card, and --decide what the owner decides about that milestone, both at a terminal only',
   words: [0, 2],
-  options: { check: { type: 'boolean' }, status: { type: 'boolean' }, cards: { type: 'boolean' }, answer: { type: 'boolean' }, page: { type: 'boolean' }, decide: { type: 'boolean' }, reason: { type: 'string' }, reviewer: { type: 'string' } },
+  options: { check: { type: 'boolean' }, status: { type: 'boolean' }, cards: { type: 'boolean' }, answer: { type: 'boolean' }, assumptions: { type: 'boolean' }, wrong: { type: 'boolean' }, page: { type: 'boolean' }, decide: { type: 'boolean' }, reason: { type: 'string' }, reviewer: { type: 'string' } },
   async run({ words: [id, choice], options, cwd }) {
     // First the project, as with every command: without a profile nothing else is said about it (R1-26).
-    const at = await present(cwd), answers = options.answer || options.decide;
+    const at = await present(cwd), answers = options.answer || options.decide || options.wrong;
     const wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
-    if (['check', 'status', 'cards', 'answer', 'page', 'decide'].filter(o => options[o]).length !== 1) throw wrong('Use one of --check, --status, --cards, --answer, --page and --decide');
-    if (!answers && (options.reason !== undefined || options.reviewer !== undefined)) throw wrong('--reason and --reviewer belong to --answer and --decide');
+    if (['check', 'status', 'cards', 'answer', 'assumptions', 'wrong', 'page', 'decide'].filter(o => options[o]).length !== 1) throw wrong('Use one of --check, --status, --cards, --answer, --assumptions, --wrong, --page and --decide');
+    if (!answers && (options.reason !== undefined || options.reviewer !== undefined)) throw wrong('--reason and --reviewer belong to --answer, --wrong and --decide');
     if (options.decide && choice === undefined) throw wrong('Name the objective and your answer: accept, return or reject');
     if (!answers && choice !== undefined) throw wrong('Name one objective at most');
     if (options.page && id === undefined) throw wrong('Name the objective');
     if (options.answer) return answer(at, id, choice, options);
     if (options.cards) return show(at, id);
+    if (options.assumptions) return assumed(at, id);
+    if (options.wrong) return wrongOne(at, id, choice, options);
     if (options.page) return milestonePage.page(at, id);
     if (options.decide) return milestonePage.answer(at, id, { decide: choice, reason: options.reason, reviewer: options.reviewer });
     return options.check ? check(at, id) : status(at, id);

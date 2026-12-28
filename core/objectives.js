@@ -17,14 +17,21 @@ const MOVE = 'objective', BEGIN = 'objective-begin'; // Actions of the journal: 
 const twice = (list, place, field = 'id') => list.flatMap((x, i) => list.findIndex(y => y[field] === x[field]) < i ? [{ path: `${place}[${i}].${field}`, message: `"${x[field]}" is already used` }] : []);
 const like = (field, value, wanted, what) => value === wanted ? [] : [{ path: field, message: `must be "${wanted}", like the name of the ${what}` }];
 
-// Assumptions that must be settled before a yes, because the outcome depends on them.
-const unsettled = contract => contract.assumptions.filter(a => a.changesOutcome && a.status !== 'confirmed');
+// Assumptions that must be settled before a yes, because the outcome depends on them. One that says whether it can be undone stands in the register instead
+// and holds back only what needs it (section 3.14).
+const unsettled = contract => contract.assumptions.filter(a => a.changesOutcome && a.status !== 'confirmed' && (a.canUndo === undefined || a.status === 'wrong'));
+const WITH_NAME = ['reason', 'ifWrong', 'howToChange', 'canUndo', 'dependsOnIt', 'source'];
 
 const parseContract = (text, label, id) => schemaCheck.parse('contract', text, label, c => {
-  const { mandate: m } = c, found = [...like('id', c.id, id, 'folder'), ...twice(c.acceptance, 'acceptance')], fault = (place, message) => found.push({ path: place, message });
+  const { mandate: m } = c, found = [...like('id', c.id, id, 'folder'), ...twice(c.acceptance, 'acceptance'), ...twice(c.assumptions.filter(a => a.id), 'assumptions')], fault = (place, message) => found.push({ path: place, message });
   if (m.maxClass === 'protected' && !m.protectedPaths) fault('mandate.protectedPaths', 'is missing: "protected" is valid only with a list of the paths meant');
   if (m.maxClass !== 'protected' && m.protectedPaths) fault('mandate.protectedPaths', `is there, but maxClass is "${m.maxClass}"`);
   if (c.qualities?.strong.length > STRONG) fault('qualities.strong', `has ${c.qualities.strong.length} entries, at most ${STRONG} can be strong`);
+  c.assumptions.forEach((a, i) => {
+    const missing = WITH_NAME.filter(f => a[f] === undefined);
+    if (a.id && missing.length) fault(`assumptions[${i}]`, `"${a.id}" has a name, so it goes into the register and needs ${missing.join(', ')} too`);
+    if (!a.id && a.canUndo !== undefined) fault(`assumptions[${i}].id`, 'is missing: one that says whether it can be undone goes into the register');
+  });
   if (c.approved) for (const a of unsettled(c)) fault('approved', `cannot be true: the assumption "${a.text}" would change the outcome and is ${a.status}`);
   return found;
 });

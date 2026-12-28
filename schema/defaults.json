@@ -1,4 +1,16 @@
 {
+  "notUndoable": [
+    {"id": "delete-data", "what": "deleting real data", "words": ["\\b(delet|eras|wip|purg)\\w*\\b.*\\b(real|live|customer|user|production|existing)\\b.*\\b(data|record|account|file)s?\\b"]},
+    {"id": "overwrite-data", "what": "changing stored real data without a copy", "words": ["\\b(overwrit|convert|migrat)\\w*\\b.*\\b(real|live|production)\\b.*\\b(data|record)s?\\b"]},
+    {"id": "message", "what": "a message that has reached people", "words": ["\\b(send|sent|mail|notify)\\w*\\b.*\\b(customers|clients|users|people|subscribers)\\b"]},
+    {"id": "payment", "what": "money that was paid or taken", "words": ["\\b(pay|paid|charg|refund|transfer)\\w*\\b.*\\b(real|live|money|card|customer)s?\\b"]},
+    {"id": "publish", "what": "what was published", "words": ["\\b(publish|releas)\\w*\\b.*\\b(public|registry|store|everybody)\\b", "\\bmake\\b.*\\bpublic\\b"]},
+    {"id": "name", "what": "a name that was registered", "words": ["\\bregister\\w*\\b.*\\b(domain|trademark|name)\\b"]},
+    {"id": "terms", "what": "terms or a contract that were accepted", "words": ["\\b(accept|sign|agree)\\w*\\b.*\\b(terms|contract|agreement)\\b"]},
+    {"id": "licence", "what": "a licence that was given to others", "words": ["\\blicen[cs]e\\b.*\\b(public|published|others)\\b"]},
+    {"id": "personal-data", "what": "personal data that was given away", "words": ["\\b(give|send|share|hand|upload)\\w*\\b.*\\bpersonal data\\b"]},
+    {"id": "lost-key", "what": "a key that was destroyed", "words": ["\\b(destroy|delet|discard)\\w*\\b.*\\b(encryption )?keys?\\b"]}
+  ],
   "documentation": {
     "kinds": {
       "start": "What is it, how do I install it, how do I get the first result?",

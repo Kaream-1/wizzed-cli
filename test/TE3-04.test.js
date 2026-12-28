@@ -49,13 +49,13 @@ test('E3-04 "another way" gives the words of the owner to the next session', asy
 });
 
 test('E3-04 a question of a session becomes a card with its reason, also if wz was ended before the card was written; "stop" leaves it', async t => {
-  const p = await objectiveRun(t, { list: [{}], work: [{ ...file('one'), message: 'Work\n\nNeeds the owner (account): which account sends the mail?' }] });
+  const p = await objectiveRun(t, { list: [{}], work: [{ ...file('one'), message: 'Work\n\nNeeds the owner (account: the mail service): which account sends the mail?' }] });
   await p.start();
   assert.equal((await p.run(P(1))).errors[0].code, 'NEEDS_OWNER');
   assert.deepEqual((await p.cards()).open, [], 'the run of one package ended before a card was written');
   await p.loop();
   const [card] = (await p.cards()).open;
-  assert.deepEqual([card.about, card.reason], ['owner', 'account']);
+  assert.deepEqual([card.about, card.reason, card.fact], ['owner', 'account', 'the mail service']);
   assert.match(card.question, /which account sends the mail/);
   await p.answer(card.id, 'stop');
   const r = await p.loop();

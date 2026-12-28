@@ -3,6 +3,7 @@
 // stored. Nothing here writes. A package waits until everything it needs is finished: integrated into the branch of the same objective, or accepted
 // by the owner and merged into the target branch.
 const accepted = require('./accepted.js');
+const assumptions = require('./assumptions.js');
 const cards = require('./cards.js');
 const { approvals } = require('./approval.js');
 const failure = require('./failure.js');
@@ -22,7 +23,7 @@ const workflow = require('./workflow.js');
 // Finishing comes before starting. The kinds of an offer, in this order.
 // `ask` writes a card, `replan` corrects the plan (F5), `pattern` looks for the one cause of three similar failures (AR-05).
 const ORDER = ['pattern', 'ask', 'replan', 'go-on', 'repair', 'integrate', 'new'];
-const DONE = ['integrated', 'merged'];
+const DONE = ['integrated', 'merged'], ALONE = 2;
 // Nothing that wz could do alone opens a package again that stopped for one of these.
 const FOR_THE_OWNER = ['PLAN_FAULT', 'NEEDS_OWNER', 'NEW_DEPENDENCY', 'PACKAGE_TOO_LARGE', 'REQUEST'];
 // In an objective these correct the plan. The others are a question for the owner.
@@ -54,13 +55,22 @@ async function see(at) {
     const interfaces = objectives.interfacesIn(await objectives.atCommit(root, planAt.commit, planAt.ref));
     faults.set(id, planCheck.check(plan, contract, { profile, interfaces, grants: known.grants.get(id), elsewhere: planCheck.elsewhere(known, id) }));
   }
+  // What each objective assumed, and which stand-ins on its branch still wait for an answer.
+  const assumed = new Map();
+  for (const { id, contract, approved } of known.objectives) if (approved && contract) {
+    const { head } = stands.get(id), stored = await assumptions.at(root, head, id), list = [...stored, ...contract.assumptions.filter(a => a.id && !stored.some(x => x.id === a.id)).map(a => ({ ...a, standIn: null }))];
+    const left = new Set(assumptions.open(list).filter(a => a.standIn).map(a => a.id));
+    assumed.set(id, { list, held: left.size ? [...new Set((await assumptions.standIns(root, head)).map(m => m.id).filter(n => left.has(n)))] : [] });
+  }
   const said = accepted.newest(state.given), landed = new Set(state.arrived.landed.map(l => l.package)), milestones = await acceptedMilestones(at), chain = chains(known.packages);
   const offers = new Map(known.objectives.map(({ id, plan }) => [id, new Map((plan?.milestones ?? []).map(m => [m.id, offer(stands.get(id).entries, state.given, id, m.id)]))]));
-  const asked = cards.all(profile.project, known.decisions), seen = { target: at.target, cards: asked, known, state, stands, faults, said, landed, milestones, offers }, packages = known.packages.map(m => stateOf(seen, m, chain.get(m.package))), byName = new Map(packages.map(p => [p.package, p]));
+  const asked = cards.all(profile.project, known.decisions), seen = { target: at.target, cards: asked, assumed, known, state, stands, faults, said, landed, milestones, offers }, packages = known.packages.map(m => stateOf(seen, m, chain.get(m.package))), byName = new Map(packages.map(p => [p.package, p]));
 
   for (const p of packages) {
     const needs = known.packages.find(m => m.package === p.package && m.objective === p.objective).value?.needs ?? [];
     p.waits = needs.filter(n => { const q = byName.get(n); return !q || !(q.state === 'merged' || (q.state === 'integrated' && q.objective === p.objective)); });
+    const open = p.kind === 'new' && assumed.has(p.objective) ? assumptions.holding(assumed.get(p.objective).list, known.packages.find(m => m.package === p.package && m.objective === p.objective).value) : [];
+    if (open.length) { Object.assign(p, { state: 'waiting', kind: null, why: open.map(a => `it needs your answer about ${a.id}: ${a.text}`) }); continue; }
     // A corrected plan can give a new need to a package that was begun already.
     if (p.state !== 'ready' && !(p.objective && ['go-on', 'repair'].includes(p.kind))) continue;
     if (p.waits.length) Object.assign(p, { state: 'waiting', kind: null, why: [`it needs ${p.waits.map(n => `${n} (${byName.get(n)?.state ?? 'unknown'})`).join(', ')}`] });
@@ -80,7 +90,7 @@ async function see(at) {
   const begun = p => offers.get(p.objective)?.get(p.milestone) || packages.some(q => q.objective === p.objective && q.milestone === p.milestone && !['ready', 'waiting'].includes(q.state));
   if (undecided >= limit) for (const p of packages.filter(x => x.kind === 'new' && x.objective && !begun(x))) Object.assign(p, { state: 'waiting', kind: null, why: [`${undecided} ${undecided === 1 ? 'milestone waits' : 'milestones wait'} for your decision, and the profile allows ${limit}`] });
   const offered = packages.filter(p => p.kind).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.priority - a.priority || b.chain - a.chain).map(({ package: name, objective, kind }) => ({ package: name, objective, kind }));
-  return { packages, offered, objectives: known.objectives.map(o => progress(seen, o, packages.filter(p => p.objective === o.id))), known, state, stands, patterns, cards: asked };
+  return { packages, offered, objectives: known.objectives.map(o => progress(seen, o, packages.filter(p => p.objective === o.id))), known, state, stands, patterns, cards: asked, assumed };
 }
 
 // One package, still without its needs. `kind` is null if it is not offered.
@@ -128,6 +138,11 @@ function stateOf({ target, cards: asked, known, state, stands, faults, said, lan
 function afterStop({ known, state, asked }, { package: name, objective: id }, entries, last) {
   const noted = entries.findLast(e => e.action === 'stop' && e.key === last.code), stop = { ...last, at: noted?.at ?? entries.at(-1).at, about: noted?.result.about ?? null }, { contract, plan } = known.objectives.find(o => o.id === id);
   if (madeOf(state.journals, id, plan).some(e => e.at > stop.at && e.result.changed.includes(name))) return null;
+  // A question without one of the six reasons is none for the owner (R3-67): twice the package goes on and decides itself, then the plan is at fault.
+  if (last.code === 'NEEDS_OWNER' && !asked.some(c => c.package === name && c.objective === id && c.at >= stop.at) && cards.unfit(stop.about ?? {}, contract)) {
+    const times = state.journals.filter(j => j.package === name).flatMap(j => j.entries).filter(e => e.action === 'stop' && e.key === last.code).length;
+    return times <= ALONE ? null : { kind: 'replan', why: [last.message], stop };
+  }
   const card = asked.findLast(c => c.objective === id && c.package === name && c.at >= stop.at) ?? null, again = PLANNED_AGAIN.includes(last.code) || (last.code === 'NEW_DEPENDENCY' && contract.mandate.newDependencies === 'refuse');
   if (!card) return { kind: again ? 'replan' : 'ask', why: [last.message], stop };
   if (!card.answer) return { kind: null, why: [`${card.id} waits for your answer: ${card.question}`], stop, card };
@@ -139,14 +154,14 @@ const workAfter = (state, p, here) => Boolean(p?.last) && entriesOf(state.journa
 
 
 // How far an objective is. A milestone that is finished here is looked at, and then waits for the owner: core/milestone.js.
-function progress({ known, state: { journals }, faults, stands, milestones: ended, offers }, { id, contract, approved, why, plan }, members) {
+function progress({ known, assumed, state: { journals }, faults, stands, milestones: ended, offers }, { id, contract, approved, why, plan }, members) {
   const here = stands.get(id), done = members.filter(p => DONE.includes(p.state)).map(p => p.package);
-  const milestones = (plan?.milestones ?? []).map(m => ({ id: m.id, title: m.title, detail: m.detail, done: m.packages.filter(p => done.includes(p.id)).length, of: m.packages.length, offer: offers.get(id).get(m.id) }));
+  const milestones = (plan?.milestones ?? []).map(m => ({ id: m.id, title: m.title, detail: m.detail, done: m.packages.filter(p => done.includes(p.id)).length, of: m.packages.length, offer: offers.get(id).get(m.id), held: assumed.get(id)?.held ?? [] }));
   const full = milestones.filter(m => m.detail === 'full' && m.of > 0), is = s => milestones.filter(m => m.offer?.state === s), rejected = is('rejected')[0];
   const ready = full.length > 0 && full.every(m => m.done === m.of), open = milestones.some(m => m.offer?.state === 'returned' && !m.offer.taken);
   const state = !approved ? 'draft' : here.foreign || faults.get(id)?.length ? 'blocked' : !here.started ? 'approved' : rejected ? 'rejected' : open ? 'returned'
     : !ready ? 'running' : full.some(m => isDue(m, m.offer)) ? 'verifying' : is('waiting').length ? 'waiting' : is('accepted').length === milestones.length ? 'accepted' : 'running';
-  return { objective: id, title: contract?.title ?? null, state, why: approved ? [...here.foreign ? [here.foreign.message] : [], ...rejected ? [`the owner rejected ${rejected.id}: ${rejected.offer.decision.reason}`] : [], ...(faults.get(id) ?? []).map(f => f.message), ...plan ? [] : ['it has no plan yet']] : why, done: done.length, of: members.length, milestones, replans: contract ? replans(count(journals, { id, contract, plan }, known.grants.get(id)), id, ended) : null };
+  return { objective: id, title: contract?.title ?? null, state, why: approved ? [...here.foreign ? [here.foreign.message] : [], ...rejected ? [`the owner rejected ${rejected.id}: ${rejected.offer.decision.reason}`] : [], ...(faults.get(id) ?? []).map(f => f.message), ...(assumed.get(id)?.held ?? []).map(n => `the stand-in ${n} waits for your answer, and no milestone is offered before`), ...plan ? [] : ['it has no plan yet']] : why, done: done.length, of: members.length, milestones, replans: contract ? replans(count(journals, { id, contract, plan }, known.grants.get(id)), id, ended) : null };
 }
 
 // How often the plan was corrected, and how often that led to a milestone that the owner accepted (AR-07).
