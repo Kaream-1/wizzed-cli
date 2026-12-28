@@ -85,7 +85,7 @@ async function behaviourOf({ root, profile }, { source }, commit) {
 }
 
 // The entries in the order in which they count. `fixed` ones are never shortened or left out.
-async function entriesOf({ root, profile, target }, facts, stop, saved) {
+async function entriesOf({ root, profile, target }, facts, stop, saved, more) {
   const { file, commit } = facts, own = `.wizzed/packages/${facts.name}.json`, found = [];
   const add = (section, fixed, text, source, at, known) => found.push({ section, fixed, text, source, commit: at, known });
   const goal = text => add('Goal', true, text, own, target.commit, 'verified');
@@ -102,6 +102,7 @@ async function entriesOf({ root, profile, target }, facts, stop, saved) {
   if (facts.outside.length) add('Contradictions', true, `Changed, but not part of the package. Take it back: ${facts.outside.slice(0, 20).join(', ')}${facts.outside.length > 20 ? ` and ${facts.outside.length - 20} more` : ''}`, 'Git', commit, 'contradicted');
   if (facts.failed) add('Last failure', true, `In a clean copy failed: ${facts.failed.checks.map(id => `${id} (${oneLine(profile.checks.find(c => c.id === id)?.run.join(' ') ?? 'a check of wz itself')})`).join(', ')}`, 'evidence', facts.failed.commit, 'verified');
   if (stop) add('Last failure', true, `The run before this one stopped: ${oneLine(stop.message, 800)}`, 'journal', commit, 'verified');
+  for (const m of more) add(m.section, true, m.text, m.source, commit, m.known);
   for (const a of facts.approaches) add('Failed approaches', true, a.text, a.source, a.commit, a.known);
   add('Next step', true, nextStep(facts), 'worked out by wz', commit, 'verified');
   if (saved) add('Checkpoint', true, `Files as they were at ${saved.at}, before the last session ended. ${saved.restore ? 'They lie here now, not committed' : `The files here are others. Compare with git diff ${saved.commit}, and take over only what is right`}`, 'checkpoint', saved.commit, 'verified');
@@ -121,11 +122,11 @@ async function entriesOf({ root, profile, target }, facts, stop, saved) {
 
 const line = e => `- ${e.text} [${e.known}; ${e.source}; ${short(e.commit)}]\n`, title = section => `\n## ${section}\n`;
 
-// `task` is the fixed text of the step; the limit holds for both together. `stop`: why the run before stopped, { message } or null. `saved`: a checkpoint, see core/checkpoint.js
+// `task` is the fixed text of the step; the limit holds for both together. `stop`: why the run before stopped, { message } or null. `more`: entries of the run itself, { section, text, source, known }. `saved`: a checkpoint, see core/checkpoint.js
 // `limit`: tokens, less than usual where an agent takes only a short text
 // → { text, tokens, entries, leftOut }
-async function build(at, facts, { task = '', stop = null, saved = null, limit = LIMIT } = {}) {
-  const all = await entriesOf(at, facts, stop, saved), note = n => n ? `\nLeft out because space is short: ${n} ${n === 1 ? 'entry' : 'entries'}. Search for more yourself.\n` : '';
+async function build(at, facts, { task = '', stop = null, saved = null, more = [], limit = LIMIT } = {}) {
+  const all = await entriesOf(at, facts, stop, saved, more), note = n => n ? `\nLeft out because space is short: ${n} ${n === 1 ? 'entry' : 'entries'}. Search for more yourself.\n` : '';
   const taken = all.filter(e => e.fixed), sections = new Set(taken.map(e => e.section));
   let size = Buffer.byteLength(task) + [...sections].reduce((n, s) => n + Buffer.byteLength(title(s)), 0) + taken.reduce((n, e) => n + Buffer.byteLength(line(e)), 0) + Buffer.byteLength(note(all.length));
   const room = limit * 4 - 4; // Under the limit, not at it.

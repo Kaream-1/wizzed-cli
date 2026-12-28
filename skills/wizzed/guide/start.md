@@ -54,7 +54,6 @@ Say so plainly when the wish needs it. Do not build a replacement by hand.
 | Join a project by a command | Write the profile from the example in `wz --guide create` |
 | Run while nobody watches | The owner starts `wz run <package> --watch` and stays there |
 | Work on several packages at the same time with `wz run` | One after the other |
-| Start the review after a run by itself | You start `wz review` |
 | Merge | The owner merges after accepting |
 | Take a yes from a chat, a mail or an approval on a code host as the owner's decision | The owner types it at a terminal |
 | Bring a pack about a technology or an industry | Look with `wz profile --gaps` what is missing. A pack of the project itself: `wz --guide create`, "Pack" |

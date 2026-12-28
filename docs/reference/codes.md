@@ -172,7 +172,24 @@ These come from `wz run`.
 | `PACKAGE_TOO_LARGE` | What a session must be told does not fit, or the context of its sessions was full more than three times. Split the package. A changed file of the package begins the count again |
 | `CHECKPOINT_FAILED` | Warning: work that is not committed could not be saved, or not all of it. The files themselves are in the worktree |
 | `CONTEXT_UNKNOWN` | Warning: the agent did not say how full its context was, so only the time limit counted |
-| `SESSION_NOT_FINISHED` | The session ended with an error, ran out of time or was stopped. The next run goes on from its last commit |
+| `SESSION_NOT_FINISHED` | The session ended with an error or printed nothing for ten minutes, and new ones did not help, or it had more rights than it was given. The next run goes on from its last commit |
+| `PERMISSION_FLOOR_MISSING` | The adapter does not say what is always forbidden to a session, so none starts. Install Wizzed again |
+| `SESSION_TOO_LONG` | The session took longer than 90 minutes. It was ended with its programs, and its work inside the package is a commit |
+| `STOPPED` | You asked to stop. The next run goes on from here |
+| `STOP_REQUESTED` | A file asks every run to stop. Remove the file that the message names |
+| `NO_RUN` | `--stop`, and no run works in this project |
+| `LIMITS_USED_UP` | The package failed as often as is allowed. Look at it yourself. A changed file of the package or your return begins the count again |
+| `FINDINGS` | The review found something serious, or a criterion is not met |
+| `NO_DIAGNOSIS` | The diagnose session did not finish |
+| `DIAGNOSIS_UNPROVEN` | Two diagnose sessions named no cause that they could show. Nothing is repaired on a guess |
+| `PLAN_FAULT` | A session says that the package cannot work as it is. Correct the package |
+| `NEEDS_OWNER` | A session says that only you can decide something |
+| `NEW_DEPENDENCY` | A list of dependencies or `wizzed.json` changed, and the package does not name this file under `touches`. Nothing was pushed |
+| `UNKNOWN_FACT` | The package touches files about which a fact in the profile is `unknown`. Answer it in `wizzed.json` |
+| `TARGET_BROKEN` | A check fails on the target branch too, so no repair of this package would help |
+| `SEVERE_ERROR` | Something severe happened, and no run starts in this project. Look at it, then `wz run --restart` |
+| `SESSION_PUSHED` | A session brought a commit into the remote repository by itself, which it must not. Severe |
+| `PAGE_FAILED` | Warning: the page for your decision could not be made. `wz review --page` tries it again |
 | `GIT_SETTINGS_CHANGED` | Settings that decide where Git pushes, or which programs it starts, changed during the session. Nothing was pushed. It also comes at the start of a run, or of a takeover from another device, if the last session was cut off or did not finish, and they changed since it began. Look at them; with the next start you accept them as they are then |
 | `BRANCH_LEFT` | The session left its branch, or the branch is gone. Nothing was pushed |
 | `HISTORY_CHANGED` | The session rewrote commits that were there before it. Nothing was pushed |
@@ -180,7 +197,7 @@ These come from `wz run`.
 | `NO_REMOTE` | Warning: there is no remote repository to push to, so the commits are only on this device |
 | `PUSH_FOREIGN` | The branch in the remote repository holds commits that are not part of this work. `wz` never overwrites them |
 | `PUSH_KEPT` | The commits hold a secret, or the scanner could not look. They stay on this device |
-| `NOT_READY` | The final check did not pass. The next session is told what failed |
+| `NOT_READY` | The final check did not pass |
 
 ## Objectives, plans and goals
 | Code | Meaning |

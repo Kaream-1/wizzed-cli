@@ -106,18 +106,18 @@ async function secretsIn(root, project, base, commit, signal) {
   } finally { await control.close(); }
 }
 
-// Pushes one branch by its name, never more: { remote, state, reason }. state: "pushed", "there", "no_remote", "kept" or "foreign".
+// Pushes one branch by its name, never more: { remote, state, reason, found }. `found`: the commit that was there before. state: "pushed", "there", "no_remote", "kept" or "foreign".
 async function push({ root, claim, commit, base, signal }) {
   const remote = await remoteOf(root), { branch, project } = claim;
   if (!remote) return { remote, state: 'no_remote', reason: null };
   const there = await remoteHead(root, remote, branch);
-  if (there === commit) return { remote, state: 'there', reason: null };
+  if (there === commit) return { remote, state: 'there', reason: null, found: there };
   if (there && (await git(['merge-base', '--is-ancestor', there, commit], { cwd: root, accept: [0, 1, 128] })).exitCode) return { remote, state: 'foreign', reason: `${branch} on ${remote} holds ${there.slice(0, 12)}, which is not part of this work` };
   const kept = await secretsIn(root, project, base, commit, signal);
   if (kept) return { remote, state: 'kept', ...kept };
   return journal.around({ project, claim }, { action: 'push', key: `${branch}@${commit}`, commit }, async () => {
     await git(['push', '--quiet', '--no-follow-tags', '--recurse-submodules=no', '--', remote, `refs/heads/${branch}:refs/heads/${branch}`], { cwd: root });
-    return { remote, state: 'pushed', reason: null, entry: { remote, branch } };
+    return { remote, state: 'pushed', reason: null, found: there, entry: { remote, branch } };
   });
 }
 

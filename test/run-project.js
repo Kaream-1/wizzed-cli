@@ -10,14 +10,21 @@ const journal = require('../core/journal.js');
 
 // `work`: what the sessions do, see run-session.js. `agent`: more for the plan of the stand-in.
 async function runProject(t, { packages = { 'p-1': {} }, work = [{ files: { 'p-1/a.txt': 'one\n' } }], agent: more = {}, remote = true, change } = {}) {
+  // Only a test that fails says how its sessions ended: that stands nowhere else. It comes before the folders are removed.
+  let at = null;
+  t.after(() => {
+    const end = file => { try { return fs.readFileSync(file, 'utf8').trim().slice(-700); } catch { return 'no such file'; } };
+    if (t.passed === false && at && fs.existsSync(at)) for (const id of fs.readdirSync(at)) t.diagnostic(`session ${id}\n  output: ${end(path.join(at, id, 'output.jsonl'))}\n  errors: ${end(path.join(at, id, 'errors.txt'))}`);
+  });
   const agent = fakeAgent(t), p = await stateProject(t, { packages, change }), bare = path.join(tempFolder(t), 'remote.git');
+  at = p.at('state', 'sessions');
   if (remote) {
     git(p.home, 'init', '-q', '--bare', '--template=', '-b', 'main', bare);
     git(bare, 'config', 'core.logAllRefUpdates', 'true');
     p.git('remote', 'add', 'origin', bare); p.git('push', '-q', 'origin', 'main'); p.git('remote', 'set-head', 'origin', 'main');
   }
   const does = (...list) => fs.writeFileSync(path.join(agent.folder, 'work.json'), JSON.stringify(list));
-  const be = next => agent.be({ ...next, session: { run: require.resolve('./run-session.js'), ...next.session } });
+  const be = next => agent.be({ auto: true, ...next, session: { run: require.resolve('./run-session.js'), ...next.session } });
   does(...work); be(more);
   // In this process somebody sits at the terminal and says yes.
   const { required, agrees, tell } = terminal, asked = [], person = { says: true };

@@ -5,6 +5,7 @@ const fs = require('fs'), path = require('path');
 const { git, filesIn, tempFolder } = require('./helpers.js');
 const { runProject } = require('./run-project.js');
 const terminal = require('../core/terminal.js');
+const journal = require('../core/journal.js');
 const { SECRET } = require('./fake-scanner.js');
 
 const is = (r, exitCode, code, message = /./) => { assert.deepEqual([r.exitCode, r.errors[0]?.code], [exitCode, code], JSON.stringify(r.errors)); assert.match(r.errors[0].message, message); };
@@ -62,13 +63,11 @@ test('run: a session cannot change what it has to prove, also if its package may
   assert.match(p.agent.seen('session')[1].input, /a1: works \(proof: check:unit\)[\s\S]*Take it back: \.wizzed\/packages\/p-1\.json/);
 });
 
-test('run: a failed final check goes to the next session with its failure; a finished package starts no other', async t => {
+test('run: a failed final check is repaired in the same run, with its failure; a finished package starts no other', async t => {
   const p = await runProject(t, { packages: { 'p-1': { touches: ['**'] } }, work: [{ files: { 'broken-1': 'x' } }, { files: { 'broken-1': null, 'p-1/a.txt': 'one\n' } }] });
-  const bad = await p.run();
-  is(bad, 1, 'NOT_READY', /unit/);
-  assert.deepEqual([bad.data.next, bad.data.push.state], ['session', 'pushed']);
-  assert.equal(p.ok(await p.run()).data.state, 'finished');
-  assert.match(p.agent.seen('session')[1].input, /## Last failure\n- In a clean copy failed: unit [\s\S]*The run before this one stopped: The final check/);
+  const done = p.ok(await p.run()).data;
+  assert.deepEqual([done.state, done.push.state, done.review.review.verdict], ['finished', 'pushed', 'pass']);
+  assert.match(p.agent.seen('session')[1].input, /## Last failure\n- In a clean copy failed: unit [\s\S]*The run before this one stopped: The final check[\s\S]*Output of unit: /);
   is(await p.run(), 3, 'FINISHED');
   assert.equal(p.agent.seen('session').length, 2);
 });
@@ -80,7 +79,7 @@ test('run: a secret stays on this device, and wz never overwrites a branch of so
   assert.deepEqual([kept.data.push.state, kept.data.next, p.remoteBranches()], ['kept', 'session', []]);
   assert.ok(!p.handoffOf().includes(SECRET));
   // Somebody else wrote to the branch in the remote repository after the first push.
-  p.does({ files: { 'p-2/a.txt': 'one\n' }, git: [] }); p.agent.be({ session: { run: require.resolve('./run-session.js'), end: null } });
+  p.does({ files: { 'p-2/a.txt': 'one\n' }, message: 'Work\n\nDeviation: stop here' });
   const first = await p.run('p-2'), { branch } = first.data;
   const theirs = path.join(tempFolder(t), 'theirs'); git(p.home, 'clone', '-q', p.bare, theirs);
   git(theirs, 'checkout', '-q', '-b', branch); fs.writeFileSync(path.join(theirs, 'x'), 'x'); git(theirs, 'add', '-A'); git(theirs, 'commit', '-qm', 'theirs'); git(theirs, 'push', '-q', 'origin', branch);
@@ -101,4 +100,5 @@ test('run: without a remote repository the commits stay here; a lost claim write
   const lost = await p.run('p-2');
   is(lost, 3, 'CLAIM_LOST');
   assert.deepEqual([lost.data.handoff, lost.data.check, fs.existsSync(lost.data.worktree)], [null, null, true]);
+  assert.deepEqual((await journal.readAll('example-tool')).flatMap(j => j.entries).filter(e => e.action === 'stop').map(e => [e.package, e.key]), [['p-2', 'CLAIM_LOST']], 'why it ended is recorded (R4-10)');
 });
