@@ -100,7 +100,7 @@ One file for each area, one sentence for each entry, only what is true now. Afte
 ```
 
 ## Design
-Read `<release>/skills/design/SKILL.md` and work as it says. Copy `<release>/templates/design.md`. `wz --guide design` has the forms: the lines, the tables that follow from what a design brings, the threat model, and the scored examples for a product with an AI model.
+Read `<release>/skills/design/SKILL.md` and work as it says. Copy `<release>/templates/design.md`. `wz --guide design` has the forms: the lines, the tables that follow from what a design brings, the threat model, and the scored examples for a product with an AI model. User journeys: the same page, "Journeys".
 
 ## Goals
 ```json goals

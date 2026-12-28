@@ -38,7 +38,7 @@ Eight accept sessions on 28 December 2026, on Windows, with a small program that
 One session took between 80 and 150 seconds. The agent accepted the words of `using`, and no session had a tool that writes files. Eight sessions with one small program show that the way works, not how often a real product is judged rightly.
 
 ## Limits
-- **Journeys are only compared with the documents.** Running them comes with WP3.09. The page names what this version does not bring yet: journeys, deviations from the scope, the trend of the code, decisions that are due, and lessons.
+- **Journeys run since WP3.09** ([0046](0046-journeys.md)). The page names what this version does not bring yet: deviations from the scope, the trend of the code, decisions that are due, and lessons.
 - **Records of milestones lie on one device.** On another one the page says so (`NO_MILESTONE_RECORD`).
 - **A milestone with five packages has no room for a repair,** because the plan check allows five and also counts those that `wz` makes itself. Then the loop ends with `MILESTONE_UNPLANNED`, and a person has to go on. A new plan that solves this comes with WP3.06. Until then a plan does well to leave one or two places free.
 - **Decision cards** come with WP3.06.

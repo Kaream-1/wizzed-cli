@@ -5,6 +5,7 @@ const fs = require('fs'), path = require('path');
 const { hash } = require('crypto');
 const { readObjects } = require('./git.js');
 const { matches } = require('./paths.js');
+const journeys = require('./journeys.js');
 
 const defaults = () => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'schema', 'defaults.json'), 'utf8')).tests;
 
@@ -66,7 +67,8 @@ const some = list => list.length > 3 ? `${list.slice(0, 3).join(' | ')} and ${li
 
 // `files`: [{ path, before, after }], the changed files as text, null where there is none. Returns [{ key, kind, file, message }].
 // The key depends only on what was weakened, so a reason stays valid when more commits follow.
-function weakened({ tests = {} }, files) {
+function weakened(profile, files) {
+  const { tests = {} } = profile;
   const usual = defaults(), among = patterns => p => patterns.some(x => matches(x, p)), found = [];
   const markers = [...usual.skipMarkers, ...tests.skipMarkers ?? []];
   const isTest = among(tests.paths ?? []), isLimit = among([...usual.limitFiles, ...tests.limitFiles ?? []]);
@@ -85,6 +87,11 @@ function weakened({ tests = {} }, files) {
     const here = off.filter(l => l.file === f.path).map(l => l.text);
     if (here.length) add('test_switched_off', f.path, `${f.path}: new on ${here.length === 1 ? 'a line' : `${here.length} lines`}, and it switches tests off: ${some(here)}`, here);
   }
+  // The list of user journeys counts as a test (R3-36).
+  for (const f of files.filter(x => journeys.isList(profile, x.path) && x.before !== null)) {
+    if (f.after === null) { add('test_file_deleted', f.path, `${f.path} was deleted, and with it every user journey`, ['journeys']); continue; }
+    for (const s of journeys.shortened(f.before, f.after)) add(s.kind, f.path, `${f.path}: ${s.message}`, s.what);
+  }
   for (const f of files.filter(x => isLimit(x.path) && x.before !== null)) {
     const next = f.after ?? files.find(x => x.before === null && x.after !== null && isLimit(x.path) && similar(f.before, x.after))?.after;
     const list = next === undefined ? ['the file is gone'] : lowered(f.before, next, usual.upperLimits);
@@ -95,7 +102,7 @@ function weakened({ tests = {} }, files) {
 
 // What a change weakens: up to `commit`, or without it up to the files of the worktree.
 async function inChange(root, profile, { base, paths }, commit) {
-  const usual = defaults(), wanted = [...profile.tests?.paths ?? [], ...usual.limitFiles, ...profile.tests?.limitFiles ?? []];
+  const usual = defaults(), wanted = [...profile.tests?.paths ?? [], ...usual.limitFiles, ...profile.tests?.limitFiles ?? [], journeys.fileOf(profile)];
   const list = paths.filter(p => wanted.some(x => matches(x, p)));
   const text = o => o?.type === 'blob' ? o.data.toString('utf8') : null;
   const here = p => { try { return fs.readFileSync(path.join(root, p), 'utf8'); } catch (e) { if (['ENOENT', 'ENOTDIR', 'EISDIR'].includes(e.code)) return null; throw e; } };
