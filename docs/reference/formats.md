@@ -22,7 +22,7 @@ Written by the owner of the project, valid on the target branch.
 | `profile.components[].familiar` | Whether this kind of software is familiar to you |
 | `profile.components[].checksLeftOut[].purpose`, `profile.components[].checksLeftOut[].reason` | A kind of proof that this component does not need, and why. Expected are `behaves` and `safe` |
 | `profile.components[].documentsLeftOut[].kind`, `profile.components[].documentsLeftOut[].reason` | A kind of documentation that it does not need, and why |
-| `profile.facts` | Risks: `personalData`, `money`, `health`, `safety`, `regulated`, `irreversible`, each `yes`, `no` or `unknown`. You may add more |
+| `profile.facts` | Risks: `personalData`, `money`, `health`, `safety`, `regulated`, `irreversible`, each `yes`, `no` or `unknown`. You may add more. `unknown` raises the class of a change, and `wz run` refuses a package that the fact concerns |
 | `profile.facts.tenants` | `one`, `several` or `unknown`: whether customers share one installation |
 | `profile.factPaths` | For a fact, the paths that touch it. Without paths it concerns the whole project |
 | `profile.needs.<name>.probe` | Command that shows that a need is there. `wz:runtime` as the first word stands for the runtime of `wz` |
@@ -430,7 +430,7 @@ In `state/journal/<project>/`, one line per entry. It says what `wz` did, not wh
 | `journal.phase` | `intent` before the action, `result` after it, `note` for everything else |
 | `journal.session`, `journal.process` | Who did it |
 | `journal.commit` | The commit it concerns, or `null` |
-| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, what comes next after a [handoff](#handoff), or, with a key that begins with `change@`, why a session was changed, or, with a key that begins with `failure@`, what failed: its class from F1 to F4, what followed, the fingerprints of the failure, where the logs lie, and the diagnosis. A key that begins with `settings@` says that the person was told about changed settings of Git. For `checkpoint`: its commit, or which ones were removed. For `session-start`: how the session ended, the version of `wz`, and in `had` the skills, packs and lessons of its task. For `activity`: see below. For `objective`: how `wz` moved the branch, from which commit, and why |
+| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, what comes next after a [handoff](#handoff), or, with a key that begins with `change@`, why a session was changed, or, with a key that begins with `failure@`, what failed: its class from F1 to F4, what followed, the fingerprints of the failure, where the logs lie, and the diagnosis. A key that begins with `settings@` says that the person was told about changed settings of Git. For `checkpoint`: its commit, or which ones were removed. For `session-start`: which step it is, how the session ended, the version of `wz`, and in `had` the skills, packs and lessons of its task. For `activity`: see below. For `objective`: how `wz` moved the branch, from which commit, and why |
 | `journal.usage` | After a session: the [usage reading](#usage-reading). Otherwise `null` |
 
 **What a session did** stands in the note `activity`. What the agent does not report is `unavailable`. No conversation, no output and no command line stands there.
@@ -596,7 +596,7 @@ For the maintainers of Wizzed. It is never edited by hand.
 | `defaults.finishedWords` | Words by which a commit message says that a package is finished |
 | `defaults.ci` | Files of the usual CI systems, triggers that people outside can cause, and how agents are started |
 | `defaults.intake` | What is known about package managers, words that limit a licence, names of licence files, and the months without a change after which a part that the project names itself counts as unmaintained |
-| `defaults.classes` | Paths that are careful or protected in every project, places of copied components, and the lists of dependencies that are looked at for known weaknesses |
+| `defaults.classes` | Paths that are careful or protected in every project, places of copied components, the lists of dependencies that are looked at for known weaknesses (`dependencies`), and other files that name parts and tools (`manifests`), with the fields that count |
 | `defaults.review` | For `wz review`: how many changed lines one review reads (`mostLines`), which files steer an agent (`instructions`), and the words by which a careful change gets a security pass (`security.topics`). Files that steer an agent never lie in the changed state that a reviewer sees |
 | `defaults.models` | The first choice of model for each step, as a strength |
 | `defaults.environment` | Names of variables that a session of an agent may see. All others are removed |

@@ -7,7 +7,7 @@ const { codes, counted } = require('./failures.js');
 const { EXIT, WzError } = require('../core/envelope.js');
 const shared = require('../core/shared-claim.js');
 const journal = require('../core/journal.js');
-const adapters = require('../core/adapters.js');
+const adapters = require('../core/adapters.js'), translators = require('../adapters/index.js');
 
 // The entries that say why a run ended, also of runs that never held the package.
 const stops = async p => (await journal.readAll('example-tool')).flatMap(j => j.entries).filter(e => e.action === 'stop').map(e => [e.package, e.key]);
@@ -37,9 +37,9 @@ test('T4-10 everything: a usage that cannot be read, and a missing permission fl
   const p = await runProject(t, { agent: { usage: { text: '', exit: 1 } } });
   assert.deepEqual([codes(await p.run()), counted(p)], [[4, ['USAGE_UNREADABLE']], [0, 0, 0]]);
   p.be({});
-  const { manifest } = adapters.list().find(a => a.manifest.permissionFloor), floor = manifest.permissionFloor;
-  t.after(() => { manifest.permissionFloor = floor; });
-  manifest.permissionFloor = [];
+  const [{ id, manifest }] = adapters.list(), one = translators[id];
+  t.after(() => { translators[id] = one; });
+  translators[id] = { ...one, manifest: { ...manifest, permissionFloor: [] } };
   assert.deepEqual([codes(await p.run()), counted(p)], [[4, ['PERMISSION_FLOOR_MISSING']], [0, 0, 0]]);
   assert.deepEqual(await stops(p), [['p-1', 'USAGE_UNREADABLE'], ['p-1', 'PERMISSION_FLOOR_MISSING']]);
 });

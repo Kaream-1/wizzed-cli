@@ -8,7 +8,7 @@ const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
 const { PACKET, leadingSettings, noted: notedSettings, lastKnown, guard, addAll } = require('./git-settings.js');
 const { entriesOf, lastOf, unseen, seenSettings } = require('./last-run.js');
-const { git, repositoryRoot } = require('./git.js');
+const { git, repositoryRoot, fileAt } = require('./git.js');
 const { load } = require('./profile.js');
 const { replaceFile, withLock } = require('./files.js');
 const { isRunning } = require('./running.js');
@@ -41,7 +41,7 @@ const failure = require('./failure.js');
 const halt = require('./stop.js');
 const { diagnose } = require('./diagnose.js');
 const { reviewCommand } = require('./review.js');
-const { session: { mostChanges: MOST, keepLogDays: KEEP }, classes: { dependencies: LISTS } } = require('../schema/defaults.json');
+const { session: { mostChanges: MOST, keepLogDays: KEEP }, classes: { dependencies: LISTS, manifests: MANIFESTS } } = require('../schema/defaults.json');
 
 const RUN = 'run-';
 // A second wall behind the missing push right. Neither is one against a program that wants to get around it: see docs/adr/0018.
@@ -242,8 +242,8 @@ async function keepWork(at, plan, claim, run, { place, from, settings }) {
 // The claim of a run that is gone, now held by this one. What it left open is settled first.
 async function takeOver(at, plan, warnings) {
   const { profile: { project }, root } = at, claim = await withLock(project, () => renewClaim(project, plan.name, plan.claimId, process.pid));
-  const cut = opened(plan.entries, 'session-start');
-  warnings.push(...endLeftovers(cut.map(e => e.key)));
+  const all = opened(plan.entries, 'session-start'), cut = all.filter(e => (e.result?.step ?? 'build') === 'build');
+  warnings.push(...endLeftovers(all.map(e => e.key)));
   // Nobody noted what the session did that ended with its wz. Its output is still there.
   if (cut.length && plan.tree && !plan.entries.some(e => e.action === 'activity' && e.key === cut.at(-1).key)) {
     const { key, commit } = cut.at(-1), { log } = session.placeOf(key), said = fs.existsSync(log) ? watching.readAll(plan.choice.adapter, log) : null;
@@ -293,14 +293,23 @@ const LINES = 15;
 const tail = file => { try { return packet.oneLine(fs.readFileSync(file, 'utf8').trimEnd().split(/\r?\n/).slice(-LINES).join(' | '), 700); } catch { return 'its output is gone'; } };
 
 // The commits of a session can end the run by what they say: the package cannot work as it is (F5), or only the owner can decide (F6).
-function said(commits, paths, file) {
+function said(commits) {
   const line = word => commits.flatMap(c => [...`${c.subject}\n${c.body}`.matchAll(new RegExp(`^${word}(?:[ \\t]*\\([^)\\n]+\\))?:[ \\t]*(\\S.*)$`, 'gim'))].map(m => packet.oneLine(m[1], 600)))[0];
   const deviation = line('Deviation'), owner = line('Needs the owner');
   if (deviation) return stopOf(EXIT.refused, 'PLAN_FAULT', `The session says that the package cannot work as it is: ${deviation}`, 'Correct the package, then start again');
-  if (owner) return stopOf(EXIT.refused, 'NEEDS_OWNER', `Only the owner can decide this: ${owner}`);
-  // A new dependency or toolchain needs a yes: the package names the file itself, not only a pattern that happens to fit it.
-  const named = new Set(file.touches.map(t => path.posix.basename(t)));
-  const unasked = paths.filter(p => (p === 'wizzed.json' || LISTS.some(l => matches(l, p))) && !named.has(path.posix.basename(p)));
+  return owner ? stopOf(EXIT.refused, 'NEEDS_OWNER', `Only the owner can decide this: ${owner}`) : null;
+}
+
+// A new dependency or toolchain needs a yes: the package names the file itself, not only a pattern that happens to fit it.
+async function unnamed(root, { base, paths }, commit, file) {
+  const named = file.touches.filter(t => !/[*?]/.test(path.posix.basename(t))), unasked = [];
+  for (const p of paths.filter(f => !named.some(t => matches(t, f)))) {
+    const manifest = MANIFESTS.find(m => matches(m.path, p));
+    // Such a file holds other things too. Only the fields that name parts and tools count, if it can be read.
+    const fields = async at => { try { const all = JSON.parse(await fileAt(root, at, p) ?? '{}'); return JSON.stringify(manifest.fields.map(f => all[f] ?? null)); } catch { return null; } };
+    const changed = manifest?.fields ? await Promise.all([base, commit].map(fields)) : null;
+    if (p === 'wizzed.json' || LISTS.some(l => matches(l, p)) || (manifest && !(changed && changed[0] !== null && changed[0] === changed[1]))) unasked.push(p);
+  }
   return unasked.length ? stopOf(EXIT.refused, 'NEW_DEPENDENCY', `Changed without a yes: ${unasked.join(', ')}`, 'The owner names the file under "touches", or the next session takes it back') : null;
 }
 
@@ -334,7 +343,7 @@ async function round(at, plan, claim, run, { place, now, signal }) {
     if (faults.every(f => f.code === 'GIT_SETTINGS_CHANGED')) run.collected = true; else run.next = 'session';
     return stopOf(EXIT.refused, faults[0].code, faults.map(f => f.message).join('; '), faults[0].hint);
   }
-  const { paths } = await changes(root, target, commit), strange = branches.outside(paths, plan.file), word = run.session ? said(commits, paths, plan.file) : null;
+  const change = await changes(root, target, commit), { paths } = change, strange = branches.outside(paths, plan.file), word = run.session ? said(commits) ?? await unnamed(root, change, commit, plan.file) : null;
   const unknown = unknownIn(classify(profile, paths)); // A file that did not exist when the run was planned.
   if (strange.length || word || unknown || !paths.length) {
     run.next = 'session';
@@ -345,7 +354,7 @@ async function round(at, plan, claim, run, { place, now, signal }) {
   run.collected = true;
   if (readClaim(project, plan.name)?.claimId !== claim.claimId) return null; // `finish` says so.
   await shared.guard(at, claim);
-  try { run.push = await branches.push({ root, claim, commit, base: (await changes(root, target, commit)).base, signal }); } catch (e) {
+  try { run.push = await branches.push({ root, claim, commit, base: change.base, signal }); } catch (e) {
     // The remote repository did not answer (F1).
     if (!(e instanceof WzError) || e.exitCode !== EXIT.outside) throw e;
     return stopOf(e.exitCode, e.code, e.message, null, { failure: { class: 'F1' } });
@@ -591,9 +600,11 @@ const runCommand = {
   options: { watch: { type: 'boolean' }, dry: { type: 'boolean' }, stop: { type: 'boolean' }, restart: { type: 'boolean' } },
   async run({ words: [name], options: { watch, dry, stop, restart: again }, cwd }) {
     const root = await repositoryRoot(cwd), wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
+    // A run can be stopped also when the profile became invalid since.
+    if (stop && !name && !watch && !dry && !again && nameIn(root)) return askToStop(nameIn(root));
+    const at = { root, ...await recorded(watch ? nameIn(root) : null, name ?? null, () => load(root)) }, { project } = at.profile;
     if ([watch, dry, stop, again].filter(Boolean).length !== 1) throw wrong('Use one of --watch, --dry, --stop and --restart');
     if (Boolean(name) !== Boolean(watch || dry)) throw wrong(watch || dry ? 'Name the package' : 'This needs no package');
-    const at = { root, ...await recorded(watch ? nameIn(root) : null, name ?? null, () => load(root)) }, { project } = at.profile;
     if (stop) return askToStop(project);
     if (again) return restart(project);
     if (!packages.isId(name)) throw wrong(`"${name}" cannot be the name of a package`);

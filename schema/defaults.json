@@ -137,6 +137,11 @@
     "careful": [
       "third-party.json"
     ],
+    "manifests": [
+      { "path": "**/package.json", "fields": ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "overrides", "resolutions", "engines", "packageManager"] },
+      { "path": "**/composer.json", "fields": ["require", "require-dev"] }, { "path": "**/pyproject.toml" }, { "path": "**/Pipfile" }, { "path": "**/Cargo.toml" }, { "path": "**/Gemfile" }, { "path": "**/build.gradle" }, { "path": "**/build.gradle.kts" }, { "path": "**/*.csproj" }, { "path": "**/pubspec.yaml" },
+      { "path": "**/global.json" }, { "path": "**/.nvmrc" }, { "path": "**/.node-version" }, { "path": "**/.python-version" }, { "path": "**/.tool-versions" }, { "path": "**/rust-toolchain" }, { "path": "**/rust-toolchain.toml" }, { "path": "**/Dockerfile" }
+    ],
     "dependencies": [
       "**/package-lock.json",
       "**/npm-shrinkwrap.json",

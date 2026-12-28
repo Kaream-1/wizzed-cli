@@ -70,9 +70,9 @@ async function append({ project, claim = null, objective = null }, { action, key
   await withLock(claim ? `_${claim.claimId}` : `_${project}`, () => { for (let part = lastPart(place, base); !add(path.join(place, partName(base, part)), entry); part++); });
 }
 
-// Announces an action, does it, and notes how it ended. `work` returns what the entry `result` holds, and in `spent` the usage reading.
-async function around(where, { action, key, commit }, work) {
-  await append(where, { action, key, commit, phase: 'intent' });
+// Announces an action, does it, and notes how it ended. `about`: what is known before, for the entry that announces it. `work` returns what the entry `result` holds, and in `spent` the usage reading.
+async function around(where, { action, key, commit, about = null }, work) {
+  await append(where, { action, key, commit, phase: 'intent', result: about });
   const end = (result, exitCode, usage) => append(where, { action, key, commit, phase: 'result', result, exitCode, usage });
   let done;
   try { done = await work(); } catch (e) { await end({ error: e.code ?? 'INTERNAL' }, e.exitCode ?? 5); throw e; }

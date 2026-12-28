@@ -50,7 +50,7 @@ async function held({ step, kind = null, task, cwd, rights, refuse = [], folders
 
   const about = { session: sessionId, agent: adapter.id, model, step, class: kind, rights, chosenBy: by, removed, wizzed: WIZZED, had };
   if (adapter.manifest.capabilities.memoryOff?.status !== 'supported') control.warnings.push({ code: 'AGENT_MEMORY', message: `The agent "${adapter.id}" keeps its own memory, and wz cannot switch that off. It may bring something into the session that nobody sees`, hint: null });
-  return journal.around(where, { action: 'session-start', key: sessionId, commit }, async () => {
+  return journal.around(where, { action: 'session-start', key: sessionId, commit, about: { step } }, async () => {
     const other = beside?.({ adapter, log: place.log, signal });
     let end, seen = null;
     try { end = await control.run(words, { cwd, env: cleaned, input: place.task, log: place.log, errors: place.errors, seconds, signal: other?.signal ?? signal, settle: other?.settle }); } finally { seen = await other?.end() ?? null; }

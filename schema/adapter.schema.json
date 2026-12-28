@@ -24,7 +24,7 @@
     "permissionFloor": {
       "type": "array",
       "minItems": 1,
-      "items": { "type": "string", "minLength": 1 }
+      "items": { "type": "string" }
     },
     "contextWindow": {
       "type": "integer",

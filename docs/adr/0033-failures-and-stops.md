@@ -26,9 +26,9 @@
 - **A request by `wz run --stop` means one run,** by the number of its process. It cannot hold up a later run. A file that a person made holds until a person removes it.
 - **All ways to stop are one way inside:** a stop file acts like `Ctrl+C`. So whatever can be interrupted by one can be interrupted by all.
 - **The target branch is looked at only after a failed check.** A check that also fails there stops the run, except when this package has to make it pass for the first time. A package that is merged already and needed the same check shows that it passed there once.
-- **A new dependency needs its file by name under `touches`,** not only a pattern that happens to fit it. The owner approved the package with that name in it.
+- **A new dependency needs its file by name under `touches`,** not only a pattern that happens to fit it. The owner approved the package with that name in it, and it counts only for the places that the entry fits. Which files count stands in `schema/defaults.json`: `classes.dependencies`, and `classes.manifests` for files like `package.json`, where only the fields that name parts and tools count.
 - **A fact that is unknown is looked for twice:** in what the package names, and in what the session really changed, because a new file fits no list before.
-- **The permission floor belongs to `wz`, not to the device.** So nobody has to write rules by hand, and what the person forbids counts as well. It is in the words of the agent, and a program that opens a file itself gets around it: isolation comes with Phase 5.
+- **The permission floor belongs to `wz`, not to the device.** So nobody has to write rules by hand, and what the person forbids counts as well. It is in the words of the agent and takes the place of no isolation, which comes with Phase 5.
 
 ## Limits
 - A review and a diagnosis have a limit of 30 minutes and are not watched for silence.

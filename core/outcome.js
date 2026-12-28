@@ -43,7 +43,7 @@ function sessionOf(start, end, notes) {
   const r = end?.result?.outcome ? end.result : null, note = notes.findLast(e => e.action === 'activity' && e.key === start.key)?.result;
   const tokens = end?.usage?.session?.tokens;
   return {
-    id: start.key, step: r?.step ?? (start.session.startsWith(RUN) ? 'build' : UNKNOWN), outcome: r?.outcome ?? 'cut_off', reason: r?.reason ?? null, byPerson: r?.outcome === 'stopped' && r.ended === 'stopped' && !r.silent, outside: r?.outside ?? false,
+    id: start.key, step: r?.step ?? start.result?.step ?? (start.session.startsWith(RUN) ? 'build' : UNKNOWN), outcome: r?.outcome ?? 'cut_off', reason: r?.reason ?? null, byPerson: r?.outcome === 'stopped' && r.ended === 'stopped' && !r.silent, outside: r?.outside ?? false,
     agent: known(r?.agent), agentVersion: known(r?.version), model: known(r?.usedModel ?? r?.model), wizzed: known(r?.wizzed), skills: known(r?.had?.skills), packs: known(r?.had?.packs), lessons: known(r?.had?.lessons),
     refused: known(r?.refused ?? note?.refused), tokens: tokens ? Object.fromEntries(TOKENS.map(t => [t, tokens[t]])) : UNKNOWN, commit: start.commit,
   };

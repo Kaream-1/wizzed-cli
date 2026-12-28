@@ -42,8 +42,9 @@ test('T4-10 F7: evidence that was changed after it was written', async t => {
   p.ok(await p.run());
   const file = filesIn(p.at('records')).find(f => f.includes(`${path.sep}evidence${path.sep}`));
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('"passed"', '"failed"'));
-  assert.equal(codes(await p.run())[1][0], 'DAMAGED_RECORD');
-  assert.deepEqual([codes(await p.run()), await all('severe')], [[3, ['SEVERE_ERROR']], ['DAMAGED_RECORD']]);
+  const r = await p.run();
+  assert.deepEqual([codes(r), /was changed after it was written/.test(r.errors[0].message)], [[4, ['SOURCE_UNREADABLE']], true]);
+  assert.deepEqual([codes(await p.run()), await all('severe')], [[3, ['SEVERE_ERROR']], ['SOURCE_UNREADABLE']]);
 });
 
 test('T4-10 the target branch fails its own check: nothing is repaired in the wrong place', async t => {

@@ -29,7 +29,7 @@ test('T4-32 a session with known steps: the journal names its files, programs, e
     refused: 1, contextPercent: 41, compactions: 0,
   });
   // Start and end stand there with their time and reason.
-  assert.deepEqual(entries.filter(e => e.action === 'session-start').map(e => [e.phase, e.result?.outcome ?? null]), [['intent', null], ['result', 'finished']]);
+  assert.deepEqual(entries.filter(e => e.action === 'session-start' && e.key === r.session.id).map(e => [e.phase, e.result.outcome ?? null]), [['intent', null], ['result', 'finished']]);
   const written = filesIn(p.at('state', 'journal')).map(f => fs.readFileSync(f, 'utf8')).join('\n');
   for (const no of [key, 'a sentence of the conversation', 'output of the program', '--token', 'git log', 'elsewhere']) assert.equal(written.includes(no), false, no);
   assert.ok(fs.readFileSync(r.session.log, 'utf8').includes(key), 'the output on this device holds it, for 30 days');

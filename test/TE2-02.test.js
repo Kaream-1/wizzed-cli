@@ -63,7 +63,7 @@ test('TE2-02 F3: a finding of the review goes to a repair session word for word'
 });
 
 test('TE2-02 F5 and F6: what only the plan or the owner can change stops the run and is named', async t => {
-  const p = await runProject(t, { packages: { 'p-1': {}, 'p-2': {}, 'p-3': { touches: ['p-3/**', '*.json', 'p-3/package.json'] }, 'p-4': { touches: ['p-4/**'] } }, work: [{ own: true, message: 'Work\n\nDeviation: the goal contradicts itself' }] });
+  const p = await runProject(t, { packages: { 'p-1': {}, 'p-2': {}, 'p-3': { touches: ['p-3/**', '*.json', 'p-3/package.json'] }, 'p-4': { touches: ['p-4/**'] }, 'p-5': {}, 'p-6': { touches: ['p-6/**', 'p-6/a/package.json'] } }, work: [{ own: true, message: 'Work\n\nDeviation: the goal contradicts itself' }] });
   const five = await p.run();
   assert.deepEqual([codes(five), five.data.push], [[3, ['PLAN_FAULT']], null]);
   assert.match(five.errors[0].message, /the goal contradicts itself/);
@@ -74,7 +74,11 @@ test('TE2-02 F5 and F6: what only the plan or the owner can change stops the run
   assert.equal(p.ok(await p.run('p-3')).data.state, 'finished', 'the package names the file itself');
   p.does({ files: { 'p-4/package.json': '{ "dependencies": {} }\n' } });
   assert.deepEqual(codes(await p.run('p-4')), [3, ['NEW_DEPENDENCY']]);
-  assert.equal(counted(p)[0], 4, 'none was tried again');
+  p.does({ files: { 'p-5/package.json': '{ "scripts": { "x": "y" } }\n' } });
+  assert.equal(p.ok(await p.run('p-5')).data.state, 'finished', 'no part and no tool is named there');
+  p.does({ files: { 'p-6/b/package.json': '{ "dependencies": { "x": "1.0.0" } }\n' } });
+  assert.deepEqual(codes(await p.run('p-6')), [3, ['NEW_DEPENDENCY']], 'the name counts only for the place that the package names');
+  assert.equal(counted(p)[0], 6, 'none was tried again');
 });
 
 test('TE2-02 F5: a diagnosis that finds the fault in the package stops the run', async t => {
