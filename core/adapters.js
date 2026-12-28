@@ -13,6 +13,8 @@
 //     { file(env) → the settings for all projects, look(settings) → { entry: ours or null, foreign, off }, put(settings, entry or null) → the settings with only ours changed,
 //       foreign(folder, env) → whether another guard works there, read(text) → { kind, session, folder, record } or null }
 //     kind: "begin" of a turn, "work" in it, its "end", "cut" by a limit, "back" after a pause, "over". `record`: a file that grows while the session works
+//     size(record) → how many tokens the context holds while a turn runs, or null: unknown, or the turn is at its end. Without it nobody is told of a full context
+//     successor: how a session of this agent starts a new one with an empty context, as a sentence for it. Without it the person gets a line to paste
 //   startSkillFolder(env) → the folder for skills of all projects if a setting of the device moved it, else null. An adapter may leave it out.
 const fs = require('fs'), path = require('path');
 const { EXIT, WzError } = require('./envelope.js');
