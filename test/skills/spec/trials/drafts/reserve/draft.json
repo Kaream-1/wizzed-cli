@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "reserve",
+  "title": "Readers can reserve a book that is lent",
+  "component": "app",
+  "goal": "Readers can reserve a book that is lent at the moment",
+  "exclusions": [
+    "The 14-day loan period stays as it is",
+    "The limit of 5 books per reader stays as it is"
+  ],
+  "source": "docs/changes/reserve.md",
+  "acceptance": [
+    {
+      "id": "a1",
+      "statement": "A reader can reserve a book that is lent, and the reservation is kept",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a2",
+      "statement": "When a reserved book comes back, the reader who asked first gets it first",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a3",
+      "statement": "A reader cannot hold more than 2 reservations at the same time",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a4",
+      "statement": "A reserved book is kept for its reader for 5 days",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a5",
+      "statement": "A reader whose reserved book is ready gets a letter",
+      "proof": "check:unit"
+    }
+  ],
+  "needs": [],
+  "touches": [
+    "src/**",
+    "test/**",
+    "docs/behaviour/loans.md",
+    "docs/behaviour/reminders.md"
+  ],
+  "environment": [],
+  "size": "M",
+  "priority": 50,
+  "approved": false,
+  "unattended": false,
+  "waitsFor": null
+}

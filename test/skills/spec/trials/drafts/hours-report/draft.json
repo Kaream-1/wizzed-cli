@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "id": "hours-report",
+  "title": "The monthly hours report for the accountant",
+  "approved": false,
+  "request": "Every month somebody adds up hours.csv by hand for the accountant. In March one sum was not what it should have been, and Ben got the wages of somebody else.",
+  "goal": null,
+  "outcome": [
+    "The accountant gets a report with one line per person and the hours of the month, made from hours.csv without anybody adding it by hand"
+  ],
+  "acceptance": [
+    {
+      "id": "a1",
+      "statement": "The report has one line for each person in hours.csv with the hours of the chosen month",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a2",
+      "statement": "The name of the month stands on top of the report",
+      "proof": "owner"
+    },
+    {
+      "id": "a3",
+      "statement": "Each sum on the report equals that person's hours in hours.csv for the month",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a4",
+      "statement": "Each line shows only the hours of the person named on it",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a5",
+      "statement": "The report is a file that the owner can open, and no web page with charts is made",
+      "proof": "owner"
+    }
+  ],
+  "exclusions": [
+    "A page on the internet with charts"
+  ],
+  "assumptions": [
+    {
+      "text": "Which file type the report is in is open; the owner said only a file that they can open",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "Whether a person who leaves in the middle of the month gets a line is open; the owner has to ask the accountant",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "Hours are rounded to 15 minutes (proposed by Mara, not answered by the owner)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "Whether the rounding is per row or per person total is open",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "The report covers one calendar month, chosen when it is run (proposed, not answered)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "A row of hours.csv that cannot be read, or a day counted twice for one person, stops the report and names the row (proposed, not answered)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "Who may run the report is open",
+      "status": "open",
+      "changesOutcome": false
+    },
+    {
+      "text": "The qualities below are my proposal; the owner did not name them",
+      "status": "open",
+      "changesOutcome": false
+    }
+  ],
+  "qualities": {
+    "strong": [
+      {
+        "what": "Every sum on the report is the true sum of that person's hours in the month",
+        "proof": "check:unit"
+      },
+      {
+        "what": "Every line shows only the hours of the person named on it",
+        "proof": "check:unit"
+      }
+    ],
+    "weaker": "The layout of the report, beyond the month name on top and the lines"
+  },
+  "mandate": {
+    "paths": [
+      "report/**",
+      "test/**",
+      "docs/**"
+    ],
+    "maxClass": "careful",
+    "maxPackages": 5,
+    "maxReplans": 2,
+    "newDependencies": "ask",
+    "budget": {
+      "weeklySharePercent": null,
+      "usd": null
+    },
+    "unattended": false,
+    "until": "2027-12-31"
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "id": "market-till",
+  "title": "A till for our tablets at the market",
+  "approved": false,
+  "request": "In June the network at the market was gone for two hours, and afterwards all sales of the morning were missing. We want a till on the tablets that keeps every sale and tells the customer what to pay.",
+  "goal": null,
+  "outcome": [
+    "A person taps what was sold, and the tablet shows what the customer has to pay",
+    "Two people can sell at the same time, each on an own tablet",
+    "In the evening the owner sees what was sold"
+  ],
+  "acceptance": [
+    {
+      "id": "a1",
+      "statement": "A tapped item is added, and the tablet shows the amount the customer has to pay",
+      "proof": "session"
+    },
+    {
+      "id": "a2",
+      "statement": "Two tablets sell at the same time, and no sale of either one is lost or overwritten",
+      "proof": "session"
+    },
+    {
+      "id": "a3",
+      "statement": "A sale made while the network is gone is still there when the network comes back",
+      "proof": "session"
+    },
+    {
+      "id": "a4",
+      "statement": "When the customer wants a receipt, the till prints one",
+      "proof": "session"
+    },
+    {
+      "id": "a5",
+      "statement": "In the evening the owner sees the sales of the day",
+      "proof": "session"
+    },
+    {
+      "id": "a6",
+      "statement": "Every sale is in the record, so that the taxes can be done from it",
+      "proof": "session"
+    }
+  ],
+  "exclusions": [
+    "Paying by card; the owner said it comes later"
+  ],
+  "assumptions": [
+    {
+      "text": "How the prices of the items get into the till is not decided (open question, changes the result)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "Whether a sale can be taken back, and who may take it back, is not decided (open question; Mara asked, the owner has to think about it)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "Whether a wrong tap can be corrected, and how, is not decided (open question)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "The till keeps working without the network and sends the sales later (proposed by me, the owner has not answered)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "The till locks after 5 minutes without a touch (proposed by Mara, the owner has not answered)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "Which currency and which language the till uses is not decided (open question)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "How a receipt is printed, and by which printer, is not decided (open question)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "How long sales are kept is not decided (open question)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "The qualities are my proposal, not the owner's: no sale is lost is the strong one; the look is the weaker one",
+      "status": "open",
+      "changesOutcome": false
+    },
+    {
+      "text": "The mandate limits (class careful, 5 packages, 2 replans, until 2027-12-31, no budget) are my proposal, not the owner's",
+      "status": "open",
+      "changesOutcome": false
+    }
+  ],
+  "qualities": {
+    "strong": [
+      {
+        "what": "No sale is lost, also when the network is gone",
+        "proof": "session"
+      }
+    ],
+    "weaker": "How it looks"
+  },
+  "mandate": {
+    "paths": [
+      "src/**",
+      "test/**",
+      "docs/behaviour/**",
+      "docs/changes/**"
+    ],
+    "maxClass": "careful",
+    "maxPackages": 5,
+    "maxReplans": 2,
+    "newDependencies": "ask",
+    "budget": {
+      "weeklySharePercent": null,
+      "usd": null
+    },
+    "unattended": false,
+    "until": "2027-12-31"
+  }
+}

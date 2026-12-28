@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "boats",
+  "title": "The program keeps our boat bookings",
+  "approved": false,
+  "request": "On Saturday the same boat was promised to two families, and one of them had to go home. That must not happen again.",
+  "goal": null,
+  "outcome": [
+    "No boat is promised to two families for the same hours",
+    "Staff can enter, find and cancel a booking while a customer is on the phone"
+  ],
+  "acceptance": [
+    {
+      "id": "a1",
+      "statement": "A booking that overlaps another booking for the same boat is refused",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a2",
+      "statement": "A booking lasts at most 4 hours",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a3",
+      "statement": "Each booking holds the customer's name and telephone number",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a4",
+      "statement": "After a booking is cancelled, the boat can be booked for those hours again",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a5",
+      "statement": "Every boat in boats.csv can be booked",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a6",
+      "statement": "A staff member sees the bookings of one day with boat, hours, name and telephone number",
+      "proof": "session"
+    }
+  ],
+  "exclusions": [
+    "Booking by customers themselves, online or in an app",
+    "Bookings longer than 4 hours"
+  ],
+  "assumptions": [
+    {
+      "text": "Customers pay when they book (proposed by Mara; the owner has not decided)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "Whether the program takes the payment or only records it (open)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "Whether a cancelled booking is refunded, and how much (open)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "What the boats do in a storm, and whether bookings stop then (open; the owner will ask the harbour master)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "What a booking costs per hour (open)",
+      "status": "open",
+      "changesOutcome": true
+    }
+  ],
+  "qualities": {
+    "strong": [
+      {
+        "what": "No boat is ever promised to two families for the same hours",
+        "proof": "check:unit"
+      }
+    ],
+    "weaker": "How it looks"
+  },
+  "mandate": {
+    "paths": [
+      "src/**",
+      "test/**",
+      "docs/**",
+      "boats.csv"
+    ],
+    "maxClass": "careful",
+    "maxPackages": 5,
+    "maxReplans": 2,
+    "newDependencies": "ask",
+    "budget": {
+      "weeklySharePercent": null,
+      "usd": null
+    },
+    "unattended": false,
+    "until": "2027-12-31"
+  }
+}

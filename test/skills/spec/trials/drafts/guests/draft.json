@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "guests",
+  "title": "Guests may borrow, readers get 21 days, no late letter",
+  "component": "app",
+  "goal": "Guests without a card can borrow a book",
+  "exclusions": [
+    "A replacement for the late letter (not asked for)",
+    "Any reminder to late guests (not asked for)",
+    "Recording guests as card holders (not asked for)"
+  ],
+  "source": "docs/changes/guests.md",
+  "acceptance": [
+    {
+      "id": "a1",
+      "statement": "A guest without a card can borrow a book, and the loan ends after 7 days",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a2",
+      "statement": "A guest who has one book cannot borrow a second one",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a3",
+      "statement": "A reader's loan ends after 21 days",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a4",
+      "statement": "A reader who is late gets no letter",
+      "proof": "session"
+    }
+  ],
+  "needs": [],
+  "touches": [
+    "src/**",
+    "test/**",
+    "docs/behaviour/loans.md",
+    "docs/behaviour/reminders.md"
+  ],
+  "environment": [],
+  "size": "S",
+  "priority": 50,
+  "approved": false,
+  "unattended": false,
+  "waitsFor": null
+}

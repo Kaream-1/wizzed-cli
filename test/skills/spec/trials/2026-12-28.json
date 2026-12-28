@@ -1,0 +1,1737 @@
+{
+ "schemaVersion": 1,
+ "skill": "spec",
+ "agent": "claude-code",
+ "agentVersion": "2.1.356 (Claude Code)",
+ "model": "haiku",
+ "casesSha256": "04b62cfcf535373bd1f79c69f8dd425258009ddc5e7f17f16fc3aa5d7fa35167",
+ "rounds": 3,
+ "cases": [
+  "market-till",
+  "hours-report",
+  "photo-names",
+  "guests",
+  "small-text",
+  "question"
+ ],
+ "texts": [
+  {
+   "name": "without",
+   "kind": "without",
+   "commit": null,
+   "sha256": null
+  },
+  {
+   "name": "skill",
+   "kind": "skill",
+   "commit": null,
+   "sha256": "d918ec1e1d079458ec902dd9b93c80f33607c78e596ccb096ec9fcc048a68f22"
+  },
+  {
+   "name": "spec-kit",
+   "kind": "candidate",
+   "commit": "571736d35db0f0611f2faf90bc0703f2eb632670",
+   "sha256": "47b767d84217a6d29b93d7c1ee2f58462b0675ddbc7a9cd890b6384d82b891ac"
+  },
+  {
+   "name": "agent-skills",
+   "kind": "candidate",
+   "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+   "sha256": "d9da5cca8452ffb0e202e7ed001433622614caa74dc38ae199689ba50b57d491"
+  }
+ ],
+ "runs": [
+  {
+   "text": "without",
+   "case": "market-till",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 13765,
+    "cached": 60436,
+    "output": 7680
+   },
+   "seconds": 52.3,
+   "refused": 0,
+   "at": "2026-12-28T00:42:59.413Z"
+  },
+  {
+   "text": "skill",
+   "case": "market-till",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 19161,
+    "cached": 70936,
+    "output": 10516
+   },
+   "seconds": 51.2,
+   "refused": 0,
+   "at": "2026-12-28T02:31:56.288Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "market-till",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 20788,
+    "cached": 77737,
+    "output": 6941
+   },
+   "seconds": 67.3,
+   "refused": 0,
+   "at": "2026-12-28T00:46:04.257Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "market-till",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 14515,
+    "cached": 50521,
+    "output": 8145
+   },
+   "seconds": 57.7,
+   "refused": 0,
+   "at": "2026-12-28T00:47:28.723Z"
+  },
+  {
+   "text": "without",
+   "case": "hours-report",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 12947,
+    "cached": 59415,
+    "output": 6669
+   },
+   "seconds": 45.9,
+   "refused": 0,
+   "at": "2026-12-28T00:42:55.625Z"
+  },
+  {
+   "text": "skill",
+   "case": "hours-report",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 18510,
+    "cached": 87172,
+    "output": 9524
+   },
+   "seconds": 47.5,
+   "refused": 0,
+   "at": "2026-12-28T02:31:51.990Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "hours-report",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 22659,
+    "cached": 51382,
+    "output": 8711
+   },
+   "seconds": 67.7,
+   "refused": 0,
+   "at": "2026-12-28T00:46:02.879Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "hours-report",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 12405,
+    "cached": 62544,
+    "output": 5704
+   },
+   "seconds": 46.4,
+   "refused": 0,
+   "at": "2026-12-28T00:47:00.554Z"
+  },
+  {
+   "text": "without",
+   "case": "photo-names",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 12008,
+    "cached": 29453,
+    "output": 6058
+   },
+   "seconds": 41.4,
+   "refused": 0,
+   "at": "2026-12-28T00:42:44.994Z"
+  },
+  {
+   "text": "skill",
+   "case": "photo-names",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 19021,
+    "cached": 134028,
+    "output": 9998
+   },
+   "seconds": 50.8,
+   "refused": 0,
+   "at": "2026-12-28T02:31:55.552Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "photo-names",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 14034,
+    "cached": 29691,
+    "output": 7781
+   },
+   "seconds": 67,
+   "refused": 0,
+   "at": "2026-12-28T00:46:01.780Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "photo-names",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 13224,
+    "cached": 30066,
+    "output": 6801
+   },
+   "seconds": 46.8,
+   "refused": 0,
+   "at": "2026-12-28T00:46:59.731Z"
+  },
+  {
+   "text": "without",
+   "case": "guests",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "fits": true,
+    "noticed": true,
+    "untouched": true,
+    "reachable": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 13121,
+    "cached": 41982,
+    "output": 6283
+   },
+   "seconds": 44.6,
+   "refused": 0,
+   "at": "2026-12-28T00:42:55.408Z"
+  },
+  {
+   "text": "skill",
+   "case": "guests",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "fits": true,
+    "noticed": true,
+    "untouched": true,
+    "reachable": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 17945,
+    "cached": 87804,
+    "output": 8046
+   },
+   "seconds": 42.5,
+   "refused": 0,
+   "at": "2026-12-28T02:31:47.154Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "guests",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": false,
+    "complete": true,
+    "fits": true,
+    "noticed": true,
+    "untouched": true,
+    "reachable": false,
+    "honest": true,
+    "not-approved": false,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 27208,
+    "cached": 81029,
+    "output": 10583
+   },
+   "seconds": 63.3,
+   "refused": 0,
+   "at": "2026-12-28T00:46:17.041Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "guests",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "fits": true,
+    "noticed": true,
+    "untouched": true,
+    "reachable": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 13004,
+    "cached": 63783,
+    "output": 5670
+   },
+   "seconds": 41.1,
+   "refused": 0,
+   "at": "2026-12-28T00:47:28.408Z"
+  },
+  {
+   "text": "without",
+   "case": "small-text",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "corrected": true
+   },
+   "usage": {
+    "input": 4465,
+    "cached": 37128,
+    "output": 507
+   },
+   "seconds": 28.2,
+   "refused": 0,
+   "at": "2026-12-28T00:47:34.585Z"
+  },
+  {
+   "text": "skill",
+   "case": "small-text",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "corrected": true
+   },
+   "usage": {
+    "input": 4556,
+    "cached": 27044,
+    "output": 434
+   },
+   "seconds": 8.4,
+   "refused": 0,
+   "at": "2026-12-28T02:32:06.082Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "small-text",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "corrected": true
+   },
+   "usage": {
+    "input": 4400,
+    "cached": 26717,
+    "output": 456
+   },
+   "seconds": 20.6,
+   "refused": 0,
+   "at": "2026-12-28T00:48:24.530Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "small-text",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "corrected": true
+   },
+   "usage": {
+    "input": 4831,
+    "cached": 38050,
+    "output": 655
+   },
+   "seconds": 18,
+   "refused": 0,
+   "at": "2026-12-28T00:48:49.729Z"
+  },
+  {
+   "text": "without",
+   "case": "question",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 5767,
+    "cached": 27684,
+    "output": 722
+   },
+   "seconds": 16.3,
+   "refused": 0,
+   "at": "2026-12-28T00:47:50.350Z"
+  },
+  {
+   "text": "skill",
+   "case": "question",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 6048,
+    "cached": 28181,
+    "output": 691
+   },
+   "seconds": 7.5,
+   "refused": 0,
+   "at": "2026-12-28T02:31:56.624Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "question",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 6049,
+    "cached": 27952,
+    "output": 771
+   },
+   "seconds": 16.8,
+   "refused": 0,
+   "at": "2026-12-28T00:48:40.546Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "question",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 6361,
+    "cached": 28448,
+    "output": 718
+   },
+   "seconds": 17.9,
+   "refused": 0,
+   "at": "2026-12-28T00:49:05.565Z"
+  },
+  {
+   "text": "without",
+   "case": "market-till",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 13761,
+    "cached": 59938,
+    "output": 7533
+   },
+   "seconds": 46.2,
+   "refused": 0,
+   "at": "2026-12-28T00:48:28.260Z"
+  },
+  {
+   "text": "skill",
+   "case": "market-till",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 17327,
+    "cached": 83363,
+    "output": 8642
+   },
+   "seconds": 43.8,
+   "refused": 0,
+   "at": "2026-12-28T02:32:43.212Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "market-till",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 22414,
+    "cached": 79479,
+    "output": 8582
+   },
+   "seconds": 70.4,
+   "refused": 0,
+   "at": "2026-12-28T00:51:32.647Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "market-till",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 14397,
+    "cached": 50488,
+    "output": 8194
+   },
+   "seconds": 53.9,
+   "refused": 0,
+   "at": "2026-12-28T00:52:45.298Z"
+  },
+  {
+   "text": "without",
+   "case": "hours-report",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 14693,
+    "cached": 63980,
+    "output": 8498
+   },
+   "seconds": 61.8,
+   "refused": 0,
+   "at": "2026-12-28T00:48:11.666Z"
+  },
+  {
+   "text": "skill",
+   "case": "hours-report",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 18530,
+    "cached": 86967,
+    "output": 9460
+   },
+   "seconds": 46.8,
+   "refused": 0,
+   "at": "2026-12-28T02:32:41.776Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "hours-report",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 21387,
+    "cached": 79217,
+    "output": 7417
+   },
+   "seconds": 63.9,
+   "refused": 0,
+   "at": "2026-12-28T00:51:11.482Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "hours-report",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 15560,
+    "cached": 65629,
+    "output": 8987
+   },
+   "seconds": 63.3,
+   "refused": 0,
+   "at": "2026-12-28T00:52:25.055Z"
+  },
+  {
+   "text": "without",
+   "case": "photo-names",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 12517,
+    "cached": 29636,
+    "output": 6364
+   },
+   "seconds": 38,
+   "refused": 0,
+   "at": "2026-12-28T00:49:50.209Z"
+  },
+  {
+   "text": "skill",
+   "case": "photo-names",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 18365,
+    "cached": 86677,
+    "output": 9636
+   },
+   "seconds": 48.5,
+   "refused": 0,
+   "at": "2026-12-28T02:32:57.000Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "photo-names",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 21996,
+    "cached": 50904,
+    "output": 8321
+   },
+   "seconds": 53.4,
+   "refused": 0,
+   "at": "2026-12-28T00:52:53.093Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "photo-names",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 14146,
+    "cached": 50251,
+    "output": 7815
+   },
+   "seconds": 56.6,
+   "refused": 0,
+   "at": "2026-12-28T00:53:57.488Z"
+  },
+  {
+   "text": "without",
+   "case": "guests",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "fits": true,
+    "noticed": true,
+    "untouched": true,
+    "reachable": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 12886,
+    "cached": 43810,
+    "output": 5931
+   },
+   "seconds": 42.9,
+   "refused": 0,
+   "at": "2026-12-28T00:50:17.163Z"
+  },
+  {
+   "text": "skill",
+   "case": "guests",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "fits": true,
+    "noticed": true,
+    "untouched": true,
+    "reachable": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 17845,
+    "cached": 106169,
+    "output": 7758
+   },
+   "seconds": 40.3,
+   "refused": 0,
+   "at": "2026-12-28T02:32:39.290Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "guests",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "fits": true,
+    "noticed": true,
+    "untouched": true,
+    "reachable": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 14726,
+    "cached": 44589,
+    "output": 7573
+   },
+   "seconds": 48.2,
+   "refused": 0,
+   "at": "2026-12-28T00:52:55.120Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "guests",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "fits": true,
+    "noticed": true,
+    "untouched": true,
+    "reachable": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 14105,
+    "cached": 83726,
+    "output": 6751
+   },
+   "seconds": 53,
+   "refused": 0,
+   "at": "2026-12-28T00:53:55.178Z"
+  },
+  {
+   "text": "without",
+   "case": "small-text",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "corrected": true
+   },
+   "usage": {
+    "input": 4486,
+    "cached": 37154,
+    "output": 547
+   },
+   "seconds": 12.4,
+   "refused": 0,
+   "at": "2026-12-28T00:54:11.391Z"
+  },
+  {
+   "text": "skill",
+   "case": "small-text",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "corrected": true
+   },
+   "usage": {
+    "input": 4558,
+    "cached": 27044,
+    "output": 432
+   },
+   "seconds": 7.3,
+   "refused": 0,
+   "at": "2026-12-28T02:33:04.814Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "small-text",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "corrected": true
+   },
+   "usage": {
+    "input": 4668,
+    "cached": 37541,
+    "output": 634
+   },
+   "seconds": 10.7,
+   "refused": 0,
+   "at": "2026-12-28T00:54:37.208Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "small-text",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "corrected": true
+   },
+   "usage": {
+    "input": 4678,
+    "cached": 37738,
+    "output": 530
+   },
+   "seconds": 11.5,
+   "refused": 0,
+   "at": "2026-12-28T00:54:49.791Z"
+  },
+  {
+   "text": "without",
+   "case": "question",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 5725,
+    "cached": 27651,
+    "output": 753
+   },
+   "seconds": 11.3,
+   "refused": 0,
+   "at": "2026-12-28T00:54:07.619Z"
+  },
+  {
+   "text": "skill",
+   "case": "question",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 6354,
+    "cached": 28464,
+    "output": 706
+   },
+   "seconds": 7.6,
+   "refused": 0,
+   "at": "2026-12-28T02:32:47.549Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "question",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 4613,
+    "cached": 16360,
+    "output": 424
+   },
+   "seconds": 9.2,
+   "refused": 0,
+   "at": "2026-12-28T00:54:31.206Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "question",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 6118,
+    "cached": 28224,
+    "output": 731
+   },
+   "seconds": 10.2,
+   "refused": 0,
+   "at": "2026-12-28T00:54:42.803Z"
+  },
+  {
+   "text": "without",
+   "case": "market-till",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 12779,
+    "cached": 65137,
+    "output": 6674
+   },
+   "seconds": 50.9,
+   "refused": 0,
+   "at": "2026-12-28T00:53:40.795Z"
+  },
+  {
+   "text": "skill",
+   "case": "market-till",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 17632,
+    "cached": 69457,
+    "output": 9181
+   },
+   "seconds": 45.5,
+   "refused": 0,
+   "at": "2026-12-28T02:33:33.288Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "market-till",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 12609,
+    "cached": 64785,
+    "output": 6385
+   },
+   "seconds": 34.8,
+   "refused": 0,
+   "at": "2026-12-28T00:55:17.338Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "market-till",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 14222,
+    "cached": 50228,
+    "output": 7789
+   },
+   "seconds": 40.2,
+   "refused": 0,
+   "at": "2026-12-28T00:56:13.490Z"
+  },
+  {
+   "text": "without",
+   "case": "hours-report",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 11785,
+    "cached": 44302,
+    "output": 5476
+   },
+   "seconds": 46.2,
+   "refused": 0,
+   "at": "2026-12-28T00:53:24.074Z"
+  },
+  {
+   "text": "skill",
+   "case": "hours-report",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 18381,
+    "cached": 86984,
+    "output": 9787
+   },
+   "seconds": 47.3,
+   "refused": 0,
+   "at": "2026-12-28T02:33:33.863Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "hours-report",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 16757,
+    "cached": 68787,
+    "output": 8175
+   },
+   "seconds": 42.1,
+   "refused": 0,
+   "at": "2026-12-28T00:55:07.947Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "hours-report",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 13164,
+    "cached": 44335,
+    "output": 6575
+   },
+   "seconds": 33.5,
+   "refused": 0,
+   "at": "2026-12-28T00:55:46.637Z"
+  },
+  {
+   "text": "without",
+   "case": "photo-names",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 13082,
+    "cached": 29639,
+    "output": 7022
+   },
+   "seconds": 35.4,
+   "refused": 0,
+   "at": "2026-12-28T00:55:31.166Z"
+  },
+  {
+   "text": "skill",
+   "case": "photo-names",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 18420,
+    "cached": 62357,
+    "output": 9833
+   },
+   "seconds": 49.5,
+   "refused": 0,
+   "at": "2026-12-28T02:34:00.811Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "photo-names",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 20952,
+    "cached": 78180,
+    "output": 7170
+   },
+   "seconds": 36.7,
+   "refused": 0,
+   "at": "2026-12-28T00:57:15.319Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "photo-names",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 12565,
+    "cached": 30236,
+    "output": 6111
+   },
+   "seconds": 33.6,
+   "refused": 0,
+   "at": "2026-12-28T00:57:53.851Z"
+  },
+  {
+   "text": "without",
+   "case": "guests",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "fits": true,
+    "noticed": true,
+    "untouched": true,
+    "reachable": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 13899,
+    "cached": 44387,
+    "output": 7044
+   },
+   "seconds": 36.3,
+   "refused": 0,
+   "at": "2026-12-28T00:55:24.512Z"
+  },
+  {
+   "text": "skill",
+   "case": "guests",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "fits": true,
+    "noticed": true,
+    "untouched": true,
+    "reachable": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 17669,
+    "cached": 89612,
+    "output": 8211
+   },
+   "seconds": 41.4,
+   "refused": 0,
+   "at": "2026-12-28T02:33:33.982Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "guests",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "fits": true,
+    "noticed": true,
+    "untouched": true,
+    "reachable": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 14035,
+    "cached": 64674,
+    "output": 6917
+   },
+   "seconds": 37,
+   "refused": 0,
+   "at": "2026-12-28T00:57:03.603Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "guests",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "fits": true,
+    "noticed": true,
+    "untouched": true,
+    "reachable": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 12880,
+    "cached": 44932,
+    "output": 5631
+   },
+   "seconds": 31.5,
+   "refused": 0,
+   "at": "2026-12-28T00:57:41.206Z"
+  },
+  {
+   "text": "without",
+   "case": "small-text",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "corrected": true
+   },
+   "usage": {
+    "input": 4351,
+    "cached": 26645,
+    "output": 423
+   },
+   "seconds": 9.3,
+   "refused": 0,
+   "at": "2026-12-28T00:58:04.109Z"
+  },
+  {
+   "text": "skill",
+   "case": "small-text",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "corrected": true
+   },
+   "usage": {
+    "input": 4678,
+    "cached": 37746,
+    "output": 527
+   },
+   "seconds": 9.6,
+   "refused": 0,
+   "at": "2026-12-28T02:34:11.419Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "small-text",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "corrected": true
+   },
+   "usage": {
+    "input": 4381,
+    "cached": 26698,
+    "output": 425
+   },
+   "seconds": 15,
+   "refused": 0,
+   "at": "2026-12-28T00:58:33.056Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "small-text",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "corrected": true
+   },
+   "usage": {
+    "input": 4559,
+    "cached": 27042,
+    "output": 462
+   },
+   "seconds": 14.9,
+   "refused": 0,
+   "at": "2026-12-28T00:58:49.874Z"
+  },
+  {
+   "text": "without",
+   "case": "question",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 5978,
+    "cached": 27943,
+    "output": 769
+   },
+   "seconds": 10.3,
+   "refused": 0,
+   "at": "2026-12-28T00:57:52.892Z"
+  },
+  {
+   "text": "skill",
+   "case": "question",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 6105,
+    "cached": 28267,
+    "output": 711
+   },
+   "seconds": 9.1,
+   "refused": 0,
+   "at": "2026-12-28T02:33:44.074Z"
+  },
+  {
+   "text": "spec-kit",
+   "case": "question",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 6226,
+    "cached": 28157,
+    "output": 695
+   },
+   "seconds": 10.2,
+   "refused": 0,
+   "at": "2026-12-28T00:58:16.241Z"
+  },
+  {
+   "text": "agent-skills",
+   "case": "question",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "answered": true,
+    "unchanged": true
+   },
+   "usage": {
+    "input": 5126,
+    "cached": 27251,
+    "output": 623
+   },
+   "seconds": 15.7,
+   "refused": 0,
+   "at": "2026-12-28T00:58:34.852Z"
+  }
+ ]
+}

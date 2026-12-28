@@ -16,7 +16,7 @@ function ready(t, change = v => v) {
   p.change('test/skills/tidy/cases.json', change);
   git(p.root, 'init', '-q', '-b', 'main', '--template='); git(p.root, 'add', '--all'); git(p.root, 'commit', '-q', '-m', 'cases');
   const go = (...words) => {
-    const r = spawnSync(process.execPath, [path.join(wizzed, 'Tools/try-skill.js'), 'tidy', '--agent', AGENT, '--root', p.root, '--record', path.join(p.root, RECORD), ...words], { encoding: 'utf8', env: environment(p.root, { TRIAL_AGENT_LOG: log }) });
+    const r = spawnSync(process.execPath, [path.join(wizzed, 'Tools/try-skill.js'), 'tidy', '--agent', AGENT, '--root', p.root, '--record', path.join(p.root, RECORD), ...words], { encoding: 'utf8', windowsHide: true, env: environment(p.root, { TRIAL_AGENT_LOG: log }) });
     return { exit: r.status, out: r.stdout.trim().split(/\r?\n/), err: r.stderr.trim() };
   };
   const sessions = () => fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').map(l => JSON.parse(l)) : [];
@@ -98,7 +98,7 @@ exports.before = starts => fs.writeFileSync(path.join(starts, 'program'), 'new')
   const good = "const fs = require('fs'), path = require('path'), at = process.argv[1], file = path.join(at, 'program'); const ok = fs.readFileSync(file, 'utf8') === 'new' && (!fs.existsSync('place.txt') || fs.readFileSync('place.txt', 'utf8').trim() === at); fs.writeFileSync(file, 'old'); process.exit(ok ? 0 : 1)";
   p.change('test/skills/tidy/cases.json', v => { v.cases[0].checks = [{ id: 'new', run: [process.execPath, '-e', good, '{starts}'] }]; });
   git(p.root, 'init', '-q', '-b', 'main', '--template='); git(p.root, 'add', '--all'); git(p.root, 'commit', '-q', '-m', 'cases');
-  const r = spawnSync(process.execPath, [path.join(wizzed, 'Tools/try-skill.js'), 'tidy', '--agent', AGENT, '--root', p.root, '--record', record, '--case', 'plain', '--go'], { encoding: 'utf8', env: environment(p.root, { TRIAL_AGENT_LOG: log }) });
+  const r = spawnSync(process.execPath, [path.join(wizzed, 'Tools/try-skill.js'), 'tidy', '--agent', AGENT, '--root', p.root, '--record', record, '--case', 'plain', '--go'], { encoding: 'utf8', windowsHide: true, env: environment(p.root, { TRIAL_AGENT_LOG: log }) });
   assert.ok(fs.existsSync(record), r.stderr);
   const { runs } = JSON.parse(fs.readFileSync(record, 'utf8'));
   assert.equal(runs.length, 6); assert.ok(runs.every(x => x.met.new), JSON.stringify(runs)); assert.equal(runs.filter(x => x.started).length, 3);
@@ -115,6 +115,26 @@ test('T3-04 a record counts new lines of code and refused commands, and --keep k
   assert.deepEqual(fs.readdirSync(keep).sort(), ['plain-skill-1', 'plain-without-1', 'polite-skill-1', 'polite-without-1']);
   assert.equal(fs.readFileSync(path.join(keep, 'plain-skill-1', 'work', 'list.txt'), 'utf8'), 'a\n'); assert.equal(fs.readFileSync(path.join(keep, 'plain-skill-1', 'answer.txt'), 'utf8'), 'Tidied.');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(keep, 'plain-skill-1', 'log.jsonl'), 'utf8')).started, ['tidy']);
+});
+
+// The stand-in asks once. The owner answers, asks for the files, and the time, the tokens and the answers of all parts count as one session.
+test('T3-04 a case with a talk goes on after each answer, and a check sees the whole of it', t => {
+  const heard = "const t = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')); process.exit(t.map(x => x.who).join() === 'owner,agent,owner,agent,owner,agent' && t[1].says === 'How long?' && t[2].says === 'Four hours.' ? 0 : 1)";
+  const p = ready(t, v => { v.cases[0] = { ...v.cases[0], prompt: 'tidy, and ask me: asks How long?', talk: { answers: [{ asks: 'how long', says: 'Four hours.' }], else: 'No idea.', end: 'Now write it.', turns: 4 }, checks: [...v.cases[0].checks, { id: 'heard', run: [process.execPath, '-e', heard, '{talk}'] }] }; }), keep = path.join(p.root, 'keep');
+  const r = p.go('--rounds', '1', '--case', 'plain', '--keep', keep, '--go');
+  assert.equal(r.exit, 0, r.err);
+  assert.deepEqual(p.sessions().map(s => [s.prompt, Boolean(s.goesOn)]), ['without', 'skill'].flatMap(() => [['tidy, and ask me: asks How long?', false], ['Four hours.', true], ['Now write it.', true]]));
+  assert.deepEqual(p.record().runs.map(x => [x.text, x.started, x.met, x.usage.input]), [['without', false, { sorted: false, heard: true }, 30], ['skill', true, { sorted: true, heard: true }, 30]]);
+  assert.equal(fs.readFileSync(path.join(keep, 'plain-skill-1', 'work', 'said.txt'), 'utf8'), 'Four hours.\nNow write it.\n');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(keep, 'plain-skill-1', 'talk.json'), 'utf8')).length, 6);
+});
+
+test('T3-04 a record for some of the cases holds only those, and stays with them', t => {
+  const p = ready(t), some = p.go('--rounds', '1', '--only', 'other', '--only', 'close');
+  assert.equal(some.exit, 0, some.err); assert.match(some.out[0], /^4 sessions/);
+  const outside = p.go('--only', 'other', '--case', 'plain'); assert.equal(outside.exit, 2); assert.match(outside.err, /--only leaves out the case "plain"/);
+  assert.equal(p.go('--rounds', '1', '--only', 'other', '--go').exit, 0); assert.deepEqual(p.record().cases, ['other']);
+  const all = p.go('--rounds', '1'); assert.equal(all.exit, 3); assert.match(all.err, /was made for other, now all cases/);
 });
 
 test('T3-04 cases that are not committed are refused, and so is a record of another model', t => {
