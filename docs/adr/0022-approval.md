@@ -52,5 +52,5 @@
 - **A program that runs as the owner can write a record,** or play a terminal. The refusal holds for sessions that say who they are and for everything without a terminal. The isolation comes in Phase 5.
 - **A "rebase and merge" with several commits is named as not accepted.** With one commit it is a squash.
 - **A squash is named as not accepted if others changed lines within three lines of it** in the meantime, or if a conflict was solved by hand. Then somebody has to look, which is the safe side.
-- **`wz run` does not show the page by itself** and does not start the review. That comes with the repair loop (WP2.06).
+- **`wz run` shows the page by itself** and starts the review since the repair loop ([0033](0033-failures-and-stops.md)).
 - **Decisions are files on this device** until Phase 4.

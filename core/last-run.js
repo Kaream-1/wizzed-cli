@@ -3,16 +3,20 @@
 const { EXIT, WzError } = require('./envelope.js');
 const { leadingSettings, digestOf, lastSession } = require('./git-settings.js');
 const journal = require('./journal.js');
+const { FAILURE } = require('./failure.js');
 
 const SEEN = 'settings@'; // Begins the key of the note that the person was told about settings.
 const entriesOf = (journals, claimId) => journals.filter(j => j.claimId === claimId).flatMap(j => j.entries);
 
 // Where the last holding of a package stopped: { next, collected, stop, uncommitted }. `collected`: what its session left was looked at.
+// Only a session that builds leaves work. One that reviews or diagnoses changes nothing here, also if it was cut off.
 function lastOf(entries) {
   let now = { next: 'session', collected: false, stop: null, uncommitted: null };
   for (const e of entries) {
-    if (e.action === 'session-start') now = { ...now, next: e.phase === 'result' && e.exitCode === EXIT.done && e.result?.outcome !== 'changed' ? 'check' : 'session', collected: false, stop: null };
+    if (e.action === 'session-start') { if ((e.result?.step ?? 'build') === 'build') now = { ...now, next: e.phase === 'result' && e.exitCode === EXIT.done && e.result?.outcome !== 'changed' ? 'check' : 'session', collected: false, stop: null }; }
     else if (e.action === 'push' || e.action === 'check') now.collected = true;
+    // A result that failed is repaired or diagnosed, and not checked or reviewed once more: that would count as the same failure twice.
+    else if (e.action === 'record' && e.key.startsWith(FAILURE)) { if (e.result.class === 'F3') now = { ...now, next: 'session', collected: true, stop: { code: e.result.code ?? 'NOT_READY', message: e.result.message } }; }
     else if (e.action === 'record' && e.phase === 'result' && e.exitCode === EXIT.done) { const { next, collected, stop, uncommitted } = e.result; now = { next, collected, stop, uncommitted }; }
   }
   return now;

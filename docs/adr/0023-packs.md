@@ -11,7 +11,7 @@
 | `core/levels.js` | `present`: the level of each named pack and component, and why · `set`: the owner's decision | A level is worked out each time and stored nowhere, so it cannot be outdated |
 | `core/findings.js` | `look`, `judge`, and the check `wz.findings` | It runs only in a project with findings |
 | `packs/<pack>/` | The place of the packs that ship with Wizzed. It does not exist yet | The first one also adds `packs` to `PARTS` in `install/install.js`; T3-13 fails otherwise |
-| A line of the journal with the action `severe` | Lowers the component in `result.component`, or all | WP2.06 writes it when it finds a severe error |
+| A line of the journal with the action `severe` | Lowers the component in `result.component`, or all | `core/stop.js` writes it when a run finds a severe error ([0033](0033-failures-and-stops.md)) |
 
 ## Decisions where the specification is silent
 ### Packs

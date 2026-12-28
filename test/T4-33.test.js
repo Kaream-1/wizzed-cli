@@ -23,7 +23,7 @@ test('T4-33 a package that needs two changes of session ends with every criterio
   p.git('config', 'user.name', 'owner'); p.git('config', 'user.email', 'owner@example.invalid'); // For the commit that wz makes with the name of the owner.
   const all = p.ok(await p.run()), r = all.data, entries = await p.entries(), notes = action => entries.filter(e => e.action === action), seen = p.agent.seen('session');
   assert.deepEqual([r.state, r.changes, seen.length, all.warnings.filter(w => /^(CONTEXT|CHECKPOINT|UNCOMMITTED)/.test(w.code))], ['finished', 2, 3, []]);
-  assert.deepEqual(notes('session-start').filter(e => e.phase === 'result').map(e => [e.result.outcome, e.exitCode]), [['changed', 0], ['changed', 0], ['finished', 0]], 'a change is no failure');
+  assert.deepEqual(notes('session-start').filter(e => e.phase === 'result' && e.result.step === 'build').map(e => [e.result.outcome, e.exitCode]), [['changed', 0], ['changed', 0], ['finished', 0]], 'a change is no failure');
   assert.deepEqual(entries.filter(e => e.key.startsWith('change@')).map(e => [e.key, e.result.reason, e.result.committed]), [['change@1', 'its context is 71 % full', true], ['change@2', 'its context is 90 % full', false]]);
   assert.deepEqual(notes('activity').map(e => e.result.contextPercent), [71, 90, 20]);
   assert.match(p.asked.join('\n'), /ended in order: its context is 71 % full\. Change 1 of at most 3/);

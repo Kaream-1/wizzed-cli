@@ -21,6 +21,11 @@
   ],
   "additionalProperties": false,
   "properties": {
+    "permissionFloor": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
+    },
     "contextWindow": {
       "type": "integer",
       "minimum": 1

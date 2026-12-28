@@ -36,7 +36,7 @@ const finishedHandoffs = project => new Map(names(home('records', 'handoff', pro
   .filter(([, file]) => /^\W*state\W+finished\b/im.test(fs.readFileSync(file, 'utf8'))));
 
 async function stored(project) {
-  const read = async work => { try { return await work(project); } catch (e) { if (e instanceof WzError && e.code !== 'UNKNOWN_VERSION') throw history.unread([e.message]); throw e; } };
+  const read = async work => { try { return await work(project); } catch (e) { if (e instanceof WzError && e.code !== 'UNKNOWN_VERSION') throw Object.assign(history.unread([e.message]), e.severe && { severe: true }); throw e; } };
   const [claims, records, all, journals] = await Promise.all([allClaims, recoveryRecords, evidence.readAll, journal.readAll].map(read));
   return { claims, records, evidence: all, journals, handoffs: finishedHandoffs(project) };
 }

@@ -9,7 +9,7 @@ const adapters = require('../core/adapters.js');
 const journal = require('../core/journal.js');
 
 const after = (words, name) => words[words.indexOf(name) + 1];
-const OWN = ['Edit(~/.wizzed/bans.json)', 'Edit(~/.wizzed/records/**)']; // No session lifts the bans itself (R4-60).
+const OWN = 'Edit(~/.wizzed/bans.json)'; // No session lifts the bans itself (R4-60). What it may not do to the records is in the floor already.
 const alive = id => { try { process.kill(id, 0); return true; } catch { return false; } };
 const until = async (what, limit = 20_000) => { for (const end = Date.now() + limit; Date.now() < end;) { if (what()) return true; await new Promise(r => setTimeout(r, 20)); } return false; };
 
@@ -31,9 +31,11 @@ test('session: rights', async t => {
   await t.test('"read" has no tool that writes, "edit" has them', () => {
     for (const name of ['Edit', 'Write', 'NotebookEdit', 'Bash', 'PowerShell']) assert.deepEqual([tools(read).includes(name), tools(edit).includes(name)], [false, true], name);
   });
-  await t.test('what the user forbids stays forbidden, with what the step forbids. Nothing else of the user is taken over', () => {
-    assert.deepEqual(read.settings.permissions.deny, ['Read(//secret/**)', 'Bash(git push origin main)', ...OWN, 'Bash(git push)', 'Bash(git push *)', 'PowerShell(git push)', 'PowerShell(git push *)']);
-    assert.deepEqual(edit.settings.permissions.deny, ['Read(//secret/**)', 'Bash(git push origin main)', ...OWN]);
+  await t.test('what is always forbidden, what the user forbids and what the step forbids all count. Nothing else of the user is taken over', () => {
+    const floor = adapters.list()[0].manifest.permissionFloor;
+    for (const always of ['Read(//**/.env)', 'Edit(~/.wizzed/records/**)', 'Bash(git push --force *)']) assert.ok(floor.includes(always), always);
+    assert.deepEqual(read.settings.permissions.deny, [...floor, 'Read(//secret/**)', 'Bash(git push origin main)', OWN, 'Bash(git push)', 'Bash(git push *)', 'PowerShell(git push)', 'PowerShell(git push *)']);
+    assert.deepEqual(edit.settings.permissions.deny, [...floor, 'Read(//secret/**)', 'Bash(git push origin main)', OWN]);
     for (const s of [read, edit]) {
       assert.deepEqual([Object.keys(s.settings).sort(), s.settings.permissions.allow], [['autoMemoryEnabled', 'permissions'], undefined]);
       assert.equal(after(s.words, '--setting-sources'), '');
@@ -96,7 +98,10 @@ test('session: only a clean result is "finished", and a missing number is not ze
   is([init, rejected, { ...end, is_error: true }], 'limit', /limit of the plan/);
   is([init, { ...end, is_error: true, api_error_status: 429 }], 'limit', /limit of the plan/);
   is([init, { ...end, subtype: 'error_max_turns', is_error: true }], 'failed', /error_max_turns/);
-  is([init, { ...end, is_error: true, api_error_status: 500 }], 'failed', /^500$/);
+  is([init, { ...end, is_error: true, api_error_status: 500 }], 'failed', /service or the network failed: 500$/);
+  assert.deepEqual([500, 400].map(n => of(init, { ...end, is_error: true, api_error_status: n }).outside ?? false), [true, false]);
+  assert.equal(of(init, { ...end, is_error: true, result: 'API Error: Connection error.' }).outside, true);
+  assert.equal(of({ ...init, tools: ['Read', 'Edit'] }, end).excess, true);
   is([init, { type: 'result' }], 'failed', /reports an error/);
   is([{ ...init, session_id: 'other' }, end], 'failed', /another session/);
   is([{ ...init, tools: ['Read', 'Edit'] }, end], 'failed', /more rights than it was given: Edit/);

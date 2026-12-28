@@ -68,7 +68,7 @@
       "JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "GOPATH", "GOROOT", "CARGO_HOME", "RUSTUP_HOME", "DOTNET_ROOT", "FLUTTER_ROOT", "PYENV_ROOT", "NVM_DIR", "PNPM_HOME"
     ]
   },
-  "session": { "checkpointMinutes": 5, "contextShare": 70, "mostChanges": 3, "keepLogDays": 30, "keepCheckpointDays": 14 },
+  "session": { "checkpointMinutes": 5, "mostMinutes": 90, "silentMinutes": 10, "contextShare": 70, "mostChanges": 3, "keepLogDays": 30, "keepCheckpointDays": 14 },
   "budget": {
     "fiveHourPercent": 90, "weeklyPercent": 95, "ownerSharePercent": 30, "readMinutes": 5, "unreadableMinutes": 15,
     "reserve": { "sessions": 10, "five": { "first": 10, "most": 30 }, "week": { "first": 2, "most": 6 } }
@@ -140,6 +140,11 @@
     "copied": ["**/vendor/**", "**/third_party/**", "**/third-party/**", "**/thirdparty/**", "**/*.min.js", "**/*.min.css"],
     "careful": [
       "third-party.json"
+    ],
+    "manifests": [
+      { "path": "**/package.json", "fields": ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "overrides", "resolutions", "engines", "packageManager"] },
+      { "path": "**/composer.json", "fields": ["require", "require-dev"] }, { "path": "**/pyproject.toml" }, { "path": "**/Pipfile" }, { "path": "**/Cargo.toml" }, { "path": "**/Gemfile" }, { "path": "**/build.gradle" }, { "path": "**/build.gradle.kts" }, { "path": "**/*.csproj" }, { "path": "**/pubspec.yaml" },
+      { "path": "**/global.json" }, { "path": "**/.nvmrc" }, { "path": "**/.node-version" }, { "path": "**/.python-version" }, { "path": "**/.tool-versions" }, { "path": "**/rust-toolchain" }, { "path": "**/rust-toolchain.toml" }, { "path": "**/Dockerfile" }
     ],
     "dependencies": [
       "**/package-lock.json",

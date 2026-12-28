@@ -18,7 +18,10 @@ const RIGHTS = ['read', 'edit'];
 // While the program runs, its output grows in `log`. Anything else that it says goes into `errors`.
 const placeOf = id => { const folder = home('state', 'sessions', id); return { folder, task: path.join(folder, 'task.txt'), log: path.join(folder, 'output.jsonl'), errors: path.join(folder, 'errors.txt') }; };
 
+const NO_FLOOR = 'PERMISSION_FLOOR_MISSING';
 function planOf(adapter, { rights, forbidden, folders, model, sessionId, env }) {
+  // What is forbidden to every session on every device. Without it nothing starts (Spec 02, section 4.2).
+  if (!adapter.manifest.permissionFloor?.length) throw new WzError(EXIT.notReady, NO_FLOOR, `The adapter "${adapter.id}" does not say what is always forbidden, so no session starts`, 'Install Wizzed again');
   const place = placeOf(sessionId);
   let plan;
   try { plan = adapter.session({ rights, forbidden, folders, model, sessionId, folder: place.folder, env }); } catch (e) {
@@ -62,7 +65,7 @@ async function held({ step, kind = null, task, cwd, rights, folders = [], second
     counted = true;
     try { return await budget.settle(adapter, reserved, reading); } catch (e) { control.warnings.push({ code: 'BUDGET_NOT_CORRECTED', message: `What the session used was not written down: ${e.message}`, hint: null }); return null; }
   };
-  try { return await journal.around(where, { action: 'session-start', key: sessionId, commit }, async () => {
+  try { return await journal.around(where, { action: 'session-start', key: sessionId, commit, about: { step } }, async () => {
     const guard = budget.watch(adapter, { signal, env, unattended });
     let end, over, other, seen = null;
     try {
@@ -72,7 +75,7 @@ async function held({ step, kind = null, task, cwd, rights, folders = [], second
     const { session, tokens, model: usedModel, answer, ...said } = adapter.result(fs.readFileSync(place.log, 'utf8'), { rights, sessionId });
     after = { ...await usage.read(adapter, { env, control }), session: tokens && { tokens, usd: null } };
     const done = { ...about, usedModel, ...said, refused: said.refused ?? seen?.said?.refused ?? null, ...endOf(said, end, seconds, seen, over), ended: end.ended, durationMs: end.durationMs };
-    const exitCode = ['finished', 'changed'].includes(done.outcome) ? EXIT.done : done.outcome === 'limit' || done.overBudget || end.ended === 'timeout' ? EXIT.limit : EXIT.outside;
+    const exitCode = ['finished', 'changed'].includes(done.outcome) ? EXIT.done : done.outcome === 'limit' || done.overBudget || end.ended === 'timeout' || done.silent ? EXIT.limit : EXIT.outside;
     const share = await correct(after);
     // The answer of the agent is not written into the journal: it holds no conversation (R4-32).
     return { ...done, exitCode, answer, seen, usage: { before, after }, budget: share, overBudget: over, log: place.log, warnings: control.warnings, entry: { ...done, usageBefore: before, budget: share }, spent: after };
@@ -81,8 +84,10 @@ async function held({ step, kind = null, task, cwd, rights, folders = [], second
 
 // A session that was cut off, or whose program failed, did not finish, whatever it said before. "changed" is a planned change of session and no failure (R4-33).
 function endOf(said, end, seconds, seen, over) {
+  if (said.excess) return {}; // A severe error (F7). However the session ended, this is what counts.
   if (end.ended === 'stopped' && over) return { outcome: 'stopped', reason: over.reason, overBudget: true };
   if (end.ended === 'stopped' && seen?.change) return { outcome: 'changed', reason: seen.change };
+  if (end.ended === 'stopped' && seen?.silent) return { outcome: 'stopped', reason: `no output for ${Math.round(seen.silent / 1000)} seconds`, silent: true };
   if (end.ended === 'timeout') return { outcome: 'stopped', reason: `stopped after ${seconds} seconds` };
   if (end.ended === 'stopped') return { outcome: 'stopped', reason: 'stopped from outside' };
   return said.outcome === 'finished' && end.exitCode !== 0 ? { outcome: 'failed', reason: `the program ended with exit code ${end.exitCode}` } : {};

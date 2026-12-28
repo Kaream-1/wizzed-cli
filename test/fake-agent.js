@@ -8,16 +8,18 @@ const line = event => fs.writeSync(1, JSON.stringify(event) + '\n');
 const REPORT = percent => ({ rate_limits: { limits: [
   { kind: 'session', percent, resets_at: '2099-01-01T05:00:00Z' }, { kind: 'weekly_all', percent: 7, resets_at: '2099-01-05T00:00:00Z' },
   { kind: 'weekly_scoped', percent: 0, resets_at: null, scope: { model: { display_name: 'Large' } } }] } });
-const stay = () => setInterval(() => {}, 1000);
+const stay = () => setInterval(() => {}, 1000), plan = folder => JSON.parse(fs.readFileSync(path.join(folder, 'plan.json'), 'utf8'));
 
 // `usage`: percent, or { report, text, exit, hang }, or a list with one of them per question.
 // `session`: { init, events, end, exit, hang, child, run }. `init` and `end` change the usual events; null leaves the event out.
 async function act(folder, words) {
   const plan = JSON.parse(fs.readFileSync(path.join(folder, 'plan.json'), 'utf8')), after = name => words[words.indexOf(name) + 1];
   if (words[0] === '--version') { console.log(plan.version ?? '2.1.300 (Stand-in)'); process.exitCode = plan.versionExit ?? 0; return; }
-  const input = fs.readFileSync(0, 'utf8'), kind = words.includes('--session-id') ? 'session' : 'usage', seen = path.join(folder, 'seen');
+  const input = fs.readFileSync(0, 'utf8'), asked = words.includes('--session-id') ? 'session' : 'usage';
+  // With `auto`, a review and a diagnosis are known by their task, and do not count as sessions.
+  const kind = !plan.auto || asked !== 'session' ? asked : input.includes('"asOrdered"') ? 'review' : input.startsWith('Find out why the work package') ? 'diagnose' : 'session', seen = path.join(folder, 'seen');
   const number = fs.readdirSync(seen).filter(f => f.endsWith(`${kind}.json`)).length;
-  const note = { kind, words, input, env: process.env, cwd: process.cwd(), process: process.pid, settings: kind === 'session' ? JSON.parse(fs.readFileSync(after('--settings'), 'utf8')) : null };
+  const note = { kind, words, input, env: process.env, cwd: process.cwd(), process: process.pid, settings: kind !== 'usage' ? JSON.parse(fs.readFileSync(after('--settings'), 'utf8')) : null };
   fs.writeFileSync(path.join(seen, `${String(fs.readdirSync(seen).length).padStart(3, '0')}-${kind}.json`), JSON.stringify(note));
 
   if (kind === 'usage') {
@@ -27,6 +29,8 @@ async function act(folder, words) {
     process.exitCode = more.exit ?? 0;
     return;
   }
+  // `review` and `diagnose`: a list of { answer, events, files, crash, halt }, one per such session, and the last one counts for all that follow.
+  if (kind === 'review' || kind === 'diagnose') return answered(plan[kind]?.[Math.min(number, plan[kind].length - 1)], { kind, input, after, note, folder });
   const s = plan.session ?? {}, id = after('--session-id');
   if (s.init !== null) line({ type: 'system', subtype: 'init', session_id: id, model: `${after('--model')}-9`, claude_code_version: '2.1.300', tools: after('--tools').split(',').map(t => t === 'Agent' ? 'Task' : t), ...s.init });
   const own = s.run && require(s.run);
@@ -45,6 +49,19 @@ function acceptBans(home, bans, version = 1) {
   fs.mkdirSync(path.join(home, '.wizzed'), { recursive: true }); fs.writeFileSync(path.join(home, '.wizzed', 'bans.json'), text);
   require('os').homedir = () => home;
   try { require('../core/bans.js').accept(text, 0); } finally { require('os').homedir = real; }
+}
+
+// The session that reads or diagnoses. Without an entry, a review finds nothing and every criterion is met.
+function answered(one, { kind, input, after, note, folder }) {
+  const id = after('--session-id'), passing = () => ({ asOrdered: 'Yes.', wellBuilt: 'Yes.', findings: [], notChecked: [], acceptance: [...input.matchAll(/^- "([^"]+)": /gm)].map(m => ({ id: m[1], visible: false, met: 'yes', why: 'the check passed' })) });
+  const answer = one?.answer ?? (kind === 'review' ? passing() : {});
+  line({ type: 'system', subtype: 'init', session_id: id, model: `${after('--model')}-9`, claude_code_version: '2.1.300', tools: after('--tools').split(',').map(t => t === 'Agent' ? 'Task' : t) });
+  for (const e of one?.events ?? []) line(e);
+  for (const [file, text] of Object.entries(one?.files ?? {})) if (text === null) fs.rmSync(file); else fs.writeFileSync(file, text);
+  if (one?.crash) { for (const e of one.crash) line(e); process.exit(1); }
+  if (one?.halt) { require(plan(folder).session.run).halt(note); return stay(); }
+  line({ type: 'result', subtype: 'success', is_error: false, session_id: id, result: typeof answer === 'string' ? answer : JSON.stringify(answer), permission_denials: [], subagent_stats: { spawned: 0 },
+    modelUsage: { large: { inputTokens: 100, outputTokens: 20, cacheReadInputTokens: 3, cacheCreationInputTokens: 4 } } });
 }
 
 // Puts the stand-in on the search path of this process and gives this process a user profile of its own. Each test file that uses it

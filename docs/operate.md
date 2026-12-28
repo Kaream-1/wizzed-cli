@@ -75,6 +75,9 @@ Start with `wz doctor`. It changes nothing.
 | `BANS_CHANGED` | Did you change `bans.json`? Then raise its `version` and type `wz profile --bans`. If not, find out who did. To take the change back, remove the file and type the same command |
 | `BANS_BROKEN` | Repair what the message names. If it is `bans.json`, you can also remove it: `wz profile --bans` puts back what you accepted. If it is a file in `records/bans/`, restore it from a backup |
 | `BAN_NOT_ENFORCED` | Word the ban in another way, or choose another agent for the step |
+| `SEVERE_ERROR` | Look at what the message names: which session, which record. Restore a changed record from a backup. Then `wz run --restart` |
+| `LIMITS_USED_UP` | Read the handoff and the last diagnosis in it. Change the package, or return it with your reason |
+| `STOP_REQUESTED` | Remove the file that the message names |
 | `wz run` was cut off | Start it again with the same package. It goes on where the last one ended, on the same branch |
 | `OUTCOME_OPEN` | Your decision is stored. Repair what the message names, then `wz review --outcomes` |
 | `CHECKPOINT_FAILED` | The work itself lies in the worktree that the run names. Look whether a program holds one of its files, and whether the disk is full |
