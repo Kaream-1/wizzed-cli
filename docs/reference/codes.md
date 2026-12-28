@@ -276,6 +276,7 @@ No command moves this branch yet. `wz objective --status` gives the first code a
 | `BAN_NOT_ENFORCED` | Exit code 4. The agent cannot keep to a ban; the message says which one and why. This agent gets no session. As a warning: the same, before one starts |
 | `BANS_UNREADABLE` | What the settings of an agent forbid cannot be read. With exit code 4 if `wz` wants to make the first file from it: a ban could be missing. Otherwise a warning |
 | `BANS_DIFFER` | Warning of the doctor: a ban stands only in the settings of an agent, or only in your file, or the settings hold less of it: one shell of two, or only the exact text of a command. `wz` changes neither |
+| `NO_GUARD` | The adapter of this agent offers no usage guard. At a limit of the plan its sessions stop, and a person has to go on |
 | `NO_EARLY_WARNING` | The adapter of this agent offers no early warning. Nothing is lost by that: without a claim nothing can become ready |
 | `STARTED_BY_WZ` | `wz --guide` was asked by a session that `wz` started. Such a session has one task and drives nothing |
 | `UNKNOWN_AGENT` | `wz` has no adapter for this agent |
@@ -305,6 +306,12 @@ No command moves this branch yet. `wz objective --status` gives the first code a
 | `ENGINE_WEAKNESS` | An engine has a published weakness. Serious: an error. Otherwise a warning |
 | `WEAKNESSES_UNKNOWN` | The database of weaknesses could not be asked. This does not mean that there are none |
 | `UNKNOWN_SET` | This release has no set of this name |
+| `GUARD_FOREIGN` | Warning: the settings of the agent have another usage guard. It stays, and ours is not placed beside it |
+| `GUARD_FAILED` | Warning: the settings of the agent cannot be read or written, so the usage guard could not be placed or taken out. The file is unchanged |
+| `GUARD_MISSING` | Warning of the doctor: an agent on this device has no usage guard, or that of another release. Run the installer again |
+| `GUARD_OFF` | Warning of the doctor: a setting of the agent switches off everything that the usage guard needs |
+| `GUARD_UNAVAILABLE` | Warning of the doctor: this agent offers nothing on which a usage guard can stand. At a limit of the plan its sessions stop |
+| `NOT_TAKEN_OUT` | `wz-install --remove` could not take everything out. The warnings name the file and the reason |
 | `START_SKILL_FOREIGN` | Warning: a skill of the name `wizzed` was not placed by the installer, or was changed since. It stays as it is, and that agent does not find this Wizzed by its name |
 | `START_SKILL_FAILED` | Warning: the start skill could not be written. Wizzed itself is installed |
 | `START_SKILL_MISSING` | Warning of the doctor: an agent on this device has no start skill, or that of another release. Run the installer again |

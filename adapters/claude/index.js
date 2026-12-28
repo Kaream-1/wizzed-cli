@@ -9,8 +9,9 @@ const events = text => text.split('\n').flatMap(line => { try { const e = JSON.p
 
 // --- Permission. The settings of the user are not loaded: their hooks, memory and permissions would steer the session.
 // What the user forbids there stays forbidden all the same, and `permissionFloor` in adapter.json is forbidden to every session on every device. A file that cannot be read stops the start: something could be missing.
+const userSettings = env => path.join(env.CLAUDE_CONFIG_DIR ?? path.join(env.USERPROFILE ?? env.HOME ?? os.homedir(), '.claude'), 'settings.json');
 function userRefusals(env) {
-  const file = path.join(env.CLAUDE_CONFIG_DIR ?? path.join(env.USERPROFILE ?? env.HOME ?? os.homedir(), '.claude'), 'settings.json');
+  const file = userSettings(env);
   let text;
   try { text = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return []; throw e; }
   const deny = JSON.parse(text.replace(/^\uFEFF/, '')).permissions?.deny ?? [];
@@ -172,4 +173,42 @@ function read(text) {
 const answer = (kind, text) => JSON.stringify({ hookSpecificOutput: kind === 'start' ? { hookEventName: 'SessionStart', additionalContext: text } : { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: text } });
 const early = { settings, read, answer };
 
-module.exports = { session, forbid, settingsBans, result, usageQuery, usage, follower, startSkillFolder, early };
+// --- Usage guard (R4-59), for sessions that a person starts. A session of wz loads no settings. Read in the maker's documentation
+// (code.claude.com/docs: hooks): with asyncRewake a hook runs beside the session, and one that ends with 2 wakes it with its text, also when it
+// rests. Its timeout counts, so it is longer than a week. The line in guard.json makes 2 only from an answer; every fault is silent.
+const OURS = '# Wizzed usage guard', ANOTHER = /usage[-_ ]?guard|(usage|rate|plan)[-_ ]?limit/i;
+const ourHook = h => String(h?.command ?? '').endsWith(OURS), otherHook = h => !ourHook(h) && ANOTHER.test([h?.command, h?.args].flat().join(' '));
+function groupsOf(settings) {
+  if (settings === null || typeof settings !== 'object' || Array.isArray(settings)) throw new Error('the settings are not an object');
+  const { hooks = {} } = settings;
+  if (hooks === null || typeof hooks !== 'object' || Object.values(hooks).some(l => !Array.isArray(l) || l.some(g => !Array.isArray(g?.hooks)))) throw new Error('"hooks" has another form than expected');
+  return hooks;
+}
+const guard = {
+  file: userSettings,
+  look(settings) {
+    const hooks = Object.entries(groupsOf(settings));
+    const ours = hooks.map(([event, groups]) => [event, groups.map(g => ({ ...g, hooks: g.hooks.filter(ourHook) })).filter(g => g.hooks.length)]).filter(([, groups]) => groups.length);
+    return { entry: ours.length ? { hooks: Object.fromEntries(ours) } : null, foreign: hooks.some(([, groups]) => groups.some(g => g.hooks.some(otherHook))), off: settings.disableAllHooks === true };
+  },
+  put(settings, entry) {
+    const { hooks: before, ...others } = settings, hooks = {};
+    for (const [event, groups] of Object.entries(groupsOf(settings))) {
+      // Only a group that held nothing but ours goes, and an event only with its last group.
+      const rest = groups.flatMap(g => { if (!g.hooks.some(ourHook)) return [g]; const left = g.hooks.filter(h => !ourHook(h)); return left.length ? [{ ...g, hooks: left }] : []; });
+      if (rest.length || !groups.length) hooks[event] = rest;
+    }
+    for (const [event, groups] of Object.entries(entry?.hooks ?? {})) hooks[event] = [...hooks[event] ?? [], ...groups];
+    return Object.keys(hooks).length ? { ...settings, hooks } : others;
+  },
+  // Settings that cannot be read are no reason to be silent.
+  foreign: (folder, env) => [userSettings(env), ...['settings.json', 'settings.local.json'].map(name => path.join(env.CLAUDE_PROJECT_DIR ?? folder, '.claude', name))]
+    .some(file => { try { return guard.look(JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))).foreign; } catch { return false; } }),
+  read(text) {
+    const e = JSON.parse(text.replace(/^\uFEFF/, '')), kinds = { SessionStart: e.source === 'resume' && 'back', UserPromptSubmit: 'begin', PostToolUse: 'work', Stop: 'end', StopFailure: e.error === 'rate_limit' && 'cut', SessionEnd: 'over' };
+    const kind = Object.hasOwn(kinds, e.hook_event_name) && kinds[e.hook_event_name];
+    return kind && !e.agent_id ? { kind, session: String(e.session_id), folder: e.cwd, record: e.transcript_path } : null; // A subagent is a part of its session.
+  },
+};
+
+module.exports = { session, forbid, settingsBans, result, usageQuery, usage, follower, startSkillFolder, early, guard };

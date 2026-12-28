@@ -2,6 +2,7 @@
 // The installer. install.cmd or install.sh fetches the runtime and starts this file with it; later "wz-install" does (Spec 01, sections 2 and 5.11).
 //   wz-install [--from <folder>] [--set <set>] [--json]   installs this release, or repairs it
 //   wz-install --back [--json]                            goes back to the release before, without network
+//   wz-install --remove [--json]                          takes out what stands outside of the folder .wizzed
 const fs = require('fs'), path = require('path');
 const { parseArgs } = require('util');
 const { spawnSync } = require('child_process');
@@ -12,10 +13,11 @@ const adapters = require('../core/adapters.js');
 const bans = require('../core/bans.js');
 const engines = require('../core/engines.js');
 const startSkill = require('../core/start-skill.js');
+const guard = require('../core/guard-place.js');
 const { obtain } = require('./fetch.js');
 const { unpack } = require('./unpack.js');
 
-const PARTS = ['core', 'adapters', 'schema', 'engines', 'install', 'packs', 'skills', 'templates', 'package.json'], USAGE = 'wz-install [--from <folder>] [--set <set>] | --back';
+const PARTS = ['core', 'adapters', 'schema', 'engines', 'install', 'packs', 'skills', 'templates', 'package.json'], USAGE = 'wz-install [--from <folder>] [--set <set>] | --back | --remove';
 const LINE = 400, AT_ONCE = 6, TEST_LIMIT = 120_000, windows = process.platform === 'win32';
 const releaseFolder = version => home('app', version);
 const remove = place => fs.rmSync(place, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
@@ -93,6 +95,12 @@ function activate(version, state) {
   replaceFile(home('bin', windows ? 'wz.cmd' : 'wz'), template, 0o755);
 }
 
+// What a release has outside of the folder .wizzed: its start skill, and its usage guard in the settings of each agent. With null both go.
+function outside(release) {
+  const { skills, warnings } = startSkill.place(release), placed = guard.place(release);
+  return { skills, guards: placed.guards, warnings: [...warnings, ...placed.warnings] };
+}
+
 // Only what neither the present release nor the one before names.
 function clean({ present, previous }) {
   const releases = [present, previous].filter(v => v && fs.existsSync(path.join(releaseFolder(v), 'engines', 'engines.json')));
@@ -117,10 +125,10 @@ async function install({ from, set = [] }, say) {
   if (path.resolve(source) !== path.resolve(release)) for (const part of PARTS) copyPart(path.join(source, part), path.join(release, part));
   const { done, errors } = await bring(release, sets, { folder: from }, say);
   const usable = done.some(e => e.id === engines.RUNTIME), previous = before.present === version ? before.previous : before.present;
-  let placed = { skills: [], warnings: [] }, forbidden = { waits: false, warnings: [] };
-  if (usable) { const state = { present: version, previous, sets }; activate(version, state); clean(state); placed = startSkill.place(release); forbidden = proposeBans(); }
+  let placed = { skills: [], guards: [], warnings: [] }, forbidden = { waits: false, warnings: [] };
+  if (usable) { const state = { present: version, previous, sets }; activate(version, state); clean(state); placed = outside(release); forbidden = proposeBans(); }
   return {
-    exitCode: errors.length ? EXIT.notReady : EXIT.done, errors, warnings: [...placed.warnings, ...forbidden.warnings], data: { version, previous, sets, engines: done, usable, skills: placed.skills, bansWait: forbidden.waits },
+    exitCode: errors.length ? EXIT.notReady : EXIT.done, errors, warnings: [...placed.warnings, ...forbidden.warnings], data: { version, previous, sets, engines: done, usable, skills: placed.skills, guards: placed.guards, bansWait: forbidden.waits },
     text: usable ? `Wizzed ${version} is installed. Start: ${home('bin', windows ? 'wz.cmd' : 'wz')}${forbidden.waits ? '\nNo agent gets a session before you have looked at the bans: wz profile --bans' : ''}` : `Wizzed ${version} cannot be used without its runtime${before.present ? `, so ${before.present} stays` : ''}`,
   };
 }
@@ -131,8 +139,18 @@ async function back(say) {
   const { done, errors } = await bring(releaseFolder(previous), sets, { offline: true }, say);
   if (!done.some(e => e.id === engines.RUNTIME)) throw new WzError(EXIT.notReady, 'NO_RUNTIME', `The runtime of ${previous} cannot be started, so ${present} stays`, null, { errors });
   activate(previous, { present: previous, previous: present, sets });
-  const placed = startSkill.place(releaseFolder(previous));
-  return { exitCode: errors.length ? EXIT.notReady : EXIT.done, errors, warnings: placed.warnings, data: { version: previous, previous: present, sets, engines: done, usable: true, skills: placed.skills }, text: `Wizzed ${previous} is in use again. ${present} stays on this device: wz-install --back` };
+  const placed = outside(releaseFolder(previous));
+  return { exitCode: errors.length ? EXIT.notReady : EXIT.done, errors, warnings: placed.warnings, data: { version: previous, previous: present, sets, engines: done, usable: true, skills: placed.skills, guards: placed.guards }, text: `Wizzed ${previous} is in use again. ${present} stays on this device: wz-install --back` };
+}
+
+// The folder .wizzed stays: it holds evidence, and only a person deletes that. A start skill that is not ours stays too.
+function takeOut() {
+  const { skills, guards, warnings } = outside(null), left = [...skills, ...guards].some(x => x.state === 'failed');
+  return {
+    exitCode: left ? EXIT.notReady : EXIT.done, warnings, data: { skills, guards },
+    errors: left ? [{ code: 'NOT_TAKEN_OUT', message: 'Not everything of Wizzed could be taken out', hint: 'The warnings name the file and the reason. Then start the same command again' }] : [],
+    text: left ? '' : `The start skill and the usage guard of Wizzed are taken out. What is left is the folder ${home()}, with the programs and all evidence`,
+  };
 }
 
 async function main(argv) {
@@ -140,9 +158,10 @@ async function main(argv) {
   let result, value;
   try {
     let options;
-    try { options = parseArgs({ args: argv, options: { from: { type: 'string' }, set: { type: 'string', multiple: true }, back: { type: 'boolean' }, json: { type: 'boolean' } } }).values; } catch (e) { throw new WzError(EXIT.wrongUse, 'WRONG_USE', e.message.split('. ')[0], USAGE); }
-    if (options.back && (options.from || options.set)) throw new WzError(EXIT.wrongUse, 'WRONG_USE', '--back stands alone', USAGE);
-    result = options.back ? await back(say) : await install(options, say);
+    try { options = parseArgs({ args: argv, options: { from: { type: 'string' }, set: { type: 'string', multiple: true }, back: { type: 'boolean' }, remove: { type: 'boolean' }, json: { type: 'boolean' } } }).values; } catch (e) { throw new WzError(EXIT.wrongUse, 'WRONG_USE', e.message.split('. ')[0], USAGE); }
+    const alone = ['back', 'remove'].find(name => options[name]);
+    if (alone && Object.keys(options).some(name => ![alone, 'json'].includes(name))) throw new WzError(EXIT.wrongUse, 'WRONG_USE', `--${alone} stands alone`, USAGE);
+    result = options.back ? await back(say) : options.remove ? takeOut() : await install(options, say);
     value = envelope('install', result);
   } catch (e) { value = failure('install', e); }
   if (json) process.stdout.write(JSON.stringify(value) + '\n');

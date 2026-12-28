@@ -49,6 +49,8 @@
 | `wz run --restart` | Lets runs start again after a severe error. Shows what happened and asks. Needs a person at the terminal |
 | `wz early` | Early warning for a session that a person starts by hand. Needs the name of an agent. The agent calls it and gives the event over standard input; the answer is in the form of that agent: the state at the start of a session and after its conversation was shortened, or the refusal of an edit without a claim. Empty in a project that has not joined, and in a session that `wz` started. Changes nothing. [How to](../use.md#let-an-agent-drive) |
 | `wz early --settings` | Prints the entry for the settings of the project, and the file it belongs into. Writes nothing |
+| `wz guard` | The usage guard for sessions that a person starts. Needs the name of an agent. The agent calls it at the start and the end of a turn and gives the event over standard input. It can run for days beside the session, and ends with a text for it: save the work, or go on. Silent beside another guard and in a session that `wz` started. Changes no project. [More](../operate.md#the-usage-guard) |
+| `wz guard --settings` | Prints the entry that the installer places, and its file. Writes nothing |
 | `wz objective --check` | Looks for faults in contracts, plans, goals and interface contracts. Drafts in the worktree count first. Of what is new or changed against the target branch it also looks at package files, the specifications that packages name, the current description, and records that compare options. With the name of an objective or of a package, only that one; interface contracts are always looked at. Changes nothing |
 | `wz objective --status` | Shows what the owner approved on the target branch, why something is not approved, what stands on the branch of an objective, and which work has no goal. With the name of an objective, only that one. Changes nothing |
 | `wz objective` | Needs one of the two options |
@@ -58,17 +60,18 @@
 | `wz plan --status` | For each phase what is proven, in work, open and without an objective; the open decisions, first the one that most requirements wait for; which packages can start now, and what the others wait for. Reads the target branch. Changes nothing |
 | `wz plan --adopt` | Takes the path of a plan that exists already. Names what is missing and proposes the additions on the branch `wz/plan-adopt`. No file of the worktree changes |
 | `wz plan` | Needs exactly one of these options |
-| `wz doctor` | Looks for faults of the installation and of the project: engines, their published weaknesses, Git, profile, needs, waiting time and install scripts of its package managers, the agents on this device, their versions and their start skill, and agents in the CI that a text from outside can reach. Changes nothing |
+| `wz doctor` | Looks for faults of the installation and of the project: engines, their published weaknesses, Git, profile, needs, waiting time and install scripts of its package managers, the agents on this device, their versions, their start skill and their usage guard, and agents in the CI that a text from outside can reach. Changes nothing |
 
 ## The installer
 `wz-install` is `install\install.cmd` on Windows and `sh install/install.sh` on Linux.
 
 | Option | Does |
 |---|---|
-| `wz-install` | Installs this release or repairs it: engines that are missing or damaged are fetched again. Also puts the start skill `wizzed` where each agent on this device looks for its skills |
+| `wz-install` | Installs this release or repairs it: engines that are missing or damaged are fetched again. Also puts the start skill `wizzed` where each agent on this device looks for its skills, and the usage guard into its settings |
 | `wz-install --from` | Takes a folder in which files are looked for before the maker is asked |
 | `wz-install --set` | Also installs this set of engines. Can be given several times. A set stays chosen |
 | `wz-install --back` | Uses the release before the present one again. Stands alone |
+| `wz-install --remove` | Takes the start skill and the usage guard out again. The folder `.wizzed` stays. Stands alone |
 | `wz-install --json` | The answer as one line of JSON |
 
 ## Settings

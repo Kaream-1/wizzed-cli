@@ -19,6 +19,7 @@ const commands = {
   state: require('./resume.js').stateCommand,
   run: require('./run.js').runCommand,
   early: require('./early-warning.js').earlyCommand,
+  guard: require('./guard.js').guardCommand,
   objective: require('./objective.js').objectiveCommand,
   plan: require('./plan.js').planCommand,
   doctor: require('./doctor.js').doctorCommand,

@@ -4,6 +4,7 @@ const test = require('node:test'), assert = require('assert');
 const fs = require('fs'), path = require('path');
 const { root, windows, tempFolder, filesIn, environment, wz } = require('./helpers.js');
 const { maker, release, install, shell, bin } = require('./sample-release.js');
+const claude = require('../core/adapters.js').get('claude');
 const startSkill = require('../core/start-skill.js');
 const { startFile } = require('../core/guide.js');
 
@@ -11,6 +12,8 @@ const fileOf = home => path.join(home, '.claude', 'skills', 'wizzed', 'SKILL.md'
 const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); };
 // Every file of a folder with its content, and every folder.
 const all = folder => Object.fromEntries(fs.readdirSync(folder, { recursive: true, withFileTypes: true }).map(e => { const p = path.join(e.parentPath, e.name); return [path.relative(folder, p), e.isFile() ? fs.readFileSync(p, 'utf8') : null]; }));
+// The settings without the usage guard, which the installer places too (R4-59).
+const unguarded = files => ({ ...files, 'settings.json': JSON.stringify(claude.guard.put(JSON.parse(files['settings.json']), null)) });
 const agentHome = t => { const home = tempFolder(t, 'wz home ü '); write(path.join(home, '.claude', 'settings.json'), '{"own":true}'); write(path.join(home, '.claude', 'skills', 'other', 'SKILL.md'), 'of somebody else'); return home; };
 
 test('T3-57 installing, installing again and going back change only the start skill', async t => {
@@ -18,9 +21,9 @@ test('T3-57 installing, installing again and going back change only the start sk
   const old = release(t, from, { version: '1.0.0' }), now = release(t, from, { version: '1.1.0' });
   fs.rmSync(path.join(old, 'skills', 'wizzed'), { recursive: true });
   const states = r => { assert.equal(r.exitCode, 0, r.stdout + r.stderr); return r.value.data.skills.map(s => `${s.agent}: ${s.state}`); };
-  const others = () => { const { [path.join('skills', 'wizzed')]: _, [path.join('skills', 'wizzed', 'SKILL.md')]: __, ...rest } = all(agent); return rest; };
+  const bare = () => unguarded(all(agent)), others = () => { const { [path.join('skills', 'wizzed')]: _, [path.join('skills', 'wizzed', 'SKILL.md')]: __, ...rest } = bare(); return rest; };
 
-  assert.deepEqual(states(await install(old, home)), ['claude: none']); assert.deepEqual(all(agent), before);
+  assert.deepEqual(states(await install(old, home)), ['claude: none']); assert.deepEqual(bare(), before);
   assert.deepEqual(states(await install(now, home)), ['claude: placed']); assert.deepEqual(others(), before);
   const text = fs.readFileSync(fileOf(home), 'utf8'), call = text.match(/^ *"(.+)" --guide start$/m);
   assert.equal(path.resolve(call[1]), bin(home, 'wz')); assert.ok(!text.includes('{wz}'));
@@ -33,7 +36,7 @@ test('T3-57 installing, installing again and going back change only the start sk
   const time = fs.statSync(fileOf(home)).mtimeMs;
   assert.deepEqual(states(await install(now, home)), ['claude: kept']); assert.equal(fs.statSync(fileOf(home)).mtimeMs, time);
   const back = () => shell(bin(home, 'wz-install'), ['--back', '--json'], { home });
-  assert.deepEqual(states(await back()), ['claude: removed']); assert.deepEqual(all(agent), before);
+  assert.deepEqual(states(await back()), ['claude: removed']); assert.deepEqual(bare(), before);
   assert.deepEqual(states(await back()), ['claude: placed']); assert.equal(fs.readFileSync(fileOf(home), 'utf8'), text);
 
   // Changed by hand: it stays, the installation succeeds, and a person reads why.
