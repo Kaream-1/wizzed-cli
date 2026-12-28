@@ -26,6 +26,25 @@ test('T4-10 this package: a path outside, a new dependency, a deviation, an unkn
   assert.deepEqual(await stops(p), [['p-1', 'OUTSIDE_PACKAGE'], ['p-2', 'NEW_DEPENDENCY'], ['p-3', 'PLAN_FAULT'], ['p-4', 'UNKNOWN_FACT'], ['p-5', 'NOT_READY']]);
 });
 
+test('T4-10 this package: a deviation of a session that did not finish, or whose context was full, stops it before another one goes on', async t => {
+  const message = 'Work\n\nDeviation: it needs another goal', FULL = { type: 'assistant', message: { content: [], usage: { input_tokens: 900_000 } } };
+  const p = await runProject(t, { packages: { 'p-1': {}, 'p-2': {} }, work: [{ own: true, message, crash: true }] });
+  assert.deepEqual([codes(await p.run()), counted(p)], [[3, ['PLAN_FAULT']], [1, 0, 0]]);
+  p.does({ own: true, message, say: [FULL], stay: true });
+  assert.deepEqual([codes(await p.run('p-2')), counted(p)], [[3, ['PLAN_FAULT']], [2, 0, 0]]);
+});
+
+test('T4-10 this package: what the session left is looked at also if wz was ended by force right after it', async t => {
+  const p = await runProject(t, { packages: { 'p-1': { touches: ['p-1/**'] }, 'p-2': {} } });
+  for (const [name, does, code] of [['p-1', { files: { 'p-1/package.json': '{ "dependencies": { "x": "1.0.0" } }\n' } }, 'NEW_DEPENDENCY'], ['p-2', { own: true, message: 'Work\n\nDeviation: it needs another goal' }, 'PLAN_FAULT']]) {
+    p.does(does);
+    await p.runApart({ TEST_END_AT: '7' }, name);
+    assert.equal((await p.entries(name)).at(-1).action, 'session-start');
+    const r = await p.run(name);
+    assert.deepEqual([codes(r), r.data.push, r.data.session], [[3, [code]], null, null], name);
+  }
+});
+
 test('T4-10 this package: a claim that is lost', async t => {
   const { guard } = shared; t.after(() => { shared.guard = guard; });
   const p = await runProject(t);

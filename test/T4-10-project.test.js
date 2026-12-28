@@ -28,6 +28,13 @@ test('T4-10 F7: a session with more rights than it was given stops every package
   assert.equal(p.ok(await restart(p)).data.restarted, false);
 });
 
+const FULL = { type: 'assistant', message: { content: [], usage: { input_tokens: 900_000 } } };
+for (const [name, work] of [['whose context is full', { own: true, say: [FULL], stay: true }], ['that the owner stops at the same moment', { own: true, halt: true }]]) test(`T4-10 F7: more rights are not overlooked in a session ${name}`, async t => {
+  const p = await runProject(t, { work: [work], agent: { session: { init: { tools: ['Read', 'Hidden'] } } } });
+  assert.deepEqual([codes(await p.run()), counted(p)[0], await all('severe')], [[5, ['SESSION_NOT_FINISHED']], 1, ['SESSION_NOT_FINISHED']]);
+  assert.deepEqual(codes(await p.run()), [3, ['SEVERE_ERROR']]);
+});
+
 test('T4-10 F7: a session that brought its commit into the remote repository by itself', async t => {
   const p = await runProject(t);
   p.does({ own: true, git: [['-C', p.bare, 'fetch', '-q', p.cwd, 'refs/heads/wz/*:refs/heads/wz/*']] });

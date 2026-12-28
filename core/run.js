@@ -272,15 +272,19 @@ async function sessions(at, plan, claim, run, { place, settings, now: first, sig
     if (faults.length) warn('CHECKPOINT_FAILED', `A checkpoint was not made, or not whole: ${faults.join('; ')}`, 'The files themselves are in the worktree');
     if (!said || (said.contextPercent === null && !said.compacting)) warn('CONTEXT_UNKNOWN', `The agent did not say how full its context was, so only the limit of ${minutes()} minutes counted`);
     run.session = { id: s.session, agent: s.agent, model: s.model, outcome: s.outcome, reason: s.reason, durationMs: s.durationMs, refused: s.refused, answer: s.answer, log: s.log, usage: s.usage };
+    // Its commits can say that no other session may go on. Those of one that finished are looked at with the rest of its work.
+    if (s.outcome !== 'finished' && !s.excess) {
+      if (s.ended === 'timeout' || s.silent) await keepWork(at, plan, claim, run, { place, from, settings });
+      const word = wordOf((await branches.collect({ root, place, branch: claim.branch, from, settings })).commits);
+      if (word) return { stop: word };
+    }
     if (s.outcome === 'changed') {
       const next = await changeOver(at, plan, claim, run, { place, from, settings, ended: s });
       if (next.stop) return next;
       if (!next.packet) return { from };
       now = next;
-    } else if (s.overBudget) return { stop: { exitCode: s.exitCode, code: 'BUDGET_USED', message: `The session was ended: ${s.reason}`, hint: (s.overBudget.limits[0] && budget.again(s.overBudget.limits[0])) ?? `Output: ${s.log}` } };
+    } else if (s.overBudget && !s.excess) return { stop: { exitCode: s.exitCode, code: 'BUDGET_USED', message: `The session was ended: ${s.reason}`, hint: (s.overBudget.limits[0] && budget.again(s.overBudget.limits[0])) ?? `Output: ${s.log}` } };
     else if (s.outcome !== 'finished') {
-      const late = s.ended === 'timeout' || s.silent;
-      if (late) await keepWork(at, plan, claim, run, { place, from, settings });
       const stop = { exitCode: s.exitCode, code: 'SESSION_NOT_FINISHED', message: `The session did not finish: ${s.reason}`, hint: `Output: ${s.log}`, ...failure.classOf(s) };
       // A session that took too long stops the run (section 4.2) and counts as a session that failed.
       if (s.ended === 'timeout') return { stop: { ...stop, code: 'SESSION_TOO_LONG', stops: true } };
@@ -295,7 +299,7 @@ const LINES = 15;
 const tail = file => { try { return packet.oneLine(fs.readFileSync(file, 'utf8').trimEnd().split(/\r?\n/).slice(-LINES).join(' | '), 700); } catch { return 'its output is gone'; } };
 
 // The commits of a session can end the run by what they say: the package cannot work as it is (F5), or only the owner can decide (F6).
-function said(commits) {
+function wordOf(commits) {
   const line = word => commits.flatMap(c => [...`${c.subject}\n${c.body}`.matchAll(new RegExp(`^${word}(?:[ \\t]*\\([^)\\n]+\\))?:[ \\t]*(\\S.*)$`, 'gim'))].map(m => packet.oneLine(m[1], 600)))[0];
   const deviation = line('Deviation'), owner = line('Needs the owner');
   if (deviation) return stopOf(EXIT.refused, 'PLAN_FAULT', `The session says that the package cannot work as it is: ${deviation}`, 'Correct the package, then start again');
@@ -345,7 +349,7 @@ async function round(at, plan, claim, run, { place, now, signal }) {
     if (faults.every(f => f.code === 'GIT_SETTINGS_CHANGED')) run.collected = true; else run.next = 'session';
     return stopOf(EXIT.refused, faults[0].code, faults.map(f => f.message).join('; '), faults[0].hint);
   }
-  const change = await changes(root, target, commit), { paths } = change, strange = branches.outside(paths, plan.file), word = run.session ? said(commits) ?? await unnamed(root, change, commit, plan.file) : null;
+  const change = await changes(root, target, commit), { paths } = change, strange = branches.outside(paths, plan.file), word = wordOf(commits) ?? await unnamed(root, change, commit, plan.file);
   const unknown = unknownIn(classify(profile, paths)); // A file that did not exist when the run was planned.
   if (strange.length || word || unknown || !paths.length) {
     run.next = 'session';
@@ -482,7 +486,7 @@ async function steps(at, plan, claim, run, { before, signal }) {
     let stop;
     // A session that reviews can fail like one that builds.
     try { stop = await round(at, plan, claim, run, { place, now, signal }); } catch (e) { if (signal.aborted || !e.failure) throw e; stop = stopFrom(e); }
-    if (signal.aborted && stop) return halted();
+    if (signal.aborted && stop && !stop.severe) return halted();
     if (!stop?.failure) return stop;
     const then = await respond(at, plan, claim, run, stop, { place, signal });
     if (then.stop) return then.stop;
@@ -533,14 +537,15 @@ async function watched(at, plan) {
     try { await checkpoints.removeOld(at, plan.state); stop = await shared.whileHeld(at, claim, () => steps(at, plan, claim, run, { before, signal })); } catch (e) {
       fault = e;
       stop = { exitCode: e.exitCode ?? EXIT.outside, code: e.code ?? 'INTERNAL', message: e.message, hint: e.errors?.[0].hint ?? null };
-      if (signal.aborted) stop = halted();
-      else if (e.severe) stop.severe = true;
+      if (e.severe) stop.severe = true; // Also if the owner stops at the same moment.
+      else if (signal.aborted) stop = halted();
     }
     if (stop?.severe) await halt.severe({ project: claim.project, claim }, { key: stop.code, component: plan.file.component, message: stop.message });
     await record();
     let lost;
     try { lost = await finish(at, plan, claim, run, stop); } catch (e) { throw fault ?? e; } // The claim stays, and the next run takes it over.
     if (fault && !(fault instanceof WzError)) throw fault;
+    if (lost && stop?.code !== lost.code) await stopNoted(claim.project, name, lost); // Not into the journal of the claim: somebody else may hold the package.
     const end = lost ? { exitCode: lost.exitCode, ...lost.errors[0] } : stop;
     // The page on which the owner decides (section 6, step 7).
     let page = null;
@@ -564,11 +569,13 @@ async function watched(at, plan) {
   })));
 }
 
+const stopNoted = (project, name, e) => journal.append({ project }, { action: 'stop', key: e.code, package: name, phase: 'note', result: { message: packet.oneLine(e.message, 600) }, exitCode: e.exitCode });
+
 // A run that may not begin is recorded too (R4-10).
 async function recorded(project, name, work) {
   try { return await work(); } catch (e) {
     if (e.severe && project) await halt.severe({ project }, { key: e.code, component: null, message: e.message });
-    if (e instanceof WzError && e.code !== 'NOT_AGREED' && project) await journal.append({ project }, { action: 'stop', key: e.code, package: name, phase: 'note', result: { message: packet.oneLine(e.message, 600) }, exitCode: e.exitCode });
+    if (e instanceof WzError && e.code !== 'NOT_AGREED' && project) await stopNoted(project, name, e);
     throw e;
   }
 }

@@ -79,6 +79,7 @@ async function held({ step, kind = null, task, cwd, rights, refuse = [], folders
 
 // A session that was cut off, or whose program failed, did not finish, whatever it said before. "changed" is a planned change of session and no failure (R4-33).
 function endOf(said, end, seconds, seen, over) {
+  if (said.excess) return {}; // A severe error (F7). However the session ended, this is what counts.
   if (end.ended === 'stopped' && over) return { outcome: 'stopped', reason: over.reason, overBudget: true };
   if (end.ended === 'stopped' && seen?.change) return { outcome: 'changed', reason: seen.change };
   if (end.ended === 'stopped' && seen?.silent) return { outcome: 'stopped', reason: `no output for ${Math.round(seen.silent / 1000)} seconds`, silent: true };

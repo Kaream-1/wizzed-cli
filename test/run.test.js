@@ -5,6 +5,7 @@ const fs = require('fs'), path = require('path');
 const { git, filesIn, tempFolder } = require('./helpers.js');
 const { runProject } = require('./run-project.js');
 const terminal = require('../core/terminal.js');
+const journal = require('../core/journal.js');
 const { SECRET } = require('./fake-scanner.js');
 
 const is = (r, exitCode, code, message = /./) => { assert.deepEqual([r.exitCode, r.errors[0]?.code], [exitCode, code], JSON.stringify(r.errors)); assert.match(r.errors[0].message, message); };
@@ -99,4 +100,5 @@ test('run: without a remote repository the commits stay here; a lost claim write
   const lost = await p.run('p-2');
   is(lost, 3, 'CLAIM_LOST');
   assert.deepEqual([lost.data.handoff, lost.data.check, fs.existsSync(lost.data.worktree)], [null, null, true]);
+  assert.deepEqual((await journal.readAll('example-tool')).flatMap(j => j.entries).filter(e => e.action === 'stop').map(e => [e.package, e.key]), [['p-2', 'CLAIM_LOST']], 'why it ended is recorded (R4-10)');
 });
