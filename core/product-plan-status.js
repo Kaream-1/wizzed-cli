@@ -85,4 +85,4 @@ async function status(at) {
   };
 }
 
-module.exports = { linked, status };
+module.exports = { linked, status, acceptedMilestones };

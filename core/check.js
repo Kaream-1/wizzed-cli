@@ -17,6 +17,7 @@ const { CALLER, caller, claimsOn } = require('./claim.js');
 const shared = require('./shared-claim.js');
 const { cleanCopy } = require('./copy.js');
 const packages = require('./packages.js');
+const { placed } = require('./planned.js');
 const { classify } = require('./class.js');
 const evidence = require('./evidence.js');
 const behaviour = require('./behaviour.js');
@@ -147,7 +148,8 @@ async function present(cwd) {
     git(['rev-parse', '--verify', 'HEAD^{commit}'], { cwd: root }),
     presentBranch(root).catch(e => { if (e.code === 'NO_BRANCH') return null; throw e; }),
   ]);
-  return { root, profile, target, commit, branch, claims: branch === null ? [] : claimsOn(profile.project, branch) };
+  const claims = branch === null ? [] : claimsOn(profile.project, branch), at = { root, profile, target, commit, branch, claims };
+  return claims.length === 1 ? placed(at, claims[0].package) : at;
 }
 
 // The claim of this session on this branch, or null.
@@ -212,7 +214,7 @@ async function inCleanCopy({ root, profile, target }, commit, checks, record, { 
 
 // The fast checks in the worktree. Their records tell what happened, but never make a commit ready: the files here can differ from it.
 async function whileWorking(at) {
-  const { root, profile, target } = at, claim = ownClaim(at), { base, paths } = await changes(root, target, null, await known(profile.project));
+  const { root, profile, target } = at, claim = ownClaim(at), { base, paths } = await changes(root, at.against ?? target, null, await known(profile.project));
   const weaker = await weakened.inChange(root, profile, { base, paths }, null);
   const matching = select(profile, paths), now = [...matching.filter(c => c.stage === 'fast'), ...findings.here(profile, root, base)];
   const level = classify(profile, paths, weaker);
@@ -307,7 +309,7 @@ async function finalCheck(at) {
     exitCode: [own, found].some(o => o.exitCode === EXIT.problems) ? EXIT.problems : own.exitCode || found.exitCode,
     errors: [...own.errors, ...found.errors.filter(e => !own.errors.some(o => o.check === e.check))], warnings,
     data: { target, base, commit, package: claim.package, changed, class: level, weakened: weaker, scans: scanned, results, onOldCode: old.results, passOnOldCode: tried.reports, untested, missingProof, missingDocuments: gaps, notNamed, ci: said, ready: found.ready },
-    text: [`Final check of ${commit.slice(0, 12)} for ${claim.package}, compared with ${target.ref}, changed files: ${changed.length}`, ...classLines(level), ...resultLines(all), ...oldCode.lines(old.results), ...notNamed.map(n => line('not_run', n)), ...proof.report(missingProof).lines, ...documented.lines, ...ciLine(said), readyLine(found.ready, commit)].join('\n'),
+    text: [`Final check of ${commit.slice(0, 12)} for ${claim.package}, compared with ${at.against?.branch ?? target.ref}, changed files: ${changed.length}`, ...classLines(level), ...resultLines(all), ...oldCode.lines(old.results), ...notNamed.map(n => line('not_run', n)), ...proof.report(missingProof).lines, ...documented.lines, ...ciLine(said), readyLine(found.ready, commit)].join('\n'),
   };
 }
 
@@ -350,9 +352,9 @@ async function status(at) {
 async function giveReason(at, key, text) {
   const { root, profile, target } = at, claim = ownClaim(at);
   if (!claim) throw new WzError(EXIT.notReady, 'NO_CLAIM', 'This session holds no package on this branch, so nobody could tell whose reason this is', 'wz claim <package>');
-  const change = await changes(root, target, null, await known(profile.project)), found = await weakened.inChange(root, profile, change, null);
+  const change = await changes(root, at.against ?? target, null, await known(profile.project)), found = await weakened.inChange(root, profile, change, null);
   if (!found.some(w => w.key === key)) {
-    const committed = await changes(root, target, at.commit), tests = oldCode.testsIn(profile, await documents.tree(root, at.commit), committed.paths);
+    const committed = await changes(root, at.against ?? target, at.commit), tests = oldCode.testsIn(profile, await documents.tree(root, at.commit), committed.paths);
     found.push(...await weakened.inChange(root, profile, committed, at.commit), ...oldCode.reports(tests, evidence.read(profile.project, at.commit).filter(r => r.package === claim.package && !r.repeated)).passed);
   }
   await shared.guard(at, claim);
