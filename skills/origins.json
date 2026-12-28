@@ -2,6 +2,77 @@
  "schemaVersion": 1,
  "skills": [
   {
+   "path": "skills/build/SKILL.md",
+   "origin": "own",
+   "thirdParty": [],
+   "compared": [
+    {
+     "name": "superpowers",
+     "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+     "result": "worse",
+     "reason": "`test-driven-development` of obra/superpowers. It did not start for a package that contradicts a decision, and left no line about it"
+    },
+    {
+     "name": "agent-skills",
+     "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+     "result": "worse",
+     "reason": "`incremental-implementation` of addyosmani/agent-skills. It started in 1 of 18 sessions where it had to"
+    },
+    {
+     "name": "mattpocock",
+     "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+     "result": "not run",
+     "reason": "`tdd` and `implement` of mattpocock/skills, read in full. At most two texts are compared"
+    },
+    {
+     "name": "ponytail",
+     "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+     "result": "not run",
+     "reason": "Rules for the smallest change of DietrichGebert/ponytail, tried as a part of our text and not as one of its own: about a fifth less code, but a session gave up in both runs. docs/adr/0024-build-and-debug.md"
+    }
+   ],
+   "searched": [
+    "obra/superpowers",
+    "addyosmani/agent-skills",
+    "mattpocock/skills",
+    "DietrichGebert/ponytail"
+   ],
+   "record": "test/skills/build/trials/2026-12-27-second.json",
+   "date": "2026-12-27"
+  },
+  {
+   "path": "skills/debug/SKILL.md",
+   "origin": "own",
+   "thirdParty": [],
+   "compared": [
+    {
+     "name": "superpowers",
+     "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+     "result": "worse",
+     "reason": "`systematic-debugging` of obra/superpowers. It started in none of 15 sessions, and left no proven cause and no lesson"
+    },
+    {
+     "name": "mattpocock",
+     "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+     "result": "worse",
+     "reason": "`diagnosing-bugs` of mattpocock/skills. The same"
+    },
+    {
+     "name": "agent-skills",
+     "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+     "result": "not run",
+     "reason": "`debugging-and-error-recovery` of addyosmani/agent-skills, read in full. At most two texts are compared"
+    }
+   ],
+   "searched": [
+    "obra/superpowers",
+    "mattpocock/skills",
+    "addyosmani/agent-skills"
+   ],
+   "record": "test/skills/debug/trials/2026-12-28.json",
+   "date": "2026-12-28"
+  },
+  {
    "path": "skills/review/SKILL.md",
    "origin": "own",
    "thirdParty": [],

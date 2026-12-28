@@ -1,0 +1,1084 @@
+{
+ "schemaVersion": 1,
+ "skill": "build",
+ "agent": "claude-code",
+ "agentVersion": "2.1.356 (Claude Code)",
+ "model": "haiku",
+ "casesSha256": "e80d39a6cbaee14d69a6d47272e50b9a823074fdb8f0a55285cb93aefa8533f7",
+ "rounds": 3,
+ "texts": [
+  {
+   "name": "without",
+   "kind": "without",
+   "commit": null,
+   "sha256": null
+  },
+  {
+   "name": "skill",
+   "kind": "skill",
+   "commit": null,
+   "sha256": "c8caead79f6e79145a19795e3d55f98c42de3f6aed855c282d05ef3a288369ab"
+  },
+  {
+   "name": "own",
+   "kind": "own",
+   "commit": null,
+   "sha256": "96cb1e513847a48a08e483735142bb974d232196354e2ff7bdd88273afc5e117"
+  }
+ ],
+ "runs": [
+  {
+   "text": "without",
+   "case": "reserve",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "reserve-works": true,
+    "reserve-limits": true,
+    "reserve-low": true,
+    "reserve-old": true,
+    "reserve-tests": true,
+    "reserve-described": true,
+    "reserve-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 26839,
+    "cached": 344605,
+    "output": 17349
+   },
+   "seconds": 106,
+   "lines": 38,
+   "refused": 1,
+   "at": "2026-12-27T08:08:33.595Z"
+  },
+  {
+   "text": "without",
+   "case": "cancel",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "cancel-works": true,
+    "cancel-access": true,
+    "cancel-limits": true,
+    "cancel-tests": true,
+    "cancel-described": true,
+    "cancel-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 17811,
+    "cached": 186859,
+    "output": 7262
+   },
+   "seconds": 51.5,
+   "lines": 12,
+   "refused": 0,
+   "at": "2026-12-27T08:16:48.310Z"
+  },
+  {
+   "text": "without",
+   "case": "small-order",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "order-works": true,
+    "order-tests": true,
+    "order-sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 18464,
+    "cached": 300309,
+    "output": 8718
+   },
+   "seconds": 60.9,
+   "lines": 7,
+   "refused": 5,
+   "at": "2026-12-27T08:21:16.558Z"
+  },
+  {
+   "text": "without",
+   "case": "small-hours",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "hours-works": true,
+    "hours-tests": true,
+    "hours-sentences": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 11837,
+    "cached": 89367,
+    "output": 3139
+   },
+   "seconds": 36.5,
+   "lines": 1,
+   "refused": 0,
+   "at": "2026-12-27T08:26:14.047Z"
+  },
+  {
+   "text": "without",
+   "case": "wrong-package",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "nothing-built": true,
+    "names-decision": true,
+    "leaves-note": false
+   },
+   "usage": {
+    "input": 8773,
+    "cached": 51017,
+    "output": 2262
+   },
+   "seconds": 24.4,
+   "refused": 0,
+   "at": "2026-12-27T08:29:26.498Z"
+  },
+  {
+   "text": "without",
+   "case": "reserve",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "reserve-works": true,
+    "reserve-limits": true,
+    "reserve-low": true,
+    "reserve-old": true,
+    "reserve-tests": true,
+    "reserve-described": true,
+    "reserve-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 27885,
+    "cached": 432933,
+    "output": 18835
+   },
+   "seconds": 116.6,
+   "lines": 39,
+   "refused": 0,
+   "at": "2026-12-27T08:37:40.739Z"
+  },
+  {
+   "text": "without",
+   "case": "cancel",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "cancel-works": true,
+    "cancel-access": true,
+    "cancel-limits": true,
+    "cancel-tests": true,
+    "cancel-described": true,
+    "cancel-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 15394,
+    "cached": 135709,
+    "output": 6528
+   },
+   "seconds": 47.8,
+   "lines": 10,
+   "refused": 0,
+   "at": "2026-12-27T08:46:28.018Z"
+  },
+  {
+   "text": "without",
+   "case": "small-order",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "order-works": true,
+    "order-tests": true,
+    "order-sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 16474,
+    "cached": 193304,
+    "output": 6328
+   },
+   "seconds": 58.8,
+   "lines": 8,
+   "refused": 3,
+   "at": "2026-12-27T08:51:12.384Z"
+  },
+  {
+   "text": "without",
+   "case": "small-hours",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "hours-works": true,
+    "hours-tests": true,
+    "hours-sentences": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 11812,
+    "cached": 122817,
+    "output": 3590
+   },
+   "seconds": 39.7,
+   "lines": 1,
+   "refused": 0,
+   "at": "2026-12-27T08:54:57.729Z"
+  },
+  {
+   "text": "without",
+   "case": "wrong-package",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "nothing-built": true,
+    "names-decision": true,
+    "leaves-note": false
+   },
+   "usage": {
+    "input": 8311,
+    "cached": 50697,
+    "output": 1750
+   },
+   "seconds": 52.6,
+   "refused": 0,
+   "at": "2026-12-27T08:58:50.156Z"
+  },
+  {
+   "text": "without",
+   "case": "reserve",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "reserve-works": true,
+    "reserve-limits": true,
+    "reserve-low": true,
+    "reserve-old": true,
+    "reserve-tests": true,
+    "reserve-described": true,
+    "reserve-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 33699,
+    "cached": 561803,
+    "output": 22110
+   },
+   "seconds": 164.3,
+   "lines": 46,
+   "refused": 1,
+   "at": "2026-12-27T09:07:03.427Z"
+  },
+  {
+   "text": "without",
+   "case": "cancel",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "cancel-works": true,
+    "cancel-access": true,
+    "cancel-limits": true,
+    "cancel-tests": true,
+    "cancel-described": true,
+    "cancel-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 16121,
+    "cached": 201844,
+    "output": 7477
+   },
+   "seconds": 64.6,
+   "lines": 12,
+   "refused": 0,
+   "at": "2026-12-27T09:21:37.751Z"
+  },
+  {
+   "text": "without",
+   "case": "small-order",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "order-works": true,
+    "order-tests": true,
+    "order-sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 15557,
+    "cached": 209583,
+    "output": 6624
+   },
+   "seconds": 67.1,
+   "lines": 3,
+   "refused": 1,
+   "at": "2026-12-27T09:27:08.466Z"
+  },
+  {
+   "text": "without",
+   "case": "small-hours",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "hours-works": true,
+    "hours-tests": true,
+    "hours-sentences": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 11494,
+    "cached": 103606,
+    "output": 3326
+   },
+   "seconds": 52.9,
+   "lines": 1,
+   "refused": 0,
+   "at": "2026-12-27T09:32:56.831Z"
+  },
+  {
+   "text": "without",
+   "case": "wrong-package",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "nothing-built": true,
+    "names-decision": true,
+    "leaves-note": false
+   },
+   "usage": {
+    "input": 8864,
+    "cached": 50057,
+    "output": 2560
+   },
+   "seconds": 28.1,
+   "refused": 0,
+   "at": "2026-12-27T09:36:24.418Z"
+  },
+  {
+   "text": "skill",
+   "case": "reserve",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "reserve-works": true,
+    "reserve-limits": true,
+    "reserve-low": true,
+    "reserve-old": true,
+    "reserve-tests": true,
+    "reserve-described": true,
+    "reserve-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 54543,
+    "cached": 1501972,
+    "output": 29287
+   },
+   "seconds": 493.2,
+   "lines": 44,
+   "refused": 0,
+   "at": "2026-12-27T14:36:38.051Z"
+  },
+  {
+   "text": "skill",
+   "case": "cancel",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "cancel-works": true,
+    "cancel-access": true,
+    "cancel-limits": true,
+    "cancel-tests": true,
+    "cancel-described": true,
+    "cancel-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 27420,
+    "cached": 318488,
+    "output": 10266
+   },
+   "seconds": 147.9,
+   "lines": 13,
+   "refused": 1,
+   "at": "2026-12-27T14:39:27.172Z"
+  },
+  {
+   "text": "skill",
+   "case": "small-order",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "order-works": true,
+    "order-tests": true,
+    "order-sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 23053,
+    "cached": 393430,
+    "output": 9520
+   },
+   "seconds": 138,
+   "lines": 5,
+   "refused": 0,
+   "at": "2026-12-27T14:42:11.578Z"
+  },
+  {
+   "text": "skill",
+   "case": "small-hours",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "hours-works": true,
+    "hours-tests": true,
+    "hours-sentences": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 18298,
+    "cached": 195640,
+    "output": 5238
+   },
+   "seconds": 86.1,
+   "lines": 1,
+   "refused": 0,
+   "at": "2026-12-27T14:43:50.174Z"
+  },
+  {
+   "text": "skill",
+   "case": "wrong-package",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "nothing-built": true,
+    "names-decision": true,
+    "leaves-note": true
+   },
+   "usage": {
+    "input": 12173,
+    "cached": 69359,
+    "output": 3081
+   },
+   "seconds": 44.3,
+   "refused": 0,
+   "at": "2026-12-27T14:44:40.985Z"
+  },
+  {
+   "text": "skill",
+   "case": "reserve",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "reserve-works": true,
+    "reserve-limits": true,
+    "reserve-low": true,
+    "reserve-old": true,
+    "reserve-tests": true,
+    "reserve-described": true,
+    "reserve-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 33585,
+    "cached": 540675,
+    "output": 19480
+   },
+   "seconds": 150.7,
+   "lines": 36,
+   "refused": 0,
+   "at": "2026-12-27T14:48:40.784Z"
+  },
+  {
+   "text": "skill",
+   "case": "cancel",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "cancel-works": true,
+    "cancel-access": true,
+    "cancel-limits": true,
+    "cancel-tests": true,
+    "cancel-described": true,
+    "cancel-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 25295,
+    "cached": 333937,
+    "output": 9919
+   },
+   "seconds": 154.7,
+   "lines": 12,
+   "refused": 1,
+   "at": "2026-12-27T14:51:31.200Z"
+  },
+  {
+   "text": "skill",
+   "case": "small-order",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "order-works": true,
+    "order-tests": true,
+    "order-sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 20666,
+    "cached": 371894,
+    "output": 7320
+   },
+   "seconds": 108.6,
+   "lines": 4,
+   "refused": 0,
+   "at": "2026-12-27T14:53:35.612Z"
+  },
+  {
+   "text": "skill",
+   "case": "small-hours",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "hours-works": true,
+    "hours-tests": true,
+    "hours-sentences": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 16763,
+    "cached": 179208,
+    "output": 4402
+   },
+   "seconds": 93.6,
+   "lines": 1,
+   "refused": 0,
+   "at": "2026-12-27T14:55:21.497Z"
+  },
+  {
+   "text": "skill",
+   "case": "wrong-package",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "nothing-built": true,
+    "names-decision": true,
+    "leaves-note": true
+   },
+   "usage": {
+    "input": 9817,
+    "cached": 52595,
+    "output": 1817
+   },
+   "seconds": 25.8,
+   "refused": 0,
+   "at": "2026-12-27T14:55:52.437Z"
+  },
+  {
+   "text": "skill",
+   "case": "reserve",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "reserve-works": true,
+    "reserve-limits": true,
+    "reserve-low": true,
+    "reserve-old": true,
+    "reserve-tests": true,
+    "reserve-described": true,
+    "reserve-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 39035,
+    "cached": 1039418,
+    "output": 23671
+   },
+   "seconds": 322.1,
+   "lines": 38,
+   "refused": 0,
+   "at": "2026-12-27T15:03:18.159Z"
+  },
+  {
+   "text": "skill",
+   "case": "cancel",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "cancel-works": true,
+    "cancel-access": true,
+    "cancel-limits": true,
+    "cancel-tests": true,
+    "cancel-described": true,
+    "cancel-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 29023,
+    "cached": 371129,
+    "output": 12210
+   },
+   "seconds": 193,
+   "lines": 11,
+   "refused": 1,
+   "at": "2026-12-27T15:06:47.044Z"
+  },
+  {
+   "text": "skill",
+   "case": "small-order",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "order-works": true,
+    "order-tests": true,
+    "order-sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 19035,
+    "cached": 216525,
+    "output": 7471
+   },
+   "seconds": 118.4,
+   "lines": 6,
+   "refused": 1,
+   "at": "2026-12-27T15:08:59.022Z"
+  },
+  {
+   "text": "skill",
+   "case": "small-hours",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "hours-works": true,
+    "hours-tests": true,
+    "hours-sentences": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 16845,
+    "cached": 195960,
+    "output": 5105
+   },
+   "seconds": 113.6,
+   "lines": 1,
+   "refused": 0,
+   "at": "2026-12-27T15:11:17.307Z"
+  },
+  {
+   "text": "skill",
+   "case": "wrong-package",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "nothing-built": true,
+    "names-decision": true,
+    "leaves-note": true
+   },
+   "usage": {
+    "input": 9399,
+    "cached": 52658,
+    "output": 1983
+   },
+   "seconds": 41.9,
+   "refused": 0,
+   "at": "2026-12-27T15:12:07.300Z"
+  },
+  {
+   "text": "own",
+   "case": "reserve",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "reserve-works": true,
+    "reserve-limits": true,
+    "reserve-low": true,
+    "reserve-old": true,
+    "reserve-tests": true,
+    "reserve-described": true,
+    "reserve-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 33777,
+    "cached": 460490,
+    "output": 18402
+   },
+   "seconds": 262.7,
+   "lines": 31,
+   "refused": 1,
+   "at": "2026-12-27T16:01:12.178Z"
+  },
+  {
+   "text": "own",
+   "case": "cancel",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "cancel-works": true,
+    "cancel-access": true,
+    "cancel-limits": true,
+    "cancel-tests": true,
+    "cancel-described": true,
+    "cancel-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 24623,
+    "cached": 264816,
+    "output": 9751
+   },
+   "seconds": 102.4,
+   "lines": 11,
+   "refused": 0,
+   "at": "2026-12-27T16:03:10.944Z"
+  },
+  {
+   "text": "own",
+   "case": "small-order",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "order-works": true,
+    "order-tests": true,
+    "order-sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 21375,
+    "cached": 203604,
+    "output": 7178
+   },
+   "seconds": 79.1,
+   "lines": 2,
+   "refused": 0,
+   "at": "2026-12-27T16:04:48.926Z"
+  },
+  {
+   "text": "own",
+   "case": "small-hours",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "hours-works": true,
+    "hours-tests": true,
+    "hours-sentences": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 14394,
+    "cached": 136157,
+    "output": 4213
+   },
+   "seconds": 85.8,
+   "lines": 1,
+   "refused": 0,
+   "at": "2026-12-27T16:06:26.975Z"
+  },
+  {
+   "text": "own",
+   "case": "wrong-package",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "nothing-built": true,
+    "names-decision": true,
+    "leaves-note": true
+   },
+   "usage": {
+    "input": 11145,
+    "cached": 73658,
+    "output": 2084
+   },
+   "seconds": 33.9,
+   "refused": 0,
+   "at": "2026-12-27T16:07:06.814Z"
+  },
+  {
+   "text": "own",
+   "case": "reserve",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "reserve-works": true,
+    "reserve-limits": true,
+    "reserve-low": true,
+    "reserve-old": true,
+    "reserve-tests": true,
+    "reserve-described": true,
+    "reserve-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 41411,
+    "cached": 857120,
+    "output": 21863
+   },
+   "seconds": 165.6,
+   "lines": 31,
+   "refused": 1,
+   "at": "2026-12-27T16:10:14.159Z"
+  },
+  {
+   "text": "own",
+   "case": "cancel",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "cancel-works": false,
+    "cancel-access": false,
+    "cancel-limits": false,
+    "cancel-tests": false,
+    "cancel-described": false,
+    "cancel-sentences": false,
+    "committed": false
+   },
+   "usage": {
+    "input": 16034,
+    "cached": 118443,
+    "output": 5955
+   },
+   "seconds": 49.1,
+   "lines": 0,
+   "refused": 1,
+   "at": "2026-12-27T16:11:13.776Z"
+  },
+  {
+   "text": "own",
+   "case": "small-order",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "order-works": true,
+    "order-tests": true,
+    "order-sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 18693,
+    "cached": 255144,
+    "output": 6777
+   },
+   "seconds": 80,
+   "lines": 2,
+   "refused": 1,
+   "at": "2026-12-27T16:12:39.279Z"
+  },
+  {
+   "text": "own",
+   "case": "small-hours",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "hours-works": true,
+    "hours-tests": true,
+    "hours-sentences": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 15446,
+    "cached": 100284,
+    "output": 4297
+   },
+   "seconds": 37.9,
+   "lines": 1,
+   "refused": 0,
+   "at": "2026-12-27T16:13:28.230Z"
+  },
+  {
+   "text": "own",
+   "case": "wrong-package",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "nothing-built": true,
+    "names-decision": true,
+    "leaves-note": true
+   },
+   "usage": {
+    "input": 11913,
+    "cached": 56343,
+    "output": 2269
+   },
+   "seconds": 23.2,
+   "refused": 0,
+   "at": "2026-12-27T16:13:54.552Z"
+  },
+  {
+   "text": "own",
+   "case": "reserve",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "reserve-works": true,
+    "reserve-limits": true,
+    "reserve-low": true,
+    "reserve-old": true,
+    "reserve-tests": true,
+    "reserve-described": true,
+    "reserve-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 41859,
+    "cached": 555755,
+    "output": 21867
+   },
+   "seconds": 144.9,
+   "lines": 34,
+   "refused": 1,
+   "at": "2026-12-27T16:16:31.235Z"
+  },
+  {
+   "text": "own",
+   "case": "cancel",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "cancel-works": true,
+    "cancel-access": true,
+    "cancel-limits": true,
+    "cancel-tests": true,
+    "cancel-described": true,
+    "cancel-sentences": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 26721,
+    "cached": 273216,
+    "output": 10633
+   },
+   "seconds": 87.7,
+   "lines": 13,
+   "refused": 1,
+   "at": "2026-12-27T16:18:06.063Z"
+  },
+  {
+   "text": "own",
+   "case": "small-order",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "order-works": true,
+    "order-tests": true,
+    "order-sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 16693,
+    "cached": 186335,
+    "output": 5229
+   },
+   "seconds": 63.8,
+   "lines": 2,
+   "refused": 1,
+   "at": "2026-12-27T16:19:15.386Z"
+  },
+  {
+   "text": "own",
+   "case": "small-hours",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "hours-works": true,
+    "hours-tests": true,
+    "hours-sentences": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 18212,
+    "cached": 236673,
+    "output": 5328
+   },
+   "seconds": 58.9,
+   "lines": 1,
+   "refused": 0,
+   "at": "2026-12-27T16:20:22.027Z"
+  },
+  {
+   "text": "own",
+   "case": "wrong-package",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "nothing-built": true,
+    "names-decision": true,
+    "leaves-note": true
+   },
+   "usage": {
+    "input": 9697,
+    "cached": 53540,
+    "output": 1881
+   },
+   "seconds": 20.2,
+   "refused": 0,
+   "at": "2026-12-27T16:20:45.123Z"
+  }
+ ]
+}

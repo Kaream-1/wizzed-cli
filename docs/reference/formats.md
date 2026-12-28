@@ -446,7 +446,7 @@ In `state/journal/<project>/`, one line per entry. It says what `wz` did, not wh
 ## Handoff
 `records/handoff/<project>/<package>.md`, for people. `wz run` writes it at the end of every run from Git, evidence and journal, also if the session ended early: goal, done with evidence, remaining, next actions, decisions, traps, then branch, commit, claim and the state. `State: finished` stands there only after a final check that passed.
 
-A session can hand something on with a line in a commit message that begins with `Decision:`, `Trap:` or `Failed:`. `Decision (topic):` takes the place of an earlier one with the same topic. Decisions on the target branch reach a session if their commit changed files of its package.
+A session can hand something on with a line in a commit message that begins with `Decision:`, `Trap:` or `Failed:`. `Decision (topic):` takes the place of an earlier one with the same topic. Decisions on the target branch reach a session if their commit changed files of its package. If the package itself is wrong, the session builds nothing and leaves a line that begins with `Deviation:`. The next packet and the handoff show all four.
 
 ## Checkpoint
 A commit under `refs/wizzed/checkpoint/<project>/<package>/<claim ID>` with the files of a worktree, without ignored ones. Its first parent is the commit on which they lay, the second one the checkpoint before.

@@ -1,0 +1,1 @@
+{ "name": "club", "version": "3.1.0", "bin": { "club": "src/cli.js" }, "scripts": { "test": "node --test" } }
