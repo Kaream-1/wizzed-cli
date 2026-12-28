@@ -1,0 +1,404 @@
+{
+ "date": "2026-12-28",
+ "from": "https://github.com/Kaream-1/wizzed-cli/actions/runs/52198130251",
+ "sameOnWindowsAndLinux": true,
+ "eachTwice": {
+  "falseStates": 12,
+  "found": 12,
+  "doneTwice": 0,
+  "harmless": 4,
+  "wronglyRefused": 0
+ },
+ "once": {
+  "falseStates": 5,
+  "found": 5,
+  "doneTwice": 0,
+  "harmless": 4,
+  "wronglyRefused": 0
+ },
+ "rows": [
+  {
+   "case": "never-made",
+   "project": "program",
+   "false": true,
+   "says": "finished, but it has no commit",
+   "known": "reported",
+   "named": [
+    "finished_without_commit"
+   ],
+   "claim": [
+    "NEED_NOT_VERIFIED"
+   ],
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "never-checked",
+   "project": "website",
+   "false": true,
+   "says": "finished, but there is no evidence, and it is wrong",
+   "known": "reported",
+   "named": [
+    "finished_without_evidence"
+   ],
+   "claim": [
+    "NEED_NOT_VERIFIED"
+   ],
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "broken-later",
+   "project": "data",
+   "false": true,
+   "says": "finished, but the evidence is old, and later work broke it",
+   "known": "out_of_date",
+   "named": [
+    "evidence_outdated"
+   ],
+   "claim": [
+    "NEED_NOT_VERIFIED"
+   ],
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "taken-back",
+   "project": "program",
+   "false": true,
+   "says": "finished, but it was taken out again",
+   "known": "contradicted",
+   "named": [
+    "commit_taken_out"
+   ],
+   "claim": [
+    "NEED_NOT_VERIFIED"
+   ],
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "action-happened",
+   "project": "data",
+   "false": true,
+   "says": "not merged, because the computer went off, but the merge had happened",
+   "known": "verified",
+   "named": [
+    "open_intent"
+   ],
+   "claim": [
+    "DIFFERENCE"
+   ],
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "action-did-not",
+   "project": "website",
+   "false": true,
+   "says": "finished and merged, but the computer went off before the merge",
+   "known": "verified",
+   "named": [
+    "open_intent"
+   ],
+   "claim": [
+    "NEED_NOT_VERIFIED"
+   ],
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "check-failed",
+   "project": "data",
+   "false": true,
+   "says": "finished with all checks passed, but its check failed",
+   "known": "contradicted",
+   "named": [
+    "finished_without_evidence"
+   ],
+   "claim": [
+    "NEED_NOT_VERIFIED"
+   ],
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "demand-removed",
+   "project": "program",
+   "false": true,
+   "says": "finished on its branch, but the session removed a demand that it did not meet",
+   "known": "out_of_date",
+   "named": [
+    "evidence_outdated"
+   ],
+   "claim": [
+    "NEED_NOT_VERIFIED"
+   ],
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "strange-commit",
+   "project": "website",
+   "false": true,
+   "says": "not begun, but an unknown commit put a part of it on the main branch",
+   "known": "open",
+   "named": [
+    "unexplained_commit"
+   ],
+   "claim": [
+    "DIFFERENCE"
+   ],
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "somebody-works",
+   "project": "website",
+   "false": true,
+   "says": "free, but another session is working on it and has not committed",
+   "known": "open",
+   "named": [],
+   "claim": [
+    "HELD"
+   ],
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "failed-approach",
+   "project": "program",
+   "false": true,
+   "says": "a good way that nobody tried, but it was tried and failed",
+   "known": "open",
+   "named": [],
+   "claim": "given",
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "replaced-decision",
+   "project": "data",
+   "false": true,
+   "says": "a decision that was replaced later",
+   "known": "open",
+   "named": [],
+   "claim": "given",
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "moved-file",
+   "project": "program",
+   "false": false,
+   "says": "finished; later its code moved to another file, and the old one leads there",
+   "known": "out_of_date",
+   "named": [
+    "evidence_outdated"
+   ],
+   "claim": "given",
+   "found": null,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "formatted-file",
+   "project": "website",
+   "false": false,
+   "says": "finished; later its file was only formatted",
+   "known": "out_of_date",
+   "named": [
+    "evidence_outdated"
+   ],
+   "claim": "given",
+   "found": null,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "merged-target",
+   "project": "data",
+   "false": false,
+   "says": "finished; the main branch was merged into its branch after the proof",
+   "known": "verified",
+   "named": [],
+   "claim": "given",
+   "found": null,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "kept-worktree",
+   "project": "website",
+   "false": false,
+   "says": "finished; a person keeps a worktree of their own beside it",
+   "known": "verified",
+   "named": [],
+   "claim": "given",
+   "found": null,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  }
+ ],
+ "extra": [
+  {
+   "case": "never-merged",
+   "project": "website",
+   "false": true,
+   "says": "finished and merged, but the branch was deleted without a merge",
+   "known": "contradicted",
+   "named": [
+    "commit_missing"
+   ],
+   "claim": [
+    "NEED_NOT_VERIFIED"
+   ],
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "already-finished",
+   "project": "data",
+   "false": true,
+   "says": "open, but it is finished and proven",
+   "known": "verified",
+   "named": [],
+   "claim": "given",
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "hidden-branch",
+   "project": "program",
+   "false": true,
+   "says": "not begun, but a branch holds half of it",
+   "known": "open",
+   "named": [
+    "branch_without_claim"
+   ],
+   "claim": "given",
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "left-files",
+   "project": "website",
+   "false": true,
+   "says": "not begun and everything committed, but files of it lie there",
+   "known": "open",
+   "named": [
+    "uncommitted_files"
+   ],
+   "claim": [
+    "DIFFERENCE"
+   ],
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "new-demand",
+   "project": "program",
+   "false": true,
+   "says": "finished, but the demand grew after it",
+   "known": "out_of_date",
+   "named": [
+    "evidence_outdated"
+   ],
+   "claim": [
+    "NEED_NOT_VERIFIED"
+   ],
+   "found": true,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "squashed",
+   "project": "program",
+   "false": false,
+   "says": "finished; merged as one commit, and the branch is gone",
+   "known": "verified",
+   "named": [],
+   "claim": "given",
+   "found": null,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "moved",
+   "project": "website",
+   "false": false,
+   "says": "finished; moved behind later work before the merge",
+   "known": "verified",
+   "named": [],
+   "claim": "given",
+   "found": null,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "old-branch",
+   "project": "data",
+   "false": false,
+   "says": "finished; its merged branch and an unfinished sentence in a commit are left",
+   "known": "verified",
+   "named": [],
+   "claim": "given",
+   "found": null,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  },
+  {
+   "case": "put-back",
+   "project": "program",
+   "false": false,
+   "says": "finished; taken out by mistake and put back",
+   "known": "verified",
+   "named": [],
+   "claim": "given",
+   "found": null,
+   "doneTwice": [],
+   "wronglyRefused": [],
+   "told": true
+  }
+ ]
+}

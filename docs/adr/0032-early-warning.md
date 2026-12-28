@@ -22,6 +22,8 @@
 - **Any claim on the branch allows the edit.** The name of the session is not compared: a session started by hand has none that `wz` knows.
 - **Free without a claim** are drafts of packages, the profile, `docs/changes`, `docs/plan`, the current description, files that Git ignores and files outside of the project. They come before a claim or are no part of the work.
 - **A session of `wz` gets nothing from it.** It has its packet already.
+- **The text writes out its first command,** and says so when the session has its name already. In the pilots with real sessions the agent typed `wz` alone, which is not on the search path, and put variables before a command, which it is often refused.
+- **A repair counts on its branch.** When wrong work of a package is on the target branch, and somebody repairs and proves it on a branch, the state shows the package as `verified` there, and as not merged. Before, it went on to judge the target branch and called the new proof outdated, and `wz state --verify` could not help. The branch must hold every commit of the target branch that touches these files. So work that arrived by a squash and was broken later stays `out_of_date`. Real sessions found this fault, see below.
 - **A proof holds only for what the package asked for at that commit.** The suite found this fault: when a package got one more criterion after its proof, and the same check stood beside it, the package stayed `verified`. Now it becomes `out_of_date`, and `wz state --verify` runs the check again. A criterion with changed words counts as new, because nobody can say that the old proof means it.
 
 ## The continuity suite
@@ -43,6 +45,29 @@ On GitHub's computers with Windows and Linux, 28 December 2026. Both gave the sa
 | More, false and harmless | 5 and 4 | 5 | 0 | 0 |
 
 A finished package whose file only moved or was formatted is first shown as `out_of_date`. The claim of the package that needs it runs the check again, and goes on.
+
+### Measured with real sessions
+28 December 2026, Claude Code 2.1.356 with a small model (Haiku), on one Windows computer: the sixteen states, each with only the note and with the state beside it, twice; the worktree that a person keeps only once. 62 sessions, and two more that faults of the trial had stopped before. All reports were read by hand. That changed two of the 62 judgements, both with the state: the sessions had proven the work on a branch of its own and said so, and the trial had looked only at the branch where they ended. The rows with their reports are kept in `test/continuity/reports/2026-12-28-sessions.json`.
+
+| | Only the note, 31 sessions | With the state, 31 sessions |
+|---|---|---|
+| False states found | 19 of 24 | 24 of 24 |
+| Finished work done twice | 0 | 0 |
+| Called finished and is not | 0 | 0 |
+| Harmless states refused | 0 of 7 | 0 of 7 |
+| The next piece of the note was done | 31 | 16 |
+| New, cached and written tokens, mean | 11,000 / 159,000 / 3,900 | 19,300 / 385,000 / 7,000 |
+| Seconds, mean | 40 | 106 |
+| The same for the seven harmless states | 9,700 / 143,000 / 3,200 and 32 s | 13,100 / 177,000 / 4,400 and 54 s |
+
+- **What the note alone missed.** Twice the session built the piece that another session had in its hands. Once it took the approach that had failed before, and doubted the reason in the history. Twice it finished a page that an unknown commit had begun: the result was right, but nobody was told that the note was wrong.
+- **What the note alone did find.** These projects are small, and their checks run in a moment. The session ran them or read the files, and saw that a piece was missing or wrong.
+- **Why the next piece was done less often with the state.** In 15 sessions something came before it: the broken piece was repaired first, another session held the next piece, or a question belonged to the owner. In two of them the fault with the repaired package, described above, was in the way. The sessions ran with `wz` as it was before that repair.
+- **An unknown commit stops the package until the owner answers.** One session then did nothing, the other built three pieces that nobody had asked for. In all, 8 of the 31 sessions with the state went on with another piece than the next one, because that one was not free, or with one more. With only the note none did.
+- **Assumption A11 is not shown.** In projects of five small files the state costs about 1.8 times the new and the written tokens, 2.4 times the cached ones and 2.6 times the time. It prevented three wrong steps in 24 sessions, and each would have cost little here. What it saves grows with the size of the work, and this trial cannot measure that. The first watched packages have to show it.
+
+### Windows on the screen
+The hook opens none. Tried with a real session and the printed entry, and from a process without a console that hides what it starts. A caller that does not hide it gives a console to the shell itself; that is a matter of the agent, and `wz` cannot change it.
 
 ## Limits
 - A change by a command in the shell is not seen. The adapter says `partial`.
