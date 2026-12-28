@@ -1,4 +1,4 @@
-# 36. The usage guard
+# 38. The usage guard
 
 28 December 2026, work package WP2.17 (R4-59). The specification stays the source. It builds on [0014](0014-adapter.md), [0027](0027-guide.md) and [0032](0032-early-warning.md).
 
