@@ -127,12 +127,12 @@ async function correct(at, id, offer, now, { signal, run = session.run }) {
     earlier.push(`The owner allowed: ${card.proposal.what}. It does not fit to the present plan any more${done ? `: ${done.faults.map(f => f.message).join('; ')}` : ''}`);
   }
   if (stop.code === 'REQUEST' && stop.about?.paths && !card) {
-    const done = await propose(...request(at, id, plan, name, stop.about), {});
+    const made = request(at, id, plan, name, stop.about), done = made ? await propose(...made, {}) : { faults: [{ message: 'no check could prove it' }] };
     if (done.state) return done;
     earlier.push(`A package made from the request alone does not hold: ${done.faults.map(f => f.message).join('; ')}`);
   }
 
-  const { tried, limit } = count(journals, now, grants), before = triedOf(journals, id).map((e, i) => `Attempt ${i + 1}, for ${e.package}: ${e.result.state === 'planned' ? `the plan changed: ${e.result.what}` : e.result.state === 'card' ? 'a question for the owner' : `no valid plan: ${e.result.why}`}`);
+  const { tried, limit } = count(journals, { id, contract, plan }, grants), before = triedOf(journals, id).map((e, i) => `Attempt ${i + 1}, for ${e.package}: ${e.result.state === 'planned' ? `the plan changed: ${e.result.what}` : e.result.state === 'card' ? 'a question for the owner' : `no valid plan: ${e.result.why}`}`);
   const failed = async (key, question, proof) => { const asked = cards.ask({ project, objective: id, package: name, key: [stop.at, key] }, { about: 'replans', reason: 'outside-mandate', question, proof: proof.map(p => oneLine(p, 600)), grants: { replans: 1 }, ...waitingFor(plan, name) }); return { state: 'card', card: asked }; };
   if (tried >= limit) return failed(tried, `The plan of ${id} was corrected or tried ${tried} times, and the mandate allows ${limit}. ${name} still cannot be built. May it be planned once more?`, [`Now: ${stop.message}`, ...before]);
 
@@ -160,14 +160,16 @@ async function correct(at, id, offer, now, { signal, run = session.run }) {
   return failed('refused', `A session planned ${TRIES} times for ${name}, and neither plan holds. May it be planned once more?`, [`Now: ${stop.message}`, ...wrong]);
 }
 
-// The plan with one more package, made from a request (AR-02): [milestones, { what, why }]
+// The plan with one more package, made from a request (AR-02): [milestones, { what, why }], or null if no check could ever prove it. Only what a check proves counts as finished.
 function request({ profile }, id, plan, name, { paths, text }) {
   const own = `${id}-req-${sumOf([name, paths, text]).slice(0, 6)}`, files = paths.filter(p => !/[*?]/.test(p)), milestones = structuredClone(plan.milestones), place = milestones.find(m => m.packages.some(p => p.id === name)), i = place.packages.findIndex(p => p.id === name), asking = place.packages[i];
   const inside = c => paths.some(p => c.path === '.' || p === c.path || p.startsWith(`${c.path}/`)), checks = profile.checks.filter(c => c.stage === 'fast' && paths.some(p => c.when.some(w => p === w || matches(w, p))));
+  const usual = place.packages.flatMap(p => p.acceptance.map(a => a.proof)).find(p => profile.checks.some(c => p === `check:${c.id}`)), proofs = checks.length ? checks.map(c => `check:${c.id}`) : usual ? [usual] : [];
+  if (!proofs.length) return null;
   const parts = [...profile.components].sort((a, b) => b.path.length - a.path.length);
   place.packages.splice(i, 0, {
     id: own, title: `For ${name}: ${oneLine(text, 80)}`, component: (parts.find(c => c.path !== '.' && inside(c)) ?? parts.find(c => c.path === '.') ?? parts[0]).id, goal: text,
-    acceptance: [{ id: 'request', statement: text, proof: 'session' }, ...checks.map(c => ({ id: `check-${c.id}`, statement: `"${c.id}" passes`, proof: `check:${c.id}` }))],
+    acceptance: proofs.map((proof, i) => ({ id: i ? `request-${i + 1}` : 'request', statement: i ? `"${proof.slice('check:'.length)}" passes with it` : text, proof })),
     exclusions: ['Anything beyond the request'], source: null, needs: [...asking.needs], touches: paths, environment: [], size: 'S', priority: asking.priority, class: classify(profile, files).class, waitsFor: null,
   });
   asking.needs = [...asking.needs, own];

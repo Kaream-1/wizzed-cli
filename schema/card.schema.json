@@ -28,7 +28,17 @@
     "blocks": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
     "at": { "$ref": "#/$defs/text" },
     "class": { "enum": ["ordinary", "careful", "protected"] },
-    "grants": { "type": "object" },
+    "grants": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "packages": { "type": "array", "items": { "type": "object", "required": ["package", "sha256"], "additionalProperties": false, "properties": { "package": { "$ref": "#/$defs/text" }, "sha256": { "$ref": "#/$defs/text" } } } },
+        "files": { "type": "array", "items": { "type": "object", "required": ["package", "sha256", "paths"], "additionalProperties": false, "properties": { "package": { "$ref": "#/$defs/text" }, "sha256": { "$ref": "#/$defs/text" }, "paths": { "type": "array", "items": { "$ref": "#/$defs/text" } } } } },
+        "count": { "type": "integer", "minimum": 1 },
+        "replans": { "type": "integer", "minimum": 1 },
+        "share": { "type": "number", "minimum": 0 }
+      }
+    },
     "proposal": {
       "type": "object",
       "required": ["revision", "before", "after", "what", "why"],

@@ -340,7 +340,12 @@ In `.wizzed/state/cards/`, one file for each question that only the owner can an
 | `card.withoutAnswer` | Always `nothing happens` |
 | `card.at` | When it was written |
 | `card.class` | The class of the step, if a yes allows one |
-| `card.grants` | What a yes allows, once: packages by name and checksum, files of a package, a number of packages, more tries, or a share. The decision takes it over |
+| `card.grants` | What a yes allows, once. The decision takes it over |
+| `card.grants.packages[].package`, `card.grants.packages[].sha256` | Packages outside the mandate, each by its name and the checksum of its text |
+| `card.grants.files[].package`, `card.grants.files[].sha256`, `card.grants.files[].paths[]` | The files with parts from elsewhere that this package may change |
+| `card.grants.count` | How many packages the plan may have |
+| `card.grants.replans` | How many more times the plan may be corrected |
+| `card.grants.share` | How much more of the weekly limit, in percent, for seven days |
 | `card.proposal.revision`, `card.proposal.before[]`, `card.proposal.after[]` | The plan that a session proposes, and the one that it was made for |
 | `card.proposal.what`, `card.proposal.why` | What changes, and why |
 
