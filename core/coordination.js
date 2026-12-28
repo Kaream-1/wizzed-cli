@@ -82,10 +82,29 @@ async function commit(where, file, text, message) {
   return local(['commit-tree', tree, '-m', message], { cwd });
 }
 
+// A Git host makes the first branch of an empty repository its main one, and then nobody can delete that one. So a claim must never be the
+// first: this device looks once, before the first thing that it sends, and gives an empty repository a branch of its own. Returns null, or why nobody knows.
+const FIRST = 'refs/heads/main', ABOUT = '# Coordination\n\n`wz` keeps here who holds what, one branch for each thing. This branch only has to be there.\n';
+async function prepare(where, cwd) {
+  const mark = path.join(cwd, 'prepared');
+  if (fs.existsSync(mark)) return null;
+  for (let round = 1, sha; ; round++) {
+    const listed = await ask(['ls-remote', '--', where, 'HEAD', FIRST], { cwd });
+    if (listed.exitCode !== 0) return lastLine(listed);
+    if (listed.stdout.trim()) { fs.writeFileSync(mark, ''); return null; }
+    if (round > 1) return 'it is empty, and takes no first branch';
+    sha = await commit(where, 'README.md', ABOUT, 'Start');
+    await send(cwd, where, FIRST, sha, null); // Whatever it answers, also if another device was faster: the next look decides.
+  }
+}
+
 // Sets a branch to a commit, or deletes it with `sha` null, if it still is at `expected` (null: if there is none).
 // { state: "done", "refused" or "unknown", reason }. "refused": the other side said no, and nothing changed. "unknown": it may have happened.
 async function push(where, branch, sha, expected) {
-  const cwd = await store(where), ref = `refs/heads/${branch}`;
+  const cwd = await store(where), open = sha && await prepare(where, cwd);
+  return open ? { state: 'unknown', reason: open } : send(cwd, where, `refs/heads/${branch}`, sha, expected);
+}
+async function send(cwd, where, ref, sha, expected) {
   const r = await ask(['push', '--porcelain', '--no-verify', '--no-follow-tags', `--force-with-lease=${ref}:${expected ?? ''}`, '--', where, `${sha ?? ''}:${ref}`], { cwd });
   if (r.exitCode === 0) return { state: 'done', reason: null };
   const no = r.stdout.split('\n').find(l => /^!\t.*\t\[(remote )?rejected\]/.test(l));
