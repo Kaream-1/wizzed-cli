@@ -144,12 +144,14 @@ A session of `wz run` does not see the credentials in your environment variables
 `wz run` lets an agent build one package, and proves the result itself. You start it and stay beside it.
 
 1. The package needs its file, `.wizzed/packages/<id>.json`, on the target branch. Name under `touches` which files may change, and under `acceptance` which check proves what.
-2. Look first: `wz run p-012 --dry` shows the branch, the model, the next step and with `--json` every word the session would be told. It starts nothing.
+2. Look first: `wz run p-012 --dry` shows the branch, the model, the next step and with `--json` everything that the session would be told about this package. The text of [`skills/build`](../skills/build/SKILL.md) follows it, the same for every package: how to build. It starts nothing.
 3. Start it in a terminal: `wz run p-012 --watch`. It shows the same and the usage of your plan, and asks. Only `y` or `yes` starts it.
 4. Wait. The session works in a worktree of its own and commits there. `Ctrl+C` ends it; its commits stay.
 5. Then `wz` looks at what was left, pushes the branch, runs the final check and says how it ended.
 6. If it is not finished, start the same command again. A new session goes on from the last commit and is told what failed. If only the final check is missing, no session starts.
 7. If it is finished, have it reviewed with `wz review`, which needs the package held in its worktree, and [decide](#decide-about-a-change). `wz` never merges.
+
+**If the package itself is wrong,** because it contradicts a decision or a rule of the project, the session should build nothing. It leaves a commit with a line `Deviation:` that says what contradicts what, and what it proposes. The handoff shows this line. Correct the package, then start again.
 
 **The session cannot push,** and `wz` does not push either if it changed files outside the package, rewrote old commits, led Git to another address or committed a secret.
 

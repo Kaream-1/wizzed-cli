@@ -18,7 +18,7 @@ test('TE2-06 ten packages: each packet is under the limit, and each entry names 
   // Many commits, and the session that made them is gone.
   const branch = 'wz/p-commits/1';
   p.git('checkout', '-q', '-b', branch); p.ok(await p.wz('s', 'claim', 'p-commits'));
-  for (let i = 0; i < 60; i++) p.git('commit', '-q', '--allow-empty', '-m', `Step ${i} ${long(5, 'and more ')}\n\nTrap: number ${i} ${long(20, 'is deep ')}`);
+  for (let i = 0; i < 60; i++) p.git('commit', '-q', '--allow-empty', '-m', `Step ${i} ${long(5, 'and more ')}\n\nTrap: number ${i} ${long(20, 'is deep ')}${i === 9 ? '\nDeviation: the package contradicts decision 7' : ''}`);
   p.ok(await p.wz('s', 'claim', 'p-commits', '--release')); p.git('checkout', '-q', 'main');
   for (const name of Object.keys(TEN)) {
     const r = p.ok(await p.run(name, '--dry')).data.packet;
@@ -33,6 +33,7 @@ test('TE2-06 ten packages: each packet is under the limit, and each entry names 
     for (const a of TEN[name].acceptance ?? []) assert.ok(r.text.includes(`- ${a.id}: ${a.statement} (`), `${name}: ${a.id}`);
     for (const x of [...TEN[name].exclusions ?? [], ...TEN[name].touches ?? []]) assert.ok(r.text.includes(x), `${name}: ${x}`);
   }
+  assert.match(p.ok(await p.run('p-commits', '--dry')).data.packet.text, /^- the package contradicts decision 7 \[reported; /m, 'a deviation comes before the traps');
   assert.equal(p.agent.seen().length, 0, '--dry starts nothing');
   assert.equal(p.claimed('p-small'), false);
   const huge = await p.run('p-huge', '--dry');
@@ -41,7 +42,9 @@ test('TE2-06 ten packages: each packet is under the limit, and each entry names 
   // The session gets exactly this text, and the journal lists its entries without their words.
   p.does({ files: { 'p-small/a.txt': 'one\n' } });
   const done = p.ok(await p.run('p-small')).data, [s] = p.agent.seen('session'), note = (await p.entries('p-small')).find(e => e.action === 'record' && e.phase === 'note');
-  assert.equal(tokens(s.input), done.packet.tokens);
+  // Behind the packet stands the skill, which does not count for the limit.
+  const [packet, skill] = s.input.split('\n# Build a change\n');
+  assert.equal(tokens(packet), done.packet.tokens); assert.match(skill, /Deviation:/);
   assert.deepEqual([note.result.tokens, note.result.leftOut, note.result.entries], [done.packet.tokens, done.packet.leftOut, done.packet.entries]);
   assert.ok(note.seq < (await p.entries('p-small')).find(e => e.action === 'session-start').seq);
 });

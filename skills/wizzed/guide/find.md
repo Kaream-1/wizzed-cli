@@ -63,6 +63,8 @@ They come with the release. `wz` gives a session what it needs. You do not copy 
 | Skill | For | Lies in |
 |---|---|---|
 | `wizzed` | Finding this guide | `<release>/skills/wizzed/` |
+| `build` | The session that builds one package. `wz run` puts it behind the packet | `<release>/skills/build/` |
+| `debug` | Finding and proving the cause of a failure, then repairing it. `wz` does not hand it out by itself yet: read it when something fails | `<release>/skills/debug/` |
 | `review` | The session that reviews one commit | `<release>/skills/review/` |
 | `security` | The security pass: one session looks for faults, another tries to refute them | `<release>/skills/security/` |
 

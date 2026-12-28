@@ -53,7 +53,7 @@ async function gather({ root, profile, target }, name, commit, state, { files = 
     name, commit, file: p.file, criteria, commits, paths, outside: outside(paths, p.file), files,
     contradictions: [...open, ...wrong.map(c => ({ message: `Commit ${short(c.sha)} says that something is finished: "${oneLine(c.subject, 200)}". ${[...new Set(broken)].join(', ')} failed at ${short(p.failed[0].commit)}`, sources: ['commit message', `evidence at ${short(p.failed[0].commit)}`], commit: c.sha, answer: null }))],
     contradicted: wrong.map(c => c.sha),
-    failed: p.failed[0] ?? null, decisions: standing([...said('Decision', before), ...said('Decision', valid)]), traps: said('Trap', valid),
+    failed: p.failed[0] ?? null, decisions: standing([...said('Decision', before), ...said('Decision', valid)]), traps: said('Trap', valid), deviations: said('Deviation', valid),
     // What was tried and did not work: { text, source, commit, known }
     approaches: [
       ...p.failed.slice(1).map(f => ({ text: `At ${short(f.commit)} failed in a clean copy: ${f.checks.join(', ')}`, source: 'evidence', commit: f.commit, known: 'verified' })),
@@ -109,7 +109,7 @@ async function entriesOf({ root, profile, target }, facts, stop, saved) {
   rules.forEach((f, i) => add('Rules of the project', true, texts[i] === null ? `${f}: named in the profile, but not there` : `Read ${f} first`, f, target.commit, 'verified'));
 
   for (const b of await behaviourOf({ root, profile }, file, commit)) add('Behaviour', true, b.text, b.source, commit, 'verified');
-
+  for (const d of facts.deviations) add('Deviations', false, d.text, 'commit message', d.commit, 'reported');
   for (const d of facts.decisions) add('Decisions', false, d.text, 'commit message', d.commit, 'reported');
   for (const c of facts.criteria.filter(x => x.passed)) add('Finished criteria', false, `${c.id}: ${oneLine(c.statement)}`, `evidence, ${c.proof}`, commit, 'verified');
   for (const d of facts.traps) add('Traps', false, d.text, 'commit message', d.commit, 'reported');

@@ -1,0 +1,16 @@
+06:00:00.004 worker a took job 811 (try 1)
+06:00:00.131 worker a sent job 811
+06:00:00.140 worker a took job 812 (try 1)
+06:00:00.391 worker b took job 812 (try 2)
+06:00:01.022 worker a sent job 812
+06:00:01.207 worker b sent job 812
+06:00:01.215 worker a took job 813 (try 1)
+06:00:01.216 worker b took job 814 (try 1)
+06:00:01.251 worker b: job 814 failed: the server is busy
+06:00:01.260 worker a sent job 813
+06:05:01.310 worker b took job 814 (try 2)
+06:05:01.355 worker b sent job 814
+06:05:01.360 worker a took job 815 (try 1)
+06:05:01.702 worker b took job 815 (try 2)
+06:05:02.044 worker a sent job 815
+06:05:02.260 worker b sent job 815
