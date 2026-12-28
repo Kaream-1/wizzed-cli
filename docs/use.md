@@ -157,6 +157,22 @@ The profile must name an engine. Wizzed brings one for many languages:
 
 A session of `wz run` does not see the credentials in your environment variables, and what you forbid in the settings of the agent stays forbidden. Some things are forbidden to every session, whatever your settings say: reading files with keys and sign-ins, changing the settings of the agent and the records of `wz`, and pushing with force.
 
+## Say how much of your plan wz may use
+Before each session `wz` reads how much of your plan is used, and reserves a part. No session starts if that would lead beyond 90 % of the 5-hour window or 95 % of the weekly one. While a session runs, `wz` looks again every five minutes; at a limit it saves the work and ends the session. The next run goes on from there.
+
+To give it less, write a `budget` into the [device settings](reference/formats.md#device-settings-configjson):
+
+```json
+"budget": { "weeklySharePercent": 40, "ownerSharePercent": 30 }
+```
+
+- **`weeklySharePercent`:** the sessions of `wz` together use at most this much of a weekly window.
+- **`ownerSharePercent`:** so much of the weekly window stays free for you. Here nothing starts any more at 70 %, whoever used it.
+
+**All use counts.** The numbers come from the maker of the agent and hold what you and other programs used. What others use while a session of `wz` runs also counts for its share, because nobody can tell the two apart. `wz run` shows every limit before it asks you.
+
+**It can end a little above a limit,** by what is used within five minutes.
+
 ## Build a package while you watch
 `wz run` lets an agent build one package, and proves the result itself. You start it and stay beside it.
 
@@ -178,6 +194,8 @@ A session of `wz run` does not see the credentials in your environment variables
 | The same failure came twice, or both repairs did not help | A diagnose session looks for the cause in a copy that is thrown away. It has to name a command that it ran and a line that this command printed; otherwise it is refused. Then one more session builds | 1 |
 | The package cannot work as it is, or only you can decide something | Stops and shows it | – |
 | Something severe: a session had more rights than it was given or pushed by itself, or evidence was changed | Stops the whole project | Until you start it again with `wz run --restart` |
+
+A used-up [budget](#say-how-much-of-your-plan-wz-may-use) is no failure: the run stops and says when it can go on.
 
 When these limits are used up, the package stops, also for the next run. A changed file of the package, or a return with `wz review --decide return`, begins the count again.
 

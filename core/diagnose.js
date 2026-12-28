@@ -58,7 +58,7 @@ async function diagnose({ root, profile }, { name, commit, level, packet, claim,
       const task = `${TASK(name)}${packet}\n${how}\n${wrong.length ? `\nAn earlier diagnosis could not be used:\n${wrong.map(w => `- ${w}`).join('\n')}\n` : ''}`;
       const s = await run({ step: 'diagnose', kind: level, choice, task, cwd: copy.root, rights: 'edit', refuse: [['git', 'push'], ['gh'], ['wz', 'run'], ['wz', 'claim']], seconds: SECONDS, signal, commit, set,
         had: { skills: [{ name: 'debug', sha256: sha256(how) }], packs: [], lessons: [] }, where: { project: profile.project, claim }, beside: asked => beside(asked) });
-      if (s.outcome !== 'finished') throw Object.assign(new WzError(s.exitCode, 'NO_DIAGNOSIS', `The diagnose session did not finish: ${s.reason}`, `Output: ${s.log}`), classOf(s));
+      if (s.outcome !== 'finished') throw Object.assign(new WzError(s.exitCode, s.overBudget ? 'BUDGET_USED' : 'NO_DIAGNOSIS', `The diagnose session did not finish: ${s.reason}`, `Output: ${s.log}`), classOf(s));
       const value = extract(s.answer);
       wrong = faultsOf(value, copy.root, s.seen?.ran ?? []);
       if (!wrong.length) { const { path: file, line = null, cause, command, evidence, approach, planFault } = value; return { path: file, line, cause, command, evidence, approach, planFault }; }

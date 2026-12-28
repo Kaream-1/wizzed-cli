@@ -40,7 +40,7 @@ function answer(past, { class: kind, prints = [] }, run = null) {
 const printsOfChecks = records => [...new Set(records.filter(r => r.result === 'failed' && r.fingerprint).map(r => `${r.check}:${r.fingerprint}`))].sort();
 const printsOfFindings = findings => [...new Set(findings.map(f => `${f.path}:${fingerprint.of('review', f.claim)}`))].sort();
 
-// What a session that did not finish means: { severe } for F7, or { failure }.
-const classOf = s => s.excess ? { severe: true } : { failure: { class: s.outcome === 'limit' || s.outside ? 'F1' : 'F2' } };
+// What a session that did not finish means: { severe } for F7, or { failure }. One that was ended at a limit of the budget is no failure: the run stops (R4-08).
+const classOf = s => s.excess ? { severe: true } : s.overBudget ? {} : { failure: { class: s.outcome === 'limit' || s.outside ? 'F1' : 'F2' } };
 
 module.exports = { FAILURE, LIMITS, PAUSES, due, history, answer, classOf, printsOfChecks, printsOfFindings };

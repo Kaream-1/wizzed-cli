@@ -264,6 +264,10 @@ No command moves this branch yet. `wz objective --status` gives the first code a
 | Code | Meaning |
 |---|---|
 | `USAGE_UNREADABLE` | The usage of the agent cannot be read. The reason follows. No session starts |
+| `BUDGET_USED` | Exit code 6. The next session does not fit under a limit of the plan or of your [budget](../use.md#say-how-much-of-your-plan-wz-may-use), or a session that ran was ended at one. The message names the limit, the hint when it starts again |
+| `NO_BUDGET` | Something was to run without a person, and the device settings name no budget |
+| `BUDGET_UNREADABLE` | The file in which `wz` keeps what it used of the plan is damaged. No session starts |
+| `BUDGET_NOT_CORRECTED` | Warning: what a session used could not be written down. What was reserved for it stays reserved until this `wz` has ended |
 | `SESSION_NOT_READY` | The rights of a session could not be set, for example because the settings of the agent cannot be read. No session starts |
 | `NO_EARLY_WARNING` | The adapter of this agent offers no early warning. Nothing is lost by that: without a claim nothing can become ready |
 | `STARTED_BY_WZ` | `wz --guide` was asked by a session that `wz` started. Such a session has one task and drives nothing |

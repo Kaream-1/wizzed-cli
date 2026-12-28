@@ -62,6 +62,14 @@ test('TE2-02 F3: a finding of the review goes to a repair session word for word'
   assert.match(p.agent.seen('session')[1].input, /Finding, major, p-1\/a\.txt:1: The word is wrong\. It says one \[reported; review/);
 });
 
+test('TE2-02 a used-up budget is no failure: the run stops before the review, nothing is counted, and the next run only reviews', async t => {
+  const p = await runProject(t, { agent: { usage: [10, 10, 85] } }), r = await p.run();
+  assert.deepEqual([codes(r), r.data.next, counted(p), await failures(p)], [[6, ['BUDGET_USED']], 'check', [1, 0, 0], []]);
+  p.be({ usage: 10 });
+  assert.deepEqual([p.ok(await p.run()).data.state, counted(p)], ['finished', [1, 1, 0]]);
+  assert.deepEqual(failure.classOf({ outcome: 'stopped', ended: 'stopped', overBudget: true }), {}, 'also if it ends a session that reviews or diagnoses');
+});
+
 test('TE2-02 F5 and F6: what only the plan or the owner can change stops the run and is named', async t => {
   const p = await runProject(t, { packages: { 'p-1': {}, 'p-2': {}, 'p-3': { touches: ['p-3/**', '*.json', 'p-3/package.json'] }, 'p-4': { touches: ['p-4/**'] }, 'p-5': {}, 'p-6': { touches: ['p-6/**', 'p-6/a/package.json'] } }, work: [{ own: true, message: 'Work\n\nDeviation: the goal contradicts itself' }] });
   const five = await p.run();

@@ -66,6 +66,8 @@ Start with `wz doctor`. It changes nothing.
 | `KNOWN_FINDINGS_INVALID` | Repair `.wizzed/known-findings.json` on the target branch; the message names each fault. Until then every finding in it blocks |
 | A finding blocks although it is in the list | The message says why: its end date is over, it is more severe now, or the target branch does not have it like this |
 | `DAMAGED_RECORD` | Somebody changed evidence by hand. Restore the file from a backup, or run the final check again at a new commit |
+| `BUDGET_USED` | Wait for the time that is named, or change `budget` in the device settings. The limits of 90 % and 95 % are fixed |
+| `BUDGET_UNREADABLE` | Move the named file out of `state/budget/`. `wz` then counts its share of this week from zero, so lower the share for this week if it was nearly used |
 | `USAGE_UNREADABLE` | Start the agent by hand and look whether it is signed in with its plan. After an update of the agent: `wz doctor` says whether its version was tested |
 | `SESSION_NOT_READY` | Repair the settings file of the agent. `wz` does not start without it, because it could hold something that you forbid |
 | `SEVERE_ERROR` | Look at what the message names: which session, which record. Restore a changed record from a backup. Then `wz run --restart` |

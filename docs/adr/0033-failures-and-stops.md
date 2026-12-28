@@ -21,6 +21,7 @@
 - **What earlier sessions thought reaches the diagnosis as "reported",** what `wz` saw as "verified". Findings of a review count as "reported": they are the word of a session.
 - **Waits belong to one run.** A person who starts anew has seen why the last one ended. While the service is away, the usage cannot be read either; during a wait that is one more wait. At the start of a run it stops it, as section 4.2 says.
 - **A review or a diagnosis that does not finish has a class, too.** The final check does not run again for it.
+- **A used-up budget is no failure.** Whichever session it ends or keeps from starting, the run stops with `BUDGET_USED` ([0034](0034-budget.md)): nothing is counted, and no wait helps before the reset.
 - **90 minutes stop the package, and count as F2.** Section 4.1 names "over time" as F2, section 4.2 as a stop. Both hold: the run ends, and the third time the limits are used up. Silence of 10 minutes is only F2.
 - **Work that was not committed becomes a commit after a time limit,** but only files that belong to the package. The rest stays in the worktree and is named.
 - **A request by `wz run --stop` means one run,** by the number of its process. It cannot hold up a later run. A file that a person made holds until a person removes it.

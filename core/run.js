@@ -32,6 +32,7 @@ const { skill } = require('./skill.js');
 const { sha256 } = require('./records.js');
 const terminal = require('./terminal.js');
 const usage = require('./usage.js');
+const budget = require('./budget.js');
 const accepted = require('./accepted.js');
 const activity = require('./activity.js');
 const checkpoints = require('./checkpoint.js');
@@ -161,14 +162,14 @@ function told(past) {
 }
 
 const STEP = { session: 'a session, then the final check and the review', check: 'the final check and the review, without a session that builds: the last one had ended', nothing: 'nothing but giving the package back' };
-function shown(plan, reading = null) {
+function shown(plan, reading = null, limits = []) {
   const { name, file, level, choice, claim, branch, start, next, stop, needs, adopt } = plan;
   return [
     `Package:  ${name}, ${packet.oneLine(file.title)}${file.approved ? '' : ' (its file does not say "approved")'}`,
     `Branch:   ${branch}, ${claim ? `taken over at ${short(start)} from a run that is gone` : plan.entries.length ? `goes on at ${short(start)}` : `new, from ${short(start)}`}`,
     `Next:     ${plan.due ? 'a diagnose session, then ' : ''}${STEP[next]}`,
     ...(next === 'session' ? [`Session:  ${choice.adapter.id}, model ${choice.model}, class ${level}, at most ${minutes()} minutes`, `Packet:   ${plan.packet.tokens} tokens, ${plan.packet.entries.length} entries${plan.packet.leftOut ? `, left out: ${plan.packet.leftOut}` : ''}`] : []),
-    ...(reading ? [`Usage:    ${reading.windows.map(w => `${w.windowKey} ${w.usedPercent} %`).join(', ')}`] : []),
+    ...(reading ? [`Usage:    ${reading.windows.map(w => `${w.windowKey} ${w.usedPercent} %`).join(', ')}`, ...limits.map(l => `Limit:    ${l}`)] : []),
     ...(needs.length ? [`Needs:    ${needs.join(', ')}: not proven here, checked with the claim`] : []),
     ...(adopt.length ? [`Files:    ${plan.facts.files.length} not committed, left by the last run and unchanged since`] : []),
     ...(plan.saved ? [`Saved:    a checkpoint of ${plan.saved.at} ${plan.saved.restore ? 'brings back the files that were not committed' : `holds other files. Compare: git diff ${plan.saved.commit}`}`] : []),
@@ -276,7 +277,8 @@ async function sessions(at, plan, claim, run, { place, settings, now: first, sig
       if (next.stop) return next;
       if (!next.packet) return { from };
       now = next;
-    } else if (s.outcome !== 'finished') {
+    } else if (s.overBudget) return { stop: { exitCode: s.exitCode, code: 'BUDGET_USED', message: `The session was ended: ${s.reason}`, hint: (s.overBudget.limits[0] && budget.again(s.overBudget.limits[0])) ?? `Output: ${s.log}` } };
+    else if (s.outcome !== 'finished') {
       const late = s.ended === 'timeout' || s.silent;
       if (late) await keepWork(at, plan, claim, run, { place, from, settings });
       const stop = { exitCode: s.exitCode, code: 'SESSION_NOT_FINISHED', message: `The session did not finish: ${s.reason}`, hint: `Output: ${s.log}`, ...failure.classOf(s) };
@@ -512,7 +514,8 @@ async function named(plan, work) {
 
 async function watched(at, plan) {
   const before = plan.next === 'session' ? await usage.required(plan.choice.adapter) : null;
-  terminal.tell(`${shown(plan, before)}\n\nThe session changes files and runs programs with your rights, and nothing locks it in. Stay here while it works.`);
+  const limits = before ? await budget.look(plan.choice.adapter, before, { step: 'build', model: plan.choice.model }) : [];
+  terminal.tell(`${shown(plan, before, limits)}\n\nThe session changes files and runs programs with your rights, and nothing locks it in. Stay here while it works.`);
   if (!await terminal.agrees('Start?')) throw refused('NOT_AGREED', 'Not started, and nothing was changed');
 
   return interruptible(signal => halt.obeying(at.profile.project, () => named(plan, async () => {

@@ -350,6 +350,8 @@ In `.wizzed` in the user profile. It holds no secret. Without the file the name 
 | `config.projects[].project`, `config.projects[].path` | A project on this device, and its folder |
 | `config.projects[].secondVendor` | Optional. `true`: a change of this project may go to an agent of another maker for review. Without it: no |
 | `config.coordination.repository` | Address of the repository that several devices share. Without it claims hold only on this device. No password in it |
+| `config.budget.weeklySharePercent` | How much of the weekly limit of your plan the sessions of `wz` may use, in percent of the whole limit. There is no default: without it only runs that you watch are possible. With it, it holds for those too |
+| `config.budget.ownerSharePercent` | Optional. How much of the weekly limit stays free for you. Without it 30 |
 | `config.agents.order` | Which agent is taken first |
 | `config.agents.table` | Rows that replace the first choice of model |
 | `config.agents.table[].step`, `config.agents.table[].class` | The step: `plan`, `understand`, `build`, `review`, `diagnose` or `accept`. With a class only for changes of this class |
@@ -601,6 +603,7 @@ For the maintainers of Wizzed. It is never edited by hand.
 | `defaults.models` | The first choice of model for each step, as a strength |
 | `defaults.environment` | Names of variables that a session of an agent may see. All others are removed |
 | `defaults.session` | Minutes between two checkpoints, how long a session may take (`mostMinutes`) and how long it may print nothing (`silentMinutes`), the share of the context at which a session is changed, the most changes in one package, and the days after which outputs of sessions and checkpoints of decided packages are removed |
+| `defaults.budget` | The limits of the two windows of a plan, what stays free for the owner, minutes between two readings during a session, minutes after which an unreadable usage ends a session, and how much is reserved for one: `first` without experience, `most` at the upper end |
 | `defaults.tests` | How tests, marks that switch them off, and limits look in the usual languages and test tools |
 
 ## Record of a review
