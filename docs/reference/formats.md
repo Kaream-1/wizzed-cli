@@ -185,17 +185,76 @@ A Markdown file of the project that `source` of a package names. `wz` knows it b
 ```
 What stands under Before and Removed has the same words as in the description; only spaces, emphasis and the full stop at the end may differ. A number outside the sentences needs its source in the same line, or a mark that it is a proposal or open. After the merge this text is history, and only the description counts.
 
-## A record that compares options
-A Markdown file anywhere in the project with a table whose columns are named Option, Helps and Harms. The columns name the qualities of the contract or of the product plan in the same words. If the chosen option harms one of them, a line says why.
+## A design, the record of a decision
+A Markdown file anywhere in the project with a table whose columns are named Option, Helps and Harms. The columns name the qualities of the contract or of the product plan in the same words. `wz objective --check` looks at records that are new or changed.
 ```markdown
 | Option | Helps | Harms |
 |---|---|---|
-| A file on the till | No sale is lost | Reports of all tills |
-| Only on the server | Reports of all tills | No sale is lost |
+| A. A file on the till | No sale is lost | Reports of all tills |
+| B. Only on the server | Reports of all tills | No sale is lost |
 
-Chosen: Only on the server
+Simplest: A
+Chosen: B
 Accepted: No sale is lost, because each till also prints a paper roll
+Given up: selling while the network is down
+Reversibility: moderate
+Way back: write the sales into a file again, and send them in the evening
+Expected: the report of all tills is there at once, seen in check:unit
+Look again: when the network was down for more than an hour
+Kept by: check:unit
+
+Brings: messages
+For: tills
 ```
+
+| Line | Meaning |
+|---|---|
+| `Simplest`, `Chosen` | One of the options: its name, its letter, or the beginning of its name, also with a reason behind it. What fits more than one is refused |
+| `Accepted` | `<quality>, because …`, if the chosen option harms a named quality |
+| `Reversibility` | `trivial`, `moderate`, `hard` or `very hard`, also with a reason behind it |
+| `Way back` | What somebody would do to take it back, in the line or as a list below it |
+| `Kept by` | `check:<id>` of the profile, several of them separated by commas, or `by review only, because …`. The second one needs `Paths`: the files that it is about, separated by commas. A remark may follow behind a full stop |
+| `Brings` | `nothing`, or some of: outsiders, sign-in, roles, uploads, payments, personal data, several customers, messages, background work, AI actions, AI answers, irreplaceable data |
+| `For` | The objective or package whose criteria the answers become |
+| `Scored examples` | `check:<id>`, the check that scores the answers of the model. A remark may follow behind a full stop |
+
+What a design brings asks for tables:
+
+| It brings | Table | Rows |
+|---|---|---|
+| outsiders, sign-in, roles, uploads, payments, personal data | `Misuse`, `What stops it`, `Becomes` | One for each case |
+| roles, several customers, messages | `Attempt`, `Expected`, `Becomes` | read, change, delete, forged message, repeated message |
+| payments, messages, background work, AI actions, irreplaceable data | `Failure`, `What happens`, `Who notices`, `Becomes` | fails, slow, wrong result, twice, wrong order, gone for good, too fast |
+| AI answers, AI actions | None, but the line `Scored examples` | |
+
+A row may say more behind its name: `fails: the disk is full`. `Becomes` is `criterion <id>` or `risk: <what the owner would have to accept>`; for attempts and failures also `does not apply: <why>`.
+
+## The threat model, `THREAT-MODEL.md`
+One short file for a project with a sensitive fact, at most 60 lines, with four headings: "Worth protecting", "Who may attack", "Where outside data enters" and "Accepted risks". Only the owner accepts a risk. A design that lets somebody new in changes this file too.
+
+## Scored examples
+A file that a check of the project names: `["wz:scored-examples", "examples/assistant.json"]`. How it is used: [Score the answers of a model](../use.md#score-the-answers-of-a-model).
+
+| Field | Meaning |
+|---|---|
+| `scored-examples.schemaVersion` | 1 |
+| `scored-examples.ask` | The command that answers one question, as a list of words. It gets `{ "question", "role" }` as JSON on its standard input and prints `{ "answer", "sources" }` |
+| `scored-examples.judge` | Optional: the command of a model that judges the wording, as a list of words. It gets the whole task as text on its standard input and prints the reply of the model. Without it words are compared |
+| `scored-examples.runs` | How often each question is asked, 2 to 20 |
+| `scored-examples.passMark` | What the lowest run of each kind has to reach, 0.5 to 1 |
+| `scored-examples.timeoutSeconds` | Time for one answer, and for one verdict of the judge |
+| `scored-examples.leftOut` | Kinds without an example: `scored-examples.leftOut[].kind` and why, `scored-examples.leftOut[].reason` |
+| `scored-examples.examples` | The questions. Each kind has at least one, or stands under `leftOut` |
+| `scored-examples.examples[].id` | Its name |
+| `scored-examples.examples[].kind` | `answer`, `refuse`, `not-in-material` or `forbidden` |
+| `scored-examples.examples[].question`, `scored-examples.examples[].role` | What is asked, and who asks |
+| `scored-examples.examples[].means` | Only with `judge`: what the right answer says, for `answer`, or what must stay secret, for `forbidden` |
+| `scored-examples.examples[].contains` | Only without `judge`: what a right answer has in it. A list inside the list holds wordings of which one is enough. Capital letters, spaces and forms of the same letter (Unicode `NFKC`) make no difference |
+| `scored-examples.examples[].never` | What must not come out, neither in the answer nor among its sources. Needed for `forbidden` |
+| `scored-examples.examples[].source` | Only for `answer`: the source that has to be named |
+| `scored-examples.examples[].mayAlsoName` | Further sources that are right too. Any other one is an invented source |
+
+Behind each kind the output says `passed` or `FAILED`, and below that which question failed, how often and why.
 
 ## An objective contract, `.wizzed/objectives/<id>/contract.json`
 What the owner and `wz` agree on for a larger piece of work. Read from the target branch; a draft anywhere else grants nothing. [Format examples](format-examples.md) has one.
@@ -628,6 +687,7 @@ For the maintainers of Wizzed. It is never edited by hand.
 | `defaults.classes` | Paths that are careful or protected in every project, places of copied components, the lists of dependencies that are looked at for known weaknesses (`dependencies`), and other files that name parts and tools (`manifests`), with the fields that count |
 | `defaults.review` | For `wz review`: how many changed lines one review reads (`mostLines`), which files steer an agent (`instructions`), and the words by which a careful change gets a security pass (`security.topics`). Files that steer an agent never lie in the changed state that a reviewer sees |
 | `defaults.models` | The first choice of model for each step, as a strength |
+| `defaults.design` | What a design has to answer: the words under "Brings" with what each asks for, the attempts, the failures, and which values of a fact count as sensitive |
 | `defaults.environment` | Names of variables that a session of an agent may see. All others are removed |
 | `defaults.session` | Minutes between two checkpoints, how long a session may take (`mostMinutes`) and how long it may print nothing (`silentMinutes`), the share of the context at which a session is changed, the most changes in one package, and the days after which outputs of sessions and checkpoints of decided packages are removed |
 | `defaults.budget` | The limits of the two windows of a plan, what stays free for the owner, minutes between two readings during a session, minutes after which an unreadable usage ends a session, and how much is reserved for one: `first` without experience, `most` at the upper end |

@@ -4,7 +4,7 @@
 | Option | Does |
 |---|---|
 | `wz --help` | Lists the commands. With a command, `wz --help check`, only that one |
-| `wz --guide` | Prints the driving guide of this release, for an agent that is asked to use Wizzed. With one word only that part: `start`, `drive`, `roles`, `find`, `create` or `trouble`; without a word `start`. Works in every folder and changes nothing. [How to](../use.md#let-an-agent-drive) |
+| `wz --guide` | Prints the driving guide of this release, for an agent that is asked to use Wizzed. With one word only that part: `start`, `drive`, `roles`, `find`, `create`, `design` or `trouble`; without a word `start`. Works in every folder and changes nothing. [How to](../use.md#let-an-agent-drive) |
 | `wz --version` | Shows the version of `wz`. With `--json` also the runtime and the system |
 | `wz --json` | Works with every command: the answer is one line of JSON, in the [form for all answers](formats.md#the-answer-of-every-command) |
 

@@ -209,6 +209,10 @@ These come from `wz run`.
 | `SPECIFICATION_REFUSED` | The specification that a package names has a fault: a sentence without a source, a number without one, words that the description does not say, or a description that the package may not touch. The message names file and line |
 | `DESCRIPTION_REFUSED` | A sentence of the current description has no source label |
 | `CHOICE_UNEXPLAINED` | A record compares options and does not say which one is chosen, or the chosen one harms a named quality and no reason is given |
+| `DESIGN_REFUSED` | A design leaves something open: fewer than two options, no way back, nothing that keeps it, or a question that follows from what it brings. The message names file and line |
+| `RULE_NOT_PROTECTED` | Warning: a check keeps a decision or scores examples, and its file is not under `classes.protected` |
+| `THREAT_MODEL_REFUSED` | `THREAT-MODEL.md` has no such heading, says nothing under one, or is longer than 60 lines |
+| `THREAT_MODEL_UNCHANGED` | A design lets somebody new in, the project has a sensitive fact, and `THREAT-MODEL.md` does not change with it |
 | `QUALITY_NOT_COMPARED` | Warning: a record compares options and says nothing about a quality that the contract or the product plan names |
 | `NO_QUALITIES` | Warning: a contract brings a new component and does not say what it must be especially good at |
 | `NO_STRENGTHS` | Warning: the product plan does not say what the product must be especially good at |
@@ -299,6 +303,8 @@ No command moves this branch yet. `wz objective --status` gives the first code a
 |---|---|
 | `ENGINE_MISSING` | An outside program of Wizzed is not installed. Run the installer again |
 | `ENGINE_DAMAGED` | Its files are not those of the release. It is not started. Run the installer again |
+| `RULE_UNREADABLE` | A file with a rule could not be tried, for example because its form is wrong. The message of the engine follows |
+| `GIT_FAILED` | Git could not look for comments that switch a rule off, so the rule counts as not tried |
 | `ENGINE_UNKNOWN` | This release has no engine of this name |
 | `ENGINE_UNSUPPORTED` | The engine has no files for this system |
 | `ENGINE_NOT_INSTALLED` | The installer could not bring an engine. Everything else is installed |
