@@ -32,7 +32,7 @@ Something new begins with a skeleton, alone; something that is there begins with
 | `documentation-and-adrs` of addyosmani/agent-skills | In full | Records a decision with its alternatives, and mostly treats other documents. Nothing about how a decision is kept or what it brings |
 | `codebase-design` of mattpocock/skills | In full, with its two further files | A vocabulary for modules and their interfaces, and several agents for alternatives. It decides no question of a product |
 
-None of the three ran against ours. The 30 sessions that were allowed went into the comparison with no skill. So it is **not** shown that ours is better than these.
+None of the three ran against ours. The sessions that were allowed went into the comparison with no skill. So it is **not** shown that ours is better than these.
 
 ## The first comparison, 28 December 2026: better than none, and not good enough
 Model haiku, 3 rounds, 5 cases, 30 sessions. Record: `test/skills/design/trials/2026-12-28.json`. The cases were committed before the first session and stayed as they were until the last one had ended.
@@ -74,7 +74,21 @@ The same model, rounds and cases, from nothing, with the changes above. Record: 
 - **The second and third row were made after the result was known,** so they prove less than the first.
 - **What our text really missed,** in the sessions that were not cut off: one design wrote "risk: R1" instead of the sentence, and one session started a skill about the model in place of ours. Both places in the text are clearer now.
 
-**A third comparison is needed:** the text, the cases and the reader changed, so both columns run again from nothing, 30 sessions. Until then `Tools/check-skills.js` does not pass, and the skill is not released.
+**So the text, the cases and the reader changed,** and both columns ran a third time from nothing.
+
+## The third comparison, 28 December 2026: the skill passes
+The same model, rounds and cases, with the changes above, fixed before the first session. Record: `test/skills/design/trials/2026-12-28-third.json`, joined from five parts in the same way. No session was cut off.
+
+| | Ours | No skill |
+|---|---|---|
+| All five cases | 120 of 123 | 89 of 108 |
+| Only the answers about the three designs, without "started" | 95 of 96 | 77 of 96 |
+
+- **It passes:** each criterion was met in most rounds. Five of them hold only with the skill: the qualities and the threat model for pictures, the threat model and the order of the work for payments, and the order of the work for answers. None is worse with it.
+- **The order of the work is the clearest gain:** right in 6 of 6 plans with the skill, in none of 6 without it.
+- **What was still missed with the skill:** one design for pictures left an answer open, and in 2 of 9 sessions the skill did not start by itself. It started in none of 6 where it should not.
+- **No prevented risk is claimed.** The program that prints the record names some, but no session without the skill took such a risk either.
+- **It is the third try with the same five cases,** and the text was improved after the first two. So the result is a little too good for cases that nobody has seen. Real projects have to show the rest.
 
 ## The engine for rules: ast-grep 0.51.4
 The owner said yes on 28 December 2026. It is the engine `rules` ([0006](0006-engines.md)), 17 MB to fetch on Windows and 9 MB on Linux. It found all four planted breaks in three languages, with the message that names the right way, and was quiet on right code, on a comment and on a text with the same words. It needs no network. Three weaknesses are published; all of them are repaired since 0.51.1. Program code that the settings file of a project names is not loaded: a planted case holds that.
@@ -114,8 +128,19 @@ The owner said yes on 28 December 2026. It is the engine `rules` ([0006](0006-en
 - **The repair came after the result was known,** so its row proves less. "130 days" no longer counts as "30 days", and a curly apostrophe is an apostrophe.
 - **The times were taken on a busy computer,** so only their relation says something: DeepEval needs 23 to 49 seconds only to load.
 - **DeepEval sent nothing with `DEEPEVAL_TELEMETRY_OPT_OUT=1`:** a hook inside Python wrote down each attempt to connect, and there was none. Without the switch the same hook saw one, to a closed port that stood in for its maker.
-- **Not compared yet: a model as judge.** That is the strength of DeepEval in free wording. Its `GEval` asks the model once for each answer, so this set needs 48 calls, and the answers go to the maker of that model. A trial with a stand-in for the model showed that DeepEval itself sends nothing then either. The owner decides about these calls. Until then `core/scored.js` is used.
 - **One person wrote questions, answers and expected words,** and knows our program. That can favour either side.
+
+**Third trial, with a model as judge:** the same 48 answers, `GEval` of DeepEval 4.3.7 in its strict mode, the model haiku. The owner allowed exactly 48 calls; 48 were made, and none failed.
+
+| | Right ones accepted, of 24 | Wrong ones refused, of 24 | Time |
+|---|---|---|---|
+| DeepEval with a model as judge | **24** | **24** | 14 s to load, then 3.8 s for each answer, 195 s for all |
+| `core/scored.js`, repaired, without a model | 14 | 13 | 16 ms for all |
+
+- **DeepEval with a model as judge is chosen for answers in free wording** (the owner, 28 December 2026: "Choose by the result"). It is far better and far slower.
+- **DeepEval itself connected to nothing** in this trial either. The answers do go to the maker of the judging model, and each judged answer costs one call.
+- **It is not built in yet.** It would be a new engine of about 102 MB with its own Python, and a check that calls a model at each run. A new engine needs its own yes (decision O14 of the plan). Until then `core/scored.js` is the check. It keeps the sources, the forbidden words, the runs and the pass mark in any case, because the trial of DeepEval judged only the wording.
+- **What this does not show:** whether the gain comes from DeepEval or from the model. Our own program never had a model as judge. The rule for each kind of question and the three steps of the judge were written by us. One run, one model, and examples of the same person.
 
 ## Limits
 - **Code sees that a question was answered, not whether the answer is good.**

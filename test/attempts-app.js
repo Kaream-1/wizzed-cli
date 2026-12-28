@@ -30,7 +30,13 @@ function start(gap) {
       return end(200, does === 'read' ? { text: note.text } : {});
     });
   });
-  return new Promise(done => server.listen(0, '127.0.0.1', () => done({ address: `http://127.0.0.1:${server.address().port}`, stop: () => new Promise(r => { server.closeAllConnections(); server.close(r); }) })));
+  // Some computers give out ports that `fetch` refuses ("bad port", such as 6000). Then another one.
+  const listen = async () => {
+    await new Promise(r => server.listen(0, '127.0.0.1', r));
+    const refused = await fetch(`http://127.0.0.1:${server.address().port}/sum`).then(() => false, e => e.cause?.message === 'bad port');
+    if (refused) { await new Promise(r => server.close(r)); await listen(); }
+  };
+  return listen().then(() => ({ address: `http://127.0.0.1:${server.address().port}`, stop: () => new Promise(r => { server.closeAllConnections(); server.close(r); }) }));
 }
 
 // Which attempts got through at a started copy: some of ATTEMPTS.
