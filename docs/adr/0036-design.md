@@ -79,6 +79,8 @@ The same model, rounds and cases, from nothing, with the changes above. Record: 
 ## The engine for rules: ast-grep 0.51.4
 The owner said yes on 28 December 2026. It is the engine `rules` ([0006](0006-engines.md)), 17 MB to fetch on Windows and 9 MB on Linux. It found all four planted breaks in three languages, with the message that names the right way, and was quiet on right code, on a comment and on a text with the same words. It needs no network. Three weaknesses are published; all of them are repaired since 0.51.1. Program code that the settings file of a project names is not loaded: a planted case holds that.
 
+**On Linux it is the build for glibc.** The one for musl is not whole by itself, unlike many others of that name: it needs the loader of musl, and Ubuntu could not start it. The test round on Linux showed that.
+
 **A project calls it through `["wz:decision-rules", "rules/page.yml"]`** (`core/kept.js`), not directly. Called directly, 0.51.4 let these pass, each with the result 0:
 
 | What was tried | Now |
