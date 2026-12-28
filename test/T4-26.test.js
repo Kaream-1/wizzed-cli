@@ -86,3 +86,23 @@ test('T4-26 a failure stands until a later commit is proven', async t => {
   p.commit({ 'p-1/a.txt': '3\n' }); await p.prove('p-1');
   assert.equal(p.known(await p.wz('s', 'state'))['p-1'], 'verified');
 });
+
+test('T4-26 a proof holds only for the criteria that the package had then', async t => {
+  const p = await stateProject(t, { packages: { 'p-1': {}, 'p-2': {} } }), file = (id, ...acceptance) => p.packageFiles({ [id]: { acceptance } });
+  const one = { id: 'a1', statement: 'works', proof: 'check:unit' };
+  await p.work('p-1'); await p.work('p-2');
+  // Other words around it, another ID and fewer criteria ask for nothing new.
+  p.commit(p.packageFiles({ 'p-1': { title: 'Another title', acceptance: [{ ...one, id: 'first' }] } }), 'words');
+  assert.deepEqual(p.known(await p.wz(null, 'state')), { 'p-1': 'verified', 'p-2': 'verified' });
+  // One more demand with the same check: that check passed before anybody asked for this.
+  p.commit(file('p-1', one, { id: 'a2', statement: 'also works with two', proof: 'check:unit' }), 'one more demand');
+  let r = await p.wz(null, 'state');
+  assert.deepEqual([p.known(r), r.data.packages[0].finished], [{ 'p-1': 'out_of_date', 'p-2': 'verified' }, false]);
+  p.handoff('p-1', 'state: finished\n');
+  r = await p.wz(null, 'state');
+  const about = x => x.data.differences.filter(d => d.package === 'p-1'); // The two commits that changed package files are questions of their own.
+  assert.deepEqual(about(r).map(d => d.kind), ['evidence_outdated']); assert.match(about(r)[0].message, /older than what it asks for now: a2/);
+  // The same check at a commit that asks for it proves it.
+  r = await p.wz(null, 'state', 'p-1', '--verify');
+  assert.deepEqual([p.known(r), about(r)], [{ 'p-1': 'verified' }, []], JSON.stringify(r.errors));
+});

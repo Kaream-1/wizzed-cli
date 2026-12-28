@@ -122,13 +122,14 @@ async function entriesOf({ root, profile, target }, facts, stop, saved) {
 const line = e => `- ${e.text} [${e.known}; ${e.source}; ${short(e.commit)}]\n`, title = section => `\n## ${section}\n`;
 
 // `task` is the fixed text of the step; the limit holds for both together. `stop`: why the run before stopped, { message } or null. `saved`: a checkpoint, see core/checkpoint.js
+// `limit`: tokens, less than usual where an agent takes only a short text
 // → { text, tokens, entries, leftOut }
-async function build(at, facts, { task = '', stop = null, saved = null } = {}) {
+async function build(at, facts, { task = '', stop = null, saved = null, limit = LIMIT } = {}) {
   const all = await entriesOf(at, facts, stop, saved), note = n => n ? `\nLeft out because space is short: ${n} ${n === 1 ? 'entry' : 'entries'}. Search for more yourself.\n` : '';
   const taken = all.filter(e => e.fixed), sections = new Set(taken.map(e => e.section));
   let size = Buffer.byteLength(task) + [...sections].reduce((n, s) => n + Buffer.byteLength(title(s)), 0) + taken.reduce((n, e) => n + Buffer.byteLength(line(e)), 0) + Buffer.byteLength(note(all.length));
-  const room = LIMIT * 4 - 4; // Under the limit, not at it.
-  if (size > room) throw new WzError(EXIT.notReady, 'PACKAGE_TOO_LARGE', `Goal, open criteria, contradictions and failed approaches of ${facts.name} alone need ${Math.ceil(size / 4)} tokens. There is room for less than ${LIMIT}`, 'Split the package');
+  const room = limit * 4 - 4; // Under the limit, not at it.
+  if (size > room) throw new WzError(EXIT.notReady, 'PACKAGE_TOO_LARGE', `Goal, open criteria, contradictions and failed approaches of ${facts.name} alone need ${Math.ceil(size / 4)} tokens. There is room for less than ${limit}`, 'Split the package');
   for (const e of all) if (!e.fixed) {
     const more = Buffer.byteLength(line(e)) + (sections.has(e.section) ? 0 : Buffer.byteLength(title(e.section)));
     if (size + more > room) continue;

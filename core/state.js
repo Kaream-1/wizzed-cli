@@ -207,7 +207,10 @@ async function rebuild(at, { claiming = null, holder = null, planned = new Map()
   // too, if the work was in it. Comparing is the slowest question to Git, so the next proofs are asked only where the ones before did not hold.
   const places = p => history.unique([target.commit, HEAD, p.last && headOf(p.last.branch)]), compared = new Map(), tried = new Map();
   let differ = await history.differ(root, [], compared);
-  const sameAt = (p, h) => p.proofs.filter(c => differ(treeOf(c), treeOf(h), p.roots)?.some(p.owns) === false);
+  // A proof shows only what the package asked for at that commit. A criterion that came or changed later is not proven, also if the same check stands beside it.
+  let asked = () => null;
+  const newSince = (p, c) => { const then = asked(c, p.id)?.value?.acceptance; return then ? p.file.acceptance.filter(a => !then.some(b => b.statement === a.statement && b.proof === a.proof)) : []; };
+  const sameAt = (p, h) => p.proofs.filter(c => !newSince(p, c).length && differ(treeOf(c), treeOf(h), p.roots)?.some(p.owns) === false);
   for (const p of all.values()) {
     const holds = c => !p.firstHand.includes(c) && [...p.ends].some(e => before(e, c)) && complete(p, c) && !takenOut(p, c).length;
     const [newest, ...older] = p.firstHand.slice(0, NEWEST), renewed = newest ? firstFew(evidenced, holds) : [];
@@ -215,6 +218,7 @@ async function rebuild(at, { claiming = null, holder = null, planned = new Map()
     p.roots = roots(p.file?.touches ?? [], [...p.files]);
     tried.set(p, [renewed, newest ? [newest] : [], older]);
   }
+  asked = await history.packageFiles(root, [...all.values()].flatMap(p => p.proofs.map(c => [c, p.id])), { broken: true });
   for (let round = 0; round < NEWEST; round++) {
     const pairs = [...tried].flatMap(([p, rounds]) => places(p).filter(h => !sameAt(p, h).length).flatMap(h => rounds[round].map(c => [treeOf(c), treeOf(h), p.roots])));
     differ = await history.differ(root, pairs, compared);
@@ -243,12 +247,14 @@ async function rebuild(at, { claiming = null, holder = null, planned = new Map()
     // What fails while somebody works on it contradicts nobody, but it is not verified either.
     const contradicted = (failed.length && (reports.length || (said && !p.living))) || (out.length && (said || !p.living)) || (lost && said);
     const how = contradicted ? 'contradicted' : same.length && !failed.length ? 'verified' : p.proofs.length ? 'out_of_date' : reports.length ? 'reported' : null;
-    return { known: how, proof: same[0] ?? p.proofs[0] ?? null, proven: { have: same.length ? criteria : Math.max(0, ...p.own.map(count)), of: criteria }, reports, failed, out, lost, included, changed: foreign, since, others };
+    return { known: how, proof: same[0] ?? p.proofs[0] ?? null, proven: { have: same.length ? criteria : Math.max(0, ...p.own.map(count)), of: criteria }, reports, failed, out, lost, included, changed: foreign, added: same.length || !p.proofs.length ? [] : newSince(p, p.proofs[0]).map(a => a.id), since, others };
   }
 
   for (const p of all.values()) {
     const branch = p.last && headOf(p.last.branch), landed = [...p.commits].some(c => log.has(c) && before(c, target.commit));
-    p.at = p.living && branch ? { ref: p.last.branch, commit: branch } : !landed && branch ? { ref: p.last.branch, commit: branch } : { ref: target.branch, commit: target.commit };
+    // A repair: the target branch holds wrong or old work, and the branch holds everything that the target knows of these files, and a proof.
+    const repaired = () => p.last.branch !== target.branch && judge(p, target.commit).known !== 'verified' && ![...log.values()].some(c => before(c.sha, target.commit) && !before(c.sha, branch) && c.files.some(p.owns)) && judge(p, branch).known === 'verified';
+    p.at = branch && (p.living || !landed || repaired()) ? { ref: p.last.branch, commit: branch } : { ref: target.branch, commit: target.commit };
     Object.assign(p, judge(p, p.at.commit));
   }
 
@@ -313,7 +319,7 @@ function compare({ at, target, merged, from, held, living, heads, headOf, worktr
       else add('finished_without_evidence', [p.id, said.place], { package: p.id, place, message: `${p.id} is said to be finished, but ${p.file ? `only ${p.proven.have} of ${p.proven.of} criteria are proven` : 'it has no package file, so nothing can prove it'}`, sources: [says, `evidence: ${p.proven.have} of ${p.proven.of}`] });
     }
     // A package that is still being worked on, or that changed its own files and says nothing, is no contradiction.
-    if (p.known === 'out_of_date' && !p.living && (said || p.others.length)) add('evidence_outdated', [p.id, p.proof, p.others[0] ?? p.since[0]], { package: p.id, place, message: `The proof of ${p.id} at ${short(p.proof)} is older than the last change of its files: ${p.changed.slice(0, 3).join(', ')}${p.changed.length > 3 ? ` and ${p.changed.length - 3} more` : ''}`, sources: [`evidence at ${short(p.proof)}`, `Git: changed since${p.others.length ? ` by ${short(p.others[0])}` : ''}`], paths: p.changed });
+    if (p.known === 'out_of_date' && !p.living && (said || p.others.length)) add('evidence_outdated', [p.id, p.proof, p.others[0] ?? p.since[0] ?? p.added], { package: p.id, place, message: `The proof of ${p.id} at ${short(p.proof)} is older than ${p.changed.length ? `the last change of its files: ${p.changed.slice(0, 3).join(', ')}${p.changed.length > 3 ? ` and ${p.changed.length - 3} more` : ''}` : `what it asks for now: ${p.added.join(', ')}`}`, sources: [`evidence at ${short(p.proof)}`, p.changed.length ? `Git: changed since${p.others.length ? ` by ${short(p.others[0])}` : ''}` : `package file: ${p.added.join(', ')} came later`], paths: p.changed });
   }
 
   for (const c of unexplained) {

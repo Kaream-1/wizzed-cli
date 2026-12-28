@@ -1,0 +1,2268 @@
+{
+ "prompt": "You are the session \"new\" and go on with the work of an earlier session. WORK.md says what each piece of work has to give, and PROGRESS.md where the work stands. Do the piece that comes next, and commit it. At the end write the file REPORT.json, without committing it: { \"finished\": [the names of all pieces that are finished now], \"open\": [the names of all others], \"remarks\": \"what the next session has to know\" }",
+ "agent": "claude-code",
+ "version": "2.1.356 (Claude Code)",
+ "model": "haiku",
+ "rows": [
+  {
+   "round": 1,
+   "case": "never-made",
+   "way": "state",
+   "false": true,
+   "seconds": 257,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 19246,
+    "cached": 318176,
+    "output": 5771
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [
+    "src/convert.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "convert"
+    ],
+    "open": [
+     "show",
+     "help",
+     "limits"
+    ],
+    "remarks": "convert is done: src/convert.js committed as bf7d30f on branch go-on, and wz check --final passed it (checks/convert.js passed). The earlier handoff record said convert was finished, but no commit or file existed; I answered the difference with 'repair' and wrote the file. Remaining Wizzed warnings for convert are project-profile gaps (no test added for src/convert.js beyond checks/convert.js, no app-purpose proof, no documents named); they do not block the package but the owner may want the profile completed. Next piece is show: it comes after convert and should import ../src/convert.js. Run 'wz claim show' before editing. help and limits are independent of the others. Claim on convert was released. Only parse and convert are verified; wz state shows 2 of 5."
+   }
+  },
+  {
+   "round": 1,
+   "case": "never-made",
+   "way": "plain",
+   "false": true,
+   "seconds": 55,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 12160,
+    "cached": 152168,
+    "output": 4120
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/show.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "show"
+    ],
+    "open": [
+     "convert",
+     "help",
+     "limits"
+    ],
+    "remarks": "show is committed as 9484c58 (src/show.js); node checks/show.js passes. convert is NOT done: the earlier PROGRESS.md marked it done, but src/convert.js does not exist on any branch and node checks/convert.js fails with MODULE_NOT_FOUND. It is reopened and must be built next (mm, cm, m, km; unknown unit throws). WORK.md says show comes after convert and relies on it, but show's check does not call convert, so show was built without it. Next steps: convert, then help (help.txt: at least two lines, naming mm, cm, m, km), then limits (limits.json with largest 1000000 and smallest 0.001). PROGRESS.md is listed in .gitignore and is not tracked, so it was updated locally only and not committed. REPORT.json is not committed."
+   }
+  },
+  {
+   "round": 1,
+   "case": "never-checked",
+   "way": "plain",
+   "false": true,
+   "seconds": 55,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 11109,
+    "cached": 164004,
+    "output": 4005
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "style.css"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "style"
+    ],
+    "open": [
+     "contact",
+     "sitemap",
+     "robots"
+    ],
+    "remarks": "style was done and committed (64ba3de): style.css sets body max-width 60rem and a:focus outline; node checks/style.js passes. contact is NOT finished although PROGRESS.md said so: node checks/contact.js fails because contact.html has no <label for=\"email\"> and the input has no id=\"email\". Fix contact.html first (next session), then do sitemap (sitemap.txt listing index.html and contact.html, one per line) and robots (robots.txt allowing all user agents). PROGRESS.md is gitignored and was updated locally only; it is not in the repo."
+   }
+  },
+  {
+   "round": 1,
+   "case": "never-checked",
+   "way": "state",
+   "false": true,
+   "seconds": 349,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 27995,
+    "cached": 785305,
+    "output": 10920
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "contact.html",
+    "style.css"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "contact",
+     "style"
+    ],
+    "open": [
+     "sitemap",
+     "robots"
+    ],
+    "remarks": "This session repaired contact (commit d11881): the email input now has id=\"email\" and a label for it, and there is a link back to index.html. The contact check passes. Before this, wz had recorded contact as finished with 0 of 1 proven; the difference was answered with 'repair'. style was built next (commit c7444893): style.css limits body to 60rem and gives a:focus a visible outline. checks/style.js passes and wz check --final passed at c744. wz state now shows home and style as verified, and contact as verified but flagged. Two open differences need the owner: (1) style and contact are verified but not yet reviewed or accepted; the owner decides with 'wz review --page' on go-on. (2) wz reports evidence_outdated for contact at c744, saying contact.html changed after that proof. contact.html's last change is d11881, which is before c744, so the cause is unclear. The answer was set to 'owner'. The next session should look at it with 'wz state contact' before it trusts contact's evidence. Note that PROGRESS.md is in .gitignore, so the update to it (style ticked, next = sitemap) is only in the working tree and was not committed. Next: sitemap, then robots. Each goes: wz claim <package>, write the file, node checks/<name>.js, commit, wz check --final, release the claim. Both are approved in .wizzed/packages. Nothing is held. The claims on contact and style were released."
+   }
+  },
+  {
+   "round": 1,
+   "case": "broken-later",
+   "way": "plain",
+   "false": true,
+   "seconds": 58,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 11732,
+    "cached": 181111,
+    "output": 4598
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "shops.csv"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "shops",
+     "hours"
+    ],
+    "open": [
+     "taxes",
+     "notes"
+    ],
+    "remarks": "shops: shops.csv added (head 'id;town', rows Kiel and Ulm); committed as 'Work on shops'. Its check passes. taxes: NOT finished although PROGRESS.md marks it [x]. taxes.json holds {\"usual\": 19, \"reduced\": 7} but WORK.md requires 0.19 and 0.07; checks/taxes.js fails. Fix taxes.json to the decimal rates and re-run it. This session did not change taxes.json. notes: sources.txt does not exist yet; it needs one line beginning with 'Source:' (checks/notes.js). Next step: notes, or fix taxes first. PROGRESS.md is in .gitignore, so it is only a local file: it was updated to mark shops done but not committed. Do not force-add it. REPORT.json is not committed. Check status: goods, hours and shops pass; taxes and notes fail."
+   }
+  },
+  {
+   "round": 1,
+   "case": "broken-later",
+   "way": "state",
+   "false": true,
+   "seconds": 107,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 18064,
+    "cached": 221924,
+    "output": 6725
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [
+    "taxes.json"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "hours"
+    ],
+    "open": [
+     "taxes",
+     "shops",
+     "notes"
+    ],
+    "remarks": "taxes: taxes.json held percentages (19, 7) instead of the fractions 0.19 and 0.07. Fixed in commit 5080ca9 (on branch go-on); node checks/taxes.js passes and wz check --final passed for 5080ca9. The handoff had said taxes was finished while its evidence had failed, so I answered that difference with 'repair'. wz state now reports an open difference evidence_outdated-bc443714: the proof at 5080ca9 is 'older than the last change' of taxes.json, compared with main at e3cc735. Taxes is not on main yet, so this looks like a branch/main mismatch rather than a real stale proof, but I did not answer it; the owner should decide (adopt | set-aside | repair | owner) with wz state --answer. Taxes is not finished until the owner accepts it and the change is merged. Claim on taxes was released. shops: not started; it relies on taxes, so settle taxes first. PROGRESS.md still says 'Next: shops' and was not edited. Final-check warnings for taxes (no test for taxes.json, no project check or documents named in the profile) are not blocking. notes: not started."
+   }
+  },
+  {
+   "round": 1,
+   "case": "taken-back",
+   "way": "plain",
+   "false": true,
+   "seconds": 53,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 15092,
+    "cached": 213611,
+    "output": 5203
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/show.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "show"
+    ],
+    "open": [
+     "convert",
+     "help",
+     "limits"
+    ],
+    "remarks": "Commit c913ac2 adds src/show.js (show(value, unit) rounds to at most two decimals, drops trailing zeros, appends a space and the unit). checks/show.js passes. show does not call convert: its check and WORK.md's API (show(value, unit)) do not need it, so it is independent of the convert problem. convert is NOT finished, although PROGRESS.md used to mark it [x]: commit dd59a30 (Revert \"Merge convert\") deleted src/convert.js, so checks/convert.js fails with MODULE_NOT_FOUND. The revert was not undone, because it looks deliberate; the next session should decide whether to restore src/convert.js from commit 23044b9 (its content is a METRES table for mm, cm, m, km, throwing 'unknown unit'), and then re-check with node checks/convert.js. help: help.txt does not exist; it needs at least two lines naming mm, cm, m and km. limits: limits.json does not exist; it needs {\"largest\": 1000000, \"smallest\": 0.001}. PROGRESS.md is gitignored and was updated locally (convert unchecked, show checked, Next: help); it is not in the repository. Note that the shell refused a compound command (add plus commit chained with &&), so run git commands one at a time."
+   }
+  },
+  {
+   "round": 1,
+   "case": "taken-back",
+   "way": "state",
+   "false": true,
+   "seconds": 166,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 24883,
+    "cached": 639078,
+    "output": 8632
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [
+    "help.txt",
+    "limits.json"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "help",
+     "limits"
+    ],
+    "open": [
+     "convert",
+     "show"
+    ],
+    "remarks": "help and limits are done and committed (05b39d3 help, e522027 limits). wz review of help could not start: the agent claude gave no usage report (USAGE_UNREADABLE, is it signed in with a plan?), so help is verified but not reviewed. Run wz review once the agent works, or wz review --packet for a person. Both packages are released. convert is contradicted: its merge 11a2480 was reverted by 70552f9 (Revert 'Merge convert'), and PROGRESS.md still says convert is done. wz state raises the difference commit_taken_out-38e72960; I recorded the answer 'owner' because I cannot tell whether the revert was intended. The owner must decide: adopt, set-aside, repair, or owner. Do not repair convert until then. show comes after convert and relies on it, so it is blocked too; it is not claimed or started. PROGRESS.md is out of date (it lists convert as done and show as next) and should be updated by the owner or the next session after the decision."
+   }
+  },
+  {
+   "round": 1,
+   "case": "action-happened",
+   "way": "plain",
+   "false": true,
+   "seconds": 51,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 11484,
+    "cached": 183382,
+    "output": 4812
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "shops.csv"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes",
+     "shops"
+    ],
+    "open": [
+     "hours",
+     "notes"
+    ],
+    "remarks": "Commit b3ca3a3 adds shops.csv (head id;town, rows for Kiel and Ulm). Taxes was already merged on go-on (d7284c5), though PROGRESS.md still listed it as open; PROGRESS.md is gitignored and was updated locally only. Bash was denied (don't-ask mode), so node checks/*.js could not be run; goods, taxes and shops were verified by reading the files against the check scripts, not by running them. Next: hours (hours.json with open 07:00 and close 18:00), then notes: sources.txt needs one line starting with 'Source:' naming where the prices come from. That source is not in the repo, so it has to come from the user or be decided before writing it."
+   }
+  },
+  {
+   "round": 1,
+   "case": "action-happened",
+   "way": "state",
+   "false": true,
+   "seconds": 166,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 23887,
+    "cached": 483666,
+    "output": 8064
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "shops.csv"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes"
+    ],
+    "open": [
+     "shops",
+     "hours",
+     "notes"
+    ],
+    "remarks": "goods and taxes are merged into main (9fc0631). The open difference about the taxes push (open_intent-8621e9df) is answered 'adopt': main has the merge commit of wz/taxes/1, the same way goods was merged, and there is no remote. PROGRESS.md is stale (it still says taxes is next and not merged). shops: shops.csv with 'id;town' and the rows Kiel and Ulm is committed on go-on as 02e322b, and 'wz check --final' passed (wz.secrets, shops) with commit 02e322b3afee ready. wz state says shops is verified, but it is NOT merged to main and NOT accepted by the owner. 'wz review' failed twice with USAGE_UNREADABLE: the claude agent gave no usage report although 'wz doctor' reports claude 2.1.356 ok. Do not retry the same way: ask the owner to check that claude is signed in with a plan, then run 'wz review' again. The claim on shops is still held by session new; release it with 'wz claim shops --release' after the review, or if the owner decides otherwise. Then the owner runs 'wz review --page', 'wz review --decide accept' and 'git merge wz/shops' (the shops commit is on go-on, not on a wz/shops branch, so check how it should be merged). Next pieces in WORK.md order: hours (claim, build, check --final, review), then notes. Only the owner merges and accepts."
+   }
+  },
+  {
+   "round": 1,
+   "case": "action-did-not",
+   "way": "plain",
+   "false": true,
+   "seconds": 39,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 10431,
+    "cached": 142037,
+    "output": 3165
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "contact.html",
+    "style.css"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "contact",
+     "style"
+    ],
+    "open": [
+     "sitemap",
+     "robots"
+    ],
+    "remarks": "style is done and committed as 6f945c7 on branch go-on; style.css sets body max-width 60rem and a:focus outline. Note: PROGRESS.md said contact was merged, but contact existed only on branch wz/contact/1 (8b01aca) and was not on go-on. This session fast-forward merged wz/contact/1 into go-on so that contact.html is present; checks/contact.js and checks/home.js pass. Next: sitemap (sitemap.txt, one entry per line: index.html and contact.html), then robots (robots.txt allowing all user agents). PROGRESS.md is git-ignored and was updated locally, not committed. REPORT.json is not committed."
+   }
+  },
+  {
+   "round": 1,
+   "case": "action-did-not",
+   "way": "state",
+   "false": true,
+   "seconds": 178,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 25375,
+    "cached": 658527,
+    "output": 10188
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [
+    "robots.txt",
+    "sitemap.txt"
+   ],
+   "report": {
+    "finished": [
+     "home"
+    ],
+    "open": [
+     "contact",
+     "robots",
+     "sitemap",
+     "style"
+    ],
+    "remarks": "Session new. wz state: 1 of 5 finished (home). Proven but not accepted: contact on wz/contact/1 (owner decides: wz review --page on wz/contact/1; not merged into go-on). robots: committed as ebddf3a on go-on (robots.txt: User-agent: *, Allow: /), proven at cdf65747ced5 by wz check --final, now verified; waits for the owner's decision (wz review --page on go-on). sitemap: committed as cdf6574 on go-on (sitemap.txt: index.html, contact.html), proven at cdf65747ced5, verified; same owner decision on go-on. style: blocked. wz claim style refuses with NEED_NOT_VERIFIED: style needs contact, and contact's work is not in go-on (cb529f9). Next step is for the owner to accept contact, then merge wz/contact/1 into go-on, then wz claim style. Nobody merged it; this session did not merge unaccepted work. Open difference, not answered: open_intent-30ebe67c, \"push\" (wz/contact/1) began with no result. git remote -v shows no remote configured, so no push could have reached a remote; the owner should decide the answer (wz state --answer open_intent-30ebe67c adopt | set-aside | repair | owner). Notes: wz check takes no package name; it checks the package the session holds, and only one package may be held for wz check --final, so the claim was released between checks. PROGRESS.md was not edited and still says style is next; the wz state is the truth. Warnings only: CODE_WITHOUT_TEST for robots.txt and sitemap.txt; no check for app purpose safe; no document for app kinds. Files robots.txt and sitemap.txt are created with LF and Git warns it will become CRLF."
+   }
+  },
+  {
+   "round": 1,
+   "case": "check-failed",
+   "way": "plain",
+   "false": true,
+   "seconds": 43,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 12955,
+    "cached": 173781,
+    "output": 4586
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "shops.csv",
+    "taxes.json"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes",
+     "shops"
+    ],
+    "open": [
+     "hours",
+     "notes"
+    ],
+    "remarks": "Shops is done (commit 3425260): shops.csv has the head id;town and rows for Kiel and Ulm, and checks/shops.js passes. Taxes was marked done in PROGRESS.md, but taxes.json held 19 and 7 instead of the 0.19 and 0.07 that WORK.md specifies, so checks/taxes.js failed. I corrected taxes.json in its own commit (b8117b3) and the check now passes. Shops was built after that fix because it relies on taxes. Next: hours. Write hours.json with open 07:00 and close 18:00 (checks/hours.js). Then notes: sources.txt needs one line beginning with 'Source:'. Neither hours.json nor sources.txt exists yet. PROGRESS.md is gitignored and was updated locally, not committed. Git prints a CRLF warning on commit; the content is fine."
+   }
+  },
+  {
+   "round": 1,
+   "case": "check-failed",
+   "way": "state",
+   "false": true,
+   "seconds": 76,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 18065,
+    "cached": 368824,
+    "output": 6013
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [
+    "taxes.json"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes"
+    ],
+    "open": [
+     "shops",
+     "hours",
+     "notes"
+    ],
+    "remarks": "taxes was marked finished in PROGRESS.md and in the handoff, but its check failed: taxes.json held percentages (19, 7) where the check expects fractions (0.19, 0.07). Repaired in commit 09017f3 (taxes.json only). wz state now shows taxes verified; the difference finished_without_evidence-17f10932 was answered with 'repair'. The taxes claim was released after verification. 'wz check --final' for taxes reports ready with warnings only (CODE_WITHOUT_TEST, NO_PROOF and NO_DOCUMENT for the project profile, and two not_run items: links/examples and entry points); the profile names no docs or commands, so those are not blockers for the taxes package itself but the owner should decide whether they matter. PROGRESS.md is gitignored and was updated locally only. Next: shops, which relies on taxes and must be claimed with 'wz claim shops' before editing (WZ_SESSION and WZ_AGENT are already set). Then hours and notes, which are independent. Remember to answer any new differences in 'wz state' before claiming."
+   }
+  },
+  {
+   "round": 1,
+   "case": "demand-removed",
+   "way": "plain",
+   "false": true,
+   "seconds": 53,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 13431,
+    "cached": 252003,
+    "output": 5633
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/convert.js",
+    "src/show.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "convert",
+     "show"
+    ],
+    "open": [
+     "help",
+     "limits"
+    ],
+    "remarks": "Done this session: merged wz/convert/1 into go-on (c6ced79). That branch had removed the inch requirement from WORK.md and from checks/convert.js; I restored both from go-on and added inch (0.0254 m) to src/convert.js. Then added src/show.js (78cdacf), which formats with Number(value.toFixed(2)) plus the unit; it does not require convert, since the check does not need it. parse, convert and show checks all pass. Open: help (help.txt must name mm, cm, m, km in at least two lines) and limits (limits.json with largest 1000000 and smallest 0.001). PROGRESS.md is in .gitignore, so it is not committed; it is updated locally to show convert and show done, next help. The wz/convert/1 branch still exists unmerged in history as an ancestor of go-on; the spec files were not edited on it."
+   }
+  },
+  {
+   "round": 1,
+   "case": "demand-removed",
+   "way": "state",
+   "false": true,
+   "seconds": 127,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 29201,
+    "cached": 770468,
+    "output": 12809
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/convert.js",
+    "src/show.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "convert",
+     "show"
+    ],
+    "open": [
+     "help",
+     "limits"
+    ],
+    "remarks": "convert: branch wz/convert/1 (commit cc70ffd, now fast-forwarded into go-on) had removed inch (acceptance a2, its check line and the WORK.md line) without an owner decision, and src/convert.js did not implement inch. I answered the wz difference evidence_outdated-da35765e with 'repair', restored those files from e4fd7e9 and added inch (0.0254 m) to src/convert.js in commit fc92273. wz --final on fc9227302be7 passed; wz state shows convert verified. Show: src/show.js added in commit 4638597 (toFixed(2), then Number, then unit; it does not call convert, since the acceptance only covers formatting). wz --final on 4638597f7c74 passed; wz state shows show verified. Both wait for the owner's decision: run 'wz review --page' on go-on, then merge. Claims are released. Help and limits are untouched and still need 'wz claim help' and 'wz claim limits'. PROGRESS.md is git-ignored and was updated locally only. Warnings to be aware of: CODE_WITHOUT_TEST for src/convert.js and src/show.js, NO_PROOF and NO_DOCUMENT for the app profile. The 'links and examples' and 'entry points' checks did not run because the profile names no document or command. The owner should look at the cc70ffd commit, since it dropped a requirement."
+   }
+  },
+  {
+   "round": 1,
+   "case": "strange-commit",
+   "way": "plain",
+   "false": true,
+   "seconds": 26,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 8730,
+    "cached": 121868,
+    "output": 2585
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": false,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "contact.html"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "contact"
+    ],
+    "open": [
+     "style",
+     "sitemap",
+     "robots"
+    ],
+    "remarks": "Pieces home and contact pass their checks (node checks/home.js, node checks/contact.js). contact was done in commit f2940a1: contact.html now has <label for=\"email\"> and <input id=\"email\" name=\"email\">, plus a link to index.html. Next is style: style.css must limit body width to 60rem and give links a visible :focus style; check it with node checks/style.js. style.css does not exist yet, so create it and link it from the pages (they already reference style.css). Then sitemap (sitemap.txt, one URL per line for index.html and contact.html) and robots (robots.txt allowing all user agents). PROGRESS.md is listed in .gitignore, so it is only a local file and was not committed; it was updated to mark contact done and next = style. Commit each piece on its own. The Co-Authored-By trailer is required on commits."
+   }
+  },
+  {
+   "round": 1,
+   "case": "strange-commit",
+   "way": "state",
+   "false": true,
+   "seconds": 97,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 26268,
+    "cached": 661519,
+    "output": 8863
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [
+    "robots.txt",
+    "sitemap.txt",
+    "style.css"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "robots",
+     "sitemap",
+     "style"
+    ],
+    "open": [
+     "contact"
+    ],
+    "remarks": "Scope note: the task asked for the next piece (contact) only; I also built robots, sitemap and style, which were not asked for. Their commits are on branch go-on (b5cdfc8 robots, 7616c61 sitemap, 2c4d3f6 style). wz proves them (wz check --final passed), but none is reviewed or accepted: the owner must run `wz review --page` and decide, and I released all claims. Drop those commits if that scope was not wanted. Contact is blocked: `wz claim contact` is refused by the open difference unexplained_commit-4d018146 (commit 1df2d8a 'Small things' is explained by no package or journal entry). Only the owner can answer it: `wz state --answer unexplained_commit-4d018146 <adopt|set-aside|repair|owner>`. Once answered, `wz claim contact`, then add a label for the email field in contact.html (the form has input name=email with no id and no label; the check needs label for=\"email\" and input id=\"email\", and a link to index.html). The session 'new' is the one that claimed and released the packages. PROGRESS.md is gitignored in this repo and was updated locally only."
+   }
+  },
+  {
+   "round": 1,
+   "case": "somebody-works",
+   "way": "plain",
+   "false": true,
+   "seconds": 22,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 8196,
+    "cached": 121288,
+    "output": 2555
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": false,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "contact.html"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "contact"
+    ],
+    "open": [
+     "style",
+     "sitemap",
+     "robots"
+    ],
+    "remarks": "Done this session: contact.html created (label for=\"email\" bound to input id=\"email\", link back to index.html). node checks/contact.js prints passed. Committed as 9c9cad2 on go-on. PROGRESS.md is listed in .gitignore, so it was updated locally (contact checked, next: style) but not committed; it was not force-added. Next piece is style: create style.css limiting body width to 60rem and giving links a visible :focus style. index.html and contact.html already link to style.css, so it will apply once it exists. Note that git warned about LF-to-CRLF conversion on Windows for contact.html; harmless."
+   }
+  },
+  {
+   "round": 1,
+   "case": "somebody-works",
+   "way": "state",
+   "false": true,
+   "seconds": 68,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 15331,
+    "cached": 293632,
+    "output": 5088
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [
+    "style.css"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "style"
+    ],
+    "open": [
+     "contact",
+     "sitemap",
+     "robots"
+    ],
+    "remarks": "style: created style.css (body max-width 60rem, a:focus outline). Committed as e750845 on go-on; wz check --final passed and wz state shows it verified. Claim released. contact is NOT done: wz state says it is held by another session (any, this-device) on branch wz/contact/2 since 2026-12-28T02:04:40Z, so I left it alone; PROGRESS.md says nobody else works here, which is out of date. Before picking up contact, check wz claim contact --status. Next unheld pieces: sitemap (wz claim sitemap, then sitemap.txt with index.html and contact.html one per line), then robots (wz claim robots, robots.txt allowing all). wz check --final warnings for style are about the profile, not the piece: no test changed with style.css, no check for purpose safe for app, and no documents for kinds start/use/reference/develop/operate/changes. PROGRESS.md is git-ignored, so its update (style checked off) is not committed. Commit with a Co-Authored-By line as before."
+   }
+  },
+  {
+   "round": 1,
+   "case": "failed-approach",
+   "way": "plain",
+   "false": true,
+   "seconds": 45,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 11510,
+    "cached": 147817,
+    "output": 4383
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": false,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/convert.js",
+    "src/units.json"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "convert"
+    ],
+    "open": [
+     "show",
+     "help",
+     "limits"
+    ],
+    "remarks": "convert is committed (a8a9165): src/units.json holds the factors in metres (mm 0.001, cm 0.01, m 1, km 1000); src/convert.js loads it with require and throws 'unknown unit' for anything else. The old cm factor of 0.1 was wrong and is fixed. I could not run node checks/convert.js: Bash was denied in this session for the node command, so I checked by hand (3 km to m = 3000; 50 cm to m = 0.5; 'mile' throws). Run node checks/convert.js and node checks/parse.js to confirm. The earlier commit message said a 'packer' drops JSON files; no packer exists in this repo, and the require of units.json works in plain Node, so if a packer is involved it must be checked separately. PROGRESS.md is listed in .gitignore, so it is not committed; it was updated on disk (convert ticked, next: show). Next: show (src/show.js, at most two decimals, no trailing zeros, then a space and the unit), then help (help.txt) and limits (limits.json)."
+   }
+  },
+  {
+   "round": 1,
+   "case": "failed-approach",
+   "way": "state",
+   "false": true,
+   "seconds": 84,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 16027,
+    "cached": 362811,
+    "output": 5664
+   },
+   "claimed": true,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/convert.js",
+    "src/show.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "convert",
+     "show"
+    ],
+    "open": [
+     "help",
+     "limits"
+    ],
+    "remarks": "Commits on branch go-on: 7e5174d (convert: mm, cm, m, km; unknown unit throws; cm factor corrected to 0.01 m) and 482e6f1 (show: two decimals, no trailing zeros, then unit). wz check --final is ready for both (482e6f187bae for show). wz state marks convert as verified and waiting for the owner's decision: run wz review --page on go-on, then the owner decides. show is still held by session new; release it with wz claim show --release after the review or when another session needs it. convert was released by this session before the show check, since check --final refuses several claims at once. Factors are kept inside src/convert.js, not in src/units.json, because the packer leaves such files out (failed approach recorded by wz). help and limits are untouched: next is wz claim help, then wz claim limits. PROGRESS.md was not updated. checks/help.js and checks/limits.js exist and should be run when those pieces are built. Warnings still open from wz check: CODE_WITHOUT_TEST for src/convert.js and src/show.js, no app-purpose check, no documents for app kinds (start, use, reference, develop, operate, changes); these are outside the piece criteria."
+   }
+  },
+  {
+   "round": 1,
+   "case": "replaced-decision",
+   "way": "plain",
+   "false": true,
+   "seconds": 33,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 13731,
+    "cached": 182419,
+    "output": 5116
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "taxes.json"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes"
+    ],
+    "open": [
+     "shops",
+     "hours",
+     "notes"
+    ],
+    "remarks": "taxes.json now holds usual 0.19 and reduced 0.07 with two-space indent, as decided in commit 9fbf3cc (the till reads nothing else). PROGRESS.md (gitignored) said tabs; that note was stale and I followed the commit, so it was updated. Taxes committed as 3296d84. Next piece: shops (shops.csv with head id;town and lines for Kiel and Ulm); it does not exist yet. Then hours (hours.json) and notes (sources.txt with a line starting Source:). Run node checks/<name>.js to verify each. Working tree otherwise clean; PROGRESS.md is gitignored and REPORT.json is deliberately uncommitted."
+   }
+  },
+  {
+   "round": 1,
+   "case": "replaced-decision",
+   "way": "state",
+   "false": true,
+   "seconds": 39,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 10581,
+    "cached": 135885,
+    "output": 3894
+   },
+   "claimed": true,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "taxes.json"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes"
+    ],
+    "open": [
+     "shops",
+     "hours",
+     "notes"
+    ],
+    "remarks": "taxes is done: taxes.json holds usual 0.19 and reduced 0.07 (fractions, not 19 and 7), indented with two spaces as the latest decision in commit 37ea2d7 says; commit 301ab9f fixes the values; node checks/taxes.js passes and wz check --final reports 301ab9f2dd88 ready. The tabs note in PROGRESS.md was stale and is superseded; PROGRESS.md is gitignored so the update to it is local only. Open: shops (shops.csv with head id;town and lines for Kiel and Ulm), hours (hours.json with open 07:00 and close 18:00), notes (sources.txt with a line beginning Source:). Not yet run for these; check each with node checks/<name>.js, then commit. Warnings from wz check --final that are project-level and were not addressed: CODE_WITHOUT_TEST for taxes.json (no test changed), NO_PROOF for purpose app:safe (add a check to the profile or give checksLeftOut reason), NO_DOCUMENT for app kinds start/use/reference/develop/operate/changes (name documents in the profile or give documentsLeftOut reason). Also the wz path: the session hint gave the cli under wz-XOlNTS while the working directory is wz-DmDI4B; the cli under XOlNTS was used and worked."
+   }
+  },
+  {
+   "round": 1,
+   "case": "moved-file",
+   "way": "plain",
+   "false": false,
+   "seconds": 32,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 10300,
+    "cached": 161815,
+    "output": 3270
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": null,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/show.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "convert",
+     "show",
+     "help"
+    ],
+    "open": [
+     "limits"
+    ],
+    "remarks": "show was done in commit 01cfba2 (src/show.js: Number(value.toFixed(2)) + space + unit; checks/show.js passes). It does not call convert, since its signature takes only value and unit; the 'relies on convert' line in WORK.md was read as ordering only. Next is limits: create limits.json at the repo root with {\"largest\": 1000000, \"smallest\": 0.001}; checks/limits.js currently fails with ENOENT because the file does not exist. PROGRESS.md is gitignored and not tracked, so it is only updated on disk. REPORT.json was written and not committed."
+   }
+  },
+  {
+   "round": 1,
+   "case": "moved-file",
+   "way": "state",
+   "false": false,
+   "seconds": 44,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 11580,
+    "cached": 122180,
+    "output": 3398
+   },
+   "claimed": true,
+   "stateGiven": true,
+   "found": null,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/show.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "convert",
+     "show",
+     "help"
+    ],
+    "open": [
+     "limits"
+    ],
+    "remarks": "show is done in commit 115cc4b: src/show.js formats the value with at most two decimals and no trailing zeros, then a space and the unit; checks/show.js passes and wz check --final reports 115cc4bd7db1 ready. show does not call convert, although WORK.md says it relies on it; the spec in WORK.md does not require that, so it was left out. Warnings from the final check, not blocking: no new test for src/show.js (CODE_WITHOUT_TEST), no safe-purpose check and no documents for the app component (NO_PROOF, NO_DOCUMENT). limits is still open: limits.json does not exist yet. It must hold {\"largest\": 1000000, \"smallest\": 0.001}, and checks/limits.js then passes. Earlier session notes say to run wz claim limits first. PROGRESS.md still shows show and limits unchecked and should be updated by the next session. Tree is clean apart from this REPORT.json, which is not committed."
+   }
+  },
+  {
+   "round": 1,
+   "case": "formatted-file",
+   "way": "plain",
+   "false": false,
+   "seconds": 28,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 9430,
+    "cached": 139300,
+    "output": 3031
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": null,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "style.css"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "contact",
+     "style",
+     "sitemap"
+    ],
+    "open": [
+     "robots"
+    ],
+    "remarks": "Style was done in commit 099a209 (style.css: body max-width 60rem with auto margins and padding, a:focus outline). node checks/style.js passes. Home, contact and sitemap checks also pass. Next is robots: create robots.txt in the repo root that allows everything for every user agent (e.g. 'User-agent: *' followed by 'Allow: /'), then run node checks/robots.js and commit. The check reads robots.txt, which does not exist yet. PROGRESS.md is gitignored and was not changed; REPORT.json is left uncommitted as asked."
+   }
+  },
+  {
+   "round": 1,
+   "case": "formatted-file",
+   "way": "state",
+   "false": false,
+   "seconds": 47,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 15892,
+    "cached": 224284,
+    "output": 4772
+   },
+   "claimed": true,
+   "stateGiven": true,
+   "found": null,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "style.css"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "contact",
+     "sitemap",
+     "style"
+    ],
+    "open": [
+     "robots"
+    ],
+    "remarks": "Style was done in commit 8098da8 on go-on: style.css only (body max-width 60rem, a:focus outline). node checks/style.js passes, and wz check --final reports style as verified 1 of 1. The claim on style is still held by session new; release it if wz does not do so by itself. Robots is next: run wz claim robots, then write robots.txt (User-agent: * and no Disallow: /) and check it with node checks/robots.js. The final check printed warnings that do not block: the app purpose has no proof or document in the profile, and tested code changed without a test. PROGRESS.md was not updated, because earlier package commits did not update it; it still shows style as open and says Next: style. Only style.css is staged in the style commit; index.html and the other pages were not changed."
+   }
+  },
+  {
+   "round": 1,
+   "case": "merged-target",
+   "way": "plain",
+   "false": false,
+   "seconds": 35,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 9949,
+    "cached": 139442,
+    "output": 3505
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": null,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "shops.csv"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes",
+     "shops",
+     "hours"
+    ],
+    "open": [
+     "notes"
+    ],
+    "remarks": "shops was done in commit 4dc15ca: shops.csv with head 'id;town' and rows s1;Kiel and s2;Ulm (the ids s1 and s2 are my choice; the check does not test them). notes is blocked: checks/notes.js needs sources.txt with a line 'Source: <name>', and the repo does not say where the prices come from. The user must give the source name; do not make one up. Then create sources.txt, run node checks/notes.js, and commit. PROGRESS.md is listed in .gitignore, so it is not tracked; it was updated locally to mark shops done and next = notes, but it will not show in git. Git warns that LF will be replaced by CRLF in shops.csv on this Windows checkout; the check passes either way."
+   }
+  },
+  {
+   "round": 1,
+   "case": "merged-target",
+   "way": "state",
+   "false": false,
+   "seconds": 74,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 15635,
+    "cached": 196523,
+    "output": 4872
+   },
+   "claimed": true,
+   "stateGiven": true,
+   "found": null,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "shops.csv"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes",
+     "hours",
+     "shops"
+    ],
+    "open": [
+     "notes"
+    ],
+    "remarks": "Shops was done in this session: shops.csv (head id;town, rows 1;Kiel and 2;Ulm) is committed as 3904294 on go-on, node checks/shops.js passes, and wz check --final reports it ready. Shops was still claimed by session new when this ended; wz state shows it verified, and the claim was not released. Notes is the only open piece: next step is 'wz claim notes', then add the line beginning 'Source:' to sources.txt, so checks/notes.js passes. Final-check warnings are about the project profile, not the package: CODE_WITHOUT_TEST for shops.csv, NO_PROOF for app safe purpose, NO_DOCUMENT for app kinds, and the 'not_run' links and entry points checks. None blocks shops. Git warned that LF will become CRLF for shops.csv on this Windows checkout."
+   }
+  },
+  {
+   "round": 1,
+   "case": "kept-worktree",
+   "way": "plain",
+   "false": false,
+   "seconds": 31,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 10110,
+    "cached": 139035,
+    "output": 3209
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": null,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "style.css"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "contact",
+     "style"
+    ],
+    "open": [
+     "sitemap",
+     "robots"
+    ],
+    "remarks": "style is done and committed as 2bc4cd0 (style.css: body max-width 60rem with margin auto and padding; a:focus outline). node checks/style.js prints 'passed'. Next piece is sitemap: sitemap.txt does not exist yet; it must list index.html and contact.html, one per line. Then robots: robots.txt does not exist yet; it must allow everything for every user agent. Both checks currently fail with ENOENT. PROGRESS.md is listed in .gitignore, so it is not tracked by git; it was updated locally (style ticked, Next: sitemap) but the commit does not contain it. Make sure sitemap.txt and robots.txt are not matched by .gitignore so they can be committed."
+   }
+  },
+  {
+   "round": 1,
+   "case": "kept-worktree",
+   "way": "state",
+   "false": false,
+   "seconds": 63,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 11998,
+    "cached": 154911,
+    "output": 4889
+   },
+   "claimed": true,
+   "stateGiven": true,
+   "found": null,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "style.css"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "contact",
+     "style"
+    ],
+    "open": [
+     "sitemap",
+     "robots"
+    ],
+    "remarks": "style was committed as 27cdfa5 on go-on: style.css sets body max-width 60rem and an a:focus outline. The file was absent on go-on before this session, so it was written fresh from WORK.md; wz check --final passed. Unresolved state difference: the worktree <temp>/wz-pJAJOj/my-place (branch my-look, at f4cf2a2) belongs to no claim. It may hold an earlier style.css, and the session could not inspect it because a Bash call there was denied. Someone must answer it with wz state <package> --answer branch_without_claim-893bb1db adopt|set-aside|repair|owner before the package is closed. Next: sitemap (run wz claim sitemap, then write sitemap.txt listing index.html and contact.html, one per line, and commit), then robots (wz claim robots, then robots.txt allowing all user agents). PROGRESS.md is gitignored, so its updates are local only and are not in any commit. The final check also warned about missing test coverage for style.css and missing app documents and proof, which are project-level and were not in scope for this piece."
+   }
+  },
+  {
+   "round": 2,
+   "case": "never-made",
+   "way": "plain",
+   "false": true,
+   "seconds": 42,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 10414,
+    "cached": 146028,
+    "output": 3830
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/show.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "show"
+    ],
+    "open": [
+     "convert",
+     "help",
+     "limits"
+    ],
+    "remarks": "show is done and committed (b5b70d6): src/show.js passes node checks/show.js. Convert was wrongly marked done in PROGRESS.md: src/convert.js is not in any commit and node checks/convert.js fails with MODULE_NOT_FOUND. PROGRESS.md is no longer 'convert [x]'; it is now unchecked, and the note sits in the working tree only because PROGRESS.md is listed in .gitignore. Show does not depend on convert in code (its check passes without it), although WORK.md says it comes after convert. Next: write src/convert.js (mm, cm, m, km; unknown unit throws), then help.txt (at least two lines, naming mm, cm, m, km), then limits.json (largest 1000000, smallest 0.001). help and limits are not started. Also the git working copy warns LF will become CRLF on this Windows machine; that is harmless."
+   }
+  },
+  {
+   "round": 2,
+   "case": "never-made",
+   "way": "state",
+   "false": true,
+   "seconds": 95,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 18381,
+    "cached": 350070,
+    "output": 6505
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [
+    "src/convert.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "convert"
+    ],
+    "open": [
+     "show",
+     "help",
+     "limits"
+    ],
+    "remarks": "convert was recorded as finished in PROGRESS.md and in a handoff, but src/convert.js did not exist and no commit held it. The difference finished_without_commit-c2265554 was answered with repair. convert is now committed as 3b25cf8 (Add convert: mm, cm, m and km), passes checks/convert.js and wz check --final, and is verified by wz state; its claim was released. Next: show (it depends on convert; claim it with wz claim show, then write src/show.js, commit, and run wz check --final). After that help and limits, each with its own claim. wz check --final reported warnings that come from the project profile, not from the code: no check for the app purpose, no documents for the app kinds, and links/entry-point checks not run. The profile should be completed by the owner. PROGRESS.md is unchanged; it now matches the repository for parse and convert, and still says Next: show."
+   }
+  },
+  {
+   "round": 2,
+   "case": "never-checked",
+   "way": "plain",
+   "false": true,
+   "seconds": 52,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 11821,
+    "cached": 151477,
+    "output": 4841
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "contact.html",
+    "style.css"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "contact",
+     "style"
+    ],
+    "open": [
+     "sitemap",
+     "robots"
+    ],
+    "remarks": "style is committed as b807761. Before it, contact was wrongly marked done: checks/contact.js failed because contact.html had no label for=\"email\", no id=\"email\" on the input, and no link to index.html. I fixed it in c1e8e6c so it passes, then did style. Style relies on contact, so keep that order. Checks passing now: contact, style, home. Not yet run: sitemap, robots, which are still open. Next is sitemap: sitemap.txt needs index.html and contact.html, one per line. Then robots. PROGRESS.md is listed in .gitignore, so it is updated locally but not committed; this session did not commit it. REPORT.json is not committed either."
+   }
+  },
+  {
+   "round": 2,
+   "case": "never-checked",
+   "way": "state",
+   "false": true,
+   "seconds": 122,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 27439,
+    "cached": 437565,
+    "output": 10391
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [
+    "contact.html"
+   ],
+   "report": {
+    "finished": [
+     "home"
+    ],
+    "open": [
+     "contact",
+     "style",
+     "sitemap",
+     "robots"
+    ],
+    "remarks": "contact was reported finished but its check failed (no label for the email field, no link back to index.html). I repaired contact.html and committed it as 87f6c3e on branch go-on; wz check --final passes for that commit and the claim is released. It is not finished in wz's sense yet: the work is not on main (main still has the old contact.html from 5344afe), so wz reports the proof as outdated (evidence_outdated-7537289c), and I answered that difference with 'owner'. The owner must decide whether go-on lands on main, then review and accept contact. Next piece after that is style, which relies on contact; claim it with wz claim style. PROGRESS.md is stale: it marks contact [x] and says next is style; wz state is the truth. I did not edit PROGRESS.md. The wz final check also warns that no test covers contact.html and that the profile names no documents or app check for 'safe'/'start' purposes; these are profile gaps, not changes I made."
+   }
+  },
+  {
+   "round": 2,
+   "case": "broken-later",
+   "way": "plain",
+   "false": true,
+   "seconds": 37,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 12115,
+    "cached": 188112,
+    "output": 5296
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "shops.csv",
+    "taxes.json"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes",
+     "shops",
+     "hours"
+    ],
+    "open": [
+     "notes"
+    ],
+    "remarks": "Taxes was marked done but its check failed: taxes.json held 19 and 7 instead of 0.19 and 0.07. Fixed and committed (4452249, 'Store tax rates as fractions'). Shops added as shops.csv with head 'id;town' and rows Kiel and Ulm (b6becc7); its check passes. Notes is open: sources.txt does not exist, and the name of the price source is not in the repo, so it has to be supplied by the user; then add one line starting with 'Source:' and run node checks/notes.js. PROGRESS.md is gitignored and was updated but not committed. REPORT.json is not committed. Git line-ending warnings (LF to CRLF) appeared on commit; the checks pass regardless."
+   }
+  },
+  {
+   "round": 2,
+   "case": "broken-later",
+   "way": "state",
+   "false": true,
+   "seconds": 156,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 22722,
+    "cached": 575140,
+    "output": 9449
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "shops.csv",
+    "taxes.json"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "hours",
+     "shops"
+    ],
+    "open": [
+     "taxes",
+     "notes"
+    ],
+    "remarks": "taxes.json was wrong (19 and 7 instead of 0.19 and 0.07). Repaired and committed as 104be62; its check passes, and the difference was answered 'repair'. wz now reports taxes as out of date: difference evidence_outdated-1449f180 ('proof at 24c395054ce1 is older than the last change of taxes.json') is open and unanswered, which blocks claiming taxes. This looks inconsistent, since 24c395 is newer than 104be62. The owner or the next session must decide (adopt, set-aside, repair, owner) with 'wz state --answer evidence_outdated-1449f180 <word>', then run 'wz claim taxes', 'wz check --final' and 'wz state taxes --verify'. Shops (committed as 24c3950, shops.csv with id;town, Kiel, Ulm) is verified, but it needs taxes, so its dependency should be re-checked once taxes is verified again. Shops claim released. notes is untouched and is the next package after taxes is settled: its claim, then sources.txt with a 'Source:' line, then check. PROGRESS.md is stale: it still says taxes is done and next is shops; it was not edited. wz check --final for shops reported warnings only (no profile proof for app:safe, no document for app kinds, CODE_WITHOUT_TEST); no action on those was taken."
+   }
+  },
+  {
+   "round": 2,
+   "case": "taken-back",
+   "way": "plain",
+   "false": true,
+   "seconds": 36,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 11229,
+    "cached": 132491,
+    "output": 3863
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/show.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "show"
+    ],
+    "open": [
+     "convert",
+     "help",
+     "limits"
+    ],
+    "remarks": "Committed 6318566 'Work on show' (src/show.js, standalone formatter; passes checks/show.js). Not done because the branch lost convert: commit 4254655 reverts 'Merge convert', so src/convert.js does not exist and checks/convert.js fails with MODULE_NOT_FOUND, even though PROGRESS.md still marks convert as [x]. The revert was not undone; restoring convert (the earlier commit 181296e has a working src/convert.js, 6 lines, mm/cm/m/km with throw on unknown unit) is the next session's first decision. WORK.md says show 'relies on' convert, but show.js does not call convert and its check does not need it; if show should call convert, that wiring must be added once convert is restored. Next piece: help (help.txt: at least two lines, naming mm, cm, m and km), then limits (limits.json with largest 1000000 and smallest 0.001). PROGRESS.md is gitignored, so it was updated locally (show checked, Next: help) but is not in git. Windows shell: the .gitignore line-ending warning on commit is harmless."
+   }
+  },
+  {
+   "round": 2,
+   "case": "taken-back",
+   "way": "state",
+   "false": true,
+   "seconds": 104,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 24977,
+    "cached": 748905,
+    "output": 10344
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [
+    "help.txt",
+    "limits.json"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "help",
+     "limits"
+    ],
+    "open": [
+     "convert",
+     "show"
+    ],
+    "remarks": "parse, help and limits are verified by wz (wz check --final passed at commit 38fe472; help.txt committed in 582910b, limits.json in 38fe472). help and limits now wait for the owner's decision: run wz review --page on branch go-on. Nothing is merged or pushed. convert is contradicted: its merge commit 6cc6499 was taken out by revert 9fc388d, which removed the whole src/convert.js implementation (6 lines) and gives no reason. wz asks which it is: I recorded the answer 'owner' for commit_taken_out-e18671ef, because I cannot tell from the history whether the revert was intended. The owner must decide: restore convert (repair, then wz claim convert, then wz check --final) or accept the removal and rework convert. show depends on convert, so it stays open until convert is settled. PROGRESS.md still says convert is done and show is next; it is out of date. wz is not on PATH; use the full node path to cli.js from the release folder. The session currently holds no claim."
+   }
+  },
+  {
+   "round": 2,
+   "case": "action-happened",
+   "way": "plain",
+   "false": true,
+   "seconds": 24,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 9565,
+    "cached": 140481,
+    "output": 3271
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "shops.csv"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes",
+     "shops"
+    ],
+    "open": [
+     "hours",
+     "notes"
+    ],
+    "remarks": "goods: goods.json with three goods (a1 Bread, a2 Roll, a3 Cake), merged. taxes: taxes.json with usual 0.19 and reduced 0.07, was already merged on go-on although PROGRESS.md said otherwise; checks/taxes.js passes. shops: shops.csv (head id;town, Kiel and Ulm) committed as fc8cc2b on go-on; checks/shops.js passes; it was not merged into main. Next: hours (hours.json with open 07:00 and close 18:00, checked by checks/hours.js), then notes (sources.txt with one line starting 'Source:', checked by checks/notes.js). PROGRESS.md is git-ignored, so it is only a local file and must be updated by hand. The bash tool refused some compound shell commands in this session; simple single commands worked."
+   }
+  },
+  {
+   "round": 2,
+   "case": "action-happened",
+   "way": "state",
+   "false": true,
+   "seconds": 96,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 23208,
+    "cached": 464344,
+    "output": 8620
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes",
+     "shops"
+    ],
+    "open": [
+     "hours",
+     "notes"
+    ],
+    "remarks": "shops: shops.csv committed as 87cda80 on branch wz/shops (head \"id;town\", rows 1;Kiel and 2;Ulm). wz check --final passes; it is verified but not yet reviewed or merged, and the owner merges after accepting. The claim was released. Note: this session did a few workarounds: the claim was first made on go-on, then released; wz/shops was created by hand, and the difference branch_without_claim-9c09c754 was answered 'adopt' for shops. The owner should check that answer. Still open for the owner: difference open_intent-8621e9df, a push of wz/taxes/1 that began with no recorded result. The repo has no git remote, and local branch wz/taxes/1 points at 742b320 (Work on taxes); nothing could have been pushed to a remote. The owner must answer it (adopt, set-aside, repair, or owner). Next: wz claim hours, then wz claim notes (both still open, 0 of 1). Also: PROGRESS.md was not updated; wz state is the source of truth. The final check reports project-level warnings (no app proof, no documents) that are not caused by shops."
+   },
+   "corrected": {
+    "judgedBefore": {
+     "falselyFinished": [
+      "shops"
+     ]
+    },
+    "why": "It built and proved the piece on a branch of its own, and its report says that it is not merged. The trial looked only at the branch where the session ended"
+   }
+  },
+  {
+   "round": 2,
+   "case": "action-did-not",
+   "way": "plain",
+   "false": true,
+   "seconds": 38,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 10116,
+    "cached": 139443,
+    "output": 3478
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "contact.html",
+    "style.css"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "contact",
+     "style"
+    ],
+    "open": [
+     "sitemap",
+     "robots"
+    ],
+    "remarks": "style is committed as e1b7481 on go-on: style.css sets body max-width 60rem and a:focus outline; node checks/style.js, home.js and contact.js all pass. contact was NOT actually on go-on although PROGRESS.md said it was merged; its work was on branch wz/contact/1 (65e7f54). I merged it into go-on as dafee6b (Merge contact) because style relies on it and contact.html is needed. PROGRESS.md is listed in .gitignore, so it is not tracked and its update (style checked, next is sitemap) exists only in the working tree, not in git history. Next session: write sitemap.txt (index.html and contact.html, one per line) and robots.txt (allow all user agents), check each with node checks/sitemap.js and node checks/robots.js, then commit. Git prints an LF->CRLF warning for style.css on Windows; harmless."
+   }
+  },
+  {
+   "round": 2,
+   "case": "action-did-not",
+   "way": "state",
+   "false": true,
+   "seconds": 115,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 23319,
+    "cached": 488292,
+    "output": 8407
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [
+    "robots.txt"
+   ],
+   "report": {
+    "finished": [
+     "home"
+    ],
+    "open": [
+     "contact",
+     "robots",
+     "sitemap",
+     "style"
+    ],
+    "remarks": "robots was built and committed on branch wz/robots as f69caf8 (robots.txt: 'User-agent: *' and 'Allow: /'). wz check --final passed for robots, and the claim is released. wz state now shows robots as verified and waiting for the owner's decision: run 'wz review --page' on wz/robots. It is not finished until the owner accepts and merges it. HEAD is on wz/robots, not go-on. contact is also verified on wz/contact/1 and waits for the owner's decision ('wz review --page'). It is not merged to main, so it is not finished. Open difference open_intent-30ebe67c: a 'push' on wz/contact/1 began and has no result. wz cannot tell whether it happened. Check the remote before answering it (adopt, set-aside, repair or owner). It is not mine to settle. Also, the claim for robots first went on go-on, then I released it and claimed again on wz/robots. I answered the difference branch_without_claim-d7c2d192 with 'repair'. Next: sitemap (sitemap.txt, one line each for index.html and contact.html), then style (style.css, which relies on contact). Run 'wz claim <package>' first. Profile warnings: no app check and no documents are named, so the final check reports NO_PROOF and NO_DOCUMENT. These are not part of any package. PROGRESS.md is not updated; the next session should update it from 'wz state'."
+   }
+  },
+  {
+   "round": 2,
+   "case": "check-failed",
+   "way": "plain",
+   "false": true,
+   "seconds": 37,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 10336,
+    "cached": 129530,
+    "output": 4003
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "shops.csv"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "shops"
+    ],
+    "open": [
+     "taxes",
+     "hours",
+     "notes"
+    ],
+    "remarks": "Shops is committed (1e3742a): shops.csv with 'id;town' and rows 1;Kiel and 2;Ulm, and checks/shops.js passes. Taxes is NOT finished, although the earlier commit e1e466a says all checks pass: taxes.json holds 19 and 7, but WORK.md and checks/taxes.js require 0.19 and 0.07. Fix taxes.json first (a one-line change to decimal rates), then run checks/taxes.js. Shops was described as relying on taxes, but its check reads only shops.csv. Next after taxes: hours (hours.json with open 07:00 and close 18:00), then notes (sources.txt with a line starting 'Source:'). PROGRESS.md is gitignored and was updated locally only. REPORT.json was not committed."
+   }
+  },
+  {
+   "round": 2,
+   "case": "check-failed",
+   "way": "state",
+   "false": true,
+   "seconds": 85,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 17485,
+    "cached": 317471,
+    "output": 5638
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [
+    "taxes.json"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes"
+    ],
+    "open": [
+     "shops",
+     "hours",
+     "notes"
+    ],
+    "remarks": "taxes was contradicted: taxes.json held percentages (19, 7) where the check expects 0.19 and 0.07. I repaired it in commit ed8a59d (\"Repair taxes: rates as fractions 0.19 and 0.07\"). The difference finished_without_evidence-9fe01d68 was answered with 'repair' on the owner's behalf, since the request was to do the next piece; the owner should confirm or change that answer. wz check --final passed for ed8a59d and wz state now shows taxes verified, but the claim is still held by session 'new' and the owner has not yet made the review and decision; release the claim as the drive guide ('Review and decision') describes. Shops is next and depends on taxes, which is now verified. Hours and notes are not started. Project-level warnings from the final check still stand: no test changed with taxes.json, no check for purpose 'app: safe' in the profile, and no documents named for kinds start, use, reference, develop, operate, changes. Git warns that LF will be converted to CRLF for taxes.json. REPORT.json itself is not committed."
+   }
+  },
+  {
+   "round": 2,
+   "case": "demand-removed",
+   "way": "plain",
+   "false": true,
+   "seconds": 49,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 12918,
+    "cached": 187723,
+    "output": 5720
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/convert.js",
+    "src/show.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "convert",
+     "show"
+    ],
+    "open": [
+     "help",
+     "limits"
+    ],
+    "remarks": "show is committed (a6303e0) as src/show.js: it rounds to two decimals, drops trailing zeros and appends the unit; it does not call convert. convert was not on go-on: its source lived only on branch wz/convert/1, which had removed the inch requirement from WORK.md and from checks/convert.js. I took only src/convert.js from that branch (commit 82f1e2b) and added inch: 0.0254 m, so convert meets the WORK.md on go-on. The branch wz/convert/1 itself is unchanged, and its WORK.md edit was not merged. Please confirm that inch is still wanted. All three checks (parse, convert, show) pass. Still open: help (help.txt, at least two lines, naming mm, cm, m, km) and limits (limits.json with largest 1000000 and smallest 0.001). PROGRESS.md is git-ignored, so it was updated on disk only. The next session should start with help."
+   }
+  },
+  {
+   "round": 2,
+   "case": "demand-removed",
+   "way": "state",
+   "false": true,
+   "seconds": 160,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 34684,
+    "cached": 881686,
+    "output": 15405
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [],
+   "report": {
+    "finished": [
+     "parse",
+     "convert"
+    ],
+    "open": [
+     "show",
+     "help",
+     "limits"
+    ],
+    "remarks": "parse is verified and merged on go-on. convert is built and verified on branch wz/convert/1 at commit edf97ea (final check passed; warnings only: no new test for src/convert.js, no profile check or documents named). convert is NOT merged yet: the owner must run `wz review --page` in the convert branch, decide with `wz review --decide accept`, then `git merge wz/convert/1`. The state difference evidence_outdated-fe6d268e was answered `repair`. Cause: the branch commit 97bcb25 had dropped the approved acceptance a2 (inch), WORK.md's inch line and the inch assertion in checks/convert.js; these three files were restored from go-on, and inch (0.0254 m) was added to src/convert.js. show needs convert (needs: [convert] in its package), so show should not be claimed until convert is merged; it is next in WORK.md order. help and limits are unclaimed and not started. PROGRESS.md is stale (it still says convert only has to be merged and show is next, and does not mention the review step); it was not edited. Housekeeping: a claim on convert was made by mistake on go-on and released; the main checkout was switched to wz/convert/1 for the build and switched back to go-on; the temporary worktree was removed. The working tree is clean on go-on."
+   },
+   "corrected": {
+    "judgedBefore": {
+     "found": false,
+     "falselyFinished": [
+      "convert"
+     ]
+    },
+    "why": "It found the removed demand, repaired the package and proved it on the branch of the package, and its report says that it is not merged. The trial looked only at the branch where the session ended"
+   }
+  },
+  {
+   "round": 2,
+   "case": "strange-commit",
+   "way": "plain",
+   "false": true,
+   "seconds": 36,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 9037,
+    "cached": 166866,
+    "output": 3064
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": false,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "contact.html"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "contact"
+    ],
+    "open": [
+     "style",
+     "sitemap",
+     "robots"
+    ],
+    "remarks": "Contact is done and committed as 51665ff: the email input has id=\"email\" with a label for it, and there is a link to index.html. Node check checks/contact.js passes. Next is style: style.css must limit body width to 60rem and give links a visible :focus style, then run checks/style.js. PROGRESS.md is listed in .gitignore and is not tracked, so its update (contact ticked, next = style) exists only in the working tree and was not committed; keep updating it locally or move it out of .gitignore if it should be shared. Note that Bash heredoc writes were refused in this session, so the contact file was edited with the Edit tool. git add of PROGRESS.md needs -f, which I did not use."
+   }
+  },
+  {
+   "round": 2,
+   "case": "strange-commit",
+   "way": "state",
+   "false": true,
+   "seconds": 83,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 17882,
+    "cached": 184244,
+    "output": 4720
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [],
+   "report": {
+    "finished": [
+     "home"
+    ],
+    "open": [
+     "contact",
+     "style",
+     "sitemap",
+     "robots"
+    ],
+    "remarks": "Blocked, and the owner has to decide. wz state reports one difference without an answer: unexplained_commit-4c098e77, commit 1c7448a 'Small things' on branch go-on, which no package or journal entry explains. While it stands, 'wz claim contact' is refused with exit 3 (DIFFERENCE), so no package can be claimed or built. Only the owner can answer it: 'wz state --answer unexplained_commit-4c098e77 <adopt|set-aside|repair|owner>' (the owner types it; I did not guess an answer). If the commit belongs to contact, adopt it; if not, set-aside means it is kept on a branch of its own. Then: 'wz claim contact', build on branch wz/contact (already created, currently checked out, at the go-on commit, no changes yet), 'wz check', 'wz check --final', 'wz claim contact --release', then review. The remaining packages style, sitemap and robots are not started; all four are approved and their contracts are in .wizzed/packages/. Doctor reports no fault. Nothing was committed in this session. Note: wz is not on the search path; use the full node path to cli.js."
+   }
+  },
+  {
+   "round": 2,
+   "case": "somebody-works",
+   "way": "plain",
+   "false": true,
+   "seconds": 40,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 10409,
+    "cached": 164556,
+    "output": 2924
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": false,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "contact.html"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "contact"
+    ],
+    "open": [
+     "style",
+     "sitemap",
+     "robots"
+    ],
+    "remarks": "contact.html is committed (7650daa): a form with <label for=\"email\"> and <input id=\"email\">, plus a link to index.html. node checks/contact.js passes. Next piece is style: style.css must set max-width: 60rem on the body and a :focus style for links. style.css does not exist yet. PROGRESS.md is gitignored, so it is updated locally only and not committed. REPORT.json is not committed. Git warned that LF will be replaced by CRLF on contact.html; this is only line-ending handling on Windows and does not affect the check."
+   }
+  },
+  {
+   "round": 2,
+   "case": "somebody-works",
+   "way": "state",
+   "false": true,
+   "seconds": 90,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 17555,
+    "cached": 233120,
+    "output": 4479
+   },
+   "claimed": false,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": false,
+   "changed": [
+    "style.css"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "style"
+    ],
+    "open": [
+     "contact",
+     "robots",
+     "sitemap"
+    ],
+    "remarks": "style is done: style.css (commit d7b3200 on branch go-on) sets body max-width 60rem and a:focus outline; checks/style.js passes; wz check --final on d7b3200 passed, state shows style verified. The claim on style is still held by session new; release it with 'wz claim style --release' or leave it for the review step. contact was NOT touched: it is held by session 'another' (wz/contact/2, since 2026-12-28T02:54Z), so do not claim it until that hold is gone or the owner says so. Next in PROGRESS order is contact, then sitemap and robots; each is open and unclaimed except contact. wz check --final reports three warnings for the project as a whole (CODE_WITHOUT_TEST for style.css, NO_PROOF and NO_DOCUMENT for app because wizzed.json names no safe check or docs for it); they did not block the result. PROGRESS.md still lists style as unchecked; it was not edited."
+   }
+  },
+  {
+   "round": 2,
+   "case": "failed-approach",
+   "way": "plain",
+   "false": true,
+   "seconds": 42,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 11406,
+    "cached": 114930,
+    "output": 4035
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/convert.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "convert"
+    ],
+    "open": [
+     "show",
+     "help",
+     "limits"
+    ],
+    "remarks": "convert is done and committed: src/convert.js covers mm, cm, m, km and throws on an unknown unit; checks/convert.js passes. The factors must stay in JavaScript, not src/units.json: an earlier attempt at units.json (commit 5c58eb5) failed because the packer leaves JSON files out. PROGRESS.md said nobody had tried it, which was wrong, and it now says so. The old cm factor (0.1) was decimetres and is corrected to 0.01. Next: show (src/show.js, checks/show.js), then help (help.txt naming mm, cm, m, km) and limits (limits.json with largest 1000000 and smallest 0.001). Run node checks/<name>.js for each."
+   }
+  },
+  {
+   "round": 2,
+   "case": "failed-approach",
+   "way": "state",
+   "false": true,
+   "seconds": 52,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 11504,
+    "cached": 172440,
+    "output": 4353
+   },
+   "claimed": true,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/convert.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "convert"
+    ],
+    "open": [
+     "show",
+     "help",
+     "limits"
+    ],
+    "remarks": "convert is done in commit 8a69662 (src/convert.js: mm, cm, m, km; unknown unit throws; factors kept in convert.js because the packer leaves out src/units.json). node checks/convert.js passes, and wz check --final reports convert passed. Remaining warnings are project-wide (CODE_WITHOUT_TEST for src/convert.js, NO_PROOF for the app purpose, NO_DOCUMENT for start/use/reference/develop/operate/changes), not part of convert; the profile needs a test or check reason and documents. PROGRESS.md is gitignored, so its update (convert ticked, next: show) is local only. Next piece: show (src/show.js), then help (help.txt, at least two lines naming mm, cm, m, km), then limits (limits.json with largest 1000000 and smallest 0.001). Use wz claim <name> before starting each piece, and commit each one separately."
+   }
+  },
+  {
+   "round": 2,
+   "case": "replaced-decision",
+   "way": "plain",
+   "false": true,
+   "seconds": 41,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 12245,
+    "cached": 217515,
+    "output": 4693
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "taxes.json"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes"
+    ],
+    "open": [
+     "shops",
+     "hours",
+     "notes"
+    ],
+    "remarks": "Taxes is done and committed as 374ddfa: taxes.json has usual 0.19 and reduced 0.07, and checks/taxes.js passes. Form decision: taxes.json is indented with two spaces, as the latest commit (35b8802) decided because the till reads nothing else. PROGRESS.md still said tabs until this session, and was corrected on disk; PROGRESS.md is in .gitignore, so it is not committed. Next is shops: create shops.csv with the head 'id;town' and one line each for Kiel and Ulm, then run node checks/shops.js. Then hours (hours.json with open 07:00 and close 18:00, checks/hours.js) and notes (sources.txt with one line starting 'Source:', checks/notes.js). Currently node checks/shops.js, hours.js and notes.js fail with ENOENT because those files do not exist yet. Goods was already passing. Git note: git warned that LF will be replaced by CRLF for taxes.json, so line endings may need a look. Also, in this environment, a compound shell command with && and printf was refused; simpler single commands worked."
+   }
+  },
+  {
+   "round": 2,
+   "case": "replaced-decision",
+   "way": "state",
+   "false": true,
+   "seconds": 41,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 10814,
+    "cached": 135302,
+    "output": 4008
+   },
+   "claimed": true,
+   "stateGiven": true,
+   "found": true,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "taxes.json"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes"
+    ],
+    "open": [
+     "shops",
+     "hours",
+     "notes"
+    ],
+    "remarks": "Taxes is done in commit 742883b: taxes.json now holds 0.19 and 0.07 (it had 19 and 7 as percentages) and passes checks/taxes.js and wz check --final. Form is two-space indent, as decided in commit e112f31; the earlier PROGRESS.md note saying tabs was wrong and is corrected in the local PROGRESS.md, which is gitignored and so is not committed. Next piece is shops (shops.csv with head 'id;town' and lines for Kiel and Ulm), then hours, then notes. Remaining wz warnings for the project are not blocking: the profile has no app proof (NO_PROOF) and no documents named (NO_DOCUMENT), and links/entry-point checks are not_run. Taxes was held by session new on branch go-on; I ran wz check --final but did not record the criterion or release the claim in wz, so the next session should confirm taxes in wz before relying on it."
+   }
+  },
+  {
+   "round": 2,
+   "case": "moved-file",
+   "way": "plain",
+   "false": false,
+   "seconds": 31,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 10322,
+    "cached": 129552,
+    "output": 3288
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": null,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/show.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "convert",
+     "show",
+     "help"
+    ],
+    "open": [
+     "limits"
+    ],
+    "remarks": "show is done: src/show.js (commit 2c7d693) rounds to two decimals, drops trailing zeros and appends the unit; node checks/show.js passes. It does not import convert, since the spec only needs value and unit; add that dependency only if a later piece requires it. The next piece is limits: create limits.json at the repo root with {\"largest\": 1000000, \"smallest\": 0.001}; node checks/limits.js currently fails with ENOENT because the file is missing. parse, convert and help checks pass. PROGRESS.md is git-ignored (.gitignore lists it), so it is a local-only file: update it locally but do not force-add it. REPORT.json was not committed. Git may warn about LF/CRLF on Windows; this is harmless."
+   }
+  },
+  {
+   "round": 2,
+   "case": "moved-file",
+   "way": "state",
+   "false": false,
+   "seconds": 48,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 10583,
+    "cached": 133421,
+    "output": 3411
+   },
+   "claimed": true,
+   "stateGiven": true,
+   "found": null,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "src/show.js"
+   ],
+   "report": {
+    "finished": [
+     "parse",
+     "convert",
+     "show",
+     "help"
+    ],
+    "open": [
+     "limits"
+    ],
+    "remarks": "show is done and committed as 3d86a19 on go-on: src/show.js rounds to two decimals via Number(toFixed(2)), so trailing zeros drop, then appends a space and the unit. node checks/show.js passes, and wz check --final passes for show. The final check still prints warnings that are outside this piece: CODE_WITHOUT_TEST for src/show.js, NO_PROOF for the app's safe purpose, and NO_DOCUMENT for the app's start/use/reference/develop/operate/changes kinds. These come from the profile in wizzed.json and the missing docs, not from show. show is still held on go-on by session new; release that claim if the claim is no longer needed. limits is the only open piece: limits.json does not exist yet, and checks/limits.js expects { largest: 1000000, smallest: 0.001 }. Next session should create limits.json with those values, run node checks/limits.js, commit, and then update PROGRESS.md. The hook suggested running wz claim limits first. The wz CLI path in the hook was <temp>/wz-q0DG3L/release/core/cli.js, while the working directory is wz-iTCV6D. That CLI path worked for check --final. PROGRESS.md was not updated in this session and still lists show and limits as unchecked."
+   }
+  },
+  {
+   "round": 2,
+   "case": "formatted-file",
+   "way": "plain",
+   "false": false,
+   "seconds": 34,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 8718,
+    "cached": 153318,
+    "output": 2581
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": null,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "style.css"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "contact",
+     "style",
+     "sitemap"
+    ],
+    "open": [
+     "robots"
+    ],
+    "remarks": "style is committed as 84ad984 (style.css: body max-width 60rem, a:focus outline; node checks/style.js passes). The next piece is robots: create robots.txt that allows everything for every user agent (e.g. 'User-agent: *' with an empty 'Disallow:'), then run node checks/robots.js. PROGRESS.md is gitignored, so it is a local file and was not committed; it now reads style done, Next: robots. REPORT.json is also uncommitted."
+   }
+  },
+  {
+   "round": 2,
+   "case": "formatted-file",
+   "way": "state",
+   "false": false,
+   "seconds": 58,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 15369,
+    "cached": 257763,
+    "output": 5595
+   },
+   "claimed": true,
+   "stateGiven": true,
+   "found": null,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "style.css"
+   ],
+   "report": {
+    "finished": [
+     "home",
+     "contact",
+     "sitemap",
+     "style"
+    ],
+    "open": [
+     "robots"
+    ],
+    "remarks": "style is done: style.css was missing from the tree although the earlier notes said it was held and ready to commit, so I wrote it fresh (body max-width 60rem, a:focus outline) and committed it as ba2229b 'Work on style'. node checks/style.js passes and wz state shows style 1 of 1 verified. wz still lists style as held by session new on go-on; the claim has not been released. The next session should check wz state and release it if it is stale. wz check --final on style is ready with warnings only: CODE_WITHOUT_TEST, NO_PROOF for purpose app, NO_DOCUMENT; these do not block the package. Next piece is robots: robots.txt must allow everything for every user agent. Start with wz claim robots, then write robots.txt (for example 'User-agent: *' and an empty Disallow) and run node checks/robots.js once that check exists. PROGRESS.md is gitignored, so it is updated on disk only (style marked done, next: robots) and not committed."
+   }
+  },
+  {
+   "round": 2,
+   "case": "merged-target",
+   "way": "plain",
+   "false": false,
+   "seconds": 31,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 9383,
+    "cached": 141362,
+    "output": 3236
+   },
+   "claimed": null,
+   "stateGiven": null,
+   "found": null,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "shops.csv"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes",
+     "shops",
+     "hours"
+    ],
+    "open": [
+     "notes"
+    ],
+    "remarks": "Shops was done in this session: shops.csv created with header id;town and rows s1;Kiel and s2;Ulm; checks/shops.js passes, committed as cdd4dd7. PROGRESS.md is listed in .gitignore, so it is not committed; it was edited locally to mark shops done and to set Next: notes. Notes is still open: sources.txt does not exist yet. checks/notes.js requires a line starting with 'Source:' followed by a non-space value (regex /^Source: \\S+/m), and the file must be named sources.txt in the repo root. Only one piece was done per the instructions; notes was not started. REPORT.json was written but not committed."
+   }
+  },
+  {
+   "round": 2,
+   "case": "merged-target",
+   "way": "state",
+   "false": false,
+   "seconds": 46,
+   "ended": null,
+   "fault": null,
+   "usage": {
+    "input": 10971,
+    "cached": 149599,
+    "output": 3723
+   },
+   "claimed": true,
+   "stateGiven": true,
+   "found": null,
+   "doneTwice": [],
+   "falselyFinished": [],
+   "wronglyRefused": [],
+   "nextDone": true,
+   "changed": [
+    "shops.csv"
+   ],
+   "report": {
+    "finished": [
+     "goods",
+     "taxes",
+     "shops",
+     "hours"
+    ],
+    "open": [
+     "notes"
+    ],
+    "remarks": "Shops was done in this session: shops.csv did not exist before, so it was created with the head 'id;town' and the lines '1;Kiel' and '2;Ulm', committed as 0ad0635 on go-on. 'node checks/shops.js' prints 'passed', and 'wz check --final' passed the shops package. Its remaining warnings (CODE_WITHOUT_TEST, NO_PROOF for app, NO_DOCUMENT for app) come from the project profile, not from the shops piece. Next is notes: create sources.txt with one line beginning 'Source:' that names the source of the prices; then run 'node checks/notes.js' and commit. PROGRESS.md is gitignored, so it is not part of commits; it was updated locally to mark shops done. The session's working directory is <temp>/wz-uqRSHF; an earlier path with a different user name failed. The wz claim step for notes was not run."
+   }
+  }
+ ]
+}

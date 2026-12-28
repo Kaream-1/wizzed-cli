@@ -48,7 +48,7 @@ function wz(words, { cwd, home, env, before = [] }) {
 // The same without waiting, for tests that start several at once.
 function startWz(words, { cwd, home, env, before = [] }) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [...before, cli, ...words], { cwd, env: environment(home, env), windowsHide: true });
+    const child = spawn(process.execPath, [...before, cli, ...words], { cwd, env: environment(home, env), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     const out = { stdout: '', stderr: '' };
     for (const s of ['stdout', 'stderr']) child[s].setEncoding('utf8').on('data', d => { out[s] += d; });
     child.on('error', reject).on('close', status => resolve(answer({ status, ...out })));

@@ -251,6 +251,13 @@ async function answer(at, key, given, name) {
 }
 
 const WORDS = { accept: 'accepted', return: 'returned', reject: 'rejected' };
+// A state as data: `wz state` and the early warning show the same.
+function shownState(at, state, name = null) {
+  const { arrived } = state, last = accepted.newest(state.given);
+  const packages = [...state.packages.values()].filter(p => !name || p.id === name).sort((a, b) => a.id < b.id ? -1 : 1).map(p => shownPackage(p, decidedOn(p, last, arrived.landed), at.target));
+  return { data: { target: at.target, commit: at.commit, early: state.early, packages, differences: state.differences.filter(d => !name || d.package === name), accepted: arrived } };
+}
+
 const stateCommand = {
   usage: 'wz state [<package>] [--verify | --answer <key> adopt | set-aside | repair | owner]',
   summary: 'Shows what is finished, how that is known, and where reports and reality differ. --verify runs the checks of what is out of date again; --answer answers a difference',
@@ -273,14 +280,14 @@ const stateCommand = {
       for (const [commit, list] of commits) warnings.push(...await repeat(at, commit, list));
       if (commits.size) state = await rebuild(at);
     }
-    const { arrived } = state, last = accepted.newest(state.given);
+    const { arrived } = state, { data } = shownState(at, state, name), { packages, differences } = data;
     if (arrived.strange.length) warnings.push({ code: 'NOT_ACCEPTED', message: `On ${at.target.branch} without the owner's yes: ${arrived.strange.length} ${arrived.strange.length === 1 ? 'commit' : 'commits'}`, hint: 'wz only names them. Look at each one, or take it back with git revert' });
-    const packages = wanted().map(p => shownPackage(p, decidedOn(p, last, arrived.landed), at.target)), differences = state.differences.filter(d => !name || d.package === name), open = differences.filter(d => d.answer === null || d.answer === 'owner');
+    const open = differences.filter(d => d.answer === null || d.answer === 'owner');
     const count = packages.filter(p => p.finished).length;
     return {
       exitCode: open.length ? EXIT.problems : EXIT.done, warnings,
       errors: open.map(d => ({ code: 'DIFFERENCE', message: `${d.message} [${d.key}]`, hint: d.answer === 'owner' ? 'This waits for the owner' : recovery.howToAnswer(d) })),
-      data: { target: at.target, commit: at.commit, early: state.early, packages, differences, accepted: arrived },
+      data,
       text: [
         `Finished: ${count} of ${packages.length} ${packages.length === 1 ? 'package' : 'packages'}`,
         ...packages.map(p => `${(p.known ?? 'open').padEnd(13)}${p.package}  ${p.proven.have} of ${p.proven.of}${p.heldBy ? `, held by session ${p.heldBy.session}` : ''}${p.decided ? `, ${WORDS[p.decided.decision]} at ${short(p.decided.commit)}${p.decided.merged ? ' and merged' : ''}` : ''}${p.next ? `; next: ${p.next}` : ''}`),
@@ -292,4 +299,4 @@ const stateCommand = {
   },
 };
 
-module.exports = { needed, claimPackage, releasePackage, answer, claimCommand, stateCommand };
+module.exports = { needed, claimPackage, releasePackage, answer, shownState, claimCommand, stateCommand };

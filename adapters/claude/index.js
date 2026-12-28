@@ -116,4 +116,21 @@ function follower() {
 // --- Start skill (R3-57). Tried with version 2.1.356: skills for all projects follow this variable, and a session of wz sees none of them.
 const startSkillFolder = env => env.CLAUDE_CONFIG_DIR ? path.join(env.CLAUDE_CONFIG_DIR, 'skills') : null;
 
-module.exports = { session, result, usageQuery, usage, follower, startSkillFolder };
+// --- Early warning (R4-35), for sessions that a person starts by hand. A session of wz loads no settings, so there nothing of this runs.
+// Read in the maker's documentation (code.claude.com/docs: hooks). A command that ends with 2 stops the tool; every other number only gives
+// a notice. So the line never ends with 2: a fault in wz, or an older wz without this command, must not stop anybody. Without wz it is silent.
+const EDITS = Object.keys(WRITING).join('|');
+const settings = () => {
+  const command = 'w="$HOME/.wizzed/bin/wz"; [ -f "$w" ] || w="$w.cmd"; [ ! -f "$w" ] || "$w" early claude || exit 1', hook = timeout => [{ type: 'command', shell: 'bash', command, timeout }];
+  return { file: '.claude/settings.json', text: JSON.stringify({ hooks: { SessionStart: [{ hooks: hook(120) }], PreToolUse: [{ matcher: EDITS, hooks: hook(30) }] } }, null, 2) };
+};
+function read(text) {
+  const e = JSON.parse(text.replace(/^\uFEFF/, ''));
+  if (e.hook_event_name === 'SessionStart') return { kind: 'start', folder: e.cwd };
+  const file = e.hook_event_name === 'PreToolUse' && e.tool_input?.[WRITING[e.tool_name]];
+  return file ? { kind: 'edit', files: [path.resolve(e.cwd, file)] } : null;
+}
+const answer = (kind, text) => JSON.stringify({ hookSpecificOutput: kind === 'start' ? { hookEventName: 'SessionStart', additionalContext: text } : { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: text } });
+const early = { settings, read, answer };
+
+module.exports = { session, result, usageQuery, usage, follower, startSkillFolder, early };

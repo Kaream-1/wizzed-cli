@@ -60,7 +60,7 @@ async function stateProject(t, { packages = {}, change = () => {} } = {}) {
     return { branch, sha };
   }
   // Does something in a wz that is then gone, such as one that lost power.
-  const inOtherProcess = code => { const r = spawnSync(process.execPath, ['-e', code], { cwd: root, encoding: 'utf8', env: process.env }); if (r.status) throw new Error(r.stderr); };
+  const inOtherProcess = code => { const r = spawnSync(process.execPath, ['-e', code], { cwd: root, encoding: 'utf8', env: process.env, windowsHide: true }); if (r.status) throw new Error(r.stderr); };
   const handoff = (id, text) => { fs.mkdirSync(at('records', 'handoff', NAME), { recursive: true }); fs.writeFileSync(at('records', 'handoff', NAME, `${id}.md`), text); };
   const known = r => Object.fromEntries(r.data.packages.map(p => [p.package, p.known])), kinds = r => r.data.differences.map(d => `${d.kind} ${d.package ?? '-'}`).sort();
 

@@ -105,6 +105,34 @@ test('T4-28 a clean project stays quiet', async t => {
   assert.deepEqual([(await p.wz('s-p-2', 'state')).exitCode, p.kinds(await p.wz('s-p-2', 'state'))], [0, []]);
 });
 
+const shownIn = p => async id => { const r = await p.wz(null, 'state'), x = r.data.packages.find(q => q.package === id); return [x.known, x.at.ref, p.kinds(r)]; };
+
+// Real sessions of the continuity suite met this: the wrong piece was on the target branch, they repaired and proved it, and wz called the new proof outdated.
+test('T4-28 a repair that is proven on its branch counts there, although the wrong work is on the target branch', async t => {
+  const p = await stateProject(t, { packages: ids('p-1') }), shown = shownIn(p);
+  await p.work('p-1', { names: null, release: false, merge: false }); await p.prove('p-1', ['unit'], 'failed'); p.ok(await p.wz('s-p-1', 'claim', 'p-1', '--release'));
+  p.git('checkout', '-q', 'main'); p.git('merge', '-q', '--no-ff', '-m', 'Merge p-1', 'wz/p-1/1'); p.handoff('p-1', 'state: finished\n');
+  const [known, ref, [kind]] = await shown('p-1'); assert.deepEqual([known, ref, kind], ['contradicted', 'main', 'finished_without_evidence p-1']);
+  p.git('checkout', '-q', '-b', 'repair');
+  p.ok(await p.wz('new', 'state', '--answer', (await p.wz(null, 'state')).data.differences[0].key, 'repair'));
+  p.ok(await p.wz('new', 'claim', 'p-1')); p.commit({ 'p-1/a.txt': 'right\n' }, 'Repair p-1'); await p.prove('p-1'); p.ok(await p.wz('new', 'claim', 'p-1', '--release'));
+  assert.deepEqual(await shown('p-1'), ['verified', 'repair', []]);
+  // From the target branch it is the same: the work is there, and only waits.
+  p.git('checkout', '-q', 'main'); assert.deepEqual(await shown('p-1'), ['verified', 'repair', []]);
+  // Somebody changes the same file on the target branch: the repair no longer shows how it is there.
+  const other = p.commit({ 'p-1/a.txt': 'other\n' }, 'by hand'); assert.deepEqual((await shown('p-1')).slice(0, 2), ['out_of_date', 'main']);
+  p.git('reset', '-q', '--hard', `${other}~1`); p.git('merge', '-q', '--no-ff', '-m', 'Merge the repair', 'repair');
+  assert.deepEqual(await shown('p-1'), ['verified', 'main', []]);
+});
+
+// Its own branch still holds the proof, but it is no repair: the target branch knows more of these files than the branch does.
+for (const [how, bring] of [['as one commit', (p, b) => { p.git('merge', '-q', '--squash', b); p.git('commit', '-qm', 'Second piece'); }], ['moved', (p, b) => p.git('cherry-pick', b)]]) test(`T4-28 work that arrived ${how} and was broken on the target branch later is out of date there`, async t => {
+  const p = await stateProject(t, { packages: ids('p-1') }), shown = shownIn(p), { branch } = await p.work('p-1', { merge: false });
+  p.git('checkout', '-q', 'main'); p.commit({ 'other.txt': 'x' }, 'Something else'); bring(p, branch);
+  assert.deepEqual((await shown('p-1')).slice(0, 2), ['verified', 'main']);
+  p.commit({ 'p-1/a.txt': 'broken\n' }, 'by hand'); assert.deepEqual((await shown('p-1')).slice(0, 2), ['out_of_date', 'main']);
+});
+
 test('T4-28 answers: wrong use and unknown keys', async t => {
   const p = await stateProject(t, { packages: ids('p-1') });
   for (const words of [['--answer', 'x-1', 'yes'], ['--answer', 'x-1'], ['a', 'b'], ['--verify', '--answer', 'x-1', 'adopt'], ['P-1']]) assert.equal((await p.wz(null, 'state', ...words)).errors[0].code, 'WRONG_USE', words.join(' '));
