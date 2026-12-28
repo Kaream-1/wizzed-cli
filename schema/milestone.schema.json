@@ -1,0 +1,366 @@
+{
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "project",
+    "objective",
+    "milestone",
+    "at",
+    "commit",
+    "base",
+    "target",
+    "class",
+    "packages",
+    "offered",
+    "branch",
+    "checks",
+    "hidden",
+    "started",
+    "acceptance",
+    "documents",
+    "problems",
+    "warnings",
+    "notChecked",
+    "session"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "project": {
+      "$ref": "#/$defs/name"
+    },
+    "objective": {
+      "$ref": "#/$defs/id"
+    },
+    "milestone": {
+      "$ref": "#/$defs/id"
+    },
+    "at": {
+      "$ref": "#/$defs/text"
+    },
+    "commit": {
+      "$ref": "#/$defs/commit"
+    },
+    "base": {
+      "$ref": "#/$defs/commit"
+    },
+    "target": {
+      "$ref": "#/$defs/commit"
+    },
+    "class": {
+      "enum": [
+        "ordinary",
+        "careful",
+        "protected"
+      ]
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    },
+    "offered": {
+      "type": "boolean"
+    },
+    "branch": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "\\S"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "check",
+          "result",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "$ref": "#/$defs/text"
+          },
+          "result": {
+            "enum": [
+              "passed",
+              "failed",
+              "not_run"
+            ]
+          },
+          "message": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "hidden": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "item",
+          "result"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "item": {
+            "$ref": "#/$defs/id"
+          },
+          "result": {
+            "enum": [
+              "passed",
+              "failed",
+              "not_run"
+            ]
+          }
+        }
+      }
+    },
+    "started": {
+      "type": "boolean"
+    },
+    "acceptance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "proof",
+          "met",
+          "why",
+          "how"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "proof": {
+            "$ref": "#/$defs/text"
+          },
+          "met": {
+            "enum": [
+              "yes",
+              "no",
+              "unproven"
+            ]
+          },
+          "why": {
+            "$ref": "#/$defs/text"
+          },
+          "how": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "documents": {
+      "type": "object",
+      "required": [
+        "missing",
+        "untouched",
+        "leftOut",
+        "journeys"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "component",
+              "kind"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "component": {
+                "$ref": "#/$defs/text"
+              },
+              "kind": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        },
+        "untouched": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "component",
+              "kind"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "component": {
+                "$ref": "#/$defs/text"
+              },
+              "kind": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        },
+        "leftOut": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "component",
+              "kind",
+              "reason"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "component": {
+                "$ref": "#/$defs/text"
+              },
+              "kind": {
+                "$ref": "#/$defs/text"
+              },
+              "reason": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        },
+        "journeys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "journey",
+              "message"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "journey": {
+                "$ref": "#/$defs/text"
+              },
+              "message": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        }
+      }
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "check",
+              "item",
+              "document",
+              "journey"
+            ]
+          },
+          "id": {
+            "$ref": "#/$defs/text"
+          },
+          "message": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "$ref": "#/$defs/text"
+          },
+          "message": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "notChecked": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "session": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "session",
+        "agent",
+        "model",
+        "sameVendor"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "session": {
+          "$ref": "#/$defs/text"
+        },
+        "agent": {
+          "$ref": "#/$defs/text"
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "sameVendor": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    }
+  }
+}

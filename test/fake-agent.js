@@ -19,8 +19,8 @@ async function act(folder, words) {
   if (words[0] === '--version') { console.log(plan.version ?? '2.1.300 (Stand-in)'); process.exitCode = plan.versionExit ?? 0; return; }
   if (words[0] === 'auth') { fs.writeSync(1, plan.signIn?.text ?? JSON.stringify({ ...SIGNED_IN, ...plan.signIn })); process.exitCode = plan.signInExit ?? 0; return; }
   const input = fs.readFileSync(0, 'utf8'), asked = words.includes('--session-id') ? 'session' : 'usage';
-  // With `auto`, a review and a diagnosis are known by their task, and do not count as sessions.
-  const kind = !plan.auto || asked !== 'session' ? asked : input.includes('"asOrdered"') ? 'review' : input.startsWith('Find out why the work package') ? 'diagnose' : 'session', seen = path.join(folder, 'seen');
+  // With `auto`, a review, a diagnosis and the acceptance of a milestone are known by their task, and do not count as sessions.
+  const kind = !plan.auto || asked !== 'session' ? asked : input.startsWith('# Accept a milestone') ? 'accept' : input.includes('"asOrdered"') ? 'review' : input.startsWith('Find out why the work package') ? 'diagnose' : 'session', seen = path.join(folder, 'seen');
   const number = fs.readdirSync(seen).filter(f => f.endsWith(`${kind}.json`)).length;
   const note = { kind, words, input, env: process.env, cwd: process.cwd(), process: process.pid, settings: kind !== 'usage' ? JSON.parse(fs.readFileSync(after('--settings'), 'utf8')) : null };
   fs.writeFileSync(path.join(seen, `${String(fs.readdirSync(seen).length).padStart(3, '0')}-${kind}.json`), JSON.stringify(note));
@@ -32,8 +32,8 @@ async function act(folder, words) {
     process.exitCode = more.exit ?? 0;
     return;
   }
-  // `review` and `diagnose`: a list of { answer, events, files, crash, halt }, one per such session, and the last one counts for all that follow.
-  if (kind === 'review' || kind === 'diagnose') return answered(plan[kind]?.[Math.min(number, plan[kind].length - 1)], { kind, input, after, note, folder });
+  // `review`, `diagnose` and `accept`: a list of { answer, events, files, crash, halt }, one per such session, and the last one counts for all that follow.
+  if (['review', 'diagnose', 'accept'].includes(kind)) return answered(plan[kind]?.[Math.min(number, plan[kind].length - 1)], { kind, input, after, note, folder });
   const s = plan.session ?? {}, id = after('--session-id');
   if (s.init !== null) line({ type: 'system', subtype: 'init', session_id: id, model: `${after('--model')}-9`, claude_code_version: '2.1.300', tools: after('--tools').split(',').map(t => t === 'Agent' ? 'Task' : t), ...s.init });
   const own = s.run && require(s.run);
@@ -57,10 +57,11 @@ function acceptBans(home, bans, version = nextVersion(home)) {
   try { require('../core/bans.js').accept(text, 0); } finally { require('os').homedir = real; }
 }
 
-// The session that reads or diagnoses. Without an entry, a review finds nothing and every criterion is met.
+// The session that reads, diagnoses or uses the product. Without an entry, a review finds nothing and every criterion is met.
 function answered(one, { kind, input, after, note, folder }) {
   const id = after('--session-id'), passing = () => ({ asOrdered: 'Yes.', wellBuilt: 'Yes.', findings: [], notChecked: [], acceptance: [...input.matchAll(/^- "([^"]+)": /gm)].map(m => ({ id: m[1], visible: false, met: 'yes', why: 'the check passed' })) });
-  const answer = one?.answer ?? (kind === 'review' ? passing() : {});
+  const used = () => ({ started: true, notChecked: [], acceptance: [...input.matchAll(/^- "([^"]+)": /gm)].map(m => ({ id: m[1], met: 'yes', why: 'it did that', how: 'started it and looked' })) });
+  const answer = one?.answer ?? (kind === 'review' ? passing() : kind === 'accept' ? used() : {});
   line({ type: 'system', subtype: 'init', session_id: id, model: `${after('--model')}-9`, claude_code_version: '2.1.300', tools: after('--tools').split(',').map(t => t === 'Agent' ? 'Task' : t) });
   for (const e of one?.events ?? []) line(e);
   for (const [file, text] of Object.entries(one?.files ?? {})) if (text === null) fs.rmSync(file); else fs.writeFileSync(file, text);

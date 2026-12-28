@@ -14,6 +14,7 @@
   "headless": ["-p", "--output-format", "stream-json", "--verbose", "--setting-sources", "", "--strict-mcp-config", "--permission-prompts", "none"],
   "readOnly": ["--restricted", "--permission-mode", "dontAsk", "--tools", "Read,Glob,Grep,Agent"],
   "editing": ["--permission-mode", "acceptEdits", "--tools", "Read,Glob,Grep,Edit,Write,NotebookEdit,Bash,PowerShell,Agent,Skill", "--allowedTools", "Bash,PowerShell"],
+  "using": ["--permission-mode", "dontAsk", "--tools", "Read,Glob,Grep,Bash,PowerShell,Agent", "--allowedTools", "Bash,PowerShell"],
   "permissionFloor": [
     "Read(//**/.env)", "Read(//**/.env.*)", "Read(//**/*.pem)", "Read(//**/*.key)", "Read(//**/id_rsa*)", "Read(//**/id_ed25519*)", "Read(~/.ssh/**)", "Read(~/.aws/**)", "Read(~/.git-credentials)", "Read(~/.docker/config.json)", "Read(~/.claude/.credentials.json)",
     "Edit(~/.claude/**)", "Edit(//**/.claude/settings.json)", "Edit(//**/.claude/settings.local.json)", "Edit(~/.wizzed/config.json)", "Edit(~/.wizzed/bin/**)", "Edit(~/.wizzed/state/**)", "Edit(~/.wizzed/records/**)",

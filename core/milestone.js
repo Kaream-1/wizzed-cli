@@ -1,0 +1,124 @@
+'use strict';
+// The last look at a milestone (Spec 03, sections 5 to 7; E3-07, R3-47): all checks together, its documentation, the hidden checks and the accept session,
+// on one commit of the branch of its objective. What is wrong becomes a package at the front of the plan. Only a milestone without a fault is fixed as a
+// branch and offered to the owner. The loop of core/objective-run.js calls this; there is no command for it.
+const fs = require('fs'), path = require('path');
+const { randomBytes } = require('crypto');
+const { EXIT, WzError } = require('./envelope.js');
+const accept = require('./accept.js');
+const checks = require('./check.js');
+const { home } = require('./config.js');
+const { createFile } = require('./files.js');
+const documents = require('./documents.js');
+const journal = require('./journal.js');
+const markdown = require('./markdown.js');
+const objectives = require('./objectives.js');
+const branch = require('./objective-branch.js');
+const { ACTION, RETURNED } = require('./offers.js');
+const { sha256, unchanged } = require('./records.js');
+const schemaCheck = require('./schema-check.js');
+
+const folder = (project, id) => home('records', 'milestones', project, id);
+const JOURNEYS = profile => profile.journeys ?? 'journeys.json';
+
+// --- Documentation (R3-47) ---
+
+// Journeys that no document explains: [{ journey, message }]. Whether the list is complete, and whether they run, is not asked here.
+async function unexplained({ root, profile }, commit, files) {
+  const file = JOURNEYS(profile);
+  if (!files.includes(file)) return [];
+  const [text] = await objectives.blobs(root, [[commit, file]]), { value, faults } = objectives.attempt(() => schemaCheck.parse('journeys', text, file));
+  if (faults) return [{ journey: file, message: `${file} cannot be read: ${faults[0].message}` }];
+  const places = value.journeys.map(j => ({ j, to: j.explainedIn ? documents.follow('.', j.explainedIn) : null })), pages = [...new Set(places.map(p => p.to?.file).filter(f => files.includes(f)))];
+  const texts = await objectives.blobs(root, pages.map(f => [commit, f])), known = new Map(pages.map((f, i) => [f, markdown.readable(f) ? markdown.read(f, texts[i]).anchors : null]));
+  return places.flatMap(({ j, to }) => {
+    const no = message => [{ journey: j.id, message: `The journey "${j.title}" ${message}` }];
+    if (!to) return no('names no place in the documents that explains it');
+    if (!to.file || !known.has(to.file)) return no(`names ${j.explainedIn}, which is not there`);
+    const anchors = known.get(to.file);
+    return !to.anchor || !anchors || anchors.has(to.anchor) || anchors.has(to.anchor.toLowerCase()) ? [] : no(`names the place "${to.anchor}", which is not in ${to.file}`);
+  });
+}
+
+// What is missing in the components that the milestone changed, and in the others.
+async function documentation(at, commit, paths) {
+  const { root, profile } = at, files = [...(await documents.tree(root, commit)).keys()], touched = new Set(paths.map(p => documents.componentOf(profile, p)).filter(Boolean)), gaps = documents.missing(profile, files);
+  const plain = ({ component, kind }) => ({ component, kind }), open = gaps.filter(g => g.reason === null);
+  return { missing: open.filter(g => touched.has(g.component)).map(plain), untouched: open.filter(g => !touched.has(g.component)).map(plain), leftOut: gaps.filter(g => g.reason !== null), journeys: await unexplained(at, commit, files) };
+}
+
+// --- The look ---
+
+// `m`: the milestone of the plan. { offered, commit, branch, record } or { offered: false, problems, package, faults }
+async function verify(at, id, m, { signal, author = null, run } = {}) {
+  const { root, profile, target } = at, { project } = profile, now = await branch.look(at, id), commit = now.head;
+  const { contract, known } = await branch.agreed(at, id), planned = new Map(known.packages.filter(p => p.objective === id && p.value).map(p => [p.package, p.value]));
+  const inside = [...now.packages].filter(([, p]) => p.state === 'in').map(([name]) => name).filter(n => planned.has(n)); // Also those of a later milestone that came in meanwhile: they are in this commit.
+  const { checks: secret, warnings: about } = accept.hiddenChecks(at, contract);
+  const needs = await checks.commitNeeds({ ...at, commit, branch: objectives.branchOf(id), planned }, inside), proving = contract.acceptance.map(a => a.proof).filter(p => p.startsWith('check:')).map(p => p.slice('check:'.length));
+  const all = [...needs.checks, ...profile.checks.filter(c => proving.includes(c.id) && !needs.checks.includes(c))];
+  const { results, warnings } = await checks.inCleanCopy(at, commit, all, async () => {}, { base: needs.base, scans: needs.scans });
+  if (signal?.aborted) throw new WzError(EXIT.refused, 'STOPPED', 'The owner asked to stop', 'The next run looks at the milestone again');
+  const docs = await documentation(at, commit, needs.changed), failed = results.filter(r => r.result === 'failed');
+
+  // As long as a check fails, no session is asked: it would only see the same.
+  let acceptance = contract.acceptance.map(a => ({ id: a.id, proof: a.proof, met: 'unproven', why: 'Not looked at, because a check of the milestone failed', how: null })), hidden = [], said = null;
+  const mine = { ...contract, acceptance: contract.acceptance.filter(a => m.covers.includes(a.id)) };
+  acceptance = acceptance.filter(a => m.covers.includes(a.id));
+  if (!failed.length) {
+    hidden = await accept.runHidden(at, commit, contract, secret.filter(c => m.covers.includes(c.item)), signal);
+    said = await accept.ask(at, { commit, contract: mine, level: needs.level.class, author, hidden, signal, ...(run && { run }) });
+    acceptance = accept.judge(mine, { value: said.value, checks: results, hidden });
+  }
+  const statement = i => contract.acceptance.find(a => a.id === i).statement;
+  const problems = [
+    ...failed.map(r => ({ kind: 'check', id: r.check, message: `"${r.check}" ${r.message}` })),
+    // With hidden checks nothing that the session wrote may reach a session that builds: it saw them.
+    ...acceptance.filter(a => a.met === 'no').map(a => ({ kind: 'item', id: a.id, message: `Not met: ${statement(a.id)}${secret.length ? '' : `. ${a.why}${a.how ? `. Seen like this: ${a.how}` : ''}`}` })),
+    ...docs.missing.map(g => ({ kind: 'document', id: `${g.component}/${g.kind}`, message: `${g.component} has no documentation of the kind ${g.kind}` })),
+    ...docs.journeys.map(j => ({ kind: 'journey', id: j.journey, message: j.message })),
+  ];
+  // The loop joins the target branch before. If that was not possible, the page says so.
+  const { behind } = await branch.freshness(at, now);
+  if (behind) about.push({ code: 'TARGET_BEHIND', message: `${target.branch} has ${behind} ${behind === 1 ? 'commit' : 'commits'} that this milestone does not hold, so nobody tried both together` });
+  const notes = [...about, ...needs.warnings.filter(w => w.code !== 'UNCOMMITTED'), ...warnings, ...results.filter(r => r.result === 'not_run').map(r => ({ code: 'NOT_RUN', message: `"${r.check}" did not run: ${r.message}` }))].map(({ code, message }) => ({ code, message }));
+  const offered = !problems.length, record = {
+    schemaVersion: 1, project, objective: id, milestone: m.id, at: new Date().toISOString(), commit, base: needs.base, target: target.commit, class: needs.level.class, packages: inside, offered, branch: offered ? await branch.free(at, id, m.id) : null,
+    checks: results.map(r => ({ check: r.check, result: r.result, message: r.message })), hidden: hidden.map(({ id: name, item, result }) => ({ id: name, item, result })), started: said?.value.started ?? false, acceptance, documents: docs, problems, warnings: notes, notChecked: said?.value.notChecked ?? [], session: said?.by ?? null,
+  };
+  const text = JSON.stringify(record), file = path.join(folder(project, id), `${commit.slice(0, 12)}-${m.id}-${randomBytes(4).toString('hex')}-${sha256(text).slice(0, 16)}.json`);
+  schemaCheck.parse('milestone', text, 'milestone');
+  createFile(file, text);
+  if (offered) await branch.fix(at, record.branch, commit);
+  await journal.append({ project, objective: id }, { action: ACTION, key: `${m.id}@${commit}`, phase: 'note', commit, result: { milestone: m.id, offered, branch: record.branch, record: path.basename(file) }, exitCode: offered ? EXIT.done : EXIT.problems });
+  if (offered) return { offered, commit, branch: record.branch, record };
+  return { offered, commit, record, problems, ...await repair(at, id, m, problems, `the last look at ${m.id} found: ${problems.map(p => p.message).join('; ')}`) };
+}
+
+// --- What has to be repaired ---
+
+// One package for everything that was found, at the front of the milestone: { package, faults }
+async function repair(at, id, m, problems, why) {
+  const { profile } = at;
+  const { contract } = await branch.agreed(at, id), fits = c => /^check:/.test(c) && profile.checks.some(k => `check:${k.id}` === c) ? c : null;
+  const acceptance = problems.map((p, i) => p.kind === 'item' ? { id: p.id, statement: contract.acceptance.find(a => a.id === p.id).statement, proof: fits(contract.acceptance.find(a => a.id === p.id).proof) } : { id: `${p.kind}-${i + 1}`, statement: { check: `"${p.id}" passes`, document: `The documents explain it: ${p.message}`, journey: `The documents explain it: ${p.message}` }[p.kind], proof: p.kind === 'check' ? fits(`check:${p.id}`) : null });
+  const pages = problems.filter(p => p.kind === 'document').flatMap(p => { const [component, kind] = p.id.split('/'); return (profile.documents ?? []).filter(d => d.kinds.includes(kind) && d.components.includes(component)).flatMap(d => d.paths); });
+  return branch.addFirst(at, id, m.id, { title: `Repair what the last look at ${m.id} found`, goal: problems.map(p => p.message).join('\n'), acceptance, touches: pages }, why);
+}
+
+// The owner returned a milestone: their words become a package at the front.
+async function takeReturn(at, id, m, offer) {
+  const words = offer.decision.reason, done = await branch.addFirst(at, id, m.id, { title: `What the owner returned of ${m.id}`, goal: `The owner returned the milestone: ${words}`, acceptance: [{ id: 'returned', statement: `What the owner named is right: ${words}`, proof: null }], touches: [] }, `the owner returned ${m.id}: ${words}`);
+  if (!done.faults.length) await journal.append({ project: at.profile.project, objective: id }, { action: RETURNED, key: `${m.id}@${offer.commit}`, phase: 'note', package: done.package, commit: offer.commit, result: { milestone: m.id, package: done.package }, exitCode: EXIT.done });
+  return done;
+}
+
+// The record of an offer.
+function recordOf(project, id, offer) {
+  const file = path.join(folder(project, id), path.basename(offer.record));
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') throw e; throw new WzError(EXIT.notReady, 'NO_MILESTONE_RECORD', `What wz found out about this milestone is not on this device: ${file}`, 'Look on the device where the run was'); }
+  return schemaCheck.parse('milestone', unchanged(file, text), file);
+}
+
+module.exports = { verify, takeReturn, recordOf, documentation, JOURNEYS };

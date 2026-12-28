@@ -30,6 +30,7 @@ Take the first row that fits.
 | Differences with a key in square brackets | `wz --guide trouble`, "A difference" |
 | A package is held by another session | Leave it. `wz claim <package> --status` says who holds it. Choose other work or ask |
 | A package waits for the owner's decision | `wz review --page` in its worktree, then `wz --guide roles`, "How to put a decision to the owner" |
+| A milestone waits for the owner's decision | `wz objective --page <id>`, explain it, then give them the line: `wz objective --decide <id> accept`, or `wz objective --decide <id> return --reason "<reason>: <their words>"`, or `reject` in the same way. If the page asks for a reviewer: `wz objective --decide <id> accept --reviewer "<name>"` |
 | A package is finished but not reviewed | `wz --guide drive`, "Review and decision" |
 | A package is begun and nobody holds it | `wz --guide drive`, "Build". The same command goes on from its last commit |
 | An approved package is open | `wz --guide drive`, "Build" |
@@ -50,7 +51,7 @@ Say so plainly when the wish needs it. Do not build a replacement by hand.
 | Not yet | Do this instead |
 |---|---|
 | Build a whole product from one sentence | Cut the wish into packages with the owner and drive them one after the other |
-| Carry out an objective without a person: `wz run --objective <id> --watch` needs the owner at a terminal, and the last look at a milestone is not built yet | Give the owner the command. `wz next` says what it would do first |
+| Carry out an objective without a person: `wz run --objective <id> --watch` needs the owner at a terminal | Give the owner the command. `wz next` says what it would do first |
 | Join a project by a command | Write the profile from the example in `wz --guide create` |
 | Run while nobody watches | The owner starts `wz run <package> --watch` and stays there |
 | Work on several packages at the same time with `wz run` | One after the other |

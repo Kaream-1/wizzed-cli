@@ -30,7 +30,7 @@ Needed: Git and Node 24. What else is used is in [DEPENDENCIES.md](DEPENDENCIES.
 | `node Tools/check-skills.js` | The skills: size, words, cases, results, origin |
 | `node Tools/check-guide.js` | The driving guide against the code |
 
-CI runs all of them on Windows and Linux. No test needs a real agent: `test/fake-agent.js` stands in for it.
+CI runs all of them on Windows and Linux. No test needs a real agent: `test/fake-agent.js` stands in for it. It answers a session, a review, a diagnosis and the acceptance of a milestone, each with its own list. `test/milestone-project.js` holds an objective whose milestone can be looked at without a run.
 
 The check `security` in `wizzed.json` runs the tests of the protections once more by themselves: what a session may see and do, how programs are started, and what the installer accepts. A new test file about such a protection belongs on its list. It shows that known protections hold; it does not search for unknown weaknesses.
 

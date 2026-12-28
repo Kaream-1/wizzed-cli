@@ -277,17 +277,24 @@ async function refresh(at, id) {
   return { ...await solve(at, id, now, agreement, { files: paths.filter(f => f !== objectives.planFile(id) && checks.some(c => c.when.some(w => matches(w, f)))), failed }), warnings };
 }
 
+// A package is finished only if a check proves every criterion of it. So a package that wz makes itself gets, where no check fits, the first one that
+// proves the other packages of its milestone. Without any there is a fault: such a package could never be finished.
+const provenBy = (profile, place) => place.packages.flatMap(p => p.acceptance.map(a => a.proof)).find(p => profile.checks.some(c => p === `check:${c.id}`)) ?? null;
+const UNPROVABLE = [{ path: 'milestones', message: 'no check proves anything in this milestone, so a package for it could never be finished' }];
+
 // A conflict becomes a package at the front of the present milestone.
 async function solve(at, id, now, { known, contract, plan }, { files, failed }) {
   const { profile, target } = at, name = `${id}-fresh-${now.entries.filter(e => e.action === CONFLICT).length + 1}`, checks = profile.checks.filter(c => c.stage === 'fast' && files.some(f => c.when.some(w => matches(w, f))));
+  const next = structuredClone(plan ?? null), place = next && (next.milestones.find(m => m.packages.some(p => now.packages.get(p.id)?.state !== 'in')) ?? next.milestones.findLast(m => m.packages.length)), proof = place && provenBy(profile, place);
   const pack = {
     id: name, title: `Bring the changes of ${target.branch} into ${id}`, component: (profile.components.find(c => files.some(f => f.startsWith(`${c.path}/`))) ?? profile.components.find(c => c.path === '.') ?? profile.components[0]).id, goal: `${id} goes on from the present state of ${target.branch}`,
-    acceptance: checks.length ? checks.map(c => ({ id: `fresh-${c.id}`, statement: `"${c.id}" passes with the changes of both sides`, proof: `check:${c.id}` })) : [{ id: 'fresh', statement: 'The files hold the changes of both sides', proof: 'session' }],
+    acceptance: checks.length ? checks.map(c => ({ id: `fresh-${c.id}`, statement: `"${c.id}" passes with the changes of both sides`, proof: `check:${c.id}` })) : [{ id: 'fresh', statement: 'The files hold the changes of both sides', proof }],
     exclusions: ['Anything beyond joining both sides'], source: null, needs: [], touches: files, environment: [], size: 'S', priority: 100, class: classify(profile, files).class, waitsFor: null,
   };
-  const why = failed.length ? `together they fail: ${saidOf(failed)}` : `both sides changed ${files.join(', ')}`, next = structuredClone(plan ?? null), place = next && (next.milestones.find(m => m.packages.some(p => now.packages.get(p.id)?.state !== 'in')) ?? next.milestones.findLast(m => m.packages.length));
+  const why = failed.length ? `together they fail: ${saidOf(failed)}` : `both sides changed ${files.join(', ')}`;
   let faults = [{ path: 'milestones', message: 'there is no plan that could take the package' }];
-  if (place) { place.packages.unshift(pack); next.revision++; next.changes.push({ revision: next.revision, at: new Date().toISOString(), what: `${name} added`, why }); faults = faultsOf(at, id, next, { known, contract }, await interfacesAt(at, id, now)); }
+  if (place && !checks.length && !proof) faults = UNPROVABLE;
+  else if (place) { place.packages.unshift(pack); next.revision++; next.changes.push({ revision: next.revision, at: new Date().toISOString(), what: `${name} added`, why }); faults = faultsOf(at, id, next, { known, contract }, await interfacesAt(at, id, now)); }
   if (!faults.length) await commitPlan(at, id, now, next, `${name} added: ${why}`);
   // The names of the checks are enough here; the output stays in the logs of this device.
   const result = { package: name, files, failed, faults, target: target.commit };
@@ -321,6 +328,39 @@ async function savePlan(at, id, plan, message) {
   return { commit: (await look(at, id)).head };
 }
 
+// Puts a package that wz makes itself at the front of a milestone: { package, faults }. With faults nothing was stored. It may change its own `touches`
+// and what the packages of the milestone may. A criterion that no check proves by itself (`proof: null`) is looked at again by the next accept session.
+async function addFirst(at, id, milestone, { title, goal, acceptance, touches }, why) {
+  const { profile } = at, { now } = await settled(at, id), { known, contract, plan } = await agreed(at, id), next = structuredClone(plan), place = next.milestones.find(m => m.id === milestone), used = new Set(known.packages.map(p => p.package));
+  let n = 1;
+  while (used.has(`${id}-${milestone}-fix-${n}`)) n++;
+  const name = `${id}-${milestone}-fix-${n}`, paths = [...new Set([...place.packages.flatMap(p => p.touches), ...touches])], order = ['ordinary', 'careful', 'protected'];
+  const highest = place.packages.map(p => p.class).sort((a, b) => order.indexOf(b) - order.indexOf(a))[0] ?? 'ordinary';
+  const proof = provenBy(profile, place), criteria = acceptance.map(a => ({ ...a, proof: a.proof ?? proof }));
+  if (criteria.some(a => !a.proof)) return { package: name, faults: UNPROVABLE };
+  place.packages.unshift({ id: name, title, component: place.packages[0].component, goal, acceptance: criteria, exclusions: ['Anything else'], source: null, needs: [], touches: paths, environment: [...new Set(place.packages.flatMap(p => p.environment))], size: 'M', priority: 100, class: highest, waitsFor: null });
+  next.revision++; next.changes.push({ revision: next.revision, at: new Date().toISOString(), what: `${name} added`, why });
+  const faults = faultsOf(at, id, next, { known, contract }, await interfacesAt(at, id, now));
+  if (!faults.length) await commitPlan(at, id, now, next, `${name} added: ${why}`);
+  return { package: name, faults };
+}
+
+// --- The branch of a milestone ---
+
+// Its first free name. A returned milestone gets another one, because a branch that was offered never moves.
+async function free(at, id, milestone) {
+  const name = `wz/milestone/${id}-${milestone}`, { stdout } = await git(['for-each-ref', '--format=%(refname)', 'refs/heads/wz/milestone', 'refs/remotes'], { cwd: at.root }), there = new Set(stdout.split('\n').map(r => r.replace(/^refs\/(heads|remotes\/[^/]+)\//, '')));
+  if (!there.has(name)) return name;
+  let n = 2;
+  while (there.has(`${name}-${n}`)) n++;
+  return `${name}-${n}`;
+}
+// Git refuses if somebody made it in the meantime.
+async function fix(at, name, commit) {
+  controllerOnly();
+  await git(['update-ref', '-m', 'wz: milestone', `refs/heads/${name}`, commit, '0'.repeat(commit.length)], { cwd: at.root });
+}
+
 // --- Where a package begins ---
 
 // { commit, files, why }. `files` hold marks of a conflict that the session has to solve.
@@ -345,4 +385,4 @@ async function beginning(at, id, name, tip = null) {
 // Where the own work of a package begins that solves a conflict with the target branch, or null: what came from there is not its work.
 const ownBase = (now, name) => conflictOf(now, name) && (now.entries.findLast(e => e.action === BEGIN && e.package === name)?.commit ?? null);
 
-module.exports = { look, start, integrate, takeOut, freshness, refresh, savePlan, beginning, ownBase };
+module.exports = { agreed, addFirst, free, fix, look, start, integrate, takeOut, freshness, refresh, savePlan, beginning, ownBase };

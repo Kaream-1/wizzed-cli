@@ -8,7 +8,9 @@ const { changes, interruptible } = require('./check.js');
 const { seenSettings } = require('./last-run.js');
 const halt = require('./stop.js');
 const journal = require('./journal.js');
+const milestone = require('./milestone.js');
 const branch = require('./objective-branch.js');
+const { isDue } = require('./offers.js');
 const objectives = require('./objectives.js');
 const { oneLine } = require('./packet.js');
 const { load } = require('./profile.js');
@@ -21,16 +23,16 @@ const ONLY_THIS = new Set(['NOT_READY', 'FINDINGS', 'LIMITS_USED_UP', 'PLAN_FAUL
   'UNKNOWN_FACT', 'REASON_MISSING', 'HELD', 'BRANCH_OPEN', 'BRANCH_LEFT', 'HISTORY_CHANGED', 'NEED_NOT_VERIFIED', 'NEED_NOT_INTEGRATED', 'WAITS', 'REJECTED', 'DIFF_TOO_LARGE', 'UNKNOWN_CHECK',
   'REVIEW_FAILED', 'REVIEW_MISSING', 'SECURITY_FAILED', 'SECURITY_MISSING', 'OUTSIDE_MANDATE', 'PACKAGE_NOT_APPROVED', 'STARTS_BEFORE_REMOVAL', 'NO_PROGRESS']);
 const WEEK = 7 * 24 * 60 * 60 * 1000;
-const NOT_YET = 'The last look at a milestone, with all checks together, an acceptance by an independent session and your decision, is not part of this version yet';
 
 const stopOf = (exitCode, code, message, hint = null) => ({ exitCode, code, message, hint });
 const stopFrom = e => stopOf(e.exitCode, e.code, e.message, e.errors[0].hint);
 // The project as it is now. The folder of the person does not matter: only the target branch counts.
 const standOf = async root => { const { profile, target } = await load(root); return { root, profile, target, commit: target.commit, branch: null, claims: [] }; };
 
-// How much of the weekly window the sessions of these packages used in the last seven days, in percent. What was not measured counts with its reserve.
-function shareOf(journals, names, since = Date.now() - WEEK) {
-  const ended = journals.flatMap(j => j.entries).filter(e => e.action === 'session-start' && e.phase === 'result' && names.has(e.package) && Date.parse(e.at) >= since && e.result?.budget);
+// How much of the weekly window the sessions of these packages, and those for the objective `id` itself, used in the last seven days, in percent. What was
+// not measured counts with its reserve.
+function shareOf(journals, names, id = null, since = Date.now() - WEEK) {
+  const ended = journals.flatMap(j => j.entries).filter(e => e.action === 'session-start' && e.phase === 'result' && (names.has(e.package) || (id !== null && e.package === null && e.objective === id)) && Date.parse(e.at) >= since && e.result?.budget);
   return ended.reduce((sum, { result: { budget: { used, reserved } } }) => sum + (used ?? reserved).week, 0);
 }
 const percent = n => String(Math.round(n * 10) / 10);
@@ -44,7 +46,7 @@ async function lookAt(at, id) {
   if (objective.state === 'blocked') throw new WzError(EXIT.refused, 'PLAN_REFUSED', `The plan of ${id} has faults: ${objective.why.join('; ')}`, `wz objective --check ${id}`);
   const { contract, plan } = seen.known.objectives.find(o => o.id === id), mine = seen.packages.filter(p => p.objective === id);
   if (!plan) throw new WzError(EXIT.notReady, 'NO_PLAN', `${id} has no plan yet`, objectives.planFile(id));
-  return { seen, objective, contract, mine, offered: seen.offered.filter(o => o.objective === id), share: shareOf(seen.state.journals, new Set(mine.map(p => p.package))) };
+  return { seen, objective, contract, mine, offered: seen.offered.filter(o => o.objective === id), share: shareOf(seen.state.journals, new Set(mine.map(p => p.package)), id) };
 }
 function withinShare({ contract: { id, mandate: { budget } }, share }) {
   if (budget.weeklySharePercent !== null && share >= budget.weeklySharePercent) throw new WzError(EXIT.limit, 'MANDATE_USED', `The sessions of ${id} used ${percent(share)} % of the weekly limit in the last seven days. Its mandate allows ${percent(budget.weeklySharePercent)} %`, 'It goes on when older sessions no longer count, or with a new mandate');
@@ -59,16 +61,17 @@ function shown({ objective: o, contract: { mandate: m }, offered, mine, share })
     `Mandate:   until ${m.until}, class ${m.maxClass} at most${m.budget.weeklySharePercent === null ? '' : `, ${percent(m.budget.weeklySharePercent)} % of the weekly limit in seven days (used: ${percent(share)} %)`}`,
     ...(m.budget.usd === null ? [] : [`Money:     the mandate names ${m.budget.usd} USD. No agent tells wz what a session cost, so wz cannot keep this limit`]),
     ...offered.map((x, i) => `${i ? '           ' : 'Next:      '}${x.package} ${OFFER[x.kind]}`), ...waits.map((w, i) => `${i ? '           ' : 'Waiting:   '}${w}`),
-    '', `wz builds, checks, reviews and merges one package after the other into ${objectives.branchOf(o.objective)}, without another question. ${NOT_YET}.`,
+    '', `wz builds, checks, reviews and merges one package after the other into ${objectives.branchOf(o.objective)}, without another question.`,
+    'At the end of a milestone it runs all checks together, and one more session uses the product and answers each item of the contract. Then you decide.',
     'The sessions change files and run programs with your rights, and nothing locks them in. Stay here while they work. Ctrl+C or wz run --stop ends it.',
   ].join('\n');
 }
 
 // Brings the branch of the objective to the remote repository, by the rules of every push. A remote repository that does not answer stops nothing: the next push brings all.
-async function pushed(at, id, run, signal) {
+async function pushed(at, id, run, signal, fixed = null) {
   const { root, target, profile: { project } } = at, where = { project, objective: id }, warn = (code, message, hint = null) => { if (!run.warnings.some(w => w.code === code)) run.warnings.push({ code, message, hint }); };
   await seenSettings(root, await journal.readAll(project), where);
-  const { head } = await branch.look(at, id), name = objectives.branchOf(id), { base } = await changes(root, target, head);
+  const { commit: head, branch: name } = fixed ?? { commit: (await branch.look(at, id)).head, branch: objectives.branchOf(id) }, { base } = await changes(root, target, head);
   let said;
   try { said = await branches.push({ root, claim: { project, branch: name }, where, commit: head, base, signal }); } catch (e) {
     if (!(e instanceof WzError) || e.exitCode !== EXIT.outside || signal.aborted) throw e;
@@ -79,21 +82,50 @@ async function pushed(at, id, run, signal) {
   if (said.state === 'kept') { if (said.secret) throw new WzError(EXIT.problems, 'PUSH_KEPT', `${name} was not pushed: ${said.reason}`); warn('PUSH_LATER', `${name} was not pushed: ${said.reason}`, 'The next run tries again'); }
 }
 
+// The agent that built, if it was only one. Otherwise nobody can say whether another maker looks at it.
+function authorOf(journals, names) {
+  const all = new Set(journals.flatMap(j => j.entries).filter(e => e.action === 'session-start' && e.phase === 'result' && names.has(e.package) && e.result?.step === 'build').map(e => e.result.agent));
+  return all.size === 1 ? [...all][0] : null;
+}
+
+// The end of a milestone: what the owner returned becomes a package, and what is finished is looked at. Returns whether something was done.
+async function atEnd(at, id, now, run, { signal, push }) {
+  const { plan } = now.seen.known.objectives.find(o => o.id === id), all = now.objective.milestones, planned = m => plan.milestones.find(x => x.id === m.id);
+  const unplanned = (m, what, faults) => new WzError(EXIT.refused, 'MILESTONE_UNPLANNED', `${what} of ${m.id}, and the plan cannot take a package for that: ${faults.map(f => f.message).join('; ')}`, 'A person changes the plan or the mandate');
+  const back = all.find(m => m.offer?.state === 'returned' && !m.offer.taken);
+  if (back) {
+    const { package: name, faults } = await milestone.takeReturn(at, id, planned(back), back.offer);
+    if (faults.length) throw unplanned(back, 'You returned the result', faults);
+    terminal.tell(`You returned ${back.id}. ${name} takes that up`); await push();
+    return true;
+  }
+  const due = all.find(m => isDue(m, m.offer));
+  if (!due) return false;
+  withinShare(now);
+  terminal.tell(`${due.id} is finished. wz runs all checks together, and a session that built nothing uses the product`);
+  const r = await milestone.verify(at, id, planned(due), { signal, author: authorOf(now.seen.state.journals, new Set(now.mine.map(p => p.package))) });
+  if (r.offered) { terminal.tell(`${due.id} waits for your decision on ${r.branch}`); await push(); await push(r); run.offered.push(due.id); return true; }
+  terminal.tell(`${due.id} is not finished: ${r.problems.map(p => oneLine(p.message, 400)).join('; ')}`);
+  if (r.faults.length) throw unplanned(due, `The last look found something (${r.problems.map(p => p.id).join(', ')}) at the end`, r.faults);
+  terminal.tell(`${r.package} repairs that`); await push();
+  return true;
+}
+
 // One round: one step of one package. Returns false when nothing is left to do.
 async function round({ root, id, run, signal, one }) {
   const at = await standOf(root), { profile: { project }, target } = at, request = halt.requested(project), errors = await halt.open(project);
   if (errors.length) throw halt.stopped(errors);
   if (request || signal.aborted) throw new WzError(EXIT.refused, 'STOPPED', 'The owner asked to stop', 'The next run goes on from here');
-  const push = () => pushed(at, id, run, signal), note = warnings => run.warnings.push(...warnings.filter(w => !run.warnings.some(x => x.code === w.code && x.message === w.message)));
-  if (!run.begun) { await lookAt(at, id); await branch.start(at, id); await push(); run.begun = true; }
+  const push = fixed => pushed(at, id, run, signal, fixed), note = warnings => run.warnings.push(...warnings.filter(w => !run.warnings.some(x => x.code === w.code && x.message === w.message)));
+  if (!run.begun) { await lookAt(at, id); await branch.start(at, id); await push(); run.begun = true; for (const m of (await lookAt(at, id)).objective.milestones) if (m.offer?.state === 'waiting') await push(m.offer); }
   const now = await lookAt(at, id), { objective, offered } = now, valueOf = name => now.seen.known.packages.find(p => p.package === name && p.objective === id).value;
   const next = offered.find(o => !run.stopped.some(s => s.package === o.package));
 
   // The target branch comes in once a day, at the end of a milestone, and before a package that needs something from there.
-  const fresh = await branch.freshness(at, now.seen.stands.get(id)), ended = objective.milestones.filter(m => m.detail === 'full' && m.of && m.done === m.of && !run.joined.has(m.id));
+  const fresh = await branch.freshness(at, now.seen.stands.get(id)), ended = objective.milestones.some(m => isDue(m, m.offer)), rejected = objective.state === 'rejected';
   const fromThere = next?.kind === 'new' && valueOf(next.package).needs.some(n => !now.mine.some(p => p.package === n));
-  if (fresh.behind && run.joinedAt !== target.commit && (fresh.due || ended.length || fromThere)) {
-    run.joinedAt = target.commit; for (const m of ended) run.joined.add(m.id);
+  if (fresh.behind && !rejected && run.joinedAt !== target.commit && (fresh.due || ended || fromThere)) {
+    run.joinedAt = target.commit;
     let r;
     try { r = await branch.refresh(at, id); } catch (e) { if (e.code !== 'TARGET_BROKEN') throw e; note([{ code: e.code, message: e.message, hint: e.errors[0].hint }]); return true; }
     note(r.warnings);
@@ -101,6 +133,8 @@ async function round({ root, id, run, signal, one }) {
     if (r.state !== 'fresh') { terminal.tell(r.state === 'merged' ? `${target.branch} was merged into ${objectives.branchOf(id)}` : `${target.branch} does not fit to ${id} any more. ${r.package} solves that first`); await push(); }
     return true;
   }
+  // Finishing comes before starting: a milestone is looked at before a new package begins.
+  if ((!next || next.kind === 'new') && !rejected && await atEnd(at, id, now, run, { signal, push })) return true;
   if (!next) return false;
 
   const name = next.package, commit = now.seen.state.packages.get(name)?.at.commit ?? null, key = `${next.kind} ${name} ${commit}`, stop = s => { run.stopped.push({ package: name, ...s }); terminal.tell(`${name} stops: ${s.message}`); return true; };
@@ -138,7 +172,7 @@ async function runObjective(root, id, one) {
   terminal.tell(shown(first));
   if (!await terminal.agrees('Start?')) throw new WzError(EXIT.refused, 'NOT_AGREED', 'Not started, and nothing was changed');
   return interruptible(signal => halt.obeying(project, async () => {
-    const run = { begun: false, stopped: [], integrated: [], tried: new Set(), joined: new Set(), joinedAt: null, warnings: [] };
+    const run = { begun: false, stopped: [], integrated: [], offered: [], tried: new Set(), joinedAt: null, warnings: [] };
     let end = null;
     try { while (await round({ root, id, run, signal, one })); } catch (e) {
       if (!(e instanceof WzError)) throw e;
@@ -147,14 +181,16 @@ async function runObjective(root, id, one) {
     if (end) await journal.append({ project, objective: id }, { action: 'stop', key: end.code, phase: 'note', result: { message: oneLine(end.message, 600) }, exitCode: end.exitCode });
     // The reason for the end can be that nothing can be read any more.
     const last = await see(await standOf(root)).catch(e => { if (e instanceof WzError) return null; throw e; }), objective = last?.objectives.find(o => o.objective === id) ?? null, mine = last?.packages.filter(p => p.objective === id) ?? [];
-    const all = objective?.state === 'verifying', open = !end && !run.stopped.length && !all ? stopOf(EXIT.notReady, 'NOTHING_OFFERED', `No package of ${id} can start now`, 'wz next says why') : null;
+    const waiting = objective?.milestones.filter(m => m.offer?.state === 'waiting').map(m => m.id) ?? [], accepted = objective?.state === 'accepted';
+    if (!end && objective?.state === 'rejected') end = stopOf(EXIT.refused, 'OBJECTIVE_REJECTED', `${id} rests: ${objective.why.join('; ')}`, 'It goes on with a new contract or another decision');
+    const open = !end && !run.stopped.length && !waiting.length && !accepted ? stopOf(EXIT.notReady, 'NOTHING_OFFERED', `No package of ${id} can start now`, 'wz next says why') : null;
     const errors = [...(end ? [end] : []), ...run.stopped, ...(open ? [open] : [])];
     return {
       exitCode: errors[0]?.exitCode ?? EXIT.done, errors: errors.map(({ code, message, hint = null }) => ({ code, message, hint })), warnings: run.warnings,
-      data: { objective: id, state: objective?.state ?? null, done: objective?.done ?? null, of: objective?.of ?? null, milestones: objective?.milestones ?? [], integrated: run.integrated, stopped: run.stopped.map(({ package: name, code, message }) => ({ package: name, code, message })), endedBy: end?.code ?? null },
+      data: { objective: id, state: objective?.state ?? null, done: objective?.done ?? null, of: objective?.of ?? null, milestones: objective?.milestones ?? [], integrated: run.integrated, offered: run.offered, stopped: run.stopped.map(({ package: name, code, message }) => ({ package: name, code, message })), endedBy: end?.code ?? null },
       text: [
         ...(objective ? [`${id}: ${objective.state}, ${objective.done} of ${objective.of} packages finished`] : []), ...(run.integrated.length ? [`Merged in this run: ${run.integrated.join(', ')}`] : []),
-        ...waitingLines(mine), ...(all ? [`Every package that is planned in full is on ${objectives.branchOf(id)}. ${NOT_YET}.`] : []),
+        ...waitingLines(mine), ...(waiting.length ? [`You decide about ${waiting.join(', ')}: wz objective --page ${id}`] : []), ...(accepted ? [`You accepted every milestone of ${id}`] : []),
       ].join('\n'),
     };
   }));

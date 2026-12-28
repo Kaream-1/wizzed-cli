@@ -379,4 +379,4 @@ const checkCommand = {
   },
 };
 
-module.exports = { status, finalCheck, ownClaim, changes, select, required, runChecks, outcome, present, recorder, inCleanCopy, interruptible, checkCommand };
+module.exports = { status, finalCheck, commitNeeds, ownClaim, changes, select, required, runChecks, outcome, present, recorder, inCleanCopy, interruptible, checkCommand };

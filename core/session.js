@@ -15,7 +15,7 @@ const budget = require('./budget.js');
 const journal = require('./journal.js');
 const { version: WIZZED } = require('../package.json');
 
-const RIGHTS = ['read', 'edit'];
+const RIGHTS = ['read', 'edit', 'use']; // "use": run the product, without a tool that writes files (Spec 03, section 7).
 // While the program runs, its output grows in `log`. Anything else that it says goes into `errors`.
 const placeOf = id => { const folder = home('state', 'sessions', id); return { folder, task: path.join(folder, 'task.txt'), log: path.join(folder, 'output.jsonl'), errors: path.join(folder, 'errors.txt') }; };
 
@@ -34,7 +34,7 @@ function planOf(adapter, { rights, forbidden, folders, model, sessionId, env }) 
 }
 
 // step, kind      which step, and the class of the change (core/models.js)       task     the text that the session gets
-// cwd, rights     where it works; "read" or "edit"                                refuse   commands that stay forbidden, as word lists
+// cwd, rights     where it works; "read", "edit", "use"                              refuse   commands that stay forbidden, as word lists
 // folders         more folders that it may read
 // seconds, signal how long at most; ends it early                                 where    { project, claim } for the journal
 // before, set     a usage reading that was just taken; more variables for the session

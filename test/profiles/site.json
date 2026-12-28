@@ -90,6 +90,7 @@
   "limits": { "undecided": 3, "failedAttempts": 2 },
   "rules": { "read": [ "README.md" ], "stricter": [] },
   "priority": 50,
+  "journeys": "tests/journeys.json",
   "documents": [ { "kinds": [ "start", "develop", "operate" ], "components": [ "pages" ], "paths": [ "README.md" ] } ],
   "entryPoints": [ "node", "tools/list-pages.js" ]
 }

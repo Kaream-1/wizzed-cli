@@ -89,16 +89,16 @@ const canReview = a => ['readOnly', 'memoryOff'].every(c => a.manifest.capabilit
 
 // { adapter, model, strength, by, sameVendor }. A protected change goes to another maker's agent, if one is on this device and the owner
 // allows it for this project. Without that permission no change goes to another maker.
-async function reviewer({ project, level, author, cwd }, { all = adapters.list(), settings = config.load(), versionOf = adapters.versionOf, first = () => choose('review', level) } = {}) {
+async function reviewer({ project, level, author, cwd }, { all = adapters.list(), settings = config.load(), versionOf = adapters.versionOf, first = () => choose('review', level), able = canReview } = {}) {
   const maker = all.filter(a => a.id === author).map(vendorOf)[0] ?? null, allowed = settings?.projects.some(p => p.project === project && p.secondVendor) ?? false;
   // An unknown author could have the same maker, so nothing better is said.
   const same = a => maker === null || vendorOf(a) === maker;
   if (level === 'protected' && allowed && maker !== null) {
-    for (const a of all.filter(x => !same(x) && canReview(x) && x.manifest.trial)) if (['tested', 'newer'].includes((await versionOf(a, { cwd })).state)) return { adapter: a, model: a.manifest.models.strong, strength: 'strong', by: 'another maker', sameVendor: false };
+    for (const a of all.filter(x => !same(x) && able(x) && x.manifest.trial)) if (['tested', 'newer'].includes((await versionOf(a, { cwd })).state)) return { adapter: a, model: a.manifest.models.strong, strength: 'strong', by: 'another maker', sameVendor: false };
   }
   const choice = first();
   register.tried(choice.adapter);
-  if (!canReview(choice.adapter)) throw new WzError(EXIT.notReady, 'CANNOT_REVIEW', `The agent "${choice.adapter.id}" cannot be started without write access and without its own memory, so it may not review`, 'Choose another one for the step "review" in the settings of this device');
+  if (!able(choice.adapter)) throw able !== canReview ? new WzError(EXIT.notReady, 'CANNOT_ACCEPT', `The agent "${choice.adapter.id}" cannot use a product without tools that write files and without its own memory, so it cannot accept a milestone`, 'Choose another one for the step "accept" in the settings of this device') : new WzError(EXIT.notReady, 'CANNOT_REVIEW', `The agent "${choice.adapter.id}" cannot be started without write access and without its own memory, so it may not review`, 'Choose another one for the step "review" in the settings of this device');
   if (!same(choice.adapter) && !allowed) throw new WzError(EXIT.notReady, 'VENDOR_NOT_ALLOWED', `This change would go to another maker, "${vendorOf(choice.adapter)}", and nobody has allowed that for ${project}`, 'In the settings of this device: "secondVendor": true for the project');
   return { ...choice, sameVendor: same(choice.adapter) };
 }
