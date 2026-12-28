@@ -207,6 +207,16 @@ To give it less, write a `budget` into the [device settings](reference/formats.m
 6. If it is finished, you see the page for your [decision](#decide-about-a-change). `wz` never merges.
 7. If it stopped, it says why. Start the same command again: it goes on from the last commit. If only the final check or the review is missing, no session builds.
 
+**A new worktree has no libraries,** because Git does not hold them. Name in the profile what installs them, and the first step of a session is work:
+```json
+{ "prepare": [ { "run": ["npm", "ci"], "cwd": ".", "needs": ["node"], "timeoutSeconds": 600 } ] }
+```
+- `wz` runs these commands once in each new worktree, before a session starts there. `wz claim` does so too where it makes a worktree.
+- If one fails or takes too long, no session starts, and you see the end of its output. Repair the cause and start again.
+- The commands count from the target branch. A branch that changes them still gets the old ones.
+- They do not see the credentials in your environment variables, and `wz` copies no secret and no ignored file, such as `.env`, into the folder. If a command needs one, the project needs a way without it.
+- Use a command that installs exactly what the lists name. Changed files of the commit are put back.
+
 **What happens when something fails**
 
 | What failed | What `wz` does | How often |
