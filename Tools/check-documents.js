@@ -32,7 +32,7 @@ async function main() {
     const { faults: dead, links } = await documents.deadLinks(root, tree, profile);
     faults.push(...dead.map(documents.line));
 
-    const names = execFileSync(process.execPath, profile.entryPoints.slice(1), { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+    const names = execFileSync(process.execPath, profile.entryPoints.slice(1), { cwd: root, encoding: 'utf8', windowsHide: true }).split('\n').filter(Boolean);
     faults.push(...(await documents.undocumented(root, tree, profile, names)).map(n => `not described: ${n}`));
 
     let tried = 0;

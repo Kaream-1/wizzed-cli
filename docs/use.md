@@ -163,7 +163,7 @@ A session of `wz run` does not see the credentials in your environment variables
 **Limits for now:** one step per run, at most 90 minutes for each session. The review does not start by itself. A test that was weakened stops the run, because the session cannot give the reason. You can: in its worktree hold the package yourself, give the reason with `wz check --reason`, and run `wz check --final`.
 
 ## Packs and levels
-A pack is what `wz` and an agent should know about a technology, a product, an industry or a practice: a skill with a file [`pack.json`](reference/formats.md#a-pack-packjson). Wizzed does not bring one yet; write your own in `.agents/skills/<pack>/`.
+A pack is what `wz` and an agent should know about a technology, a product, an industry or a practice: a skill with a file [`pack.json`](reference/formats.md#a-pack-packjson). Wizzed brings one, [`interface`](#the-interface-pack). Write your own in `.agents/skills/<pack>/`; one of your project with the same name counts instead of ours.
 
 1. Name the pack under `packs` of a component in the profile. From then on its checks run there, and its rules can raise the class of a change. It cannot switch off anything that you have.
 2. Say under `traits` what the component is, in your own words, or `[]`. A pack can be standard for a trait. If you do without it, give the reason under `packsLeftOut`.
@@ -178,6 +178,26 @@ A pack is what `wz` and an agent should know about a technology, a product, an i
 | 3 | Proven. You may consider giving it more |
 
 Only you raise a level: `wz profile --level 2 --pack <pack> --reason "<what proves it>"`, at a terminal. It falls by itself when the project moves to a version for which the pack was not made. The levels are shown so far; nothing runs without you because of them.
+
+### The interface pack
+`interface` is for what people see and operate in a browser. Name it under `packs` of the component, and put a file [`interface.json`](reference/formats.md#what-the-interface-pack-reads-interfacejson) into the folder of that component:
+
+```json
+{ "schemaVersion": 1, "runsIn": "browser", "design": "DESIGN.md", "site": { "run": ["node", "server.js", "{port}"] },
+  "pages": ["/en/", "/ar/"], "texts": { "en": "texts/en.json", "ar": "texts/ar.json" } }
+```
+
+| Check | Stage | Finds |
+|---|---|---|
+| `design-file` | fast | Broken references, weak contrast and missing parts of the design file, no component library named, a second library in the project |
+| `translations` | fast | Texts that are missing, empty, left in the original, or have lost a value |
+| `accessibility` | full | Faults against WCAG 2.2 that a program can see, on a wide and a narrow screen; what no keyboard reaches or leaves; a focus that cannot be seen; pages wider than 320 pixels |
+| `design-used` | full | Colours, fonts, sizes, corners and distances on the page that the design file does not name; motion in spite of "reduced motion" |
+| `directions` | full | In a right-to-left language: what is not mirrored, stands in the wrong order inside a line, or was not translated. In every language: text that is cut off |
+
+**It proves no conformance.** Programs find only a part of the faults of accessibility, and each run says so. Lines that begin with `note: a person has to look` are for a person.
+
+**What it does not look at:** states that no address opens, such as an open menu; how something looks while the pointer is on it; drawings, gradients and styles from another address; arrows that should turn round. A component outside the browser says `"runsIn": "other"`, and `wz check` then names the three checks with pages as `not_run`.
 
 **Findings.** What an agent found out can lie in `.wizzed/findings/`, in the form of a [finding](reference/formats.md#a-finding-wizzedfindingsidjson). `wz check` refuses one that says "confirmed" and shows nothing for it.
 

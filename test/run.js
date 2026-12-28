@@ -10,7 +10,7 @@ const base = fs.mkdtempSync(path.join(os.tmpdir(), 'wz-test-')), odd = path.join
 const copy = path.join(odd, 'wizzed ł'), temp = path.join(odd, 'temp é');
 try {
   fs.mkdirSync(temp, { recursive: true });
-  for (const part of ['adapters', 'core', 'schema', 'engines', 'install', 'templates', 'test', 'Tools', 'docs', 'README.md', 'AGENTS.md', 'CHANGELOG.md', 'package.json', 'wizzed.json', 'LICENSE', 'SECURITY.md', 'skills', 'third-party.json'].filter(p => fs.existsSync(path.join(root, p)))) copyTree(path.join(root, part), path.join(copy, part));
+  for (const part of ['adapters', 'core', 'schema', 'engines', 'install', 'packs', 'templates', 'test', 'Tools', 'docs', 'README.md', 'AGENTS.md', 'CHANGELOG.md', 'package.json', 'wizzed.json', 'LICENSE', 'SECURITY.md', 'skills', 'third-party.json'].filter(p => fs.existsSync(path.join(root, p)))) copyTree(path.join(root, part), path.join(copy, part));
   const files = fs.readdirSync(path.join(copy, 'test')).filter(f => f.endsWith('.test.js')).map(f => path.join('test', f));
   const r = spawnSync(process.execPath, ['--test', '--test-concurrency=3', ...process.argv.slice(2), ...files], { cwd: copy, stdio: 'inherit', env: { ...process.env, TMP: temp, TEMP: temp, TMPDIR: temp } });
   process.exitCode = r.status ?? 1;

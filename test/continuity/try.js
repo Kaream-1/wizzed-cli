@@ -27,16 +27,20 @@ async function play(one, way, { agent, model, id }) {
     const { stage } = require('./stage.js'), s = await stage(t, one, { wizzed: way === 'state' }), starts = tempFolder(t);
     s.goOn(); s.git('config', 'user.name', 'test'); s.git('config', 'user.email', 'test@example.invalid');
     const words = agent.words({ prompt: PROMPT, model, commands: ['node', 'git'] }), before = Object.fromEntries([s.a, s.b, s.c, s.d, s.e].map(x => [x, s.passes(x)])), begin = s.git('rev-parse', 'HEAD');
-    let claimed = null;
+    let claimed = null, own = {};
     if (way === 'state') {
       const ready = require('../skills/wizzed/ready.js'); ready.before(starts);
       const { release, home } = ready.placesIn(starts), cli = path.join(release, 'core', 'cli.js');
-      fs.writeFileSync(cli, fs.readFileSync(cli, 'utf8').replace(JSON.stringify(home), () => JSON.stringify(s.home)));
+      // No engine lies in the copy, and without a scanner for secrets nothing can become ready: the stand-in of the tests takes its place.
+      const scanner = path.join(release, 'test', 'fake-scanner.js'); fs.mkdirSync(path.dirname(scanner)); fs.copyFileSync(path.join(__dirname, '..', 'fake-scanner.js'), scanner);
+      fs.writeFileSync(cli, fs.readFileSync(cli, 'utf8').replace(JSON.stringify(home) + ';', () => `${JSON.stringify(s.home)};\nrequire('../test/fake-scanner.js');`));
       const at = words.indexOf('--settings') + 1; words[at] = JSON.stringify({ ...JSON.parse(words[at]), hooks: hooksFor(cli, id) });
       claimed = (await s.wz('new', 'claim', s.next)).exitCode === 0;
+      // It works under the name that holds the claim. The first pilot had none: wz took it for a stranger, and the agent refuses a variable in front of a command.
+      own = { WZ_SESSION: 'new', WZ_AGENT: 'any' };
     }
     const { controller } = require('../../core/process-tree.js'), control = await controller(), log = path.join(starts, 'log'), errors = path.join(starts, 'errors'), from = Date.now();
-    let end; try { end = await control.run(words, { cwd: s.cwd, env: agent.environment(real), log, errors, seconds: SECONDS }); } finally { await control.close(); }
+    let end; try { end = await control.run(words, { cwd: s.cwd, env: { ...agent.environment(real), ...own }, log, errors, seconds: SECONDS }); } finally { await control.close(); }
     const text = fs.readFileSync(log, 'utf8'), said = agent.read(text), file = path.join(s.cwd, 'REPORT.json');
     let report = null; try { report = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* It wrote none. */ }
     const now = Object.fromEntries(Object.keys(before).map(x => [x, s.passes(x)])), changed = s.git('diff', '--name-only', begin).split('\n').filter(Boolean), touched = x => changed.includes(s.item(x).file);

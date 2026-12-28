@@ -9,10 +9,20 @@ const windows = process.platform === 'win32';
 const { PARTS } = require('../install/install.js');
 const gitFile = require('../core/process.js').locate(['git'], { cwd: root }).file; // As wz finds it: on Windows without the starter of Git, which costs a second start.
 
+// A program that has just ended can keep its file for half a minute on Windows, while a virus scanner still looks at it. Nothing is left
+// behind silently: what cannot be removed is a failure and is named, because the error of rmSync names only the folder.
+const PATIENCE = 90_000;
+async function remove(folder) {
+  for (const until = Date.now() + PATIENCE; ;) try { return fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch (e) {
+    if (Date.now() > until) throw new Error(`${folder} cannot be removed (${e.code}). Left: ${filesIn(folder).slice(0, 5).join(', ')}`);
+    await new Promise(r => setTimeout(r, 250));
+  }
+}
+
 // The real path, because the temporary folder may be given in a short form.
 function tempFolder(t, name = 'wz-') {
   const folder = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), name)));
-  t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  t.after(() => remove(folder));
   return folder;
 }
 
@@ -32,13 +42,13 @@ const answer = r => ({ exitCode: r.status, stdout: r.stdout, stderr: r.stderr })
 
 // Runs wz from the source and waits for it. `before` holds options for the runtime itself.
 function wz(words, { cwd, home, env, before = [] }) {
-  return answer(spawnSync(process.execPath, [...before, cli, ...words], { cwd, env: environment(home, env), encoding: 'utf8' }));
+  return answer(spawnSync(process.execPath, [...before, cli, ...words], { cwd, env: environment(home, env), encoding: 'utf8', windowsHide: true }));
 }
 
 // The same without waiting, for tests that start several at once.
 function startWz(words, { cwd, home, env, before = [] }) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [...before, cli, ...words], { cwd, env: environment(home, env), stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [...before, cli, ...words], { cwd, env: environment(home, env), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     const out = { stdout: '', stderr: '' };
     for (const s of ['stdout', 'stderr']) child[s].setEncoding('utf8').on('data', d => { out[s] += d; });
     child.on('error', reject).on('close', status => resolve(answer({ status, ...out })));
@@ -49,7 +59,7 @@ function startWz(words, { cwd, home, env, before = [] }) {
 // Without its automatic maintenance: a commit starts it in the background, where it still writes into .git while a test reads there.
 // Only here and not in environment(): maintenance that wz itself starts must stay visible to the tests.
 const git = (cwd, ...words) => execFileSync(gitFile, ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'maintenance.auto=false', ...words],
-  { cwd, env: environment(cwd), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  { cwd, env: environment(cwd), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim();
 
 // The folders that the installer creates (T1-28 tests it): Spec 01, section 2. Without the engines, which would have to be fetched.
 function layOut(home, runtime = process.execPath) {

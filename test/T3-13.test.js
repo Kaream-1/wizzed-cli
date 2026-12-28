@@ -64,6 +64,25 @@ test('T3-13 what a pack adds holds below its component, beside everything that t
   assert.deepEqual([gone.exitCode, gone.errors[0].code], [2, 'PACK_MISSING']);
 });
 
+// The script says no for the component whose folder holds a file "closed".
+const READY = "const fs = require('fs'), path = require('path'); console.log(fs.existsSync(path.join(process.argv[2], 'closed')) ? 'no: ' + process.argv[2] : 'ready');";
+const perComponent = { engines: ['runtime'], needs: { open: { probe: ['wz:runtime', `${packs.FOLDER}/example/ready.js`, '{component}'], match: '^ready$' } },
+  checks: [{ id: 'look', purpose: 'safe', run: ['wz:runtime', '{pack}/look.js'], cwd: '.', when: ['**'], needs: ['open'], stage: 'fast', timeoutSeconds: 60 }] };
+
+test('T3-13 a need that asks about the component has an answer for each of them', async t => {
+  const p = await claimed(t, [], {
+    change(profile, folder) {
+      profile.components = [component('a', { packs: ['example'] }), component('b', { path: 'parts/b', packs: ['example'] })]; profile.checks = [];
+      write(folder, pack('example', perComponent));
+      for (const [name, text] of [['ready.js', READY], ['look.js', '']]) fs.writeFileSync(path.join(folder, packs.FOLDER, 'example', name), text);
+    },
+    files: { 'a/x.txt': 'x', 'parts/b/closed': 'x' },
+  });
+  const r = await p.final(), [a, b] = ['a', 'b'].map(id => r.data.results.find(x => x.check === `example.look.${id}`));
+  assert.deepEqual([a.result, b.result, b.reason], ['passed', 'not_run', 'missing_need: example/open/b'], `${a.message}\n${b.message}`);
+  assert.match(b.message, /no: parts\/b/);
+});
+
 test('T3-13 a pack cannot lower a class that the project or Wizzed gives', () => {
   const profile = { components: [], facts: {}, factPaths: {}, classes: { careful: [], protected: ['a/**'] }, ci: { paths: [] }, checks: [] };
   const levelOf = packRules => classify({ ...profile, packRules }, ['a/x']).class;

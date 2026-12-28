@@ -16,7 +16,7 @@ const startOf = (cwd, source = 'startup') => ({ hook_event_name: 'SessionStart',
 const editOf = (cwd, file, tool = 'Write') => ({ hook_event_name: 'PreToolUse', tool_name: tool, tool_input: { [tool === 'NotebookEdit' ? 'notebook_path' : 'file_path']: file }, cwd, session_id: 's' });
 // As the agent calls it: the event comes over standard input, the answer is one line.
 function call(event, { home, cwd = event.cwd, env = {}, words = [process.execPath, cli, 'early', 'claude'] }) {
-  const r = spawnSync(words[0], words.slice(1), { cwd, env: environment(home, env), input: JSON.stringify(event), encoding: 'utf8' });
+  const r = spawnSync(words[0], words.slice(1), { cwd, env: environment(home, env), input: JSON.stringify(event), encoding: 'utf8', windowsHide: true });
   return { exitCode: r.status, stderr: r.stderr, said: r.stdout.trim() ? JSON.parse(r.stdout).hookSpecificOutput : null };
 }
 // The shell with which the agent starts such a line: on Windows the one that comes with Git.
@@ -98,7 +98,7 @@ test('T4-35 each tool that writes is refused in the words of the agent, and only
     assert.deepEqual([exitCode, said.hookEventName, said.permissionDecision], [0, 'PreToolUse', 'deny'], tool); assert.match(said.permissionDecisionReason, /no package is held/);
   }
   assert.deepEqual(call({ ...editOf(p.cwd, 'x'), tool_name: 'Read' }, p).said, null);
-  for (const wrong of ['', '{', 'null']) assert.equal(spawnSync(process.execPath, [cli, 'early', 'claude'], { cwd: p.cwd, env: environment(p.home), input: wrong }).status, 2, 'no event');
+  for (const wrong of ['', '{', 'null']) assert.equal(spawnSync(process.execPath, [cli, 'early', 'claude'], { cwd: p.cwd, env: environment(p.home), input: wrong, windowsHide: true }).status, 2, 'no event');
   // A session that wz started has its own packet.
   const id = '12345678-1234-1234-1234-123456789abc'; fs.mkdirSync(placeOf(id).folder, { recursive: true });
   for (const event of [startOf(p.cwd), editOf(p.cwd, path.join(p.cwd, 'x'))]) assert.deepEqual(call(event, { ...p, env: { WZ_SESSION: id } }), { exitCode: 0, stderr: '', said: null });
