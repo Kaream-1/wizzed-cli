@@ -50,7 +50,7 @@ Say so plainly when the wish needs it. Do not build a replacement by hand.
 | Not yet | Do this instead |
 |---|---|
 | Build a whole product from one sentence | Cut the wish into packages with the owner and drive them one after the other |
-| Carry out an objective by itself: `wz objective` only looks at the files | Drive each package yourself. Its contract still helps you to stay inside what was agreed |
+| Carry out an objective without a person: `wz run --objective <id> --watch` needs the owner at a terminal, and the last look at a milestone is not built yet | Give the owner the command. `wz next` says what it would do first |
 | Join a project by a command | Write the profile from the example in `wz --guide create` |
 | Run while nobody watches | The owner starts `wz run <package> --watch` and stays there |
 | Work on several packages at the same time with `wz run` | One after the other |

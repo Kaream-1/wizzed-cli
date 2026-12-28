@@ -6,14 +6,14 @@ const { spawnSync } = require('child_process');
 const { root, tempFolder, copyTree, wz } = require('./helpers.js');
 const { PARTS } = require('../core/guide.js');
 
-const RELEASE = ['core', 'adapters', 'schema', 'engines', 'install', 'packs', 'skills', 'templates', 'Tools', 'package.json'];
+const RELEASE = ['core', 'adapters', 'schema', 'engines', 'install', 'packs', 'skills', 'templates', 'workflows', 'Tools', 'package.json'];
 
 test('T3-58 the guide agrees with the release, and each planted fault fails the build', t => {
   const cwd = tempFolder(t);
   for (const part of RELEASE) copyTree(path.join(root, part), path.join(cwd, part));
   const look = () => { const r = spawnSync(process.execPath, ['Tools/check-guide.js'], { cwd, encoding: 'utf8' }); return { exitCode: r.status, said: (r.stdout + r.stderr).trim().split(/\r?\n/) }; };
   const good = look();
-  assert.equal(good.exitCode, 0, good.said.join('\n')); assert.match(good.said.at(-1), /^no errors: 6 parts, \d+ commands and options, \d+ kinds of file$/);
+  assert.equal(good.exitCode, 0, good.said.join('\n')); assert.match(good.said.at(-1), /^no errors: 7 parts, \d+ commands and options, \d+ kinds of file$/);
 
   // All planted at once, because each run takes seconds; every one must be named by itself.
   const change = (file, from, to) => { const place = path.join(cwd, file), text = fs.readFileSync(place, 'utf8').replaceAll('\r\n', '\n'); assert.ok(text.includes(from), `${file}: ${from}`); fs.writeFileSync(place, text.replace(from, () => to)); };

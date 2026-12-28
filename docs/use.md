@@ -279,13 +279,17 @@ Only you raise a level: `wz profile --level 2 --pack <pack> --reason "<what prov
 **Findings.** What an agent found out can lie in `.wizzed/findings/`, in the form of a [finding](reference/formats.md#a-finding-wizzedfindingsidjson). `wz check` refuses one that says "confirmed" and shows nothing for it.
 
 ## Agree on a larger piece of work
-This prepares the objective layer of a later version: `wz` reads and checks these files, and no command carries out the work yet.
+`wz` builds the packages of such a piece of work one after the other while you watch. The last look at a milestone, with an independent acceptance and a page for your decision, comes with a later version.
 
 1. Write the contract into `.wizzed/objectives/<id>/contract.json`: the request in your own words, the outcome, how each point is proven, and the mandate. The mandate says which files the work may touch, up to which class, and until when. The fields are in [formats](reference/formats.md#an-objective-contract-wizzedobjectivesidcontractjson).
 2. Write your goals into `.wizzed/goals.json` if you want to see which work serves none of them. This is only listed and blocks nothing.
 3. Put the plan with its packages into `plan.json` beside the contract. The branch `wz/obj/<id>` belongs to `wz`, which starts it and stores every later plan there. Do not make it yourself: `wz` does not touch a branch that it did not make.
 4. Run `wz objective --check <id>`. It names every fault, such as packages that need each other in a circle, a point of the contract that nobody works on, or files outside the mandate.
-5. `wz objective --status` shows what counts as approved, and why something does not. Once `wz` has started the branch of an objective, it also shows which packages are in it, which were taken out and why, and commits that did not come from `wz`.
+5. `wz objective --status` shows what counts as approved, and why something does not. Once `wz` has started the branch of an objective, it also shows which packages are in it, which were taken out and why, and commits that did not come from `wz`. How much is finished is worked out each time and never typed in.
+6. `wz next` names the next step, what else can start, and why the rest waits.
+7. `wz run --objective <id> --watch` does the work. It shows the mandate and what comes next, and asks once. Then each package is built, checked, reviewed and merged into `wz/obj/<id>`, never into your target branch. If a package fails together with the others, it is taken out, its cause is found, and it is repaired. If a package needs you, it stops alone and the others go on. Stop it as you stop every run; the next start goes on from there.
+
+**What the mandate limits:** the files, the class and the date are kept. The share of the weekly limit is looked at before each package begins, over the last seven days, so the last package can go above it. Money is not kept, because no agent tells what a session cost; `wz` says so before it asks.
 
 **When a contract counts:** it is on the target branch with `approved: true`, and there is a decision record in which the owner accepted exactly this text. If one word of it changes afterwards, it needs a new yes. The page on which the owner decides comes with a later version. Until then no contract is approved by a command.
 
@@ -304,6 +308,27 @@ For a change of behaviour that is more than a few words, write down first what c
 After the merge the file of the change is history. What the product does now stands in the description only, and each new session is told where. If your project keeps it elsewhere, name the folder under `behaviour` in the profile.
 
 **What it must be especially good at.** A product plan, and a contract for a new component, names at most three qualities, each with a number or a proof, and one that may be weaker. A record that compares options says for each which quality it helps or harms. `wz objective --check` reports a choice that harms a named quality without a reason. Whether these are the right qualities, only you can say.
+
+## Decide how it is built
+For something new, and for a choice that is costly to take back. A small change needs none of this. The skill `design` leads an agent through it.
+
+1. Write a record, for example `docs/decisions/pictures.md`: at least two options, one of them the simplest, which one is chosen, how hard it is to take back, and how the decision is kept. The form is in [formats](reference/formats.md#a-design-the-record-of-a-decision).
+2. Say under **Brings** which delicate things the design adds, such as uploads, payments or messages of other systems. Each of them asks for answers: who could misuse it, which attempts are refused, what happens if it fails or comes twice. Each answer becomes a criterion of the package, or a risk in your words.
+3. If the project has a sensitive fact in its profile, bring `THREAT-MODEL.md` up to date in the same change. The security pass reads the one on the target branch.
+4. Run `wz objective --check`. It names what is missing. Whether the answers are good, a reviewer and you judge.
+
+**A decision that a command can keep** names its check: `Kept by: check:<id>`. Put the file with the rule under `classes.protected`, and let its message say what is right. For a rule about the form of the code Wizzed brings [ast-grep](https://ast-grep.github.io/guide/rule-config.html), which reads many languages: write the rule into a file and call it with `"run": ["wz:decision-rules", "rules/page.yml"]`. Every place it finds fails the check, and no comment in the code switches it off. If only a reader can see it, write `by review only, because …` with the files, and each review of these files gets the decision.
+
+## Score the answers of a model
+If a product shows answers of an AI model, or acts on them, a fixed set of questions shows whether they are right.
+
+1. Write the questions into a file, for example `examples/assistant.json`: right answers with their source, questions that must be refused, questions that the material does not answer, and material that this person may not see. The fields are in [formats](reference/formats.md#scored-examples).
+2. Add a check with the purpose `model quality` to the profile: `"run": ["wz:scored-examples", "examples/assistant.json"]`. Protect the file, because it also holds the pass mark.
+3. Your program gets `{ "question": "…", "role": "…" }` on its standard input and prints `{ "answer": "…", "sources": ["…"] }`.
+
+Each question is asked several times, and the result shows the lowest, middle and highest score of each kind. The lowest one has to reach the pass mark. One forbidden answer in any run fails the check. Without a judge only words and sources are compared, and `wz` sends nothing. Then a wrong answer that holds the right words passes: name what must not come out under `never`.
+
+**For answers in free wording let a model judge.** Name under `judge` a command of yours that sends its input to a model and prints the reply, and under `means` what the right answer says. In a trial with 48 such answers a judge was right about all of them, and the comparison of words about 27 ([numbers](adr/0036-design.md)). Each answer then costs one more call at each run, and goes to the maker of that model together with `means`. If the judge gives no clear verdict, the check fails. Sources and forbidden words are still compared by code. What your own programs send, and what that costs, is up to them.
 
 ## Plan a whole product
 The plan of a product is plain Markdown with a few fixed tables: a scope and a specification for each phase. Start from the texts in `templates/product-plan/`; for one or two phases take those in `small/`. The plan lies in `docs/plan/`, or where `productPlan` in the profile says.

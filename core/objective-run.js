@@ -1,0 +1,163 @@
+'use strict';
+// The command wz run --objective (Spec 03, section 6): one package after the other, while a person watches. The scheduler says what comes next,
+// core/run.js builds it, core/objective-branch.js merges it. Nothing is remembered here: every round begins with what Git, records and journal say, so a
+// loop that was ended by force goes on with the next start.
+const { EXIT, WzError } = require('./envelope.js');
+const branches = require('./branch.js');
+const { changes, interruptible } = require('./check.js');
+const { seenSettings } = require('./last-run.js');
+const halt = require('./stop.js');
+const journal = require('./journal.js');
+const branch = require('./objective-branch.js');
+const objectives = require('./objectives.js');
+const { oneLine } = require('./packet.js');
+const { load } = require('./profile.js');
+const { see } = require('./scheduler.js');
+const { short } = require('./state.js');
+const terminal = require('./terminal.js');
+
+// What stops one package and says nothing about the others. Every other stop ends the loop, also one that nobody thought of here.
+const ONLY_THIS = new Set(['NOT_READY', 'FINDINGS', 'LIMITS_USED_UP', 'PLAN_FAULT', 'NEEDS_OWNER', 'NEW_DEPENDENCY', 'PACKAGE_TOO_LARGE', 'OUTSIDE_PACKAGE', 'NO_CHANGE', 'DIAGNOSIS_UNPROVEN', 'SESSION_NOT_FINISHED', 'SESSION_TOO_LONG',
+  'UNKNOWN_FACT', 'REASON_MISSING', 'HELD', 'BRANCH_OPEN', 'BRANCH_LEFT', 'HISTORY_CHANGED', 'NEED_NOT_VERIFIED', 'NEED_NOT_INTEGRATED', 'WAITS', 'REJECTED', 'DIFF_TOO_LARGE', 'UNKNOWN_CHECK',
+  'REVIEW_FAILED', 'REVIEW_MISSING', 'SECURITY_FAILED', 'SECURITY_MISSING', 'OUTSIDE_MANDATE', 'PACKAGE_NOT_APPROVED', 'STARTS_BEFORE_REMOVAL', 'NO_PROGRESS']);
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+const NOT_YET = 'The last look at a milestone, with all checks together, an acceptance by an independent session and your decision, is not part of this version yet';
+
+const stopOf = (exitCode, code, message, hint = null) => ({ exitCode, code, message, hint });
+const stopFrom = e => stopOf(e.exitCode, e.code, e.message, e.errors[0].hint);
+// The project as it is now. The folder of the person does not matter: only the target branch counts.
+const standOf = async root => { const { profile, target } = await load(root); return { root, profile, target, commit: target.commit, branch: null, claims: [] }; };
+
+// How much of the weekly window the sessions of these packages used in the last seven days, in percent. What was not measured counts with its reserve.
+function shareOf(journals, names, since = Date.now() - WEEK) {
+  const ended = journals.flatMap(j => j.entries).filter(e => e.action === 'session-start' && e.phase === 'result' && names.has(e.package) && Date.parse(e.at) >= since && e.result?.budget);
+  return ended.reduce((sum, { result: { budget: { used, reserved } } }) => sum + (used ?? reserved).week, 0);
+}
+const percent = n => String(Math.round(n * 10) / 10);
+
+// What the loop needs to know in each round: { objective, contract, mine, offered, share }. Throws if this objective cannot go on.
+async function lookAt(at, id) {
+  const seen = await see(at), objective = seen.objectives.find(o => o.objective === id), hint = 'wz objective --status';
+  if (!objective) throw new WzError(EXIT.wrongUse, 'NO_OBJECTIVE', `There is no objective "${id}" on ${at.target.branch}`, objectives.contractFile(id));
+  if (objective.state === 'draft') throw new WzError(EXIT.refused, 'OBJECTIVE_NOT_APPROVED', `The contract of ${id} does not count: ${objective.why.join('; ')}`, hint);
+  if (seen.stands.get(id).foreign) throw new WzError(EXIT.refused, 'OBJECTIVE_CHANGED', `${seen.stands.get(id).foreign.message}. ${id} stops here`, hint);
+  if (objective.state === 'blocked') throw new WzError(EXIT.refused, 'PLAN_REFUSED', `The plan of ${id} has faults: ${objective.why.join('; ')}`, `wz objective --check ${id}`);
+  const { contract, plan } = seen.known.objectives.find(o => o.id === id), mine = seen.packages.filter(p => p.objective === id);
+  if (!plan) throw new WzError(EXIT.notReady, 'NO_PLAN', `${id} has no plan yet`, objectives.planFile(id));
+  return { seen, objective, contract, mine, offered: seen.offered.filter(o => o.objective === id), share: shareOf(seen.state.journals, new Set(mine.map(p => p.package))) };
+}
+function withinShare({ contract: { id, mandate: { budget } }, share }) {
+  if (budget.weeklySharePercent !== null && share >= budget.weeklySharePercent) throw new WzError(EXIT.limit, 'MANDATE_USED', `The sessions of ${id} used ${percent(share)} % of the weekly limit in the last seven days. Its mandate allows ${percent(budget.weeklySharePercent)} %`, 'It goes on when older sessions no longer count, or with a new mandate');
+}
+
+const OFFER = { 'go-on': 'goes on', repair: 'is repaired', integrate: 'is merged', new: 'begins' };
+const waitingLines = mine => mine.filter(p => !p.kind && !['integrated', 'merged'].includes(p.state)).map(p => `${p.package}: ${p.state}${p.why.length ? `, ${oneLine(p.why.join('; '), 400)}` : ''}`);
+function shown({ objective: o, contract: { mandate: m }, offered, mine, share }) {
+  const waits = waitingLines(mine);
+  return [
+    `Objective: ${o.objective}, ${oneLine(o.title)}; ${o.done} of ${o.of} packages finished`,
+    `Mandate:   until ${m.until}, class ${m.maxClass} at most${m.budget.weeklySharePercent === null ? '' : `, ${percent(m.budget.weeklySharePercent)} % of the weekly limit in seven days (used: ${percent(share)} %)`}`,
+    ...(m.budget.usd === null ? [] : [`Money:     the mandate names ${m.budget.usd} USD. No agent tells wz what a session cost, so wz cannot keep this limit`]),
+    ...offered.map((x, i) => `${i ? '           ' : 'Next:      '}${x.package} ${OFFER[x.kind]}`), ...waits.map((w, i) => `${i ? '           ' : 'Waiting:   '}${w}`),
+    '', `wz builds, checks, reviews and merges one package after the other into ${objectives.branchOf(o.objective)}, without another question. ${NOT_YET}.`,
+    'The sessions change files and run programs with your rights, and nothing locks them in. Stay here while they work. Ctrl+C or wz run --stop ends it.',
+  ].join('\n');
+}
+
+// Brings the branch of the objective to the remote repository, by the rules of every push. A remote repository that does not answer stops nothing: the next push brings all.
+async function pushed(at, id, run, signal) {
+  const { root, target, profile: { project } } = at, where = { project, objective: id }, warn = (code, message, hint = null) => { if (!run.warnings.some(w => w.code === code)) run.warnings.push({ code, message, hint }); };
+  await seenSettings(root, await journal.readAll(project), where);
+  const { head } = await branch.look(at, id), name = objectives.branchOf(id), { base } = await changes(root, target, head);
+  let said;
+  try { said = await branches.push({ root, claim: { project, branch: name }, where, commit: head, base, signal }); } catch (e) {
+    if (!(e instanceof WzError) || e.exitCode !== EXIT.outside || signal.aborted) throw e;
+    return warn('PUSH_LATER', `${name} was not pushed: ${e.message}`, 'The next run pushes it');
+  }
+  if (said.state === 'no_remote') warn('NO_REMOTE', 'This project has no remote repository that wz could push to, so the commits are only on this device');
+  if (said.state === 'foreign') throw new WzError(EXIT.refused, 'PUSH_FOREIGN', `Not pushed: ${said.reason}`, 'wz never overwrites a branch. Look at who wrote there');
+  if (said.state === 'kept') { if (said.secret) throw new WzError(EXIT.problems, 'PUSH_KEPT', `${name} was not pushed: ${said.reason}`); warn('PUSH_LATER', `${name} was not pushed: ${said.reason}`, 'The next run tries again'); }
+}
+
+// One round: one step of one package. Returns false when nothing is left to do.
+async function round({ root, id, run, signal, one }) {
+  const at = await standOf(root), { profile: { project }, target } = at, request = halt.requested(project), errors = await halt.open(project);
+  if (errors.length) throw halt.stopped(errors);
+  if (request || signal.aborted) throw new WzError(EXIT.refused, 'STOPPED', 'The owner asked to stop', 'The next run goes on from here');
+  const push = () => pushed(at, id, run, signal), note = warnings => run.warnings.push(...warnings.filter(w => !run.warnings.some(x => x.code === w.code && x.message === w.message)));
+  if (!run.begun) { await lookAt(at, id); await branch.start(at, id); await push(); run.begun = true; }
+  const now = await lookAt(at, id), { objective, offered } = now, valueOf = name => now.seen.known.packages.find(p => p.package === name && p.objective === id).value;
+  const next = offered.find(o => !run.stopped.some(s => s.package === o.package));
+
+  // The target branch comes in once a day, at the end of a milestone, and before a package that needs something from there.
+  const fresh = await branch.freshness(at, now.seen.stands.get(id)), ended = objective.milestones.filter(m => m.detail === 'full' && m.of && m.done === m.of && !run.joined.has(m.id));
+  const fromThere = next?.kind === 'new' && valueOf(next.package).needs.some(n => !now.mine.some(p => p.package === n));
+  if (fresh.behind && run.joinedAt !== target.commit && (fresh.due || ended.length || fromThere)) {
+    run.joinedAt = target.commit; for (const m of ended) run.joined.add(m.id);
+    let r;
+    try { r = await branch.refresh(at, id); } catch (e) { if (e.code !== 'TARGET_BROKEN') throw e; note([{ code: e.code, message: e.message, hint: e.errors[0].hint }]); return true; }
+    note(r.warnings);
+    if (r.state === 'conflict' && r.faults.length) throw new WzError(EXIT.refused, 'CONFLICT_UNPLANNED', `${target.branch} does not fit to ${id} any more (${r.files.join(', ')}), and the plan cannot take a package for that: ${r.faults.map(f => f.message).join('; ')}`, 'A person joins both, or changes the plan or the mandate');
+    if (r.state !== 'fresh') { terminal.tell(r.state === 'merged' ? `${target.branch} was merged into ${objectives.branchOf(id)}` : `${target.branch} does not fit to ${id} any more. ${r.package} solves that first`); await push(); }
+    return true;
+  }
+  if (!next) return false;
+
+  const name = next.package, commit = now.seen.state.packages.get(name)?.at.commit ?? null, key = `${next.kind} ${name} ${commit}`, stop = s => { run.stopped.push({ package: name, ...s }); terminal.tell(`${name} stops: ${s.message}`); return true; };
+  // The same step at the same commit would only be the same once more.
+  if (run.tried.has(key)) return stop(stopOf(EXIT.notReady, 'NO_PROGRESS', `${name} ${OFFER[next.kind]} for the second time without a change`, 'wz next'));
+  run.tried.add(key);
+  if (next.kind !== 'integrate') withinShare(now);
+  const build = async more => { const r = await one({ root, profile: at.profile, target }, name, { asked: true, ...more }); note(r.warnings); if (r.text) terminal.tell(r.text); return r.exitCode ? { exitCode: r.exitCode, ...r.errors.find(e => e.code === 'LIMITS_USED_UP') ?? r.errors[0] } : null; };
+  let end;
+  try {
+    if (next.kind !== 'integrate') end = await build();
+    else {
+      const r = await branch.integrate(at, id, name, commit);
+      note(r.warnings);
+      if (r.state === 'conflict') {
+        withinShare(now);
+        terminal.tell(`${name} does not fit to ${objectives.branchOf(id)} any more: ${r.files.join(', ')}. A session joins both`);
+        end = await build({ refit: commit });
+      } else {
+        terminal.tell(r.state === 'in' ? `${name} is on ${objectives.branchOf(id)} with ${short(r.commit)}` : `${name} was taken out again: ${r.failed.map(f => `${f.check} ${f.message}`).join('; ')}`);
+        if (r.state === 'in') run.integrated.push(name);
+        await push();
+      }
+    }
+  } catch (e) { if (!(e instanceof WzError) || signal.aborted) throw e; end = stopFrom(e); }
+  if (!end) return true;
+  if (ONLY_THIS.has(end.code)) return stop(end);
+  throw new WzError(end.exitCode, end.code, end.message, end.hint);
+}
+
+// The whole loop. `one`: builds one package, see core/run.js. The person said yes once, to all of it.
+async function runObjective(root, id, one) {
+  const at = await standOf(root), { project } = at.profile, first = await lookAt(at, id);
+  withinShare(first);
+  terminal.tell(shown(first));
+  if (!await terminal.agrees('Start?')) throw new WzError(EXIT.refused, 'NOT_AGREED', 'Not started, and nothing was changed');
+  return interruptible(signal => halt.obeying(project, async () => {
+    const run = { begun: false, stopped: [], integrated: [], tried: new Set(), joined: new Set(), joinedAt: null, warnings: [] };
+    let end = null;
+    try { while (await round({ root, id, run, signal, one })); } catch (e) {
+      if (!(e instanceof WzError)) throw e;
+      end = signal.aborted && !e.severe ? stopOf(EXIT.refused, 'STOPPED', 'The owner asked to stop', 'The next run goes on from here') : stopFrom(e);
+    }
+    if (end) await journal.append({ project, objective: id }, { action: 'stop', key: end.code, phase: 'note', result: { message: oneLine(end.message, 600) }, exitCode: end.exitCode });
+    // The reason for the end can be that nothing can be read any more.
+    const last = await see(await standOf(root)).catch(e => { if (e instanceof WzError) return null; throw e; }), objective = last?.objectives.find(o => o.objective === id) ?? null, mine = last?.packages.filter(p => p.objective === id) ?? [];
+    const all = objective?.state === 'verifying', open = !end && !run.stopped.length && !all ? stopOf(EXIT.notReady, 'NOTHING_OFFERED', `No package of ${id} can start now`, 'wz next says why') : null;
+    const errors = [...(end ? [end] : []), ...run.stopped, ...(open ? [open] : [])];
+    return {
+      exitCode: errors[0]?.exitCode ?? EXIT.done, errors: errors.map(({ code, message, hint = null }) => ({ code, message, hint })), warnings: run.warnings,
+      data: { objective: id, state: objective?.state ?? null, done: objective?.done ?? null, of: objective?.of ?? null, milestones: objective?.milestones ?? [], integrated: run.integrated, stopped: run.stopped.map(({ package: name, code, message }) => ({ package: name, code, message })), endedBy: end?.code ?? null },
+      text: [
+        ...(objective ? [`${id}: ${objective.state}, ${objective.done} of ${objective.of} packages finished`] : []), ...(run.integrated.length ? [`Merged in this run: ${run.integrated.join(', ')}`] : []),
+        ...waitingLines(mine), ...(all ? [`Every package that is planned in full is on ${objectives.branchOf(id)}. ${NOT_YET}.`] : []),
+      ].join('\n'),
+    };
+  }));
+}
+
+module.exports = { runObjective, shareOf };

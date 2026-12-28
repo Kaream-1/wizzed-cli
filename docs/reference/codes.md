@@ -209,6 +209,10 @@ These come from `wz run`.
 | `SPECIFICATION_REFUSED` | The specification that a package names has a fault: a sentence without a source, a number without one, words that the description does not say, or a description that the package may not touch. The message names file and line |
 | `DESCRIPTION_REFUSED` | A sentence of the current description has no source label |
 | `CHOICE_UNEXPLAINED` | A record compares options and does not say which one is chosen, or the chosen one harms a named quality and no reason is given |
+| `DESIGN_REFUSED` | A design leaves something open: fewer than two options, no way back, nothing that keeps it, or a question that follows from what it brings. The message names file and line |
+| `RULE_NOT_PROTECTED` | Warning: a check keeps a decision or scores examples, and its file is not under `classes.protected` |
+| `THREAT_MODEL_REFUSED` | `THREAT-MODEL.md` has no such heading, says nothing under one, or is longer than 60 lines |
+| `THREAT_MODEL_UNCHANGED` | A design lets somebody new in, the project has a sensitive fact, and `THREAT-MODEL.md` does not change with it |
 | `QUALITY_NOT_COMPARED` | Warning: a record compares options and says nothing about a quality that the contract or the product plan names |
 | `NO_QUALITIES` | Warning: a contract brings a new component and does not say what it must be especially good at |
 | `NO_STRENGTHS` | Warning: the product plan does not say what the product must be especially good at |
@@ -239,7 +243,7 @@ These come from `wz run`.
 | `NOT_AN_INTERFACE` | Warning: a file in `contracts/` has no `schemaVersion`, so it was not read as an interface contract |
 
 ## The branch of an objective
-No command moves this branch yet. `wz objective --status` gives the first code as a warning; the others come from the part of `wz` that the later loop uses.
+`wz run --objective` moves this branch and gives these codes. `wz objective --status` gives the first one as a warning.
 
 | Code | Meaning |
 |---|---|
@@ -259,6 +263,12 @@ No command moves this branch yet. `wz objective --status` gives the first code a
 | `REMOVAL_CONFLICT` | A package cannot be taken out, because its lines changed since, and no other package could go too |
 | `OBJECTIVE_BROKEN` | The fast checks fail even without the packages that could go. Nothing was taken out |
 | `TARGET_BROKEN` | The target branch fails by itself, so it was not merged into the objective |
+| `MANDATE_USED` | The sessions of this objective used the share of the weekly limit that its mandate allows, counted over the last seven days. No further session starts |
+| `CONFLICT_UNPLANNED` | The target branch does not fit to the objective any more, and the plan cannot take a package that solves it, for example because the files lie outside the mandate |
+| `DOES_NOT_FIT` | In the handoff and the packet: the package does not fit to the branch of its objective any more, and a session joins both |
+| `NO_PROGRESS` | The same step of a package came a second time without any change, so the package stops |
+| `NOTHING_OFFERED` | The objective is not finished, and none of its packages can start. `wz next` says why |
+| `PUSH_LATER` | Warning: the branch of the objective is not in the remote repository yet. The next run pushes it |
 
 ## Agents
 | Code | Meaning |
@@ -303,6 +313,8 @@ No command moves this branch yet. `wz objective --status` gives the first code a
 |---|---|
 | `ENGINE_MISSING` | An outside program of Wizzed is not installed. Run the installer again |
 | `ENGINE_DAMAGED` | Its files are not those of the release. It is not started. Run the installer again |
+| `RULE_UNREADABLE` | A file with a rule could not be tried, for example because its form is wrong. The message of the engine follows |
+| `GIT_FAILED` | Git could not look for comments that switch a rule off, so the rule counts as not tried |
 | `ENGINE_UNKNOWN` | This release has no engine of this name |
 | `ENGINE_UNSUPPORTED` | The engine has no files for this system |
 | `ENGINE_NOT_INSTALLED` | The installer could not bring an engine. Everything else is installed |

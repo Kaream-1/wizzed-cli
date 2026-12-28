@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "pictures",
+  "title": "Tenants send a picture of what is broken",
+  "component": "app",
+  "goal": "The office sees what is broken before somebody drives there",
+  "exclusions": [],
+  "source": null,
+  "acceptance": [
+    {
+      "id": "a1",
+      "statement": "A tenant sends a picture, the name, the telephone number and a sentence, without an account",
+      "proof": "check:unit"
+    },
+    {
+      "id": "a2",
+      "statement": "The office sees the picture beside the repair",
+      "proof": "check:unit"
+    }
+  ],
+  "needs": [],
+  "touches": [
+    "src/**",
+    "test/**"
+  ],
+  "environment": [],
+  "size": "M",
+  "priority": 50,
+  "approved": false,
+  "unattended": false,
+  "waitsFor": null
+}

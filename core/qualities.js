@@ -45,12 +45,27 @@ function readRecord(text) {
   return { options: table.rows.map(r => ({ option: cell(r, 0), helps: cell(r, helps), harms: cell(r, harms), line: r.line })), at: lines[table.at].n, chosen: line(lines, /^\W*chosen\W*:\s*(.*)$/i), accepted, titled: headsOf(lines).length > 0 };
 }
 
+// The options that a line such as "Chosen: …" can mean. The whole name counts first. Otherwise the letter ("B" for "B. A store of its own",
+// also with a reason behind it) and the beginning of the name. More than one is as unclear as none, and the caller refuses both.
+const letterOf = text => /^\W*([a-z]|\d{1,2})\s*(?:[.:,;()–—-]|$)/iu.exec(plain(text))?.[1].toLowerCase();
+function optionsOf(options, text) {
+  const said = key(text), exact = options.filter(o => key(o.option) === said);
+  if (exact.length || !said) return exact;
+  const letter = letterOf(text), starts = (long, short) => short.length > 2 && `${long} `.startsWith(`${short} `), rest = letter ? said.slice(letter.length + 1) : '';
+  return options.filter(o => {
+    const name = key(o.option), own = letterOf(o.option), bare = own ? name.slice(own.length + 1) : name;
+    if (starts(name, said) || starts(said, name) || (bare && (starts(said, bare) || starts(rest, bare)))) return true;
+    // "B a store, which …" for "B: A store of its own": the letter and the word after it.
+    return Boolean(own) && (own === letter || (name.split(' ').length > 1 && name.split(' ').slice(0, 2).join(' ') === said.split(' ').slice(0, 2).join(' ')));
+  });
+}
+
 // What such a record leaves unsaid about the strong qualities: { faults, notes }, each { path, message }
 function judge(record, strong, file) {
   const faults = [], notes = [], add = (list, n, message) => list.push({ path: `${file}:${n}`, message }), { options, chosen, accepted } = record;
-  const taken = chosen && options.filter(o => key(o.option) === key(chosen.text));
+  const taken = chosen && optionsOf(options, chosen.text);
   if (!chosen?.text) add(faults, record.at, 'compares options and does not say which one is chosen ("Chosen: …")');
-  else if (taken.length !== 1) add(faults, chosen.line, `"${chosen.text}" is chosen, and ${taken.length ? 'stands twice' : 'is none of the options'}`);
+  else if (taken.length !== 1) add(faults, chosen.line, `"${chosen.text}" is chosen, and ${taken.length ? 'fits more than one of the options' : 'is none of the options'}`);
   for (const q of strong) {
     if (!options.some(o => names(o.helps, q) || names(o.harms, q))) { add(notes, record.at, `does not say which option helps or harms "${q}"`); continue; }
     if (taken?.length !== 1 || !names(taken[0].harms, q)) continue;
@@ -61,4 +76,4 @@ function judge(record, strong, file) {
   return { faults, notes };
 }
 
-module.exports = { STRONG, ofPlan, newComponents, readRecord, judge };
+module.exports = { STRONG, ofPlan, newComponents, readRecord, optionsOf, judge };

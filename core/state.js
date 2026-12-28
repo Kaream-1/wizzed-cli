@@ -80,7 +80,7 @@ const keyOf = (kind, ...more) => `${kind}-${createHash('sha256').update(JSON.str
 //   planned: packages of approved objectives, which have no file of their own: id → the package as its plan has it
 // → { packages: Map, differences, heads, worktrees, journals, living, early, judge, given, arrived }
 //   given: what the owner decided    arrived: which of it is on the target branch, see core/accepted.js
-async function rebuild(at, { claiming = null, holder = null, planned = new Map() } = {}) {
+async function rebuild(at, { claiming = null, holder = null, planned = at.planned ?? new Map() } = {}) {
   const { root, profile, target, commit: HEAD } = at, project = profile.project, reading = stored(project);
   const [from, heads, merged, folders, inTarget, inHead] = await Promise.all([reading, history.heads(root), history.merged(root, target.commit), reading.then(r => history.worktrees(root, lastKnown(r.journals))), history.packageNames(root, target.commit), history.packageNames(root, HEAD)]);
   const held = holdings(from), living = new Map(held.filter(h => h.claim).map(h => [h.package, h]));
@@ -100,7 +100,7 @@ async function rebuild(at, { claiming = null, holder = null, planned = new Map()
   const past = first ? history.unique([first.target, ...Object.entries(first.heads).filter(([ref]) => !ofFirst(ref)).map(([, c]) => c)]) : early ? [...new Set(heads.values())] : [];
   const needed = history.unique([...from.evidence.map(r => r.commit), ...held.map(h => h.release?.commit), ...[...adopted, ...branches].map(a => a.commit)]);
   const tips = history.unique([...heads.values(), ...folders.map(w => w.head), HEAD, target.commit]);
-  const ids = history.unique([...inTarget, ...inHead, ...held.map(h => h.package), ...from.evidence.map(r => r.package), ...from.handoffs.keys(), ...[...adopted, ...branches].map(a => a.package), claiming]);
+  const ids = history.unique([...inTarget, ...inHead, ...held.map(h => h.package), ...from.evidence.map(r => r.package), ...from.handoffs.keys(), ...[...adopted, ...branches].map(a => a.package), ...planned.keys(), claiming]);
   let [log, tree, fileAt] = await Promise.all([
     history.commits(root, [...tips, ...needed], past),
     history.trees(root, history.unique([...tips, ...needed])),

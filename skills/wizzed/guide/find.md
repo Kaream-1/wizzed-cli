@@ -7,6 +7,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | Question | Command |
 |---|---|
 | Where does the project stand, and what is next? | `wz state` |
+| Which package comes next, and why do the others wait? | `wz next` |
 | What is known about one package? | `wz state <package>` |
 | What belongs into the settings of the project, so that each session you start by hand gets the state and a warning before an edit without a claim? | `wz early <agent> --settings` |
 | Do the finished packages still hold after other files changed? | `wz state --verify` |
@@ -20,7 +21,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | What would a run do and tell its session? | `wz run <package> --dry` |
 | What has the owner to decide, and on what ground? | `wz review --page` |
 | What does a reviewer get to read? | `wz review --packet` |
-| What did the owner approve, what stands on the branch of an objective, and which work has no goal? | `wz objective --status` |
+| What did the owner approve, how far is an objective, what stands on its branch, and which work has no goal? | `wz objective --status` |
 | Are contract, plan, goals, draft packages and the specification of a change without a fault? | `wz objective --check` |
 | What does the product do now? | None: read `docs/behaviour/`, or the folder that the profile names under `behaviour` |
 | What of the product plan is proven, and which packages can start? | `wz plan --status` |
@@ -39,6 +40,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `package` | One piece of work with its criteria | `.wizzed/packages/<id>.json` | You | `wz state <package>` |
 | `contract` | What the owner wants from a larger piece of work, and what it may touch | `.wizzed/objectives/<id>/contract.json` | You | `wz objective --status` |
 | `plan` | The packages of an objective | `.wizzed/objectives/<id>/plan.json`; once `wz` has started the objective, on its branch `wz/obj/<id>` | You | `wz objective --check` |
+| `scored-examples` | Questions with right answers for a product that shows answers of an AI model | Where its check names it | You, with the pass mark from the owner | `wz check` |
 | `goals` | What the owner wants to reach with the project | `.wizzed/goals.json` | You, in the owner's words | `wz objective --status` |
 | `interface` | What two components rely on | `contracts/<name>.json` | You | `wz objective --check` |
 | `intake` | Which new parts from outside may come in | `.wizzed/intake.json` | You | `wz doctor` |
@@ -58,6 +60,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `outcome` | What became of each decided package. Nobody edits it: it can be made again from the other records | `~/.wizzed/records/outcomes/` | `wz` | `wz review --outcomes` |
 | `usage` | How much of the plan of an agent is used | In the evidence of a run | `wz` | `wz run <package> --watch` |
 | `envelope` | The form of every answer with `--json` | Nowhere, it is printed | `wz` | `wz state --json` |
+| `workflow` | The steps of a package, a repair and an objective | `<release>/workflows/` | Wizzed | `wz next` |
 | `adapter` | How `wz` speaks with one agent | `<release>/adapters/` | Wizzed | `wz doctor` |
 | `engines` | Which outside programs belong to the release | `<release>/engines/engines.json` | Wizzed | `wz doctor` |
 
@@ -70,6 +73,7 @@ They come with the release. `wz` gives a session what it needs. You do not copy 
 |---|---|---|
 | `wizzed` | Finding this guide | `<release>/skills/wizzed/` |
 | `spec` | You, before something new or a change of behaviour is built: what it has to do, and the draft for the owner | `<release>/skills/spec/` |
+| `design` | You, before something new or a choice that is costly to take back: options, a way back, and what follows from it | `<release>/skills/design/` |
 | `build` | The session that builds one package. `wz run` puts it behind the packet | `<release>/skills/build/` |
 | `debug` | Finding and proving the cause of a failure, then repairing it. `wz` does not hand it out by itself yet: read it when something fails | `<release>/skills/debug/` |
 | `review` | The session that reviews one commit | `<release>/skills/review/` |

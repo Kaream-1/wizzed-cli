@@ -1,0 +1,7 @@
+{ "schemaVersion": 1, "id": "package", "trigger": { "type": "controller" },
+  "steps": [
+    { "id": "build", "kind": "session", "session": "build", "skill": "build" },
+    { "id": "final", "kind": "check", "stage": "all" },
+    { "id": "review", "kind": "session", "session": "review", "skill": "review" },
+    { "id": "integrate", "kind": "gate", "when": ["result:final=passed", "result:review=passed"], "then": "integrate" } ],
+  "onFailure": "classes" }

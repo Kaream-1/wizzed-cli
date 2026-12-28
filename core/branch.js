@@ -107,7 +107,8 @@ async function secretsIn(root, project, base, commit, signal) {
 }
 
 // Pushes one branch by its name, never more: { remote, state, reason, found }. `found`: the commit that was there before. state: "pushed", "there", "no_remote", "kept" or "foreign".
-async function push({ root, claim, commit, base, signal }) {
+// `claim` needs only project and branch if `where` says whose journal keeps it.
+async function push({ root, claim, where = { project: claim.project, claim }, commit, base, signal }) {
   const remote = await remoteOf(root), { branch, project } = claim;
   if (!remote) return { remote, state: 'no_remote', reason: null };
   const there = await remoteHead(root, remote, branch);
@@ -115,7 +116,7 @@ async function push({ root, claim, commit, base, signal }) {
   if (there && (await git(['merge-base', '--is-ancestor', there, commit], { cwd: root, accept: [0, 1, 128] })).exitCode) return { remote, state: 'foreign', reason: `${branch} on ${remote} holds ${there.slice(0, 12)}, which is not part of this work` };
   const kept = await secretsIn(root, project, base, commit, signal);
   if (kept) return { remote, state: 'kept', ...kept };
-  return journal.around({ project, claim }, { action: 'push', key: `${branch}@${commit}`, commit }, async () => {
+  return journal.around(where, { action: 'push', key: `${branch}@${commit}`, commit }, async () => {
     await git(['push', '--quiet', '--no-follow-tags', '--recurse-submodules=no', '--', remote, `refs/heads/${branch}:refs/heads/${branch}`], { cwd: root });
     return { remote, state: 'pushed', reason: null, found: there, entry: { remote, branch } };
   });

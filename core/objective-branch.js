@@ -342,4 +342,7 @@ async function beginning(at, id, name, tip = null) {
   return { commit: now.head, files: [], why: null };
 }
 
-module.exports = { look, start, integrate, takeOut, freshness, refresh, savePlan, beginning };
+// Where the own work of a package begins that solves a conflict with the target branch, or null: what came from there is not its work.
+const ownBase = (now, name) => conflictOf(now, name) && (now.entries.findLast(e => e.action === BEGIN && e.package === name)?.commit ?? null);
+
+module.exports = { look, start, integrate, takeOut, freshness, refresh, savePlan, beginning, ownBase };

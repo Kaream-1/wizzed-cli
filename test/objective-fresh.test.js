@@ -45,6 +45,9 @@ test('objective: a conflict with the target branch becomes a package at the fron
   const begin = await p.beginning(FRESH);
   assert.deepEqual(begin.files, ['src/export/base.txt']);
   assert.match(p.show(begin.commit, 'src/export/base.txt'), /<<<<<<<[^]*ours[^]*theirs[^]*>>>>>>>/);
+  // Nobody explained the commit on the target branch, and it touches the files of this package: the owner says once that it is all right.
+  const [strange] = (await p.wz(null, 'state')).data.differences;
+  p.ok(await p.wz(null, 'state', '--answer', strange.key, 'set-aside'));
   const solved = await p.finished('', { 'src/export/base.txt': 'first\nsecond, both\nthird\n' }, { from: begin.commit, name: FRESH });
   assert.equal((await p.integrate(FRESH, solved)).state, 'in');
   assert.equal(p.show(BRANCH, 'src/export/base.txt'), 'first\nsecond, both\nthird');

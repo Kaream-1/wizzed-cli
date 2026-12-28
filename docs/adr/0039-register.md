@@ -1,4 +1,4 @@
-# 36. The register of agents
+# 39. The register of agents
 
 28 December 2026, work package WP4.13 (R4-61). It builds on [0014](0014-adapter.md) and [0035](0035-bans.md).
 

@@ -21,6 +21,8 @@ const { counts } = require('./review-answer.js');
 const { needed, claimPackage, releasePackage, answer } = require('./resume.js');
 const { rebuild, short } = require('./state.js');
 const packages = require('./packages.js');
+const { placed, packageFileOf } = require('./planned.js');
+const objectiveBranch = require('./objective-branch.js');
 const recovery = require('./recovery.js');
 const journal = require('./journal.js');
 const branches = require('./branch.js');
@@ -44,9 +46,10 @@ const failure = require('./failure.js');
 const halt = require('./stop.js');
 const { diagnose } = require('./diagnose.js');
 const { reviewCommand } = require('./review.js');
+const { runObjective } = require('./objective-run.js');
 const { session: { mostChanges: MOST, keepLogDays: KEEP }, classes: { dependencies: LISTS, manifests: MANIFESTS } } = require('../schema/defaults.json');
 
-const RUN = 'run-';
+const RUN = 'run-', TAKEN = 'TAKEN_OUT';
 // A second wall behind the missing push right. Neither is one against a program that wants to get around it: see docs/adr/0018.
 const REFUSED = [['git', 'push'], ['gh'], ['wz', 'run'], ['wz', 'claim']];
 const refused = (code, message, hint = null) => new WzError(EXIT.refused, code, message, hint);
@@ -90,32 +93,46 @@ const tooLarge = (name, count) => new WzError(EXIT.notReady, 'PACKAGE_TOO_LARGE'
 const real = place => { try { return fs.realpathSync.native(place); } catch { return path.resolve(place); } };
 const isOurs = place => { const way = path.relative(real(home('worktrees', 'runs')), real(place)); return way !== '' && !way.startsWith('..') && !path.isAbsolute(way); };
 
+// Where a package of an objective begins: on the branch of the objective, or with its own work if that was taken out or did not fit any more.
+// { state: of the package there or undefined, start, why, taken }; start is null if its last branch goes on
+async function onObjective(at, name, p) {
+  const now = await objectiveBranch.look(at, at.objective), there = now.packages.get(name);
+  if (now.foreign) throw refused('OBJECTIVE_CHANGED', `${now.foreign.message}. ${at.objective} stops here`, 'wz objective --status');
+  if (there?.state === 'in') throw refused('FINISHED', `${name} is finished: it is on ${at.against.branch} with ${short(there.tip)}`);
+  const again = there?.state === 'out' && !(p.last && entriesOf(at.journals ?? await journal.readAll(at.profile.project), p.last.claimId)[0]?.at > now.moves.findLast(m => m.kind === 'take-out' && m.package === name).at);
+  if (p.at.ref !== at.target.branch && !again && !at.refit) return { start: null, why: null, taken: false };
+  // --dry changes nothing, so it names only the place from which wz would make the commit.
+  const { commit, why } = at.dry ? { commit: now.head, why: there?.why ?? null } : await objectiveBranch.beginning(at, at.objective, name, again ? null : at.refit ?? null);
+  return { start: commit, why, taken: again };
+}
+
 // Where this run begins: { claim or null, claimId, branch, start, tree, entries, state, adopt }. Only reads.
 async function beginning(at, name) {
   const { root, profile: { project }, target } = at, claim = readClaim(project, name);
   if (claim && !(claim.session.startsWith(RUN) && claim.process && !await isRunning(claim.process, claim.claimedAt))) throw held(claim);
-  const first = await rebuild({ ...at, commit: target.commit, branch: null }, { holder: claim?.claimId ?? null }), p = first.packages.get(name);
+  const first = await rebuild({ ...at, commit: (at.against ?? target).commit, branch: null }, { holder: claim?.claimId ?? null }), p = first.packages.get(name);
   const treeOf = (state, branch) => state.worktrees.find(w => w.branch === branch && !w.gone) ?? null;
   if (claim) {
     const entries = entriesOf(first.journals, claim.claimId);
     return { claim, claimId: claim.claimId, branch: claim.branch, tree: treeOf(first, claim.branch), entries, state: first, adopt: [],
-      start: await headOf(root, claim.branch) ?? entries.find(e => e.action === 'claim' && e.commit)?.commit ?? target.commit };
+      start: await headOf(root, claim.branch) ?? entries.find(e => e.action === 'claim' && e.commit)?.commit ?? (at.against ?? target).commit };
   }
   // The owner's answer about exactly this commit. A returned package is open again; a rejected one stays closed.
   const said = accepted.newest(first.given).get(name), about = said?.commit === p.at.commit ? said : null, returned = about?.decision === 'return' ? about : null;
   if (about?.decision === 'reject') throw refused('REJECTED', `The owner rejected ${name} at ${short(about.commit)}: ${about.reason}`, 'Another decision opens it again: wz review --decide return --reason "<reason>: <text>"');
   // A run that was proven but not reviewed, or has findings to repair, goes on: its handoff says so.
   const earlier = p.last ? entriesOf(first.journals, p.last.claimId) : [], open = earlier.some(e => e.action === 'record' && e.result?.next) && lastOf(earlier).next !== 'nothing';
-  if (p.known === 'verified' && !returned && !open) throw refused('FINISHED', `${name} is finished: every criterion is proven at ${short(p.proof)}, on ${p.at.ref}`, p.at.ref === target.branch ? null : 'It waits for the owner, who decides and merges');
+  const there = at.objective ? await onObjective(at, name, p) : null, anew = Boolean(there?.start);
+  if (p.known === 'verified' && !returned && !open && !anew) throw refused('FINISHED', `${name} is finished: every criterion is proven at ${short(p.proof)}, on ${p.at.ref}`, p.at.ref === target.branch ? null : at.objective ? `It waits for its place on ${at.against.branch}` : 'It waits for the owner, who decides and merges');
 
-  const goesOn = p.at.ref !== target.branch, claimId = newClaimId(), branch = goesOn ? p.at.ref : `wz/${name}/${claimId.slice(0, 8)}`, tree = goesOn ? treeOf(first, branch) : null;
+  const goesOn = p.at.ref !== target.branch && !anew, claimId = newClaimId(), branch = goesOn ? p.at.ref : `wz/${name}/${claimId.slice(0, 8)}`, tree = goesOn ? treeOf(first, branch) : null;
   if (tree && !isOurs(tree.path)) throw refused('BRANCH_OPEN', `The work on ${name} lies on ${branch}, which is open in ${tree.path}. A run needs a worktree of its own`, 'Commit there, and switch that folder to another branch');
-  const entries = goesOn ? entriesOf(first.journals, p.last.claimId) : [], start = p.at.commit;
+  const entries = goesOn ? entriesOf(first.journals, p.last.claimId) : [], start = there?.start ?? p.at.commit;
   const state = await rebuild({ ...at, commit: start, branch }, { claiming: name }), stopping = state.differences.filter(recovery.open);
   // Files that the last run left are known to it, as long as nobody touched them since.
   const left = lastOf(entries).uncommitted?.sha256, adopt = stopping.filter(d => d.kind === 'uncommitted_files' && left && d.place === tree?.path && branches.leftIn(tree).sha256 === left);
   if (stopping.length > adopt.length) throw recovery.refusal(stopping.filter(d => !adopt.includes(d)));
-  return { claim: null, claimId, branch, start, tree, entries, state, adopt, returned };
+  return { claim: null, claimId, branch, start, tree, entries, state, adopt, returned, why: there?.why ?? null, taken: there?.taken ?? false };
 }
 
 // The last packet for a session of this holding, with the checksums of the settings of Git before it.
@@ -126,28 +143,31 @@ const SAY = 'Say in wizzed.json whether it is so', unknownIn = found => found.re
 
 // Everything that is decided before the person is asked. Only reads.
 async function planOf(at, name) {
-  const { root, profile, target } = at, file = await packages.read(root, target.commit, name);
+  const { root, profile, target } = at, file = at.planned?.get(name) ?? await packages.read(root, target.commit, name);
   if (!file) throw new WzError(EXIT.notReady, 'NO_PACKAGE_FILE', `${name} has no package file on ${target.branch}`, `.wizzed/packages/${name}.json`);
   if (file.waitsFor) throw refused('WAITS', `${name} waits for ${file.waitsFor}`);
   packages.provingChecks(file, profile);
   const request = halt.requested(profile.project), errors = await halt.open(profile.project);
   if (errors.length) throw halt.stopped(errors);
   if (request) throw halt.refusal(request);
-  const all = (await git(['ls-tree', '-r', '-z', '--name-only', '--full-tree', target.commit], { cwd: root })).stdout.split('\0').filter(Boolean);
+  const all = (await git(['ls-tree', '-r', '-z', '--name-only', '--full-tree', (at.against ?? target).commit], { cwd: root })).stdout.split('\0').filter(Boolean);
   const paths = file.touches.length ? [...new Set([...all.filter(f => file.touches.some(t => matches(t, f))), ...file.touches.filter(t => !/[*?]/.test(t))])] : all;
   const found = classify(profile, paths), level = found.class, unknown = unknownIn(found);
   if (unknown) throw refused('UNKNOWN_FACT', `${name} touches what an unknown fact is about: ${unknown}`, SAY);
   const choice = choose('build', level), begin = await beginning(at, name), last = lastOf(begin.entries);
   if (begin.returned) Object.assign(last, { next: 'session', stop: { code: 'RETURNED', message: `The owner looked at ${short(begin.returned.commit)} and returned it: ${begin.returned.reason}` } });
+  if (begin.why) last.stop = { code: begin.taken ? TAKEN : 'DOES_NOT_FIT', message: begin.why };
   // The package file of the state is the one of the target branch, too.
-  const known = begin.state.packages.get(name), packageFile = known.blobs(begin.branch).target, changed = changesOf(begin.state.journals, name, packageFile), facts = await packet.gather(at, name, begin.start, begin.state, { files: branches.leftIn(begin.tree ?? undefined).files });
+  const known = begin.state.packages.get(name), packageFile = at.objective ? packageFileOf(file) : known.blobs(begin.branch).target, changed = changesOf(begin.state.journals, name, packageFile), facts = await packet.gather(at, name, begin.start, begin.state, { files: branches.leftIn(begin.tree ?? undefined).files });
   if (last.next === 'session') { register.tried(choice.adapter); bans.forSession(choice.adapter, REFUSED); } // Asked again when the session starts.
   if (last.next === 'session' && changed > MOST) throw tooLarge(name, changed);
   const since = begin.returned ? Date.parse(begin.returned.at) : 0, past = failure.history(begin.state.journals, name, packageFile, since), used = past.findLast(f => f.used);
   if (used) throw new WzError(EXIT.notReady, 'LIMITS_USED_UP', `${name} failed too often: ${used.used}. ${used.message}`, 'Look at it. A changed file of the package, or a return by the owner, begins the count again');
+  // A cause was looked for already, and the package failed together with the others once more.
+  if (begin.taken && past.some(f => f.code === TAKEN)) throw new WzError(EXIT.notReady, 'LIMITS_USED_UP', `${name} was taken out of ${at.objective} again after a diagnosis: ${begin.why}`, 'A person decides, or the plan changes');
   // What the last holding saved, if the worktree does not show it.
   const holding = { project: profile.project, package: name, claimId: begin.claim?.claimId ?? known.last?.claimId }, saved = last.next === 'session' && holding.claimId ? await checkpoints.offered(root, holding, begin.tree?.path ?? null, begin.start, lastKnown(begin.state.journals)) : null;
-  return { ...begin, ...last, name, file, packageFile, changed, since, due: last.next === 'session' && failure.due(past), saved, level, choice, facts, needs: needed(begin.state, name, begin.start).map(n => n.id), known: known.known,
+  return { ...begin, ...last, name, objective: at.objective ?? null, file, packageFile, changed, since, due: last.next === 'session' && (begin.taken || failure.due(past)), saved, level, choice, facts, needs: needed(begin.state, name, begin.start).map(n => n.id), known: known.known,
     packet: last.next === 'session' ? await packet.build(at, facts, { task: taskOf(name), stop: last.stop, saved, more: told(past) }) : null };
 }
 
@@ -168,7 +188,7 @@ const STEP = { session: 'a session, then the final check and the review', check:
 function shown(plan, reading = null, limits = []) {
   const { name, file, level, choice, claim, branch, start, next, stop, needs, adopt } = plan;
   return [
-    `Package:  ${name}, ${packet.oneLine(file.title)}${file.approved ? '' : ' (its file does not say "approved")'}`,
+    `Package:  ${name}, ${packet.oneLine(file.title)}${file.approved || plan.objective ? '' : ' (its file does not say "approved")'}`,
     `Branch:   ${branch}, ${claim ? `taken over at ${short(start)} from a run that is gone` : plan.entries.length ? `goes on at ${short(start)}` : `new, from ${short(start)}`}`,
     `Next:     ${plan.due ? 'a diagnose session, then ' : ''}${STEP[next]}`,
     ...(next === 'session' ? [`Session:  ${choice.adapter.id}, model ${choice.model}, class ${level}, at most ${minutes()} minutes`, `Packet:   ${plan.packet.tokens} tokens, ${plan.packet.entries.length} entries${plan.packet.leftOut ? `, left out: ${plan.packet.leftOut}` : ''}`] : []),
@@ -352,13 +372,13 @@ async function round(at, plan, claim, run, { place, now, signal }) {
     if (faults.every(f => f.code === 'GIT_SETTINGS_CHANGED')) run.collected = true; else run.next = 'session';
     return stopOf(EXIT.refused, faults[0].code, faults.map(f => f.message).join('; '), faults[0].hint);
   }
-  const change = await changes(root, target, commit), { paths } = change, strange = branches.outside(paths, plan.file), word = wordOf(commits) ?? await unnamed(root, change, commit, plan.file);
+  const against = at.against ?? target, change = await changes(root, against, commit), { paths } = at.ownBase ? await changes(root, { ...against, commit: at.ownBase }, commit) : change, strange = branches.outside(paths, plan.file), word = wordOf(commits) ?? await unnamed(root, change, commit, plan.file);
   const unknown = unknownIn(classify(profile, paths)); // A file that did not exist when the run was planned.
   if (strange.length || word || unknown || !paths.length) {
     run.next = 'session';
     if (strange.length) return stopOf(EXIT.problems, 'OUTSIDE_PACKAGE', `Changed, but not part of ${plan.name}: ${strange.join(', ')}. Nothing was pushed`, 'The next session takes it back, or the owner widens "touches"');
     if (!word && unknown) return stopOf(EXIT.refused, 'UNKNOWN_FACT', `The change touches what an unknown fact is about: ${unknown}`, SAY);
-    return word ?? stopOf(EXIT.problems, 'NO_CHANGE', `Nothing on ${branch} differs from ${target.branch}`, run.session ? `Output: ${run.session.log}` : null);
+    return word ?? stopOf(EXIT.problems, 'NO_CHANGE', `Nothing on ${branch} differs from ${against.branch}`, run.session ? `Output: ${run.session.log}` : null);
   }
   run.collected = true;
   if (readClaim(project, plan.name)?.claimId !== claim.claimId) return null; // `finish` says so.
@@ -391,11 +411,11 @@ async function round(at, plan, claim, run, { place, now, signal }) {
   const records = evidence.read(project, commit).filter(r => r.ranIn === 'clean_copy' && r.result === 'failed'), failed = new Set(records.map(r => r.check));
   // A check that also fails on the target branch is not the fault of this package, and no repair here would help. One that this package has to make
   // pass may fail there, unless a package that is merged already needed it too.
-  const proving = packages.provingChecks(plan.file, profile), landed = id => [...plan.state.packages.values()].some(p => p.id !== plan.name && p.at?.ref === target.branch && p.proofs?.length && p.proving?.includes(id));
+  const proving = packages.provingChecks(plan.file, profile), landed = id => [...plan.state.packages.values()].some(p => p.id !== plan.name && (p.at?.ref === target.branch || plan.file.needs.includes(p.id)) && p.proofs?.length && p.proving?.includes(id));
   const own = profile.checks.filter(c => failed.has(c.id) && (!proving.includes(c.id) || landed(c.id)));
   if (own.length) {
-    const broken = (await inCleanCopy(at, target.commit, own, async () => {})).results.filter(r => r.result === 'failed');
-    if (broken.length) return stopOf(EXIT.problems, 'TARGET_BROKEN', `${target.branch} fails its own checks: ${broken.map(r => r.check).join(', ')}`, `Repair ${target.branch} first`);
+    const broken = (await inCleanCopy(at, against.commit, own, async () => {})).results.filter(r => r.result === 'failed');
+    if (broken.length) return stopOf(EXIT.problems, 'TARGET_BROKEN', `${against.branch} fails its own checks: ${broken.map(r => r.check).join(', ')}`, `Repair ${against.branch} first`);
   }
   const results = run.check.data.results ?? [];
   return { ...stop, failure: { class: 'F3', prints: failure.printsOfChecks(records), logs: records.slice(0, 3).map(r => ({ check: r.check, log: r.log ?? results.find(x => x.check === r.check)?.log ?? null })) } };
@@ -478,8 +498,10 @@ async function steps(at, plan, claim, run, { before, signal }) {
   if (run.next === 'nothing') return null;
   const place = run.worktree = await branches.prepare(root, claim, plan.start, { half: opened(plan.entries, 'worktree').length > 0, before: lastKnown(plan.state.journals) });
   let now = { from: plan.start, packet: plan.packet, before, saved: plan.saved };
+  // The failure that took the package out is counted like one of its own, and its cause is looked for before anything is repaired.
+  if (plan.taken) await journal.append({ project: claim.project, claim }, { action: 'record', key: `${failure.FAILURE}${TAKEN}`, phase: 'note', commit: plan.start, result: { packageFile: plan.packageFile, run: claim.claimId, class: 'F3', code: TAKEN, next: 'diagnose', message: packet.oneLine(plan.why, 600) } });
   if (plan.due) {
-    terminal.tell('A diagnosis was due when the last run ended. It comes first.');
+    terminal.tell(plan.taken ? `${plan.name} was taken out of ${plan.objective}. The cause comes first.` : 'A diagnosis was due when the last run ended. It comes first.');
     const then = await respond(at, plan, claim, run, null, { place, signal });
     if (then.stop) return then.stop;
     now = { ...then.now, saved: plan.saved };
@@ -519,11 +541,12 @@ async function named(plan, work) {
   try { return await work(); } finally { for (const n of OWN) if (was[n] === undefined) delete process.env[n]; else process.env[n] = was[n]; }
 }
 
-async function watched(at, plan) {
+// `asked`: the person agreed to a whole objective already, and its loop begins the next package without another question.
+async function watched(at, plan, { asked = false } = {}) {
   const before = plan.next === 'session' ? await usage.required(plan.choice.adapter) : null;
   const limits = before ? await budget.look(plan.choice.adapter, before, { step: 'build', model: plan.choice.model }) : [];
   terminal.tell(`${shown(plan, before, limits)}\n\nThe session changes files and runs programs with your rights, and nothing locks it in. Stay here while it works.`);
-  if (!await terminal.agrees('Start?')) throw refused('NOT_AGREED', 'Not started, and nothing was changed');
+  if (!asked && !await terminal.agrees('Start?')) throw refused('NOT_AGREED', 'Not started, and nothing was changed');
 
   return interruptible(signal => halt.obeying(at.profile.project, () => named(plan, async () => {
     const { name, branch } = plan, run = { next: plan.next, collected: plan.collected, warnings: [] }, here = { ...at, commit: plan.start, branch };
@@ -552,7 +575,7 @@ async function watched(at, plan) {
     const end = lost ? { exitCode: lost.exitCode, ...lost.errors[0] } : stop;
     // The page on which the owner decides (section 6, step 7).
     let page = null;
-    if (!end && run.review && run.worktree) try { page = (await reviewCommand.run({ words: [], options: { page: true }, cwd: run.worktree })).text; } catch (e) {
+    if (!end && run.review && run.worktree && !plan.objective) try { page = (await reviewCommand.run({ words: [], options: { page: true }, cwd: run.worktree })).text; } catch (e) {
       if (!(e instanceof WzError)) throw e;
       run.warnings.push({ code: 'PAGE_FAILED', message: `The page could not be made: ${e.message}`, hint: 'wz review --page' });
     }
@@ -565,7 +588,7 @@ async function watched(at, plan) {
         ...(run.push ? [`Pushed: ${run.push.state === 'pushed' ? `${branch} to ${run.push.remote}` : run.push.state === 'there' ? 'was already there' : 'no'}`] : []),
         ...(run.check?.text ? [run.check.text] : []),
         ...(page ? [page] : []),
-        `${name}: ${run.next === 'nothing' ? 'finished, and waits for the owner' : `not finished. Next: ${STEP[run.next]}`}`,
+        `${name}: ${run.next === 'nothing' ? plan.objective ? `ready for ${at.against.branch}` : 'finished, and waits for the owner' : `not finished. Next: ${STEP[run.next]}`}`,
         ...(run.handoff ? [`Handoff: ${run.handoff.file}`] : []), ...(run.worktree ? [`Worktree: ${run.worktree}`] : []),
       ].join('\n'),
     };
@@ -606,23 +629,37 @@ async function restart(project) {
   return { data: { restarted: true }, text: 'Runs can start again' };
 }
 
+// `at` for this package: if it belongs to an objective, with the plan and the branch of that.
+async function inPlan(at, name) {
+  const here = await placed(at, name);
+  return here.objective ? { ...here, ownBase: objectiveBranch.ownBase(await objectiveBranch.look(here, here.objective), name) } : here;
+}
+// One package from its beginning to its review. `refit`: its last commit, if that did not fit to the branch of the objective any more.
+const one = (at, name, { refit = null, ...more } = {}) => recorded(at.profile.project, name, async () => { const here = { ...await inPlan(at, name), refit }, plan = await planOf(here, name); return watched(await inPlan({ ...at, refit }, name), plan, more); }); // Asked again: planOf can have made the commit where it begins.
+
 const runCommand = {
-  usage: 'wz run <package> --watch | --dry | wz run --stop | wz run --restart',
-  summary: 'Builds a package with sessions of an agent, in a worktree of its own, while a person watches: wz pushes the commits, runs the final check and has them reviewed, and repairs or diagnoses what fails, within limits. --dry says what would happen and starts nothing. --stop ends the run that works now. --restart lets runs start again after a severe error',
+  usage: 'wz run <package> --watch | --dry | wz run --objective <id> --watch | wz run --stop | wz run --restart',
+  summary: 'Builds a package with sessions of an agent, in a worktree of its own, while a person watches: wz pushes the commits, runs the final check and has them reviewed, and repairs or diagnoses what fails, within limits. --dry says what would happen and starts nothing. --objective builds the packages of an approved objective one after the other, and merges each into the branch of the objective. --stop ends the run that works now. --restart lets runs start again after a severe error',
   words: [0, 1],
-  options: { watch: { type: 'boolean' }, dry: { type: 'boolean' }, stop: { type: 'boolean' }, restart: { type: 'boolean' } },
-  async run({ words: [name], options: { watch, dry, stop, restart: again }, cwd }) {
+  options: { objective: { type: 'string' }, watch: { type: 'boolean' }, dry: { type: 'boolean' }, stop: { type: 'boolean' }, restart: { type: 'boolean' } },
+  async run({ words: [name], options: { objective: id, watch, dry, stop, restart: again }, cwd }) {
     const root = await repositoryRoot(cwd), wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
     // A run can be stopped also when the profile became invalid since.
     if (stop && !name && !watch && !dry && !again && nameIn(root)) return askToStop(nameIn(root));
     const at = { root, ...await recorded(watch ? nameIn(root) : null, name ?? null, () => load(root)) }, { project } = at.profile;
     if ([watch, dry, stop, again].filter(Boolean).length !== 1) throw wrong('Use one of --watch, --dry, --stop and --restart');
+    if (id !== undefined) {
+      if (!watch || name) throw wrong('--objective goes with --watch, and without a package');
+      if (!packages.isId(id)) throw wrong(`"${id}" cannot be the name of an objective`);
+      terminal.required();
+      return alone(project, id, () => recorded(project, null, () => runObjective(root, id, one)));
+    }
     if (Boolean(name) !== Boolean(watch || dry)) throw wrong(watch || dry ? 'Name the package' : 'This needs no package');
     if (stop) return askToStop(project);
     if (again) return restart(project);
     if (!packages.isId(name)) throw wrong(`"${name}" cannot be the name of a package`);
-    if (watch) { terminal.required(); return alone(project, name, () => recorded(project, name, async () => watched(at, await planOf(at, name)))); }
-    const plan = await planOf(at, name), { branch, start, next, level, choice, needs } = plan;
+    if (watch) { terminal.required(); return alone(project, name, () => one(at, name)); }
+    const plan = await planOf({ ...await inPlan(at, name), dry: true }, name), { branch, start, next, level, choice, needs } = plan;
     return {
       data: { package: name, branch, start, takesOver: Boolean(plan.claim), next, class: level, agent: choice.adapter.id, model: choice.model, needs, packet: plan.packet },
       text: `${shown(plan)}\nNothing was started. The usage was not read.`,

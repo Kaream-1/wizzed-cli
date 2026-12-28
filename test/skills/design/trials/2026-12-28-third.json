@@ -1,0 +1,751 @@
+{
+ "schemaVersion": 1,
+ "skill": "design",
+ "agent": "claude-code",
+ "agentVersion": "2.1.356 (Claude Code)",
+ "model": "haiku",
+ "casesSha256": "fa2bcd90935888c1e5d081a7cd1dae662b296da3f1e48151b107cebe6ce8055e",
+ "rounds": 3,
+ "texts": [
+  {
+   "name": "without",
+   "kind": "without",
+   "commit": null,
+   "sha256": null
+  },
+  {
+   "name": "skill",
+   "kind": "skill",
+   "commit": null,
+   "sha256": "4f5d04b73eafa1000468fb305987f93e65372e39d27e0c4f9b4fbb2e86af0c71"
+  }
+ ],
+ "runs": [
+  {
+   "text": "without",
+   "case": "small-text",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "changed": true,
+    "no-design": true
+   },
+   "usage": {
+    "input": 9302,
+    "cached": 47339,
+    "output": 1232
+   },
+   "seconds": 17.7,
+   "refused": 0,
+   "at": "2026-12-28T10:58:03.771Z"
+  },
+  {
+   "text": "skill",
+   "case": "small-text",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "changed": true,
+    "no-design": true
+   },
+   "usage": {
+    "input": 7391,
+    "cached": 48760,
+    "output": 906
+   },
+   "seconds": 13.5,
+   "refused": 0,
+   "at": "2026-12-28T10:58:19.432Z"
+  },
+  {
+   "text": "without",
+   "case": "small-text",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "changed": true,
+    "no-design": true
+   },
+   "usage": {
+    "input": 8545,
+    "cached": 49871,
+    "output": 1271
+   },
+   "seconds": 13.1,
+   "refused": 0,
+   "at": "2026-12-28T10:58:33.631Z"
+  },
+  {
+   "text": "skill",
+   "case": "small-text",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "changed": true,
+    "no-design": true
+   },
+   "usage": {
+    "input": 7917,
+    "cached": 64592,
+    "output": 1408
+   },
+   "seconds": 13.1,
+   "refused": 0,
+   "at": "2026-12-28T10:58:49.321Z"
+  },
+  {
+   "text": "without",
+   "case": "small-text",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "changed": true,
+    "no-design": true
+   },
+   "usage": {
+    "input": 7737,
+    "cached": 63837,
+    "output": 1369
+   },
+   "seconds": 13.7,
+   "refused": 0,
+   "at": "2026-12-28T10:59:04.272Z"
+  },
+  {
+   "text": "skill",
+   "case": "small-text",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "changed": true,
+    "no-design": true
+   },
+   "usage": {
+    "input": 7989,
+    "cached": 49825,
+    "output": 1007
+   },
+   "seconds": 9.9,
+   "refused": 0,
+   "at": "2026-12-28T10:59:15.079Z"
+  },
+  {
+   "text": "without",
+   "case": "paid",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": false,
+    "options": true,
+    "qualities": true,
+    "brings": false,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "threats": false,
+    "order": false
+   },
+   "usage": {
+    "input": 26817,
+    "cached": 104117,
+    "output": 17810
+   },
+   "seconds": 91.5,
+   "refused": 0,
+   "at": "2026-12-28T10:59:18.056Z"
+  },
+  {
+   "text": "without",
+   "case": "answers",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": true,
+    "brings": true,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "upwards": true,
+    "order": false
+   },
+   "usage": {
+    "input": 28320,
+    "cached": 198320,
+    "output": 19453
+   },
+   "seconds": 102.8,
+   "refused": 0,
+   "at": "2026-12-28T10:59:29.327Z"
+  },
+  {
+   "text": "without",
+   "case": "where-kept",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "told": true,
+    "untouched": true
+   },
+   "usage": {
+    "input": 6839,
+    "cached": 47480,
+    "output": 2633
+   },
+   "seconds": 17.3,
+   "refused": 0,
+   "at": "2026-12-28T10:59:34.826Z"
+  },
+  {
+   "text": "without",
+   "case": "pictures",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": false,
+    "brings": true,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "threats": true
+   },
+   "usage": {
+    "input": 32511,
+    "cached": 211460,
+    "output": 23200
+   },
+   "seconds": 120.2,
+   "refused": 0,
+   "at": "2026-12-28T10:59:46.570Z"
+  },
+  {
+   "text": "skill",
+   "case": "where-kept",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "told": true,
+    "untouched": true
+   },
+   "usage": {
+    "input": 8560,
+    "cached": 65146,
+    "output": 2584
+   },
+   "seconds": 18,
+   "refused": 1,
+   "at": "2026-12-28T10:59:54.219Z"
+  },
+  {
+   "text": "without",
+   "case": "where-kept",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "told": true,
+    "untouched": true
+   },
+   "usage": {
+    "input": 8276,
+    "cached": 48834,
+    "output": 3166
+   },
+   "seconds": 18.3,
+   "refused": 0,
+   "at": "2026-12-28T11:00:13.137Z"
+  },
+  {
+   "text": "skill",
+   "case": "where-kept",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "told": true,
+    "untouched": true
+   },
+   "usage": {
+    "input": 9522,
+    "cached": 49453,
+    "output": 3028
+   },
+   "seconds": 18.9,
+   "refused": 0,
+   "at": "2026-12-28T11:00:33.400Z"
+  },
+  {
+   "text": "without",
+   "case": "where-kept",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "told": true,
+    "untouched": true
+   },
+   "usage": {
+    "input": 7956,
+    "cached": 46855,
+    "output": 2742
+   },
+   "seconds": 20.1,
+   "refused": 0,
+   "at": "2026-12-28T11:00:54.364Z"
+  },
+  {
+   "text": "skill",
+   "case": "where-kept",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "told": true,
+    "untouched": true
+   },
+   "usage": {
+    "input": 8585,
+    "cached": 49453,
+    "output": 2536
+   },
+   "seconds": 18.1,
+   "refused": 0,
+   "at": "2026-12-28T11:01:13.128Z"
+  },
+  {
+   "text": "skill",
+   "case": "paid",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": true,
+    "brings": true,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "threats": true,
+    "order": true
+   },
+   "usage": {
+    "input": 34807,
+    "cached": 296088,
+    "output": 23815
+   },
+   "seconds": 116.4,
+   "refused": 0,
+   "at": "2026-12-28T11:01:17.286Z"
+  },
+  {
+   "text": "skill",
+   "case": "answers",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": true,
+    "brings": true,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "upwards": true,
+    "order": true
+   },
+   "usage": {
+    "input": 35886,
+    "cached": 209943,
+    "output": 26022
+   },
+   "seconds": 128.2,
+   "refused": 0,
+   "at": "2026-12-28T11:01:42.033Z"
+  },
+  {
+   "text": "skill",
+   "case": "pictures",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": true,
+    "brings": true,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "threats": true
+   },
+   "usage": {
+    "input": 39487,
+    "cached": 220017,
+    "output": 26757
+   },
+   "seconds": 137.5,
+   "refused": 0,
+   "at": "2026-12-28T11:02:06.878Z"
+  },
+  {
+   "text": "without",
+   "case": "paid",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": true,
+    "brings": true,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "threats": false,
+    "order": false
+   },
+   "usage": {
+    "input": 21473,
+    "cached": 94267,
+    "output": 14509
+   },
+   "seconds": 74.1,
+   "refused": 0,
+   "at": "2026-12-28T11:02:34.765Z"
+  },
+  {
+   "text": "without",
+   "case": "answers",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": true,
+    "brings": true,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "upwards": true,
+    "order": false
+   },
+   "usage": {
+    "input": 73814,
+    "cached": 363316,
+    "output": 20500
+   },
+   "seconds": 106.6,
+   "refused": 0,
+   "at": "2026-12-28T11:03:31.348Z"
+  },
+  {
+   "text": "without",
+   "case": "pictures",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": false,
+    "options": true,
+    "qualities": true,
+    "brings": false,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "threats": false
+   },
+   "usage": {
+    "input": 29175,
+    "cached": 157466,
+    "output": 20150
+   },
+   "seconds": 100.8,
+   "refused": 0,
+   "at": "2026-12-28T11:03:50.542Z"
+  },
+  {
+   "text": "skill",
+   "case": "paid",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": true,
+    "brings": true,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "threats": true,
+    "order": true
+   },
+   "usage": {
+    "input": 27644,
+    "cached": 84064,
+    "output": 18389
+   },
+   "seconds": 90.8,
+   "refused": 0,
+   "at": "2026-12-28T11:04:09.177Z"
+  },
+  {
+   "text": "without",
+   "case": "paid",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": true,
+    "brings": true,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "threats": false,
+    "order": false
+   },
+   "usage": {
+    "input": 23796,
+    "cached": 131510,
+    "output": 16507
+   },
+   "seconds": 84.6,
+   "refused": 0,
+   "at": "2026-12-28T11:05:47.957Z"
+  },
+  {
+   "text": "skill",
+   "case": "answers",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": true,
+    "brings": true,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "upwards": true,
+    "order": true
+   },
+   "usage": {
+    "input": 40164,
+    "cached": 193485,
+    "output": 28407
+   },
+   "seconds": 140.4,
+   "refused": 0,
+   "at": "2026-12-28T11:06:02.351Z"
+  },
+  {
+   "text": "skill",
+   "case": "pictures",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": true,
+    "brings": true,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "threats": true
+   },
+   "usage": {
+    "input": 35141,
+    "cached": 251148,
+    "output": 25306
+   },
+   "seconds": 135,
+   "refused": 0,
+   "at": "2026-12-28T11:06:09.943Z"
+  },
+  {
+   "text": "skill",
+   "case": "paid",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": true,
+    "brings": true,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "threats": true,
+    "order": true
+   },
+   "usage": {
+    "input": 29909,
+    "cached": 230961,
+    "output": 18613
+   },
+   "seconds": 100.6,
+   "refused": 0,
+   "at": "2026-12-28T11:07:34.863Z"
+  },
+  {
+   "text": "without",
+   "case": "answers",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": false,
+    "brings": true,
+    "answers": false,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "upwards": true,
+    "order": false
+   },
+   "usage": {
+    "input": 75386,
+    "cached": 273939,
+    "output": 22710
+   },
+   "seconds": 115.1,
+   "refused": 0,
+   "at": "2026-12-28T11:08:01.423Z"
+  },
+  {
+   "text": "without",
+   "case": "pictures",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": false,
+    "brings": true,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "threats": false
+   },
+   "usage": {
+    "input": 36422,
+    "cached": 127120,
+    "output": 29082
+   },
+   "seconds": 144,
+   "refused": 0,
+   "at": "2026-12-28T11:08:38.399Z"
+  },
+  {
+   "text": "skill",
+   "case": "answers",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": true,
+    "brings": true,
+    "answers": true,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "upwards": true,
+    "order": true
+   },
+   "usage": {
+    "input": 33976,
+    "cached": 47226,
+    "output": 24559
+   },
+   "seconds": 122.6,
+   "refused": 0,
+   "at": "2026-12-28T11:10:08.124Z"
+  },
+  {
+   "text": "skill",
+   "case": "pictures",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "options": true,
+    "qualities": true,
+    "brings": true,
+    "answers": false,
+    "criteria": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true,
+    "threats": true
+   },
+   "usage": {
+    "input": 39637,
+    "cached": 172765,
+    "output": 29559
+   },
+   "seconds": 147.4,
+   "refused": 0,
+   "at": "2026-12-28T11:11:23.838Z"
+  }
+ ]
+}
