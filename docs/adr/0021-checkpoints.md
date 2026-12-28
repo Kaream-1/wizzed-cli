@@ -30,7 +30,7 @@
 - **The recovery looks again before the next session,** and stops if somebody else changed what the package stands on. It writes a new record only then.
 - **No further session for a package that is lost.** With a coordination repository ([0017](0017-claims-between-devices.md)) `wz` looks before each change whether this device still holds the package.
 - **The new session begins empty.** It gets a new packet from Git, evidence and records. The old conversation is not continued, because that would bring back the full window.
-- **The fourth change stops the package,** with exit code 4. A new start is refused too, until the file of the package changes. The class F4 with its diagnosis comes with WP2.06.
+- **The fourth change stops the package,** with exit code 4. A new start is refused too, until the file of the package changes. The class F4 with its diagnosis stands in [0033](0033-failures-and-stops.md).
 - **The size of the window comes from the manifest** (`contextWindow`) until the session ends, because the program tells it only then.
 - **A name of a program is written down only if it is on the search path.** Everything else is `other`, so a key can never look like the name of a program.
 - **Whoever says "finished" where a check says the opposite** appears in the packet as a contradiction, with both sources, and nowhere else.

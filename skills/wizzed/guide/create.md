@@ -26,13 +26,13 @@ Every example below is valid. Change the values and keep the fields: an unknown 
 | Something of Wizzed itself | Never from a project | Always: it becomes a proposal | You write the proposal | In your answer to the owner | Wizzed's own tests, later | The owner |
 
 ## Project profile
-Look at the project first: its parts, how it is tested, which files are delicate. Put `unknown` where nobody can tell you a fact. `wizzed.json`:
+Look at the project first: its parts, how it is tested, which files are delicate. Put `unknown` where nobody can tell you a fact: the change then counts as more careful, and `wz run` builds no package that the fact concerns until the owner has answered it. Without `factPaths` a fact concerns every file. `wizzed.json`:
 ```json profile
 { "schemaVersion": 1, "project": "booking", "targetBranch": "main",
   "components": [
     { "id": "app", "path": ".", "kind": "web page", "runsOn": ["browser"], "packs": [], "familiar": true },
     { "id": "api", "path": "api", "kind": "service", "runsOn": ["linux"], "packs": [], "familiar": true } ],
-  "facts": { "personalData": "yes", "money": "no", "health": "no", "safety": "no", "regulated": "unknown", "tenants": "one", "irreversible": "no" },
+  "facts": { "personalData": "yes", "money": "no", "health": "no", "safety": "no", "regulated": "no", "tenants": "one", "irreversible": "no" },
   "factPaths": { "personalData": ["api/people/**"] },
   "needs": { "node": { "probe": ["node", "--version"], "match": "^v\\d+" } },
   "checks": [

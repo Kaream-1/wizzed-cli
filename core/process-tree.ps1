@@ -1,6 +1,7 @@
 # Windows only: holds the programs that wz starts, so that none of them can stay behind (Spec 01, section 8).
 # A job object keeps every program that comes out of wz, also one whose own starter has already ended.
-# Started by process-tree.js. Prints "ready"; then each line it reads stops all of them and is answered by "stopped", or by "left" and what stayed or went wrong.
+# Started by process-tree.js. Prints "ready", and answers each line it reads. "stop" stops all of them: "stopped", or "left" and what stayed or went wrong.
+# "close" does the same, and then waits: what wz starts from now on is left alone. "open" begins again: "ready", or "busy" if something else is in the job.
 param([int]$owner)
 $ErrorActionPreference = 'Stop'
 
@@ -65,9 +66,18 @@ function Stop-Others {
   'left ' + (@(Get-Others | ForEach-Object { "$_ $((Get-Process -Id $_ -ErrorAction SilentlyContinue).ProcessName)".Trim() }) -join ', ')
 }
 
+# A program that has just ended can still be in the list for a moment.
+function Open-Again {
+  for ($i = 0; $i -lt 5; $i++) { if (@(Get-Others).Count -eq 0) { return 'ready' }; Start-Sleep -Milliseconds 10 }
+  'busy'
+}
+
+$open = $true
 [Console]::Out.WriteLine('ready')
-while ($null -ne [Console]::In.ReadLine()) {
-  try { $answer = Stop-Others } catch { $answer = "left $($_.Exception.Message)" }
+while ($null -ne ($word = [Console]::In.ReadLine())) {
+  try { if ($word -eq 'open') { $answer = Open-Again; $open = $answer -eq 'ready' } else { $answer = Stop-Others } } catch { $answer = "left $($_.Exception.Message)" }
+  if ($word -eq 'close') { $open = $false }
   [Console]::Out.WriteLine(($answer -replace '\s+', ' '))
 }
-[void](Stop-Others)
+# wz has ended, perhaps by force.
+if ($open) { [void](Stop-Others) }

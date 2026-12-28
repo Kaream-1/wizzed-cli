@@ -8,7 +8,7 @@ const manifest = require('./adapter.json');
 const events = text => text.split('\n').flatMap(line => { try { const e = JSON.parse(line); return e && typeof e === 'object' ? [e] : []; } catch { return []; } });
 
 // --- Permission. The settings of the user are not loaded: their hooks, memory and permissions would steer the session.
-// What the user forbids there stays forbidden all the same. A file that cannot be read stops the start: something could be missing.
+// What the user forbids there stays forbidden all the same, and `permissionFloor` in adapter.json is forbidden to every session on every device. A file that cannot be read stops the start: something could be missing.
 function userRefusals(env) {
   const file = path.join(env.CLAUDE_CONFIG_DIR ?? path.join(env.USERPROFILE ?? env.HOME ?? os.homedir(), '.claude'), 'settings.json');
   let text;
@@ -23,7 +23,7 @@ const refusalOf = words => ['Bash', 'PowerShell'].flatMap(tool => [`${tool}(${wo
 // `folders`: more places that it may read. `rights` is "read" or "edit", `refuse` a list of commands as word lists; `folder` is the session's own and gets `files`.
 function session({ rights, refuse = [], folders = [], model, sessionId, folder, env }) {
   const file = path.join(folder, 'settings.json');
-  const settings = { autoMemoryEnabled: false, permissions: { deny: [...new Set([...userRefusals(env), ...refuse.flatMap(refusalOf)])], disableBypassPermissionsMode: 'disable' } };
+  const settings = { autoMemoryEnabled: false, permissions: { deny: [...new Set([...manifest.permissionFloor, ...userRefusals(env), ...refuse.flatMap(refusalOf)])], disableBypassPermissionsMode: 'disable' } };
   return {
     words: [...manifest.program, ...manifest.headless, ...{ read: manifest.readOnly, edit: manifest.editing }[rights], '--model', model, '--session-id', sessionId, '--settings', file, ...folders.flatMap(f => ['--add-dir', f])],
     files: { [file]: JSON.stringify(settings, null, 1) },
@@ -41,6 +41,8 @@ function tokensOf(end) {
 const ALWAYS = ['EndConversation', 'Task'];
 const toolsOf = words => words[words.indexOf('--tools') + 1].split(',');
 
+const NETWORK = /API Error.*(overloaded|connection error|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|fetch failed|socket hang up)/i;
+// `outside`: the service or the network failed. `excess`: the session could do more than it was given.
 // outcome: "finished", "failed", "limit" (of the plan) or "unavailable" (the session gave no result). `reason` is null only for "finished".
 function result(text, { rights, sessionId }) {
   const all = events(text), init = all.find(e => e.type === 'system' && e.subtype === 'init'), end = all.findLast(e => e.type === 'result');
@@ -52,11 +54,12 @@ function result(text, { rights, sessionId }) {
   if (!init) return is('unavailable', 'the program did not report the start of a session');
   if (init.session_id !== sessionId) return is('failed', 'the program started another session than the one that was asked for');
   const allowed = [...toolsOf({ read: manifest.readOnly, edit: manifest.editing }[rights]), ...ALWAYS], more = (init.tools ?? ['no list of tools']).filter(t => !allowed.includes(t));
-  if (more.length) return is('failed', `the session had more rights than it was given: ${more.join(', ')}`);
+  if (more.length) return { ...is('failed', `the session had more rights than it was given: ${more.join(', ')}`), excess: true };
   const rejected = all.some(e => e.type === 'rate_limit_event' && e.rate_limit_info?.status === 'rejected');
   if (!end) return rejected ? is('limit', 'the limit of the plan is reached') : is('unavailable', 'the session ended without a result');
   if (end.subtype === 'success' && end.is_error === false) return is('finished');
   if (rejected || end.api_error_status === 429) return is('limit', 'the limit of the plan is reached');
+  if (end.api_error_status >= 500 || (end.is_error && NETWORK.test(String(end.result)))) return { ...is('failed', `the service or the network failed${end.api_error_status ? `: ${end.api_error_status}` : ''}`), outside: true };
   return is('failed', [end.subtype, end.api_error_status].filter(x => x && x !== 'success').join(' ') || 'the program reports an error');
 }
 
@@ -77,10 +80,11 @@ function usage(text) {
 // --- What a session does, while it runs (R4-32, R4-33). `read` takes the next whole lines of its output, and `said` tells what is known so far:
 //   files     paths that its own tools wrote       programs  [{ text, exitCode }], where null means that no exit code was told
 //   refused   how many actions were refused        contextPercent  of the window, or null       compactions
+// `ran` also gives what each program printed, [{ text, output }]. Nobody writes that down.
 //   busy      a tool is at work                     compacting: it announced that it shortens its conversation. That stays true
 const WRITING = { Write: 'file_path', Edit: 'file_path', NotebookEdit: 'notebook_path' }, SHELLS = ['Bash', 'PowerShell'];
 function follower() {
-  const files = new Set(), programs = [], open = new Map();
+  const files = new Set(), programs = [], outputs = new Map(), open = new Map();
   let refused = 0, tokens = null, window = manifest.contextWindow, compactions = 0, compacting = false;
   function take(e) {
     const content = Array.isArray(e.message?.content) ? e.message.content : [];
@@ -97,6 +101,7 @@ function follower() {
     } else if (e.type === 'user') {
       for (const c of content) if (c.type === 'tool_result') {
         const program = open.get(c.tool_use_id), told = [c.content].flat().map(x => typeof x === 'string' ? x : x?.text ?? '').join('');
+        if (program) outputs.set(program, told);
         if (program) program.exitCode = c.is_error ? +(told.match(/^Exit code (\d+)/)?.[1] ?? NaN) : 0;
         if (Number.isNaN(program?.exitCode)) program.exitCode = null;
         open.delete(c.tool_use_id);
@@ -109,6 +114,7 @@ function follower() {
   }
   return {
     read: text => { for (const e of events(text)) take(e); },
+    ran: () => programs.map(p => ({ text: p.text, output: outputs.get(p) ?? '' })),
     said: () => ({ files: [...files], programs: programs.map(p => ({ ...p })), refused, contextPercent: tokens === null ? null : Math.min(100, Math.round(tokens / window * 100)), compactions, compacting, busy: open.size > 0 }),
   };
 }

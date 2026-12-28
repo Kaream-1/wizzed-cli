@@ -22,7 +22,7 @@ Written by the owner of the project, valid on the target branch.
 | `profile.components[].familiar` | Whether this kind of software is familiar to you |
 | `profile.components[].checksLeftOut[].purpose`, `profile.components[].checksLeftOut[].reason` | A kind of proof that this component does not need, and why. Expected are `behaves` and `safe` |
 | `profile.components[].documentsLeftOut[].kind`, `profile.components[].documentsLeftOut[].reason` | A kind of documentation that it does not need, and why |
-| `profile.facts` | Risks: `personalData`, `money`, `health`, `safety`, `regulated`, `irreversible`, each `yes`, `no` or `unknown`. You may add more |
+| `profile.facts` | Risks: `personalData`, `money`, `health`, `safety`, `regulated`, `irreversible`, each `yes`, `no` or `unknown`. You may add more. `unknown` raises the class of a change, and `wz run` refuses a package that the fact concerns |
 | `profile.facts.tenants` | `one`, `several` or `unknown`: whether customers share one installation |
 | `profile.factPaths` | For a fact, the paths that touch it. Without paths it concerns the whole project |
 | `profile.needs.<name>.probe` | Command that shows that a need is there. `wz:runtime` as the first word stands for the runtime of `wz` |
@@ -484,12 +484,12 @@ In `state/journal/<project>/`, one line per entry. It says what `wz` did, not wh
 | `journal.seq`, `journal.prev` | Number of the entry, and checksum of the line before |
 | `journal.at` | When |
 | `journal.project`, `journal.objective`, `journal.package` | What it belongs to |
-| `journal.action` | `claim`, `release`, `recover`, `check`, `answer`, `reason`, `session-start`, `worktree`, `push`, `record`, `checkpoint`, `activity`, `severe`, or for the branch of an objective `objective`, `objective-begin` or `objective-conflict`. No command writes `severe` yet; `wz profile --gaps` reads it as a severe error in the component that `result` names, or in all |
+| `journal.action` | `claim`, `release`, `recover`, `check`, `answer`, `reason`, `session-start`, `worktree`, `push`, `record`, `checkpoint`, `activity`, `stop`, `severe`, `restart`, or for the branch of an objective `objective`, `objective-begin` or `objective-conflict`. `stop` says why a run ended or did not begin. `severe` stops the project until a `restart`; `wz profile --gaps` reads it as a severe error in the component that `result` names, or in all |
 | `journal.key` | What exactly was done, so that it is not done twice |
 | `journal.phase` | `intent` before the action, `result` after it, `note` for everything else |
 | `journal.session`, `journal.process` | Who did it |
 | `journal.commit` | The commit it concerns, or `null` |
-| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, what comes next after a [handoff](#handoff), or, with a key that begins with `change@`, why a session was changed. A key that begins with `settings@` says that the person was told about changed settings of Git. For `checkpoint`: its commit, or which ones were removed. For `session-start`: how the session ended, the version of `wz`, and in `had` the skills, packs and lessons of its task. For `activity`: see below. For `objective`: how `wz` moved the branch, from which commit, and why |
+| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, what comes next after a [handoff](#handoff), or, with a key that begins with `change@`, why a session was changed, or, with a key that begins with `failure@`, what failed: its class from F1 to F4, what followed, the fingerprints of the failure, where the logs lie, and the diagnosis. A key that begins with `settings@` says that the person was told about changed settings of Git. For `checkpoint`: its commit, or which ones were removed. For `session-start`: which step it is, how the session ended, the version of `wz`, and in `had` the skills, packs and lessons of its task. For `activity`: see below. For `objective`: how `wz` moved the branch, from which commit, and why |
 | `journal.usage` | After a session: the [usage reading](#usage-reading). Otherwise `null` |
 
 **What a session did** stands in the note `activity`. What the agent does not report is `unavailable`. No conversation, no output and no command line stands there.
@@ -505,7 +505,7 @@ In `state/journal/<project>/`, one line per entry. It says what `wz` did, not wh
 ## Handoff
 `records/handoff/<project>/<package>.md`, for people. `wz run` writes it at the end of every run from Git, evidence and journal, also if the session ended early: goal, done with evidence, remaining, next actions, decisions, traps, then branch, commit, claim and the state. `State: finished` stands there only after a final check that passed.
 
-A session can hand something on with a line in a commit message that begins with `Decision:`, `Trap:` or `Failed:`. `Decision (topic):` takes the place of an earlier one with the same topic. Decisions on the target branch reach a session if their commit changed files of its package. If the package itself is wrong, the session builds nothing and leaves a line that begins with `Deviation:`. The next packet and the handoff show all four.
+A session can hand something on with a line in a commit message that begins with `Decision:`, `Trap:` or `Failed:`. `Decision (topic):` takes the place of an earlier one with the same topic. Decisions on the target branch reach a session if their commit changed files of its package. If the package itself is wrong, the session builds nothing and leaves a line that begins with `Deviation:`. The next packet and the handoff show all four. A line that begins with `Needs the owner:` names what only you can decide, and stops the run.
 
 ## Checkpoint
 A commit under `refs/wizzed/checkpoint/<project>/<package>/<claim ID>` with the files of a worktree, without ignored ones. Its first parent is the commit on which they lay, the second one the checkpoint before.
@@ -607,6 +607,7 @@ For the maintainers of Wizzed. It says how `wz` starts one agent.
 | `adapter.program`, `adapter.version` | The words that start it, and those that ask for its version |
 | `adapter.headless` | Words for every session without a person |
 | `adapter.readOnly`, `adapter.editing` | Words for a session that may only read, and for one that may change files |
+| `adapter.permissionFloor` | What is forbidden to every session on every device, in the words of this agent. Without it no session starts |
 | `adapter.usageReader` | Words for the question about usage |
 | `adapter.environment.keep`, `adapter.environment.set` | Variables that this agent also needs, and those that it gets |
 | `adapter.models.strongest`, `adapter.models.strong`, `adapter.models.middle` | Its model for each strength |
@@ -654,12 +655,12 @@ For the maintainers of Wizzed. It is never edited by hand.
 | `defaults.finishedWords` | Words by which a commit message says that a package is finished |
 | `defaults.ci` | Files of the usual CI systems, triggers that people outside can cause, and how agents are started |
 | `defaults.intake` | What is known about package managers, words that limit a licence, names of licence files, and the months without a change after which a part that the project names itself counts as unmaintained |
-| `defaults.classes` | Paths that are careful or protected in every project, places of copied components, and the lists of dependencies that are looked at for known weaknesses |
+| `defaults.classes` | Paths that are careful or protected in every project, places of copied components, the lists of dependencies that are looked at for known weaknesses (`dependencies`), and other files that name parts and tools (`manifests`), with the fields that count |
 | `defaults.review` | For `wz review`: how many changed lines one review reads (`mostLines`), which files steer an agent (`instructions`), and the words by which a careful change gets a security pass (`security.topics`). Files that steer an agent never lie in the changed state that a reviewer sees |
 | `defaults.models` | The first choice of model for each step, as a strength |
 | `defaults.design` | What a design has to answer: the words under "Brings" with what each asks for, the attempts, the failures, and which values of a fact count as sensitive |
 | `defaults.environment` | Names of variables that a session of an agent may see. All others are removed |
-| `defaults.session` | Minutes between two checkpoints, the share of the context at which a session is changed, the most changes in one package, and the days after which outputs of sessions and checkpoints of decided packages are removed |
+| `defaults.session` | Minutes between two checkpoints, how long a session may take (`mostMinutes`) and how long it may print nothing (`silentMinutes`), the share of the context at which a session is changed, the most changes in one package, and the days after which outputs of sessions and checkpoints of decided packages are removed |
 | `defaults.budget` | The limits of the two windows of a plan, what stays free for the owner, minutes between two readings during a session, minutes after which an unreadable usage ends a session, and how much is reserved for one: `first` without experience, `most` at the upper end |
 | `defaults.tests` | How tests, marks that switch them off, and limits look in the usual languages and test tools |
 

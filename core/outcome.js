@@ -9,6 +9,7 @@ const { home } = require('./config.js');
 const { withLock } = require('./files.js');
 const { ANSWERS, reasonOf } = require('./decide.js');
 const evidence = require('./evidence.js');
+const { classOf } = require('./failure.js');
 const { counts } = require('./review-answer.js');
 const fingerprint = require('./fingerprint.js');
 const { lastKnown } = require('./git-settings.js');
@@ -42,7 +43,7 @@ function sessionOf(start, end, notes) {
   const r = end?.result?.outcome ? end.result : null, note = notes.findLast(e => e.action === 'activity' && e.key === start.key)?.result;
   const tokens = end?.usage?.session?.tokens;
   return {
-    id: start.key, step: r?.step ?? (start.session.startsWith(RUN) ? 'build' : UNKNOWN), outcome: r?.outcome ?? 'cut_off', reason: r?.reason ?? null, byPerson: r?.outcome === 'stopped' && r.ended === 'stopped',
+    id: start.key, step: r?.step ?? start.result?.step ?? (start.session.startsWith(RUN) ? 'build' : UNKNOWN), outcome: r?.outcome ?? 'cut_off', reason: r?.reason ?? null, byPerson: r?.outcome === 'stopped' && r.ended === 'stopped' && !r.silent, outside: r?.outside ?? false,
     agent: known(r?.agent), agentVersion: known(r?.version), model: known(r?.usedModel ?? r?.model), wizzed: known(r?.wizzed), skills: known(r?.had?.skills), packs: known(r?.had?.packs), lessons: known(r?.had?.lessons),
     refused: known(r?.refused ?? note?.refused), tokens: tokens ? Object.fromEntries(TOKENS.map(t => [t, tokens[t]])) : UNKNOWN, commit: start.commit,
   };
@@ -79,7 +80,7 @@ function work(project, name, facts) {
   // What a security pass could not settle is not confirmed, but it stops the change like a confirmed finding. So it is a failure and no finding.
   const findings = each(f => f.status === 'confirmed'), failure = (level, what, print, commit) => ({ class: level, what, fingerprint: print, commit });
   const failures = [
-    ...sessions.filter(s => s.outcome === 'limit' || (['stopped', 'failed', 'unavailable', 'cut_off'].includes(s.outcome) && s.commit !== undefined && !s.byPerson)).map(s => failure(s.outcome === 'limit' ? 'F1' : 'F2', 'session', fingerprint.of('session', s.reason ?? s.outcome), s.commit)),
+    ...sessions.filter(s => s.outcome === 'limit' || (['stopped', 'failed', 'unavailable', 'cut_off'].includes(s.outcome) && s.commit !== undefined && !s.byPerson)).map(s => failure(classOf(s).failure?.class ?? 'F2', 'session', fingerprint.of('session', s.reason ?? s.outcome), s.commit)),
     ...[...new Map(proofs.filter(r => r.result === 'failed').map(r => [`${r.commit} ${r.check}`, r])).values()].sort((a, b) => checked.findIndex(e => e.commit === a.commit) - checked.findIndex(e => e.commit === b.commit) || (a.check < b.check ? -1 : 1)).map(r => failure('F3', r.check, known(r.fingerprint), r.commit)),
     ...each(counts).map(f => failure('F3', 'review', f.fingerprint, f.commit)),
   ];
@@ -90,7 +91,7 @@ function work(project, name, facts) {
     decision: last.decision, feedback: changed.length ? 'observed' : 'explicit',
     decisions: facts.decisions.map(d => ({ at: d.at, commit: d.commit, decision: d.decision, ...(d.decision === 'accept' ? { reason: null, words: d.reason?.trim() || null } : reasonOf(d)) })),
     attempts: counted ? attempts : UNKNOWN, repairs: counted ? repairs : UNKNOWN, failures: whole ? failures : UNKNOWN, findings: reviews.length ? findings : UNKNOWN,
-    refused: whole ? sum(sessions.map(s => s.refused)) : UNKNOWN, tokens, sessions: whole ? sessions.map(({ reason, byPerson, commit, ...s }) => s) : UNKNOWN, observed: changed,
+    refused: whole ? sum(sessions.map(s => s.refused)) : UNKNOWN, tokens, sessions: whole ? sessions.map(({ reason, byPerson, outside, commit, ...s }) => s) : UNKNOWN, observed: changed,
   };
 }
 
