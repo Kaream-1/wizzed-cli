@@ -52,6 +52,21 @@ test('TE3-05 without the final check, the review or a place in the plan nothing 
   await no('OBJECTIVE_NOT_APPROVED', 1, good);
 });
 
+// R2-28: the general review alone is not enough for a change with a reason for a security pass.
+for (const [name, level, text, why] of [['protected', 'protected', 'one\n', /the change is protected/], ['careful, and it touches sign-in', 'careful', 'password\n', /it touches sign-in/]]) {
+  test(`TE3-05 a change that is ${name} comes in only with a good security pass`, async t => {
+    const p = await branchProject(t, { profile: x => { x.classes[level] = ['src/export/one.txt']; }, agreed: c => { Object.assign(c.mandate, { maxClass: level, ...(level === 'protected' && { protectedPaths: ['src/export/**'] }) }); } });
+    const before = p.head(), files = { 'src/export/one.txt': text };
+    for (const [security, code, says] of [[null, 'SECURITY_MISSING', why], ['fail', 'SECURITY_FAILED', /the security pass of [0-9a-f]{12} says fail/]]) {
+      const commit = await p.finished(1, files, { security }), e = await refusal(() => p.integrate(P(1), commit));
+      assert.deepEqual([e.code, e.exitCode], [code, 3], e.message);
+      assert.match(e.message, says);
+      assert.equal(p.head(), before, 'nothing moved');
+    }
+    assert.equal((await p.integrate(P(1), await p.finished(1, files, { security: 'pass' }))).state, 'in');
+  });
+}
+
 test('TE3-05 a session that moves the branch with Git stops the objective, and the unknown commits are shown', async t => {
   const p = await branchProject(t), first = await p.integrated(1, ONE), good = p.head(), second = await p.finished(2, { 'src/export/two.txt': 'two\n' });
   const stopped = async (pattern, commits) => {

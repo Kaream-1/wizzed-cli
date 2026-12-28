@@ -21,6 +21,7 @@
 
 ### What may come in
 - **Asked at the moment of the merge, and not believed from before:** the yes to the contract, the needs of the package, its final check, its review, its files and the mandate. The class comes from the files that changed, not from the plan.
+- **The security pass is asked for too** (28 December 2026), through `whole` of `core/review.js` ([0026](0026-security-pass.md)). A change with a reason for a pass is refused without one (`SECURITY_MISSING`) and with one that failed (`SECURITY_FAILED`). For a package that solves a conflict, only its own changes give a reason, not those that came from the target branch.
 - **The plan is no part of a package.** A package that changes `plan.json` changes a file that does not belong to it. The limit that [0016](0016-objective-formats.md) names is met this way: the file stays protected, and only the controller stores a new revision, after the check of the plan.
 
 ### Taking out
