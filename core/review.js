@@ -253,8 +253,8 @@ const reviewCommand = {
     if (!claim) throw new WzError(EXIT.notReady, 'NO_CLAIM', 'This session holds no package on this branch, so the review could not be recorded', 'wz claim <package>');
     const review = await whole(at, claim.package, (await checks.status(at)).data), known = { general: review, secure: review?.security.record ?? null };
     if (review) { const { security: s, ...general } = review; known.general = general; if (!s.reasons.length || s.record) return shown(known, { again: true, proposed: await proposals(at, known.secure) }); }
-    bans.required(); // Before anything is claimed or prepared. The session asks again.
     return shared.whileHeld(at, claim, () => checks.interruptible(async signal => {
+      bans.required(); // Before anything is prepared, but a lost claim is told first. The session asks again.
       await recovery.ensure(at, claim);
       const p = await prepare(at, claim), who = await reviewer({ project: at.profile.project, level: p.class.class, author: claim.agent, cwd: at.root });
       const made = await perform(at, claim, p, who, known, { signal });
