@@ -8,6 +8,8 @@ const line = event => fs.writeSync(1, JSON.stringify(event) + '\n');
 const REPORT = percent => ({ rate_limits: { limits: [
   { kind: 'session', percent, resets_at: '2099-01-01T05:00:00Z' }, { kind: 'weekly_all', percent: 7, resets_at: '2099-01-05T00:00:00Z' },
   { kind: 'weekly_scoped', percent: 0, resets_at: null, scope: { model: { display_name: 'Large' } } }] } });
+// Its answer about the sign-in also names the account, as the real one does.
+const SIGNED_IN = { loggedIn: true, authMethod: 'plan', email: 'planted.account@example.com', orgName: 'Planted Organisation', loginExpiresAt: '2099-01-22T23:56:01.218Z' };
 const stay = () => setInterval(() => {}, 1000), plan = folder => JSON.parse(fs.readFileSync(path.join(folder, 'plan.json'), 'utf8'));
 
 // `usage`: percent, or { report, text, exit, hang }, or a list with one of them per question.
@@ -15,6 +17,7 @@ const stay = () => setInterval(() => {}, 1000), plan = folder => JSON.parse(fs.r
 async function act(folder, words) {
   const plan = JSON.parse(fs.readFileSync(path.join(folder, 'plan.json'), 'utf8')), after = name => words[words.indexOf(name) + 1];
   if (words[0] === '--version') { console.log(plan.version ?? '2.1.300 (Stand-in)'); process.exitCode = plan.versionExit ?? 0; return; }
+  if (words[0] === 'auth') { fs.writeSync(1, plan.signIn?.text ?? JSON.stringify({ ...SIGNED_IN, ...plan.signIn })); process.exitCode = plan.signInExit ?? 0; return; }
   const input = fs.readFileSync(0, 'utf8'), asked = words.includes('--session-id') ? 'session' : 'usage';
   // With `auto`, a review and a diagnosis are known by their task, and do not count as sessions.
   const kind = !plan.auto || asked !== 'session' ? asked : input.includes('"asOrdered"') ? 'review' : input.startsWith('Find out why the work package') ? 'diagnose' : 'session', seen = path.join(folder, 'seen');

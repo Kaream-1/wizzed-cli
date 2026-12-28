@@ -26,6 +26,8 @@ test('T1-26 no command changes a project without a profile, not even inside .git
     if (words[0] === 'early') return assert.deepEqual([r.exitCode, codes], words.includes('--settings') ? [0, []] : [2, ['WRONG_USE']], label);
     // The bans of the owner belong to the device. Without a person nothing is written there either.
     if (words.includes('--bans')) return assert.deepEqual([r.exitCode, codes], [4, ['BANS_MISSING']], label);
+    // So do the agents, and what is wrong with one of them is only a warning.
+    if (words.includes('--agents')) return assert.deepEqual([r.exitCode, codes], [0, []], label);
     // The doctor does not stop at the profile: it names this fault after those of the installation, here engines that are not there.
     if (words[0] === 'doctor') {
       assert.equal(r.exitCode, 1, label); assert.equal(codes.pop(), 'NO_PROFILE', label);

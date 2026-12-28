@@ -12,6 +12,7 @@ const profile = require('./profile.js');
 const agentsInCi = require('./ci-agents.js');
 const adapters = require('./adapters.js');
 const bans = require('./bans.js');
+const register = require('./register.js');
 const startSkill = require('./start-skill.js');
 const { weaknesses } = require('../engines/weaknesses.js');
 const { version } = require('../package.json');
@@ -72,14 +73,33 @@ async function ciState(cwd) {
 
 // The agents that wz can start. None of them has to be here: the checks need no agent.
 const AGENT_STATES = { tested: 'ok', newer: 'newer', older: 'too old', unknown: 'unknown' };
-async function agentStates(cwd, all = adapters.list()) {
-  const found = await Promise.all(all.map(async a => ({ id: a.id, ...await adapters.versionOf(a, { cwd }), memoryOff: a.manifest.capabilities.memoryOff?.status === 'supported', maxTested: a.manifest.agentVersions.maxTested, min: a.manifest.agentVersions.min })));
+async function agentStates(cwd, all = adapters.list(), known = []) {
+  const found = await Promise.all(all.map(async (a, i) => ({ id: a.id, ...known[i] ?? await adapters.versionOf(a, { cwd }), memoryOff: a.manifest.capabilities.memoryOff?.status === 'supported', maxTested: a.manifest.agentVersions.maxTested, min: a.manifest.agentVersions.min })));
   const warnings = found.flatMap(f => f.state === 'older' ? [{ code: 'AGENT_OLD', message: `The agent "${f.id}" has version ${f.version}; its adapter needs ${f.min}`, hint: 'Update the agent' }]
     : f.state === 'unknown' ? [{ code: 'AGENT_UNKNOWN', message: `The agent "${f.id}" is here but does not tell its version`, hint: null }] : []);
   for (const f of found) if (f.state !== 'absent' && !f.memoryOff) warnings.push({ code: 'AGENT_MEMORY', message: `The own memory of the agent "${f.id}" cannot be switched off, so it may not review`, hint: null });
   return { found, warnings, errors: [] };
 }
 const agentLine = f => `${AGENT_STATES[f.state].padEnd(12)}${f.id}  ${f.version ?? 'version unknown'}${f.state === 'newer' ? `, tried up to ${f.maxTested}` : ''}`;
+
+// The register of agents (R4-61). It asks each agent for its sign-in and its limits too, which takes up to half a minute. None of them has to be here, so nothing in it is an error.
+const PARTS = [['AGENT_NOT_TRIED', f => f.trial === null, () => 'has not passed a trial yet, so it gets no session', null],
+  ['AGENT_SIGNED_OUT', f => f.signedIn === false, () => 'is signed out', 'Sign in to it. wz does not do that'],
+  ['AGENT_SIGN_IN_UNKNOWN', f => f.signedIn === register.UNKNOWN, f => `does not tell whether it is signed in: ${f.reasons.signedIn}`, null],
+  ['AGENT_LIMITS_UNKNOWN', f => f.limits === register.UNKNOWN && f.signedIn !== false, f => `does not tell its limits: ${f.reasons.limits}`, 'No session starts without them']];
+const lacking = f => Object.entries(f.abilities).filter(([, status]) => status !== 'supported').map(([name, status]) => `${name} ${status}`);
+function agentText(f) {
+  if (!f.installed) return [`${f.agent}  not on this device`];
+  const limits = f.limits === register.UNKNOWN ? register.UNKNOWN : f.limits.windows.map(w => `${w.windowKey} ${w.usedPercent} %`).join(', ');
+  return [`${f.agent}  ${f.version === register.UNKNOWN ? 'version unknown' : `${f.version} (${f.versionState})`}`, `  signed in: ${{ true: 'yes', false: 'no' }[f.signedIn] ?? register.UNKNOWN}${f.signInEnds === register.UNKNOWN ? '' : `, until ${f.signInEnds.slice(0, 10)}`}`,
+    `  trial: ${f.trial ? `passed with ${f.trial.version} on ${f.trial.at}` : 'none passed'}`, `  models: ${f.models.join(', ')}`, `  limits: ${limits}`,
+    `  can do: ${Object.entries(f.abilities).filter(([, status]) => status === 'supported').map(([name]) => name).join(', ') || 'nothing for certain'}`, ...(lacking(f).length ? [`  not or not wholly: ${lacking(f).join(', ')}`] : [])];
+}
+async function registerOf({ cwd }, all = adapters.list()) {
+  const rows = await register.read(all, { cwd }), { warnings } = await agentStates(cwd, all, rows.map(f => ({ version: f.version === register.UNKNOWN ? null : f.version, state: f.installed ? f.versionState : 'absent' })));
+  for (const f of rows.filter(r => r.installed)) for (const [code, holds, says, hint] of PARTS) if (holds(f)) warnings.push({ code, message: `The agent "${f.agent}" ${says(f)}`, hint });
+  return { data: { agents: rows }, warnings, text: rows.flatMap(agentText).join('\n') };
+}
 
 // Whether each agent here finds Wizzed by its name (R3-57). Only an installation places that skill, so a source has nothing to miss.
 const startSkills = () => ({ errors: [], warnings: engines.installed().present ? startSkill.look(home('app', version)) : [] });
@@ -106,10 +126,12 @@ async function projectState(cwd) {
 }
 
 const doctorCommand = {
-  usage: 'wz doctor',
-  summary: 'Looks for faults of the installation and of the project here: engines, their published weaknesses, Git, profile, needs, waiting time for new parts, agents on this device and in the CI, bans of the owner. Changes nothing',
+  usage: 'wz doctor [--agents]',
+  summary: 'Looks for faults of the installation and of the project here: engines, their published weaknesses, Git, profile, needs, waiting time for new parts, agents on this device and in the CI, bans of the owner. With --agents only the register of agents: version, sign-in, trial, abilities, models, limits. Changes nothing',
   words: [0, 0],
-  async run({ cwd }) {
+  options: { agents: { type: 'boolean' } },
+  async run({ cwd, options }) {
+    if (options.agents) return registerOf({ cwd });
     const sets = engines.installed().sets;
     const [git, states] = [await gitState(cwd), await engineStates(sets)];
     const weak = await weaknessesOf(states.found), project = await projectState(cwd), ci = await ciState(cwd), agents = await agentStates(cwd), forbidden = bans.report(adapters.list()), parts = [git, states, weak, project, ci, agents, forbidden, startSkills()];
@@ -122,4 +144,4 @@ const doctorCommand = {
   },
 };
 
-module.exports = { agentStates, doctorCommand };
+module.exports = { agentStates, registerOf, doctorCommand };

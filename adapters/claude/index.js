@@ -110,6 +110,14 @@ function usage(text) {
   return { windows: limits.map(l => ({ windowKey: keyOf(l), usedPercent: l.percent, resetsAt: l.resets_at })) };
 }
 
+// --- Sign-in. The answer of the program also names the account and its organisation. Only these two values leave this function (R4-61).
+function signIn(text) {
+  let said;
+  try { said = JSON.parse(text); } catch { return { signedIn: 'unknown', endsAt: null }; }
+  const ends = typeof said?.loginExpiresAt === 'number' ? said.loginExpiresAt * (said.loginExpiresAt < 1e12 ? 1000 : 1) : Date.parse(said?.loginExpiresAt), at = new Date(ends);
+  return { signedIn: typeof said?.loggedIn === 'boolean' ? said.loggedIn : 'unknown', endsAt: Number.isNaN(at.getTime()) ? null : at.toISOString() };
+}
+
 // --- What a session does, while it runs (R4-32, R4-33). `read` takes the next whole lines of its output, and `said` tells what is known so far:
 //   files     paths that its own tools wrote       programs  [{ text, exitCode }], where null means that no exit code was told
 //   refused   how many actions were refused        contextPercent  of the window, or null       compactions
@@ -172,4 +180,4 @@ function read(text) {
 const answer = (kind, text) => JSON.stringify({ hookSpecificOutput: kind === 'start' ? { hookEventName: 'SessionStart', additionalContext: text } : { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: text } });
 const early = { settings, read, answer };
 
-module.exports = { session, forbid, settingsBans, result, usageQuery, usage, follower, startSkillFolder, early };
+module.exports = { session, forbid, settingsBans, result, usageQuery, usage, signIn, follower, startSkillFolder, early };
