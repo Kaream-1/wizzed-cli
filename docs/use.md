@@ -278,13 +278,17 @@ Only you raise a level: `wz profile --level 2 --pack <pack> --reason "<what prov
 **Findings.** What an agent found out can lie in `.wizzed/findings/`, in the form of a [finding](reference/formats.md#a-finding-wizzedfindingsidjson). `wz check` refuses one that says "confirmed" and shows nothing for it.
 
 ## Agree on a larger piece of work
-This prepares the objective layer of a later version: `wz` reads and checks these files, and no command carries out the work yet.
+`wz` builds the packages of such a piece of work one after the other while you watch. The last look at a milestone, with an independent acceptance and a page for your decision, comes with a later version.
 
 1. Write the contract into `.wizzed/objectives/<id>/contract.json`: the request in your own words, the outcome, how each point is proven, and the mandate. The mandate says which files the work may touch, up to which class, and until when. The fields are in [formats](reference/formats.md#an-objective-contract-wizzedobjectivesidcontractjson).
 2. Write your goals into `.wizzed/goals.json` if you want to see which work serves none of them. This is only listed and blocks nothing.
 3. Put the plan with its packages into `plan.json` beside the contract. The branch `wz/obj/<id>` belongs to `wz`, which starts it and stores every later plan there. Do not make it yourself: `wz` does not touch a branch that it did not make.
 4. Run `wz objective --check <id>`. It names every fault, such as packages that need each other in a circle, a point of the contract that nobody works on, or files outside the mandate.
-5. `wz objective --status` shows what counts as approved, and why something does not. Once `wz` has started the branch of an objective, it also shows which packages are in it, which were taken out and why, and commits that did not come from `wz`.
+5. `wz objective --status` shows what counts as approved, and why something does not. Once `wz` has started the branch of an objective, it also shows which packages are in it, which were taken out and why, and commits that did not come from `wz`. How much is finished is worked out each time and never typed in.
+6. `wz next` names the next step, what else can start, and why the rest waits.
+7. `wz run --objective <id> --watch` does the work. It shows the mandate and what comes next, and asks once. Then each package is built, checked, reviewed and merged into `wz/obj/<id>`, never into your target branch. If a package fails together with the others, it is taken out, its cause is found, and it is repaired. If a package needs you, it stops alone and the others go on. Stop it as you stop every run; the next start goes on from there.
+
+**What the mandate limits:** the files, the class and the date are kept. The share of the weekly limit is looked at before each package begins, over the last seven days, so the last package can go above it. Money is not kept, because no agent tells what a session cost; `wz` says so before it asks.
 
 **When a contract counts:** it is on the target branch with `approved: true`, and there is a decision record in which the owner accepted exactly this text. If one word of it changes afterwards, it needs a new yes. The page on which the owner decides comes with a later version. Until then no contract is approved by a command.
 

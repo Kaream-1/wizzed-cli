@@ -18,6 +18,7 @@ const commands = {
   claim: require('./resume.js').claimCommand,
   state: require('./resume.js').stateCommand,
   run: require('./run.js').runCommand,
+  next: require('./next.js').nextCommand,
   early: require('./early-warning.js').earlyCommand,
   guard: require('./guard.js').guardCommand,
   objective: require('./objective.js').objectiveCommand,

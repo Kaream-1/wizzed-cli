@@ -33,5 +33,5 @@ With the real program on Windows, 28 December 2026: the question beside a sessio
 - **A session can end above a limit** by what is used within five minutes.
 - **Limits for a single model are shown, not kept.** At such a limit the agent itself stops.
 - **A plan that does not name both windows** starts no session. Agents without windows come with WP5.12.
-- **The budget of a mandate** is not looked at yet, because no command carries out an objective.
+- **The budget of a mandate** is looked at before each package, not while a session runs ([0037](0037-scheduler.md)).
 - **Each device keeps its own count of the share.** The limits of the windows and the part of the owner hold over all devices, because the maker's number does.
