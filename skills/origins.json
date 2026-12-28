@@ -143,6 +143,45 @@
    "date": "2026-12-27"
   },
   {
+   "path": "skills/spec/SKILL.md",
+   "origin": "own",
+   "thirdParty": [],
+   "compared": [
+    {
+     "name": "spec-kit",
+     "commit": "571736d35db0f0611f2faf90bc0703f2eb632670",
+     "result": "worse",
+     "reason": "`specify` of github/spec-kit, without a person. It never started by itself, and it did not name what matters most for the photos"
+    },
+    {
+     "name": "agent-skills",
+     "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+     "result": "worse",
+     "reason": "`spec-driven-development` of addyosmani/agent-skills, without a person. The same two"
+    },
+    {
+     "name": "interview-me",
+     "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+     "result": "worse",
+     "reason": "`interview-me` of addyosmani/agent-skills, with a person who answers. It never started by itself, and its drafts did not name what matters most"
+    },
+    {
+     "name": "grilling",
+     "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+     "result": "worse",
+     "reason": "`grilling` of mattpocock/skills, with a person who answers. The same two, and it lost numbers and open questions of the owner"
+    }
+   ],
+   "searched": [
+    "github/spec-kit",
+    "addyosmani/agent-skills",
+    "mattpocock/skills"
+   ],
+   "record": "test/skills/spec/trials/2026-12-28.json",
+   "secondRecord": "test/skills/spec/trials/2026-12-28-talks.json",
+   "date": "2026-12-28"
+  },
+  {
    "path": "skills/wizzed/SKILL.md",
    "origin": "own",
    "thirdParty": [],

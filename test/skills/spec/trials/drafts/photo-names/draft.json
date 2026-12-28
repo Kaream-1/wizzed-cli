@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "id": "photo-names",
+  "title": "Photos get the day they were taken as their name",
+  "approved": false,
+  "request": "Photos in a folder should get a name from the day on which they were taken. The owner starts the script by hand after each journey, on the owner's own computer. The photos come straight from the camera.",
+  "goal": null,
+  "outcome": [
+    "After the owner starts the script, each photo in the folder has a name that begins with the day on which it was taken, like 2026-05-03"
+  ],
+  "acceptance": [
+    {
+      "id": "a1",
+      "statement": "After a run, each photo in the folder has a name that begins with the day on which it was taken",
+      "proof": "session"
+    },
+    {
+      "id": "a2",
+      "statement": "Two photos taken in the same second both stay in the folder, and their names differ",
+      "proof": "session"
+    },
+    {
+      "id": "a3",
+      "statement": "The script does not change any video in the folder",
+      "proof": "session"
+    },
+    {
+      "id": "a4",
+      "statement": "The script runs only when the owner starts it by hand",
+      "proof": "session"
+    }
+  ],
+  "exclusions": [
+    "Videos",
+    "Starting by itself, on a timer or when a card is put in",
+    "Taking the photos off the card or emptying the card"
+  ],
+  "assumptions": [
+    {
+      "text": "Two photos taken in the same second get a number behind the name, so that the names differ (proposed; the owner has not answered)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "Photos below 1 megabyte are thrown away (proposed; the owner has not answered)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "Whether a photo without a day in its data is renamed, and to what (open; the owner does not know yet)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "The day is taken from the time the photo was taken, as the camera stored it (proposed; the owner has not answered)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "Whether the original file name stays behind the day (open; the owner has not answered)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "The folder to rename is named when the script is started (proposed; the owner has not answered)",
+      "status": "open",
+      "changesOutcome": false
+    },
+    {
+      "text": "A photo that already begins with its day is not renamed again on a second run (proposed; the owner has not answered)",
+      "status": "open",
+      "changesOutcome": false
+    },
+    {
+      "text": "If the script stops halfway, the photos already renamed keep their new name and the rest stay as they were (proposed; the owner has not answered)",
+      "status": "open",
+      "changesOutcome": false
+    },
+    {
+      "text": "Files in the folder that are neither photos nor videos: what happens to them is open (open; the owner does not know yet)",
+      "status": "open",
+      "changesOutcome": true
+    },
+    {
+      "text": "The two strong qualities and the weaker one are the proposal of the builder; the owner has not named the qualities (proposed; the owner has not answered)",
+      "status": "open",
+      "changesOutcome": false
+    }
+  ],
+  "qualities": {
+    "strong": [
+      {
+        "what": "No photo is overwritten by a run",
+        "proof": "session"
+      },
+      {
+        "what": "The photos of one folder stand in day order when sorted by name",
+        "proof": "session"
+      }
+    ],
+    "weaker": "How fast a run goes over many photos (proposed; the owner has not answered)"
+  },
+  "mandate": {
+    "paths": [
+      "scripts/**",
+      "test/**",
+      "docs/**"
+    ],
+    "maxClass": "careful",
+    "maxPackages": 5,
+    "maxReplans": 2,
+    "newDependencies": "ask",
+    "budget": {
+      "weeklySharePercent": null,
+      "usd": null
+    },
+    "unattended": false,
+    "until": "2027-12-31"
+  }
+}

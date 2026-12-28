@@ -1,8 +1,10 @@
 'use strict';
 // Runs the cases of a skill with an agent: with the skill, without any, and with other texts, each run from the same start (R3-04, R3-05,
 // R3-55). It knows no agent: everything about one stands in a connection file, see adapters/skill-trials/.
-const fs = require('fs'), os = require('os'), path = require('path');
+const crypto = require('crypto'), fs = require('fs'), os = require('os'), path = require('path');
 const text = require('./text.js');
+const { casesOf } = require('./judge.js');
+const { reply } = require('./talk.js');
 const { EXIT, WzError } = require('../../core/envelope.js');
 const { capture } = require('../../core/process.js');
 const { controller } = require('../../core/process-tree.js');
@@ -45,18 +47,20 @@ function textsOf(root, skill, { own, against = [] }) {
 // What a trial would do, without starting an agent: { file, trial, texts, cases, left }. An unfinished record is continued.
 async function prepare(root, skill, options) {
   const folder = path.join(root, 'test', 'skills', skill), label = `test/skills/${skill}/cases.json`;
-  const all = text.read('cases', path.join(folder, 'cases.json'), label).cases, wanted = options.cases ?? [];
-  for (const w of wanted) if (!all.some(c => c.id === w)) throw new WzError(EXIT.wrongUse, 'WRONG_USE', `${label} has no case "${w}"`);
+  const all = text.read('cases', path.join(folder, 'cases.json'), label).cases, wanted = options.cases ?? [], only = options.only?.length ? all.map(c => c.id).filter(id => options.only.includes(id)) : undefined;
+  for (const w of [...wanted, ...options.only ?? []]) if (!all.some(c => c.id === w)) throw new WzError(EXIT.wrongUse, 'WRONG_USE', `${label} has no case "${w}"`);
+  for (const w of wanted) if (only && !only.includes(w)) throw new WzError(EXIT.wrongUse, 'WRONG_USE', `--only leaves out the case "${w}"`);
   // The right answers are fixed before the first run: only cases that Git has can be used.
   const open = (await git(root, 'status', '--porcelain', '--untracked-files=all', '--ignored', '--', `test/skills/${skill}`)).split('\n').filter(l => l && !l.slice(3).replaceAll('"', '').startsWith(`test/skills/${skill}/trials/`));
   if (open.length) refuse('CASES_NOT_FIXED', `The cases of ${skill} are not committed: ${open.map(l => l.slice(3)).join(', ')}`, 'Commit them first, so that everybody can see they are older than the results');
 
   const file = path.resolve(options.record ?? path.join(folder, 'trials', `${new Date().toISOString().slice(0, 10)}.json`));
   const agent = options.agent, agentVersion = await agent.version(), casesSha256 = text.casesSum(folder), texts = textsOf(root, skill, options);
-  let trial = { schemaVersion: 1, skill, agent: agent.name, agentVersion, model: options.model ?? null, casesSha256, rounds: options.rounds ?? 3, texts: [], runs: [] };
+  let trial = { schemaVersion: 1, skill, agent: agent.name, agentVersion, model: options.model ?? null, casesSha256, rounds: options.rounds ?? 3, ...(only && { cases: only }), texts: [], runs: [] };
   if (fs.existsSync(file)) {
     const old = text.read('trial', file, path.basename(file));
     for (const f of ['skill', 'agent', 'agentVersion', 'model', 'casesSha256', 'rounds']) if (old[f] !== trial[f]) refuse('OTHER_TRIAL', `${file} was made with another ${f}: ${old[f]}, now ${trial[f]}`, 'Results can only be compared if all this is the same. Use another --record');
+    if (String(old.cases) !== String(trial.cases)) refuse('OTHER_TRIAL', `${file} was made for ${old.cases?.join(', ') ?? 'all cases'}, now ${only?.join(', ') ?? 'all cases'}`, 'Use the same --only, or another --record');
     trial = old;
   }
   const replaced = [];
@@ -68,7 +72,7 @@ async function prepare(root, skill, options) {
     trial.texts[i] = t; trial.runs = trial.runs.filter(r => r.text !== t.name); // Another text: its old runs say nothing about it.
     replaced.push({ name: t.name, runs: before - trial.runs.length });
   }
-  const cases = all.filter(c => !wanted.length || wanted.includes(c.id)), left = [];
+  const cases = casesOf(trial, all).filter(c => !wanted.length || wanted.includes(c.id)), left = [];
   // Round by round, so that a slow hour or a new version of the model meets all texts alike.
   for (let round = 1; round <= trial.rounds; round++) for (const c of cases) for (const t of texts) if (!trial.runs.some(r => r.text === t.name && r.case === c.id && r.round === round)) left.push({ round, case: c, text: t });
   return { file, folder, trial, all, texts, left, replaced, keep: options.keep && path.resolve(options.keep) };
@@ -107,21 +111,39 @@ async function one({ folder, trial, keep }, job, agent, control, base, start) {
   const starts = path.dirname(start);
   readyIn(folder)?.before(starts);
 
-  const end = await control.run(agent.words({ prompt: c.prompt, model: trial.model, commands: c.commands }), { cwd: work, env: agent.environment(process.env), log, errors, seconds: c.seconds });
-  const said = agent.read(fs.readFileSync(log, 'utf8')), late = end.ended === 'timeout';
+  // One session. With a talk it goes on after each answer of the owner, and its time counts for all of it.
+  const session = c.talk ? { id: crypto.randomUUID(), goesOn: false } : undefined, talk = [], parts = [];
+  let end, durationMs = 0, prompt = c.prompt, late = false;
+  try {
+    while (prompt !== null) {
+      const one = `${log}-${parts.length}`;
+      end = await control.run(agent.words({ prompt, model: trial.model, commands: c.commands, session }), { cwd: work, env: agent.environment(process.env), log: one, errors, seconds: Math.max(1, c.seconds - durationMs / 1000) });
+      durationMs += end.durationMs; late = end.ended === 'timeout';
+      fs.appendFileSync(log, fs.readFileSync(one));
+      const part = agent.read(fs.readFileSync(one, 'utf8'));
+      parts.push(part); talk.push({ who: 'owner', says: prompt }, { who: 'agent', says: part.answer ?? '' });
+      if (!c.talk || late || part.fault || end.exitCode) break;
+      session.goesOn = true;
+      prompt = reply(c.talk, part.answer, talk.filter(x => x.who === 'owner').slice(1).map(x => x.says));
+    }
+  } finally { if (session) agent.forget(session.id); }
+  const sum = f => parts.reduce((n, p) => n + p.usage[f], 0), all = f => parts.every(p => p[f] !== null && p[f] !== undefined);
+  const said = { ...parts.at(-1), started: parts.every(p => p.started) ? parts.flatMap(p => p.started) : null, usage: all('usage') ? { input: sum('input'), cached: sum('cached'), output: sum('output') } : null, refused: all('refused') ? parts.reduce((n, p) => n + p.refused, 0) : null };
   if (!late && (said.fault || end.exitCode)) throw new WzError(EXIT.outside, 'AGENT_FAILED', `${agent.name} gave no result in ${c.id}: ${said.fault ?? `exit code ${end.exitCode}. ${fs.readFileSync(errors, 'utf8').trim().slice(-500)}`}`, 'What is finished stays in the record. The same command continues it');
   if (!late && !said.started) throw new WzError(EXIT.outside, 'AGENT_FAILED', `${agent.name} does not say which skills it started`);
 
   fs.writeFileSync(answerFile, said.answer ?? '');
+  const talkFile = path.join(base, 'talk.json');
+  if (c.talk) fs.writeFileSync(talkFile, JSON.stringify(talk, null, 1));
   const met = {};
   for (const k of c.checks) {
     if (k.answer !== undefined) { met[k.id] = new RegExp(k.answer, 'imu').test(said.answer ?? ''); continue; }
-    const words = k.run.map(w => w.replaceAll('{cases}', () => folder).replaceAll('{answer}', () => answerFile).replaceAll('{starts}', () => starts));
+    const words = k.run.map(w => w.replaceAll('{cases}', () => folder).replaceAll('{answer}', () => answerFile).replaceAll('{talk}', () => talkFile).replaceAll('{starts}', () => starts));
     met[k.id] = (await control.run(words, { cwd: work, log: path.join(base, 'checks'), seconds: CHECK_SECONDS })).exitCode === 0;
   }
-  if (keep) { const at = path.join(keep, `${c.id}-${t.name}-${job.round}`); fs.rmSync(at, { recursive: true, force: true }); copy(work, path.join(at, 'work')); fs.copyFileSync(answerFile, path.join(at, 'answer.txt')); fs.copyFileSync(log, path.join(at, 'log.jsonl')); }
+  if (keep) { const at = path.join(keep, `${c.id}-${t.name}-${job.round}`); fs.rmSync(at, { recursive: true, force: true }); copy(work, path.join(at, 'work')); fs.copyFileSync(answerFile, path.join(at, 'answer.txt')); fs.copyFileSync(log, path.join(at, 'log.jsonl')); if (c.talk) fs.copyFileSync(talkFile, path.join(at, 'talk.json')); }
   const lines = c.code && await linesOf(work, c.code, from);
-  return { text: t.name, case: c.id, round: job.round, ended: late ? 'timeout' : 'normal', started: Boolean(t.called && said.started?.includes(t.called)), met, usage: said.usage ?? null, seconds: Math.round(end.durationMs / 100) / 10, ...(c.code && { lines }), ...(Number.isInteger(said.refused) && { refused: said.refused }), at: new Date().toISOString() };
+  return { text: t.name, case: c.id, round: job.round, ended: late ? 'timeout' : 'normal', started: Boolean(t.called && said.started?.includes(t.called)), met, usage: said.usage ?? null, seconds: Math.round(durationMs / 100) / 10, ...(c.code && { lines }), ...(Number.isInteger(said.refused) && { refused: said.refused }), at: new Date().toISOString() };
 }
 
 // Runs what is left. After each run the record is written, so that a limit in the middle loses nothing.

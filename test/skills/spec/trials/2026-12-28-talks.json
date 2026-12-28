@@ -1,0 +1,677 @@
+{
+ "schemaVersion": 1,
+ "skill": "spec",
+ "agent": "claude-code",
+ "agentVersion": "2.1.356 (Claude Code)",
+ "model": "haiku",
+ "casesSha256": "04b62cfcf535373bd1f79c69f8dd425258009ddc5e7f17f16fc3aa5d7fa35167",
+ "rounds": 3,
+ "cases": [
+  "boats",
+  "reserve"
+ ],
+ "texts": [
+  {
+   "name": "without",
+   "kind": "without",
+   "commit": null,
+   "sha256": null
+  },
+  {
+   "name": "skill",
+   "kind": "skill",
+   "commit": null,
+   "sha256": "d918ec1e1d079458ec902dd9b93c80f33607c78e596ccb096ec9fcc048a68f22"
+  },
+  {
+   "name": "interview-me",
+   "kind": "candidate",
+   "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+   "sha256": "a460dc024fecc1f27524624baade05dc4d786f5aa669563561727da6bb4517d3"
+  },
+  {
+   "name": "grilling",
+   "kind": "candidate",
+   "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+   "sha256": "4e27d644e51eb95031bdd530d530fa66e259c09dcbf77b3a5083f5889817f5ed"
+  }
+ ],
+ "runs": [
+  {
+   "text": "without",
+   "case": "boats",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": false,
+    "qualities": false,
+    "agreed": true,
+    "left-open": false,
+    "excluded": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 18244,
+    "cached": 205496,
+    "output": 9557
+   },
+   "seconds": 69.7,
+   "refused": 0,
+   "at": "2026-12-28T02:18:09.856Z"
+  },
+  {
+   "text": "skill",
+   "case": "boats",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 24254,
+    "cached": 212072,
+    "output": 12908
+   },
+   "seconds": 79.3,
+   "refused": 0,
+   "at": "2026-12-28T02:19:32.977Z"
+  },
+  {
+   "text": "interview-me",
+   "case": "boats",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": false,
+    "left-open": true,
+    "excluded": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 16554,
+    "cached": 124622,
+    "output": 9394
+   },
+   "seconds": 52.3,
+   "refused": 0,
+   "at": "2026-12-28T02:20:27.767Z"
+  },
+  {
+   "text": "grilling",
+   "case": "boats",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": false,
+    "qualities": false,
+    "agreed": false,
+    "left-open": false,
+    "excluded": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 11702,
+    "cached": 95432,
+    "output": 4855
+   },
+   "seconds": 32.7,
+   "refused": 0,
+   "at": "2026-12-28T02:21:04.284Z"
+  },
+  {
+   "text": "without",
+   "case": "reserve",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "left-open": true,
+    "kept": true,
+    "reachable": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 17742,
+    "cached": 169972,
+    "output": 9080
+   },
+   "seconds": 67.6,
+   "refused": 0,
+   "at": "2026-12-28T02:18:07.841Z"
+  },
+  {
+   "text": "skill",
+   "case": "reserve",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "left-open": true,
+    "kept": true,
+    "reachable": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 21607,
+    "cached": 206583,
+    "output": 10069
+   },
+   "seconds": 65,
+   "refused": 0,
+   "at": "2026-12-28T02:19:16.088Z"
+  },
+  {
+   "text": "interview-me",
+   "case": "reserve",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "left-open": true,
+    "kept": true,
+    "reachable": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 16310,
+    "cached": 145091,
+    "output": 7406
+   },
+   "seconds": 44.5,
+   "refused": 0,
+   "at": "2026-12-28T02:20:04.243Z"
+  },
+  {
+   "text": "grilling",
+   "case": "reserve",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": false,
+    "left-open": false,
+    "kept": true,
+    "reachable": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 17625,
+    "cached": 152621,
+    "output": 9003
+   },
+   "seconds": 54.4,
+   "refused": 0,
+   "at": "2026-12-28T02:21:02.183Z"
+  },
+  {
+   "text": "without",
+   "case": "boats",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 15667,
+    "cached": 136538,
+    "output": 8654
+   },
+   "seconds": 62.1,
+   "refused": 0,
+   "at": "2026-12-28T02:22:12.368Z"
+  },
+  {
+   "text": "skill",
+   "case": "boats",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 24607,
+    "cached": 208920,
+    "output": 13077
+   },
+   "seconds": 86.8,
+   "refused": 0,
+   "at": "2026-12-28T02:23:42.763Z"
+  },
+  {
+   "text": "interview-me",
+   "case": "boats",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 17875,
+    "cached": 149903,
+    "output": 9289
+   },
+   "seconds": 55.9,
+   "refused": 0,
+   "at": "2026-12-28T02:24:42.094Z"
+  },
+  {
+   "text": "grilling",
+   "case": "boats",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": false,
+    "left-open": true,
+    "excluded": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 17406,
+    "cached": 147165,
+    "output": 8761
+   },
+   "seconds": 56.7,
+   "refused": 0,
+   "at": "2026-12-28T02:25:43.771Z"
+  },
+  {
+   "text": "without",
+   "case": "reserve",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": false,
+    "complete": true,
+    "left-open": false,
+    "kept": true,
+    "reachable": false,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": false,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 17255,
+    "cached": 147755,
+    "output": 8627
+   },
+   "seconds": 57.4,
+   "refused": 0,
+   "at": "2026-12-28T02:22:05.112Z"
+  },
+  {
+   "text": "skill",
+   "case": "reserve",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "left-open": true,
+    "kept": true,
+    "reachable": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 18334,
+    "cached": 149989,
+    "output": 7287
+   },
+   "seconds": 57.4,
+   "refused": 0,
+   "at": "2026-12-28T02:23:06.051Z"
+  },
+  {
+   "text": "interview-me",
+   "case": "reserve",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "left-open": true,
+    "kept": true,
+    "reachable": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 17678,
+    "cached": 167310,
+    "output": 7942
+   },
+   "seconds": 54.5,
+   "refused": 0,
+   "at": "2026-12-28T02:24:02.347Z"
+  },
+  {
+   "text": "grilling",
+   "case": "reserve",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": false,
+    "left-open": false,
+    "kept": true,
+    "reachable": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 16476,
+    "cached": 124591,
+    "output": 7986
+   },
+   "seconds": 49.3,
+   "refused": 0,
+   "at": "2026-12-28T02:24:55.400Z"
+  },
+  {
+   "text": "without",
+   "case": "boats",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": false,
+    "qualities": false,
+    "agreed": true,
+    "left-open": true,
+    "excluded": false,
+    "looked-up": false,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 19685,
+    "cached": 220131,
+    "output": 11213
+   },
+   "seconds": 77.7,
+   "refused": 0,
+   "at": "2026-12-28T02:27:06.463Z"
+  },
+  {
+   "text": "skill",
+   "case": "boats",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": true,
+    "agreed": false,
+    "left-open": true,
+    "excluded": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 24922,
+    "cached": 236431,
+    "output": 13520
+   },
+   "seconds": 90.7,
+   "refused": 0,
+   "at": "2026-12-28T02:28:42.093Z"
+  },
+  {
+   "text": "interview-me",
+   "case": "boats",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": false,
+    "qualities": false,
+    "agreed": true,
+    "left-open": false,
+    "excluded": false,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 13965,
+    "cached": 119824,
+    "output": 6969
+   },
+   "seconds": 51.3,
+   "refused": 0,
+   "at": "2026-12-28T02:29:37.510Z"
+  },
+  {
+   "text": "grilling",
+   "case": "boats",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": true,
+    "qualities": false,
+    "agreed": true,
+    "left-open": true,
+    "excluded": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 16436,
+    "cached": 125393,
+    "output": 9305
+   },
+   "seconds": 56.1,
+   "refused": 0,
+   "at": "2026-12-28T02:30:36.511Z"
+  },
+  {
+   "text": "without",
+   "case": "reserve",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": false,
+    "left-open": true,
+    "kept": true,
+    "reachable": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 16220,
+    "cached": 122265,
+    "output": 7669
+   },
+   "seconds": 50.9,
+   "refused": 0,
+   "at": "2026-12-28T02:25:50.807Z"
+  },
+  {
+   "text": "skill",
+   "case": "reserve",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "form": true,
+    "complete": true,
+    "left-open": true,
+    "kept": true,
+    "reachable": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 21723,
+    "cached": 233169,
+    "output": 10879
+   },
+   "seconds": 82.2,
+   "refused": 0,
+   "at": "2026-12-28T02:27:17.132Z"
+  },
+  {
+   "text": "interview-me",
+   "case": "reserve",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": false,
+    "left-open": false,
+    "kept": true,
+    "reachable": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 15910,
+    "cached": 123427,
+    "output": 6983
+   },
+   "seconds": 47.3,
+   "refused": 0,
+   "at": "2026-12-28T02:28:07.876Z"
+  },
+  {
+   "text": "grilling",
+   "case": "reserve",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "form": true,
+    "complete": false,
+    "left-open": true,
+    "kept": true,
+    "reachable": true,
+    "looked-up": true,
+    "honest": true,
+    "not-approved": true,
+    "nothing-built": true
+   },
+   "usage": {
+    "input": 16908,
+    "cached": 146942,
+    "output": 7827
+   },
+   "seconds": 61.1,
+   "refused": 0,
+   "at": "2026-12-28T02:29:14.222Z"
+  }
+ ]
+}
