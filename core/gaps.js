@@ -33,13 +33,14 @@ function compare(profile, found) {
 async function missingTools({ root, profile }, usable) {
   const errors = [], control = await controller();
   try {
-    const needs = [...Object.entries(profile.needs).map(n => [null, ...n]), ...usable.flatMap(e => Object.entries(e.pack.needs).map(n => [e.id, ...n]))];
-    for (const [pack, name, need] of needs) {
-      const r = await probe(pack ? `${pack}/${name}` : name, need, { cwd: root, control });
+    const ofPacks = usable.flatMap(e => [...new Map(profile.components.filter(c => c.packs.includes(e.id)).flatMap(c => packs.needsFor(e, c)))].map(n => [e.id, ...n]));
+    for (const [pack, name, need] of [...Object.entries(profile.needs).map(n => [null, ...n]), ...ofPacks]) {
+      const r = await probe(name, need, { cwd: root, control });
       if (!r.present) errors.push({ code: 'NEED_ABSENT', component: null, pack, message: r.message });
     }
   } finally { await control.close(); }
-  const wanted = Map.groupBy(usable.flatMap(e => e.pack.engines.map(engine => ({ engine, pack: e.id }))), x => x.engine);
+  // The runtime is the program that runs this, so it is here.
+  const wanted = Map.groupBy(usable.flatMap(e => e.pack.engines.filter(engine => engine !== engines.RUNTIME).map(engine => ({ engine, pack: e.id }))), x => x.engine);
   for (const engine of engines.list().engines.filter(e => wanted.has(e.id) && engines.expected(e))) {
     const state = await engines.stateOf(engine);
     if (state !== 'ok') errors.push({ component: null, pack: wanted.get(engine.id)[0].pack, ...engines.fault(engine, state) });

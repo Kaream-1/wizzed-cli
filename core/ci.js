@@ -46,9 +46,8 @@ async function ask({ root, profile, target, commit }) {
       if (word.includes('/') && !path.isAbsolute(word) && fs.existsSync(path.join(root, word))) throw new WzError(EXIT.notReady, 'CI_UNKNOWN', `${word} is not on ${target.branch}`);
       return word.replaceAll('{commit}', commit);
     });
-    // The runtime of wz itself, with the settings of the user: the command needs them to ask the CI. So no other runtime is needed.
-    const own = words[0] === engines.PREFIX + engines.RUNTIME;
-    const { words: started, env } = own ? { words: [process.execPath, ...words.slice(1)], env: process.env } : await engines.command(words, process.env);
+    // The runtime of wz keeps the settings of the user: the command needs them to ask the CI.
+    const { words: started, env } = await engines.command(words, process.env);
     const { exitCode, stdout, stderr } = await capture(started, { cwd: root, env, signal: stop, killSignal: 'SIGKILL' });
     const said = (stdout.trim() || stderr.trim()).split(/\r?\n/).at(-1).slice(0, 300);
     return STATES[exitCode] ? { state: STATES[exitCode], message: said } : unknown(said || `the command ended with ${exitCode}`);

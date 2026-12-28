@@ -25,7 +25,7 @@ Written by the owner of the project, valid on the target branch.
 | `profile.facts` | Risks: `personalData`, `money`, `health`, `safety`, `regulated`, `irreversible`, each `yes`, `no` or `unknown`. You may add more |
 | `profile.facts.tenants` | `one`, `several` or `unknown`: whether customers share one installation |
 | `profile.factPaths` | For a fact, the paths that touch it. Without paths it concerns the whole project |
-| `profile.needs.<name>.probe` | Command that shows that a need is there |
+| `profile.needs.<name>.probe` | Command that shows that a need is there. `wz:runtime` as the first word stands for the runtime of `wz` |
 | `profile.needs.<name>.match` | Pattern that a line of its output must match |
 | `profile.needs.<name>.absent` | The reason that is given if it is not there: `missing_need`, `wrong_system`, `device_absent` or `network_absent` |
 | `profile.checks[].id` | Name of a check. `wz.` at the beginning is kept for the checks of `wz` itself |
@@ -81,11 +81,11 @@ A skill plus this file. A pack of the project lies in `.agents/skills/<pack>/` a
 | `pack.sources[].licence`, `pack.sources[].read`, `pack.sources[].official` | Its licence, the day it was read, and whether it comes from the maker |
 | `pack.licence` | The licence of the pack itself |
 | `pack.needs` | What its checks need, like `needs` in the profile |
-| `pack.needs.<name>.probe`, `pack.needs.<name>.match`, `pack.needs.<name>.absent` | As in the profile |
+| `pack.needs.<name>.probe`, `pack.needs.<name>.match`, `pack.needs.<name>.absent` | As in the profile. In the probe `{pack}` stands for the folder of the pack and `{component}` for the path of the component. With `{component}` each component has an answer of its own, and the need is called `<pack>/<need>/<component>` |
 | `pack.standardFor` | Traits for which it is standard. `wz profile --gaps` names a component with such a trait that neither has the pack nor a reason against it |
 | `pack.checks` | Checks that it adds. Their names become `<pack>.<check>.<component>` |
 | `pack.checks[].id`, `pack.checks[].purpose`, `pack.checks[].cwd`, `pack.checks[].when`, `pack.checks[].needs`, `pack.checks[].stage`, `pack.checks[].timeoutSeconds`, `pack.checks[].pictures` | As in the profile |
-| `pack.checks[].run` | The command as a list of words. It starts an engine, or the program that one of its needs asks for. `{pack}` stands for the folder of the pack |
+| `pack.checks[].run` | The command as a list of words. It starts an engine, or the program that one of its needs asks for. `{pack}` stands for the folder of the pack. `wz:runtime` starts a script of the pack; it sees the variables of the check, unlike an engine |
 | `pack.checks[].engines` | As in the profile, but only names that stand in `pack.engines` |
 | `pack.riskRules` | Paths that raise a change |
 | `pack.riskRules[].when`, `pack.riskRules[].class` | The patterns, and `careful` or `protected` |
@@ -98,6 +98,19 @@ A skill plus this file. A pack of the project lies in `.agents/skills/<pack>/` a
 | `pack.evidenceKinds` | Optional. More kinds of evidence for [findings](#a-finding-wizzedfindingsidjson) |
 
 **The level falls by itself:** by one if the version of the project is outside the range or nobody can tell it, and to at most 1 if the range is another one than the owner saw. A component has the lowest level of its packs, those of the type `practice` left out. It falls by one for each severe error since the last decision about it. Without such a pack it has level 0, or 1 if it is `familiar`.
+
+## What the interface pack reads, `interface.json`
+It lies in the folder of the component, and the project writes it. Only the pack reads it, so it has no schema of `wz`: a wrong or unknown field is a fault of the checks.
+
+| Field | Meaning |
+|---|---|
+| `schemaVersion` | 1 |
+| `runsIn` | `browser`, or `other` for a component whose screens are not in a browser. Then the three checks with pages are `not_run` |
+| `design` | The design file in the form of [DESIGN.md](https://github.com/google-labs-code/design.md). Its head also names `component-library`: the one library of the project, or `none` |
+| `site` | Where the pages come from: `{ "folder" }` with finished pages; `{ "run" }` with the words that start the product, and `{port}` among them; or `{ "run", "address" }` with an address of this computer |
+| `pages` | The addresses that are opened, each beginning with `/`, in every language |
+| `texts` | A JSON file with the texts of each language, the original first. Leave it out if there is only one |
+| `exceptions` | `{ check, finding, reason }`: a fault whose text holds `finding` becomes a note with the reason. One that is not needed any more is named |
 
 ## A finding, `.wizzed/findings/<id>.json`
 A fact that somebody found out, with its evidence. `wz check` looks at all of them; only a fault that the change brings fails.
@@ -565,7 +578,7 @@ For the maintainers of Wizzed. It is never edited by hand.
 | `engines.engines[].files[].take`, `engines.engines[].files[].omit` | Only these files of the archive under new names, or patterns of files to leave out |
 | `engines.engines[].files[].licence` | The licence of this part, if it has its own |
 | `engines.engines[].files[].part.ecosystem`, `engines.engines[].files[].part.name`, `engines.engines[].files[].part.version` | Its name in the database of published weaknesses |
-| `engines.engines[].start` | The words that start it, per system |
+| `engines.engines[].start` | The words that start it, per system. `{engine}` stands for its folder. `{runtime}` as the first word stands for the program that runs `wz`: such an engine is a script. `{release}` stands for the folder of the release, for a starter that Wizzed brings itself |
 | `engines.engines[].sums` | One checksum over all unpacked files, per system |
 | `engines.engines[].env` | Variables it gets |
 | `engines.engines[].test` | A command that shows that it starts |

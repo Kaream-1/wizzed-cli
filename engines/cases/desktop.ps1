@@ -12,4 +12,7 @@ if ($State -ne 'missing') {
 }
 $end = New-Object Windows.Forms.Timer -Property @{ Interval = 180000 }
 $end.Add_Tick({ $form.Close() }); $end.Start()
+# Whoever hides the console of this shell can hide the first window with it. So the window is shown once more; 5 is SW_SHOW.
+Add-Type -Namespace Wz -Name Screen -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);'
+$form.Add_Shown({ [void][Wz.Screen]::ShowWindow($form.Handle, 5) })
 [void]$form.ShowDialog()

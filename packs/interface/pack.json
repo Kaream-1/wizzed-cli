@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "interface",
+  "type": "practice",
+  "appliesTo": ["screens in a browser", "design files in the form of DESIGN.md"],
+  "versions": null,
+  "sources": [
+    { "url": "https://www.w3.org/TR/WCAG22/", "platformId": null, "licence": "W3C Document License, only linked", "read": "2026-12-27", "official": true },
+    { "url": "https://github.com/google-labs-code/design.md", "platformId": "1207222725", "licence": "Apache-2.0", "read": "2026-12-27", "official": true },
+    { "url": "https://github.com/dequelabs/axe-core", "platformId": "37205440", "licence": "MPL-2.0", "read": "2026-12-27", "official": true },
+    { "url": "https://github.com/heydamir/unslop", "platformId": "1438623288", "licence": "CC-BY-4.0", "read": "2026-12-27", "official": false }
+  ],
+  "licence": "own text",
+  "needs": {
+    "pages": { "probe": ["wz:runtime", "{pack}/check.js", "ready", "{component}"], "match": "^pages in a browser$" }
+  },
+  "standardFor": ["interface", "several-languages", "right-to-left"],
+  "checks": [
+    { "id": "design-file", "purpose": "other", "run": ["wz:runtime", "{pack}/check.js", "design-file"], "cwd": ".", "when": ["**"], "needs": [], "stage": "fast", "timeoutSeconds": 60, "engines": ["design-file"] },
+    { "id": "translations", "purpose": "other", "run": ["wz:runtime", "{pack}/check.js", "translations"], "cwd": ".", "when": ["**"], "needs": [], "stage": "fast", "timeoutSeconds": 60 },
+    { "id": "accessibility", "purpose": "behaves", "run": ["wz:runtime", "{pack}/check.js", "accessibility"], "cwd": ".", "when": ["**"], "needs": ["pages"], "stage": "full", "timeoutSeconds": 600, "engines": ["browser"] },
+    { "id": "design-used", "purpose": "other", "run": ["wz:runtime", "{pack}/check.js", "design-used"], "cwd": ".", "when": ["**"], "needs": ["pages"], "stage": "full", "timeoutSeconds": 600, "engines": ["browser", "design-file"] },
+    { "id": "directions", "purpose": "behaves", "run": ["wz:runtime", "{pack}/check.js", "directions"], "cwd": ".", "when": ["**"], "needs": ["pages"], "stage": "full", "timeoutSeconds": 600, "engines": ["browser"] }
+  ],
+  "riskRules": [],
+  "weakenedTestMarkers": [],
+  "engines": ["runtime", "browser", "design-file"],
+  "level": 1,
+  "proof": [{ "project": "the sample application of Wizzed", "commit": "83def73", "result": "28 planted faults, and the clean application" }],
+  "qualifiedPerson": null
+}

@@ -19,12 +19,15 @@ test('T3-16 a pack uses only programs of the list, or tools of the project that 
   const tool = { needs: { tool: { probe: [process.execPath, '--version'], match: '' } } };
   assert.deepEqual(readable(pack('p', { engines: ['secrets'], checks: [check(['wz:secrets', 'dir'])] })), []);
   assert.deepEqual(readable(pack('p', { ...tool, checks: [check([process.execPath, 'x.js'], { needs: ['tool'] })] })), []);
+  const asks = { needs: { own: { probe: ['wz:runtime', '{pack}/ready.js', '{component}'], match: '' } } };
+  assert.deepEqual(readable(pack('p', { ...asks, engines: ['runtime'] })), []);
   for (const [says, more] of [
     [/^engines\[0\]: "strange" is not in the list/, { engines: ['strange'] }],
     [/^checks\[0\]\.run: "wz:secrets" is not declared under engines/, { checks: [check(['wz:secrets'])] }],
     [/^checks\[0\]\.run: starts "curl", which is neither/, { checks: [check(['curl', 'https://example.invalid/tool'])] }],
     [/^checks\[0\]\.run: starts ".*", which is neither/, { ...tool, checks: [check(prints('x'))] }],
     [/^checks\[0\]\.engines\[0\]: "browser" is not declared/, { ...tool, checks: [check([process.execPath], { needs: ['tool'], engines: ['browser'] })] }],
+    [/^needs\.own\.probe: "wz:runtime" is not declared under engines/, asks],
     [/^checks\[0\]\.needs\[0\]: "other" is not declared/, { checks: [check([process.execPath], { needs: ['other'] })] }],
   ]) assert.match(readable(pack('p', more))[0] ?? 'nothing', says);
 });

@@ -24,7 +24,7 @@ async function proves(t, { engine, script, file, missing, present }) {
   assert.deepEqual(p.read().map(r => [r.check, r.result]).sort(), [['see', 'failed'], ['unit', 'passed']], 'the unit test alone is content');
   assert.deepEqual([(await p.review(answer())).errors[0].code, p.sessions().length], ['NOT_READY', 0]);
   const commit = p.commit({ [file]: present }), done = await p.final();
-  assert.equal(done.exitCode, 0, JSON.stringify(done.errors));
+  assert.equal(done.exitCode, 0, JSON.stringify(done.errors) + (done.errors ?? []).map(e => /^Output: (.+)/.exec(e.hint ?? '')?.[1]).filter(Boolean).map(f => fs.readFileSync(f, 'utf8')).join());
   const r = await p.review(answer({ acceptance: [{ id: 'a1', visible: true, met: 'yes', why: 'The picture shows it', pictures: ['see/out/product.png'] }] })), [a] = r.data.review.acceptance;
   assert.deepEqual([r.data.review.commit, r.data.review.verdict, a.met, a.evidence.map(e => [e.kind, e.name])], [commit, 'pass', 'yes', [['check', 'see'], ['screenshot', 'see/out/product.png']]]);
 }

@@ -1,6 +1,7 @@
 'use strict';
 // What a project needs to have on a device. A need is present only if its probe ran, ended with 0 and gave the right answer (R1-07).
 const fs = require('fs'), os = require('os'), path = require('path');
+const engines = require('./engines.js');
 const { WzError } = require('./envelope.js');
 
 const LIMIT_SECONDS = 60;
@@ -11,7 +12,8 @@ async function probe(name, need, { cwd, control, env, signal }) {
   const absent = message => ({ name, present: false, reason: need.absent ?? 'missing_need', message: `${name}: ${message}` });
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'wz-probe-')), log = path.join(folder, 'output');
   try {
-    const r = await control.run(need.probe, { cwd, env, log, signal, seconds: LIMIT_SECONDS });
+    const { words, env: own } = await engines.command(need.probe, env ?? process.env);
+    const r = await control.run(words, { cwd, env: own, log, signal, seconds: LIMIT_SECONDS });
     if (r.ended === 'stopped') return { name, present: false, reason: 'stopped_by_person', message: `${name}: stopped` };
     if (r.ended === 'timeout') return absent(`"${need.probe.join(' ')}" gave no answer within ${LIMIT_SECONDS} seconds`);
     const output = fs.readFileSync(log, 'utf8');
