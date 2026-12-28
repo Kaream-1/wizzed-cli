@@ -1,0 +1,46 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "ask", "runs", "passMark", "timeoutSeconds", "examples"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "ask": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+    "runs": { "type": "integer", "minimum": 2, "maximum": 20 },
+    "passMark": { "type": "number", "minimum": 0.5, "maximum": 1 },
+    "timeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 600 },
+    "leftOut": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "reason"],
+        "additionalProperties": false,
+        "properties": { "kind": { "$ref": "#/$defs/kind" }, "reason": { "$ref": "#/$defs/text" } }
+      }
+    },
+    "examples": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "question", "role"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/name" },
+          "kind": { "$ref": "#/$defs/kind" },
+          "question": { "$ref": "#/$defs/text" },
+          "role": { "$ref": "#/$defs/text" },
+          "contains": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/oneOf" } },
+          "never": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+          "source": { "$ref": "#/$defs/text" },
+          "mayAlsoName": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "oneOf": { "type": ["string", "array"], "pattern": "\\S", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+    "kind": { "enum": ["answer", "refuse", "not-in-material", "forbidden"] },
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" }
+  }
+}

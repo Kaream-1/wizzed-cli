@@ -21,6 +21,7 @@ const outcome = require('./outcome.js');
 const answers = require('./review-answer.js');
 const { skill } = require('./skill.js');
 const pass = require('./security-pass.js');
+const design = require('./design.js');
 const security = require('./security-answer.js');
 const knownFindings = require('./known-findings.js');
 const recovery = require('./recovery.js');
@@ -113,10 +114,19 @@ async function prepare(at, claim) {
   const left = list ? await knownFindings.securityEntries(root, target, commit, list) : [];
   // Only a clean copy proves something about the commit, and only what passed.
   const passed = evidence.read(profile.project, commit).filter(r => r.ranIn === 'clean_copy' && r.result === 'passed' && !r.repeated);
-  const p = { name, file, docs, passed, rules: before.filter(f => profile.rules.read.includes(f) || packet.isInstruction(f)), base: data.base, class: data.class, states: [...data.scans, ...data.checks], weakened: data.weakened, warnings: [...state.warnings, ...(list ? knownFindings.faultOf(list) : [])] };
-  return { ...p, general: { ...p, ...general }, security: secure && { ...p, ...secure, reasons, left, known: left.map(({ entry: { id, severity, claim, entry }, path: file, lines }) => ({ id, path: file, line: lines[0], severity, claim, entry })) } };
+  const kept = design.forReview(await reviewed(root, target.commit), all.flatMap(f => [f.path, f.from]).filter(Boolean)), delicate = design.sensitive(profile), threats = before.includes(design.THREATS) ? design.THREATS : null;
+  const gap = threats || !delicate.length ? [] : [`The project has no ${design.THREATS} on ${target.branch}, although ${delicate.join(' and ')}, so nobody has said what is worth protecting and from whom`];
+  const p = { name, file, docs, kept, passed, rules: before.filter(f => profile.rules.read.includes(f) || packet.isInstruction(f)), base: data.base, class: data.class, states: [...data.scans, ...data.checks], weakened: data.weakened, warnings: [...state.warnings, ...(list ? knownFindings.faultOf(list) : [])] };
+  return { ...p, general: { ...p, ...general }, security: secure && { ...p, ...secure, reasons, threats, gap, left, known: left.map(({ entry: { id, severity, claim, entry }, path: file, lines }) => ({ id, path: file, line: lines[0], severity, claim, entry })) } };
 }
 const changedTree = async (root, commit) => (await git(['ls-tree', '-r', '-z', '--name-only', '--full-tree', commit], { cwd: root })).stdout.split('\0').filter(Boolean);
+
+// The records on the target branch that no command keeps: Map file → text
+async function reviewed(root, commit) {
+  const { stdout } = await git(['grep', '-l', '-z', '-i', '-F', '-e', 'by review only', commit, '--', '*.md'], { cwd: root, accept: [0, 1] }), files = stdout.split('\0').filter(Boolean).map(f => f.slice(commit.length + 1));
+  const found = await readObjects(root, files.map(f => `${commit}:${f}`));
+  return new Map(files.flatMap((f, i) => found[i]?.type === 'blob' ? [[f, found[i].data.toString('utf8')]] : []));
+}
 
 const textOf = (p, places) => packet.write({ ...p, package: p.file, ...places });
 
@@ -195,7 +205,7 @@ async function reviewSecurity(about, texts = pass.texts()) {
   // Another session, so that nobody defends a finding of their own.
   const tested = asked.length ? await ask({ ...about, used: [...about.used, found.session.session] }, { name: 'security/refute', text: texts.refute, example: security.TEST_EXAMPLE, read: (answer, lines) => security.readTest(answer, { asked, lines }),
     view: { ...view, claims: asked.map(({ id, finding: { severity, path: file, line, claim, entry, why, effect } }) => ({ id, severity, path: file, line, claim, entry, why, effect })) } }) : null;
-  const { looked, ...parts } = security.judge(found, tested?.value ?? null, { unseen: view.unseen, leftOut: texts.leftOut });
+  const { looked, ...parts } = security.judge(found, tested?.value ?? null, { unseen: view.unseen, leftOut: [...texts.leftOut, ...view.gap] });
   return store(about, SECURITY, view, found.session, { ...parts, ...NOT_ASKED, security: { reasons: view.reasons, looked, refuter: tested && reviewerOf(tested.session, about.who) } });
 }
 

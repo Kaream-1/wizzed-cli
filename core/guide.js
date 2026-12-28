@@ -13,6 +13,7 @@ const PARTS = {
   roles: 'Who does what: you, wz, the sessions that wz starts, the owner',
   find: 'Where each thing lies, and which command answers which question',
   create: 'How a new thing is made: profile, check, package, document and the others',
+  design: 'The forms of a design: its lines and tables, the threat model, scored examples',
   trouble: 'What each exit code and each stop means, and what to do',
 };
 

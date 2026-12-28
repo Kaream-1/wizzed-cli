@@ -192,6 +192,10 @@ These come from `wz run`.
 | `SPECIFICATION_REFUSED` | The specification that a package names has a fault: a sentence without a source, a number without one, words that the description does not say, or a description that the package may not touch. The message names file and line |
 | `DESCRIPTION_REFUSED` | A sentence of the current description has no source label |
 | `CHOICE_UNEXPLAINED` | A record compares options and does not say which one is chosen, or the chosen one harms a named quality and no reason is given |
+| `DESIGN_REFUSED` | A design leaves something open: fewer than two options, no way back, nothing that keeps it, or a question that follows from what it brings. The message names file and line |
+| `RULE_NOT_PROTECTED` | Warning: a check keeps a decision or scores examples, and its file is not under `classes.protected` |
+| `THREAT_MODEL_REFUSED` | `THREAT-MODEL.md` has no such heading, says nothing under one, or is longer than 60 lines |
+| `THREAT_MODEL_UNCHANGED` | A design lets somebody new in, the project has a sensitive fact, and `THREAT-MODEL.md` does not change with it |
 | `QUALITY_NOT_COMPARED` | Warning: a record compares options and says nothing about a quality that the contract or the product plan names |
 | `NO_QUALITIES` | Warning: a contract brings a new component and does not say what it must be especially good at |
 | `NO_STRENGTHS` | Warning: the product plan does not say what the product must be especially good at |

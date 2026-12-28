@@ -12,6 +12,7 @@ Every example below is valid. Change the values and keep the fields: an unknown 
 | Document | A kind of documentation is missing, or behaviour changes | The same is already said somewhere: change it there | The package that changes the behaviour | Where the profile names it | `wz check --final` | As for the package |
 | Specification of a change | Behaviour changes, and more than one sentence of it is new or unclear | A correction, or a change of a few words | You, from the example, in the owner's words where there are any | `docs/changes/<name>.md`, named as `source` of the package | `wz objective --check <package>` | As for the package |
 | Current description | The first change with a specification for an area | A small change that makes no sentence false | The package that changes the behaviour | `docs/behaviour/<area>.md` | `wz check --final` | As for the package |
+| Design | Something new, or a choice that is costly to take back: a way in for outsiders, sign-in, roles, uploads, payments, personal data, messages of other systems, background work, answers of an AI model | A small change | You, from the template | `docs/decisions/<name>.md` | `wz objective --check` | As for the package |
 | Goals | The owner names what the project is for, and wants to see which work serves it | A single wish | You, in the owner's words | `.wizzed/goals.json` | `wz objective --check` | The owner |
 | Product plan | A new product, or more than one objective | One or a few packages | You, from the texts of the release | `docs/plan/` | `wz plan --check` | The owner |
 | Objective with contract | One result needs several packages | One package is enough | You, from the example | `.wizzed/objectives/<id>/` | `wz objective --check <id>` | The owner |
@@ -45,14 +46,12 @@ Look at the project first: its parts, how it is tested, which files are delicate
   "priority": 50,
   "documents": [ { "kinds": ["start", "use"], "components": ["app", "api"], "paths": ["README.md"] } ] }
 ```
-Then add the text of `<release>/templates/agents-block.md` to the end of the `AGENTS.md` of the project, so that other sessions find Wizzed too. What stands there already stays.
-
-`wz profile --check` reads the draft too, before it is committed. If the draft has a fault, it answers `INVALID_FILE` and names it. If the answer is only `NO_PROFILE`, the draft is valid and waits for the target branch.
+Then add the text of `<release>/templates/agents-block.md` to the end of the `AGENTS.md` of the project, so that other sessions find Wizzed too. What stands there already stays. `wz profile --check` reads the draft too, before it is committed. If the draft has a fault, it answers `INVALID_FILE` and names it. If the answer is only `NO_PROFILE`, the draft is valid and waits for the target branch.
 
 Now show the owner both files and stop. In a new project too, the program itself begins later: first the profile, then a package, then the yes, then the code.
 
 ## Check
-One more entry under `checks` of the profile. `run` is a list of words, never a line for a shell. `purpose` says what it proves, `when` which files start it, `stage` whether it also runs while working (`fast`) or only at the end (`full`).
+One more entry under `checks` of the profile. `run` is a list of words, never a line for a shell. `purpose` says what it proves, `when` which files start it, `stage` whether it also runs while working (`fast`) or only at the end (`full`, or `journey` for a walk through the started product). `purpose` is one of `builds`, `behaves`, `survives failure`, `safe`, `performs`, `installs`, `data correct`, `model quality`, `documented`, `other`; any other word makes the whole profile invalid.
 ```json profile.checks
 { "id": "journey", "purpose": "behaves", "run": ["node", "test/journey.js"], "cwd": ".", "when": ["**"], "needs": ["node"], "stage": "full", "timeoutSeconds": 600 }
 ```
@@ -99,6 +98,9 @@ One file for each area, one sentence for each entry, only what is true now. Afte
 - A person moves a booking to a free day. (stated)
 - A cancelled booking stays in the list and is marked. (agreed)
 ```
+
+## Design
+Read `<release>/skills/design/SKILL.md` and work as it says. Copy `<release>/templates/design.md`. `wz --guide design` has the forms: the lines, the tables that follow from what a design brings, the threat model, and the scored examples for a product with an AI model.
 
 ## Goals
 ```json goals

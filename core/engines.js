@@ -7,7 +7,7 @@ const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
 const schemaCheck = require('./schema-check.js');
 
-const RELEASE = path.join(__dirname, '..'), PREFIX = 'wz:', RUNTIME = 'runtime', REPAIR = 'Repair the installation: wz-install';
+const RELEASE = path.join(__dirname, '..'), PREFIX = 'wz:', RUNTIME = 'runtime', OWN = { 'scored-examples': 'scored.js' }, REPAIR = 'Repair the installation: wz-install';
 const READERS = 8;
 const SYSTEMS = { win32: 'windows', darwin: 'macos' };
 const system = `${SYSTEMS[process.platform] ?? process.platform}-${process.arch}`;
@@ -105,11 +105,13 @@ function startOf(engine, words, env, folder) {
 }
 
 // What to start for these words: { words, env }. Words that name no engine stay as they are. The runtime is the program that runs wz at
-// this moment, and it keeps the variables: what it starts belongs to the project or to a pack, and may start the product.
+// this moment, and it keeps the variables: what it starts belongs to the project or to a pack, and may start the product. The
+// same holds for the few programs of wz itself that a check of a project may call (OWN).
 async function command(words, env) {
   if (!words[0].startsWith(PREFIX)) return { words, env };
   const id = words[0].slice(PREFIX.length);
   if (id === RUNTIME) return { words: [process.execPath, ...words.slice(1)], env };
+  if (Object.hasOwn(OWN, id)) return { words: [process.execPath, path.join(__dirname, OWN[id]), ...words.slice(1)], env };
   const engine = list().engines.find(e => e.id === id);
   if (!engine) throw new WzError(EXIT.notReady, 'ENGINE_UNKNOWN', `This release of wz has no engine "${id}"`, 'Update wz, or correct the name', { data: { engine: id } });
   const state = await stateOf(engine);
@@ -125,4 +127,4 @@ async function forScript(ids, env) {
   return { WZ_ENGINES: JSON.stringify(found) };
 }
 
-module.exports = { PREFIX, RELEASE, RUNTIME, system, parse, list, installed, folderOf, contentOf, combine, sumOf, stateOf, expected, fault, startOf, command, forScript };
+module.exports = { PREFIX, RELEASE, RUNTIME, OWN, system, parse, list, installed, folderOf, contentOf, combine, sumOf, stateOf, expected, fault, startOf, command, forScript };
