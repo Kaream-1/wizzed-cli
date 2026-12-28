@@ -29,6 +29,7 @@ What each version changes for its users. The newest is on top.
 - `wz early <agent> --settings` prints an entry for the settings of a project. With it a session that you start by hand gets the true state at its start and after its conversation was shortened, and an edit without a claim is refused. It is an early warning, not a lock.
 - A package whose criteria grew after its proof no longer counts as finished: a check proves only what the package asked for at that commit. `wz state --verify` runs it again.
 - `wz` keeps to a budget: it reserves a part of your plan before each session, looks again while the session runs, and ends it in order at 90 % of the 5-hour window or 95 % of the weekly one. With `budget` in the device settings you give it a share of the week and keep a part free for yourself.
+- A `wz` that waits for another one on a slow disk looks once more before it gives up. Before, it could be refused with `LOCKED` although the other one had finished.
 - `wz check --impact` names the files and tests that use a file. It is a help for searching and changes no result.
 - Documentation: missing kinds are named. Links, marked examples and entry points are checked, and only a fault that the change brings fails.
 - The final check says when new tests also pass on the code from before the change, and when tested code changed without a test. `wz profile --check` and the final check name components without a check of behaviour or of security. None of this stops a change.

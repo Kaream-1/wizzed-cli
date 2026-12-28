@@ -5,6 +5,8 @@ const { describe, test } = require('node:test'), assert = require('assert');
 const fs = require('fs'), path = require('path');
 const { spawn, spawnSync } = require('child_process');
 const { root, tempFolder, environment } = require('./helpers.js');
+const { device } = require('./budget-ledger.js');
+const { withLock } = require('../core/files.js');
 
 const lockFile = home => path.join(home, '.wizzed', 'state', 'locks', 'p.lock');
 const plant = (home, pid, at) => { fs.mkdirSync(path.dirname(lockFile(home)), { recursive: true }); fs.writeFileSync(lockFile(home), JSON.stringify({ pid, id: '0123456789abcdef', at })); };
@@ -49,4 +51,14 @@ describe('lock', { concurrency: 2 }, () => {
     assert.ok(Date.now() - began >= 10_000);
     assert.equal(JSON.parse(fs.readFileSync(lockFile(home), 'utf8')).pid, process.pid);
   });
+});
+
+test('lock: whoever was held up beyond its time looks once more before it gives up', async t => {
+  const file = path.join(path.dirname(path.dirname(device(t).file)), 'locks', 'p.lock'), text = JSON.stringify({ pid: process.pid, id: 'living' });
+  fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text);
+  const got = withLock('p', () => 'done', 50); // It has seen the lock. Now the lock goes, and the time runs out before it can look again.
+  fs.unlinkSync(file); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+  assert.equal(await got, 'done');
+  fs.writeFileSync(file, text);
+  await assert.rejects(withLock('p', () => 'done', 50), { code: 'LOCKED', exitCode: 5 });
 });
