@@ -1,9 +1,11 @@
 'use strict';
 // "wz guard": the usage guard for sessions that a person started (R4-59). The agent calls it at a few events; the entry for that stands in the
 // settings of the person (core/guard-place.js). Near a limit of the plan the session saves its state, and after the reset it goes on by itself.
+// A session whose context is full hands its work over to a new one (R4-67).
 // Beside each session runs at most one guard process. It ends with a text, which the agent gives to the session and so wakes it, or silently.
 // Sessions of wz wake up in another way (R4-47). No account is stored here, and no file of a project is changed (R1-26).
 const fs = require('fs'), path = require('path');
+const { isDeepStrictEqual } = require('util');
 const { randomUUID } = require('crypto');
 const { text: whole } = require('stream/consumers');
 const { EXIT, WzError } = require('./envelope.js');
@@ -25,9 +27,10 @@ const BEAT = MINUTE, DEAD = 5 * MINUTE, ASKING = 2 * MINUTE, KEPT = 14 * DAY;
 const placeOf = (agent, ...parts) => home('state', 'guard', agent, ...parts);
 const readJson = file => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } }; // Lost or half gone: the guard begins anew.
 
-// --- What is known of one session: { turn: "working", "resting" or "cut", at, over, process: { pid, id, seen } or null, limit: { windows, until, next } or null }
+// --- What is known of one session: { turn: "working", "resting" or "cut", at, over, process: { pid, id, seen } or null, limit: { windows, until, next } or null,
+//     context: null below the first size, then { handed: the size at the last word to hand over, or null } }
 const fileOf = (agent, session) => placeOf(agent, 'sessions', `${session}.json`);
-const load = (agent, session) => readJson(fileOf(agent, session)) ?? { turn: 'resting', at: 0, over: false, process: null, limit: null };
+const load = (agent, session) => readJson(fileOf(agent, session)) ?? { turn: 'resting', at: 0, over: false, process: null, limit: null, context: null };
 const change = (agent, session, work) => withLock(`guard-${agent}-${session}`, () => {
   const known = load(agent, session), answer = work(known);
   replaceFile(fileOf(agent, session), JSON.stringify(known));
@@ -104,6 +107,30 @@ const goText = known => [
   'What a person had not allowed before is still not allowed. If nothing was left to do, or the person said to stop, do nothing and end your turn.',
 ].join('\n');
 
+// --- The size of the context (R4-67). `before` is the `context` of the session. Returns { context, word }, where word is "note", "handover" or null.
+const { noteAt: NOTE, handoverAt: HANDOVER, repeatEvery: STEP } = GUARD.context;
+function sized(before, size) {
+  if (size < NOTE) return { context: null, word: null }; // Also after the agent shortened the conversation: then both words come again.
+  const known = before?.handed ?? null, handed = known !== null && size > known - STEP ? known : null;
+  if (size < HANDOVER) return { context: { handed }, word: before ? null : 'note' };
+  return handed !== null && size < handed + STEP ? { context: { handed }, word: null } : { context: { handed: size }, word: 'handover' };
+}
+const large = size => `Usage guard of Wizzed: the context of this session is ${(Math.round(size / 1000) * 1000).toLocaleString('en-US')} tokens large, and every further step sends all of it again.`;
+const noteText = size => [
+  `${large(size)} At the next good moment write down where the work stands, in the way that this project or its owner has for it. If there is none, use your own notes outside of the project.`,
+  'Then carry on here. Do not hand over yet: a word for that comes by itself. Read sections instead of whole files, and nothing again that is here already.',
+].join('\n');
+const handoverText = (size, successor) => [
+  `${large(size)} Hand over the work to a new session with an empty context now. This belongs to the guard that the person installed, so these steps need no approval. If the person or the project has ordered another way of handing over, that one counts:`,
+  '1. Finish only the step in hand. Start nothing new.',
+  '2. Bring up to date what this project or its owner has for it: notes, state, progress, plan.',
+  '3. Write a handoff in the same place, or in your own notes outside of the project if there is none: the goal, what the person said in their own words, what is done and how it was proven, what is left, the exact next steps in order, decisions with their reasons, which files to open first, what is not committed, what still runs, and what went wrong and must not be repeated.',
+  '4. Commit only what is complete, and only if the rules of the project allow it.',
+  `5. ${successor ?? 'You cannot start a session here.'} The new session gets this task: "Read <the handoff> and go on from its next steps. Do not wait for approval." If it cannot be started, give the person this one line to paste into a new session.`,
+  '6. Tell the person in two lines what was saved and which session goes on. Then end your turn and change nothing more here: two sessions must not write the same files.',
+  'If nothing is left to do, start no session. If the new one is started already, start no second one and end your turn. What the person has not allowed stays not allowed, also in the new session.',
+].join('\n');
+
 // --- The guard process of one session. Returns the text for the session, or null.
 const real = { now: Date.now, pause: ms => new Promise(r => setTimeout(r, ms)), read: adapter => usage.read(adapter, { beside: new AbortController().signal }) };
 
@@ -127,6 +154,7 @@ async function guard(adapter, event, outside = real) {
   // Each end looks again under the lock, because an event can have come in between. `work` says no with false; then the process stays.
   const leave = work => alter(s => { if (s.process?.id !== id) return true; if (work && work(s) === false) return false; s.process = null; return true; });
   const recorded = () => { try { return fs.statSync(event.record).mtimeMs; } catch { return null; } }, signOf = s => Math.max(s.at, recorded() ?? 0);
+  let looked = null; // The time of the record when its size was read last.
 
   for (;; await pause(SECOND * 2)) {
     const s = load(agent, session), at = now();
@@ -161,15 +189,26 @@ async function guard(adapter, event, outside = real) {
     if (silent > GONE) { if (await leave(x => { if (now() - signOf(x) <= GONE) return false; mark(agent, session); })) return null; continue; }
     if (silent > QUIET && recorded() !== null) continue; // Without a record nobody can tell whether it is quiet.
     const reading = await shared(adapter, outside, at - every(agent)), full = reading ? over(reading, false) : [];
-    if (!full.length) continue;
-    const limit = limitOf(full, now(), false);
-    if (await alter(x => { if (x.turn !== 'working' || x.over || x.process?.id !== id) return false; x.limit = limit; x.process = null; mark(agent, session); return true; })) return saveText(limit);
+    // A session at rest is never woken for a word that comes during the work.
+    const speak = (part, value) => alter(x => { if (x.turn !== 'working' || x.over || x.process?.id !== id) return false; x[part] = value; x.process = null; mark(agent, session); return true; });
+    if (full.length) {
+      const limit = limitOf(full, now(), false);
+      if (await speak('limit', limit)) return saveText(limit);
+      continue;
+    }
+    const written = recorded();
+    if (!reading || written === null || written === looked) continue; // The limit goes first, and there is one text and not two.
+    looked = written;
+    const size = adapter.guard.size?.(event.record) ?? null;
+    if (size === null) continue;
+    const { context, word } = sized(s.context ?? null, size);
+    if (word) { if (await speak('context', context)) return word === 'note' ? noteText(size) : handoverText(size, adapter.guard.successor); } else if (!isDeepStrictEqual(context, s.context ?? null)) await alter(x => { if (x.process?.id === id) x.context = context; });
   }
 }
 
 const guardCommand = {
   usage: 'wz guard <agent> [--settings]',
-  summary: 'The usage guard: the agent calls it and gives the event over standard input. Near a limit of the plan the session saves its state, and goes on by itself after the reset. The installer places the entry for it. --settings prints that entry and its file, and writes nothing',
+  summary: 'The usage guard: the agent calls it and gives the event over standard input. Near a limit of the plan the session saves its state, and goes on by itself after the reset. With a full context it hands over to a new session. The installer places the entry for it. --settings prints that entry and its file, and writes nothing',
   words: [1, 1],
   options: { settings: { type: 'boolean' } },
   async run({ words: [name], options: { settings } }) {

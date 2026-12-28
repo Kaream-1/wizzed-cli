@@ -76,7 +76,7 @@ A skill is `skills/<name>/SKILL.md`. Its cases lie outside, in `test/skills/<nam
 It proves that everything is named, not that the text is right.
 
 ## The usage guard
-`node Tools/try-guard.js <during|cut> --program <the program itself> --record <file>` tries the guard with the real program of the first agent: `during` reaches the limit while a turn runs, `cut` lets the service refuse in the middle of a turn. The model and the usage are stand-ins on this computer, the profile is temporary, and no plan is used. The file then holds every event with its time. Read it, because the tool does not judge. Repeat it when a new version of the agent changes its hooks. It is no test of the full set, because that needs no installed agent.
+`node Tools/try-guard.js <during|cut|full> --program <the program itself> --record <file>` tries the guard with the real program of the first agent: `during` reaches the limit while a turn runs, `cut` lets the service refuse in the middle of a turn, `full` lets the context grow past both sizes. The model and the usage are stand-ins on this computer, the profile is temporary, and no plan is used. The file then holds every event with its time. Read it, because the tool does not judge. Repeat it when a new version of the agent changes its hooks. It is no test of the full set, because that needs no installed agent.
 
 Give the program itself, not a start file. A temporary profile is no locked box: the program runs with your rights.
 

@@ -217,6 +217,29 @@ const guard = {
     const kind = Object.hasOwn(kinds, e.hook_event_name) && kinds[e.hook_event_name];
     return kind && !e.agent_id ? { kind, session: String(e.session_id), folder: e.cwd, record: e.transcript_path } : null; // A subagent is a part of its session.
   },
+  // R4-67. The record is one JSON object per line, and it can be very long: the end is enough, and more of it only if nothing stands there.
+  size(record) {
+    let file; try { file = fs.openSync(record, 'r'); } catch { return null; }
+    try {
+      const { size } = fs.fstatSync(file);
+      for (let part = 128 * 1024; ; part *= 4) {
+        const length = Math.min(size, part), bytes = Buffer.alloc(length); fs.readSync(file, bytes, 0, length, size - length);
+        const lines = bytes.toString('utf8').split('\n');
+        for (let i = lines.length - 1; i >= 0; i--) {
+          if (!/"usage"|"compact_boundary"|\[Request interrupted by user/.test(lines[i])) continue;
+          const [e] = events(lines[i]); // A line that is cut off gives nothing.
+          if (!e || e.isSidechain) continue;
+          if (e.type === 'system' && e.subtype === 'compact_boundary') return null; // The next answer tells the new size.
+          if (e.type === 'user' && [e.message?.content].flat().some(c => (c?.text ?? c)?.startsWith?.('[Request interrupted by user'))) return null; // The person stopped the turn, and no event tells it.
+          const u = e.type === 'assistant' && e.message?.usage, sum = u ? [u.input_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens].reduce((n, x) => n + (x ?? 0), 0) : 0;
+          if (sum) return e.message.stop_reason === 'end_turn' ? null : sum; // A notice of the program itself has the sum 0.
+        }
+        if (length === size || part >= 8 * 1024 * 1024) return null;
+      }
+    } catch { return null; } finally { fs.closeSync(file); }
+  },
+  // Only the desktop app gives this tool to a session. Its other way, a handoff or "fork", copies the whole conversation.
+  successor: 'Start ONE new session with the tool mcp__ccd_session__start_session (ToolSearch loads it): initiation "user_asked", context "fresh", use_worktree false (leave that out if it is refused), a title, and the goal with its limits as background. Never use hand_off_to_session or the context "fork" for this: both copy this whole conversation.',
 };
 
 module.exports = { session, forbid, settingsBans, result, usageQuery, usage, signIn, follower, startSkillFolder, early, guard };
