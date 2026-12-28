@@ -26,7 +26,7 @@ test('TE5-04 what is reserved is not free for another session, and after the end
 test('TE5-04 twenty at the same time never reserve more than there is', async t => {
   const d = device(t, { weeklySharePercent: 9 }), all = await Promise.allSettled(Array.from({ length: 20 }, () => budget.reserve(AGENT, zero, BUILD)));
   assert.deepEqual([all.filter(r => r.status === 'fulfilled').length, d.ledger().holds.length], [4, 4]);
-  assert.ok(all.filter(r => r.status === 'rejected').every(r => r.reason.code === 'BUDGET_USED'));
+  assert.deepEqual(all.filter(r => r.status === 'rejected').map(r => r.reason.code ?? String(r.reason)), Array(16).fill('BUDGET_USED'));
 });
 
 test('TE5-04 the reserve follows the last sessions of the same step and model, within an upper end', async t => {

@@ -47,6 +47,8 @@ async function lock(file, until, wait) {
   const id = randomBytes(8).toString('hex');
   let seen = null, since = 0; // The lock we wait for, and from when on.
   for (;;) {
+    // Asked before the look: a slow disk or the question below can use up the time, and by then the lock that was seen may be gone.
+    const late = Date.now() > until;
     let other = null;
     try {
       if (createFile(file, JSON.stringify({ pid: process.pid, id, at: Date.now() }))) return () => fs.unlinkSync(file);
@@ -62,7 +64,7 @@ async function lock(file, until, wait) {
       try { if (readLock(file)?.id === other.id) fs.unlinkSync(file); } finally { giveBack(); }
       continue;
     }
-    if (Date.now() > until) {
+    if (late) {
       throw new WzError(EXIT.outside, 'LOCKED', `Another wz${other ? ` (process ${other.pid})` : ''} has been working on this project for more than ${wait / 1000} seconds`, `The lock is ${file}`);
     }
     await new Promise(r => setTimeout(r, 10 + Math.random() * 40));
