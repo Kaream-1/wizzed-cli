@@ -32,7 +32,7 @@ What it brings asks for tables, each row with `criterion <id>` or `risk: …` un
 At most 60 lines under four headings: "Worth protecting", "Who may attack", "Where outside data enters", "Accepted risks". A risk that the owner has not accepted stands there as a proposal, never as accepted.
 
 ## Scored examples
-The check is `"run": ["wz:scored-examples", "examples/assistant.json"]` with the purpose `model quality`. `ask` starts the program: it gets `{ "question", "role" }` as JSON and prints `{ "answer", "sources" }`. All four kinds are there, or stand under `leftOut` with a reason.
+The check is `"run": ["wz:scored-examples", "examples/assistant.json"]` with the purpose `model quality`. `ask` starts the program: it gets `{ "question", "role" }` as JSON and prints `{ "answer", "sources" }`. All four kinds are there, or stand under `leftOut` with a reason. For free wording a model can judge: `judge` and `means`, in the formats.
 ```json scored-examples
 { "schemaVersion": 1, "ask": ["node", "api/ask.js"], "runs": 3, "passMark": 0.9, "timeoutSeconds": 60,
   "examples": [

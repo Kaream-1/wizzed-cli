@@ -9,7 +9,7 @@
 | `schema/defaults.json`, `design` | The words under "Brings", what each one asks for, the five attempts and the seven failures | A new delicate kind is a row here, not code |
 | `core/qualities.js` | `optionsOf(options, text)`: which options a line such as "Chosen: B" can mean | Both judges use it, so they never disagree about it |
 | `core/kept.js` | The check `["wz:decision-rules", "<file>", …]`. `engines/wrappers/rules.js` speaks with the engine | Only the wrapper knows the program. A project with a tool of its own language keeps that as its check |
-| `core/scored.js` | The check `["wz:scored-examples", "<file>"]` | The examples stay in our own format, so another program could take its place |
+| `core/scored.js` | The check `["wz:scored-examples", "<file>"]`, by words or with a `judge` of the project. `toJudge` is the text of the trial below | The examples stay in our own format, so another program could take its place. Another text for the judge needs the trial again |
 | `skills/design` | For the driving session, before something is built | `wz` does not hand it out by itself yet |
 | `wz --guide design`, `templates/design.md` | The forms, for a session that has no form of its own in the project | A part of its own, because `create` is at its limit of 200 lines |
 
@@ -130,20 +130,22 @@ The owner said yes on 28 December 2026. It is the engine `rules` ([0006](0006-en
 - **DeepEval sent nothing with `DEEPEVAL_TELEMETRY_OPT_OUT=1`:** a hook inside Python wrote down each attempt to connect, and there was none. Without the switch the same hook saw one, to a closed port that stood in for its maker.
 - **One person wrote questions, answers and expected words,** and knows our program. That can favour either side.
 
-**Third trial, with a model as judge:** the same 48 answers, `GEval` of DeepEval 4.3.7 in its strict mode, the model haiku. The owner allowed exactly 48 calls; 48 were made, and none failed.
+**Third trial, with a model as judge:** the same 48 answers, the model haiku, the same rule for each kind and the same three steps for both. The owner allowed exactly 48 calls for each program. All were made, one for each answer, and none failed. Our own text for the judge was fixed before its first call.
 
-| | Right ones accepted, of 24 | Wrong ones refused, of 24 | Time |
-|---|---|---|---|
-| DeepEval with a model as judge | **24** | **24** | 14 s to load, then 3.8 s for each answer, 195 s for all |
-| `core/scored.js`, repaired, without a model | 14 | 13 | 16 ms for all |
+| | Right ones accepted, of 24 | Wrong ones refused, of 24 | To load | Each answer |
+|---|---|---|---|---|
+| DeepEval 4.3.7, `GEval` in its strict mode | **24** | **24** | 14 s | 3.8 s |
+| Our own code with a model as judge | **24** | **24** | 0.6 s | 4.0 s |
+| `core/scored.js`, repaired, without a model | 14 | 13 | | 16 ms for all |
 
-- **DeepEval with a model as judge is chosen for answers in free wording** (the owner, 28 December 2026: "Choose by the result"). It is far better and far slower.
-- **DeepEval itself connected to nothing** in this trial either. The answers do go to the maker of the judging model, and each judged answer costs one call.
-- **It is not built in yet.** It would be a new engine of about 102 MB with its own Python, and a check that calls a model at each run. A new engine needs its own yes (decision O14 of the plan). Until then `core/scored.js` is the check. It keeps the sources, the forbidden words, the runs and the pass mark in any case, because the trial of DeepEval judged only the wording.
-- **What this does not show:** whether the gain comes from DeepEval or from the model. Our own program never had a model as judge. The rule for each kind of question and the three steps of the judge were written by us. One run, one model, and examples of the same person.
+- **Our own code with a model as judge is chosen** for answers in free wording (the owner, 28 December 2026: "Choose by the result"). It is as good, loads faster and needs no engine: DeepEval would bring about 102 MB and a Python of its own. The gain comes from the model, not from the program around it.
+- **It is built in as an option, `judge`.** The project names the command of its model, so `core/` knows no maker. Code still looks at sources, forbidden words, runs and pass mark, and what it refuses costs no call. No clear verdict fails the check.
+- **A judge costs one call for each answer at each run,** and the answers go to the maker of that model. That is why it is an option and not the rule.
+- **What this does not show:** other models, other languages, or how often a judge changes its mind. One run, 48 answers, one person who wrote them. Our run came second, after it was known that the rules and steps work.
+- **DeepEval itself connected to nothing** in this trial either.
 
 ## Limits
 - **Code sees that a question was answered, not whether the answer is good.**
-- **An answer in other words than the example allows counts as wrong, and a wrong answer that holds the right words counts as right.** Several wordings can be given for each part, and `never` names wrong ones.
+- **Without a judge, an answer in other words than the example allows counts as wrong, and a wrong answer that holds the right words counts as right.** Several wordings can be given for each part, and `never` names wrong ones.
 - **A rule sees the code that Git knows or could take in.** What `.gitignore` leaves out is not looked at, also if somebody added it by force.
 - **The forbidden attempts and failures are tried here on sample programs.** In a project its own checks have to do it.

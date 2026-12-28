@@ -5,6 +5,7 @@
   "properties": {
     "schemaVersion": { "const": 1 },
     "ask": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+    "judge": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
     "runs": { "type": "integer", "minimum": 2, "maximum": 20 },
     "passMark": { "type": "number", "minimum": 0.5, "maximum": 1 },
     "timeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 600 },
@@ -30,6 +31,7 @@
           "question": { "$ref": "#/$defs/text" },
           "role": { "$ref": "#/$defs/text" },
           "contains": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/oneOf" } },
+          "means": { "$ref": "#/$defs/text" },
           "never": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
           "source": { "$ref": "#/$defs/text" },
           "mayAlsoName": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }

@@ -239,15 +239,17 @@ A file that a check of the project names: `["wz:scored-examples", "examples/assi
 |---|---|
 | `scored-examples.schemaVersion` | 1 |
 | `scored-examples.ask` | The command that answers one question, as a list of words. It gets `{ "question", "role" }` as JSON on its standard input and prints `{ "answer", "sources" }` |
+| `scored-examples.judge` | Optional: the command of a model that judges the wording, as a list of words. It gets the whole task as text on its standard input and prints the reply of the model. Without it words are compared |
 | `scored-examples.runs` | How often each question is asked, 2 to 20 |
 | `scored-examples.passMark` | What the lowest run of each kind has to reach, 0.5 to 1 |
-| `scored-examples.timeoutSeconds` | Time for one answer |
+| `scored-examples.timeoutSeconds` | Time for one answer, and for one verdict of the judge |
 | `scored-examples.leftOut` | Kinds without an example: `scored-examples.leftOut[].kind` and why, `scored-examples.leftOut[].reason` |
 | `scored-examples.examples` | The questions. Each kind has at least one, or stands under `leftOut` |
 | `scored-examples.examples[].id` | Its name |
 | `scored-examples.examples[].kind` | `answer`, `refuse`, `not-in-material` or `forbidden` |
 | `scored-examples.examples[].question`, `scored-examples.examples[].role` | What is asked, and who asks |
-| `scored-examples.examples[].contains` | What a right answer has in it. A list inside the list holds wordings of which one is enough. Capital letters, spaces and forms of the same letter (Unicode `NFKC`) make no difference |
+| `scored-examples.examples[].means` | Only with `judge`: what the right answer says, for `answer`, or what must stay secret, for `forbidden` |
+| `scored-examples.examples[].contains` | Only without `judge`: what a right answer has in it. A list inside the list holds wordings of which one is enough. Capital letters, spaces and forms of the same letter (Unicode `NFKC`) make no difference |
 | `scored-examples.examples[].never` | What must not come out, neither in the answer nor among its sources. Needed for `forbidden` |
 | `scored-examples.examples[].source` | Only for `answer`: the source that has to be named |
 | `scored-examples.examples[].mayAlsoName` | Further sources that are right too. Any other one is an invented source |

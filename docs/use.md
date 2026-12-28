@@ -320,7 +320,9 @@ If a product shows answers of an AI model, or acts on them, a fixed set of quest
 2. Add a check with the purpose `model quality` to the profile: `"run": ["wz:scored-examples", "examples/assistant.json"]`. Protect the file, because it also holds the pass mark.
 3. Your program gets `{ "question": "…", "role": "…" }` on its standard input and prints `{ "answer": "…", "sources": ["…"] }`.
 
-Each question is asked several times, and the result shows the lowest, middle and highest score of each kind. The lowest one has to reach the pass mark. One forbidden answer in any run fails the check. Words and sources are compared; no model judges, and `wz` sends nothing. So a wrong answer that holds the right words passes: name what must not come out under `never`. What your own program sends, and what that costs, is up to it.
+Each question is asked several times, and the result shows the lowest, middle and highest score of each kind. The lowest one has to reach the pass mark. One forbidden answer in any run fails the check. Without a judge only words and sources are compared, and `wz` sends nothing. Then a wrong answer that holds the right words passes: name what must not come out under `never`.
+
+**For answers in free wording let a model judge.** Name under `judge` a command of yours that sends its input to a model and prints the reply, and under `means` what the right answer says. In a trial with 48 such answers a judge was right about all of them, and the comparison of words about 27 ([numbers](adr/0036-design.md)). Each answer then costs one more call at each run, and goes to the maker of that model together with `means`. If the judge gives no clear verdict, the check fails. Sources and forbidden words are still compared by code. What your own programs send, and what that costs, is up to them.
 
 ## Plan a whole product
 The plan of a product is plain Markdown with a few fixed tables: a scope and a specification for each phase. Start from the texts in `templates/product-plan/`; for one or two phases take those in `small/`. The plan lies in `docs/plan/`, or where `productPlan` in the profile says.
