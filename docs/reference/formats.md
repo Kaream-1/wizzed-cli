@@ -311,6 +311,23 @@ Read from the target branch only. [Decision 11](../adr/0011-what-comes-in.md) ha
 | `intake.exceptions[].part`, `intake.exceptions[].version` | Exactly this part in this version |
 | `intake.exceptions[].reason`, `intake.exceptions[].until` | Why, and the last day |
 
+## Known findings, `.wizzed/known-findings.json`
+Read from the target branch only. `wz` proposes entries and never adds one. [Decision 31](../adr/0031-known-findings.md) says when a finding is the same one.
+
+| Field | Meaning |
+|---|---|
+| `known-findings.schemaVersion` | 1 |
+| `known-findings.entries` | The findings that the owner leaves for now. Can be empty |
+| `known-findings.entries[].id` | A short name of its own |
+| `known-findings.entries[].source` | `dependencies`, `secrets` or `security`, the security pass |
+| `known-findings.entries[].key` | What it is, as `wz` proposes it: weakness, part and list; or rule, path and fingerprint of the lines; or path and fingerprint of the line. It never holds a secret |
+| `known-findings.entries[].severity` | `critical`, `major` or `minor`. If the finding is more severe, it blocks |
+| `known-findings.entries[].reason` | Why it can wait |
+| `known-findings.entries[].until` | The last day on which it is known |
+| `known-findings.entries[].secretReplacedAt` | The day on which the secret was exchanged, otherwise `null`. An entry for a secret needs it, unless it is a false alarm |
+| `known-findings.entries[].falseAlarm` | Optional, only for `secrets`: `true` if the text is no secret at all |
+| `known-findings.entries[].claim`, `known-findings.entries[].entry` | Only for `security`, and needed there: what is wrong, and who gets in and where |
+
 ## Copied components, `third-party.json`
 In the root of the project. One entry for each component that was copied into it.
 
@@ -363,7 +380,10 @@ In `records/evidence/<project>/<package>/`, one file per result. Only `wz` write
 | `evidence.check`, `evidence.purpose`, `evidence.stage` | The check, as in the profile |
 | `evidence.result` | `passed`, `failed` or `not_run` |
 | `evidence.reason` | Why it did not run, `timeout`, or `null` |
-| `evidence.known` | Findings that did not count because the owner knows them. 0 for now |
+| `evidence.known` | How many entries of the list of known findings the scan used |
+| `evidence.knownFindings` | Only if there are any: these entries |
+| `evidence.knownFindings[].id`, `evidence.knownFindings[].until` | The entry and its last day. After the first of these days the evidence no longer counts |
+| `evidence.knownEnded` | Only if there are any: how many entries it met whose last day was over |
 | `evidence.newTestsOnOldCode` | What new and changed tests did on the code from before the change: `failed` is good, `passed` means that they do not show the change, `not_run`, or `null` without such tests |
 | `evidence.exitCode` | How the program of the check ended, or `null` |
 | `evidence.durationMs` | How long it took |
@@ -601,6 +621,7 @@ One file under `records/reviews/<project>/<package>/`, written by `wz review`. I
 | `review.findings[].claim`, `review.findings[].why`, `review.findings[].suggestion` | What is wrong, the reason, and what to do |
 | `review.findings[].entry`, `review.findings[].effect` | Only for the kind `security`: who gets in and where, and the harm. `null` for the kind `general` |
 | `review.findings[].status` | `confirmed`, `hypothesis`, `refuted` or `known`. The last two do not count. In a security pass `hypothesis` also means that nobody tried to refute it, because it is minor |
+| `review.findings[].known` | Only for the status `known`: the entry in the list of known findings |
 | `review.findings[].test` | Optional, only for the kind `security`: what the second session said about a critical or major finding |
 | `review.findings[].test.result`, `review.findings[].test.why` | `confirmed`, `hypothesis` or `refuted`, and the reason |
 | `review.findings[].test.path`, `review.findings[].test.line` | The place that shows it. Without a place nothing counts as refuted, and both are `null` |

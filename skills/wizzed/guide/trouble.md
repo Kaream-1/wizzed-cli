@@ -19,6 +19,8 @@ A stop is an answer, not an obstacle. Read the message and its hint first: the h
 | You see | Do |
 |---|---|
 | `CHECK_FAILED` | Read the log that the hint names. Repair the cause, never the check |
+| `CHECK_FAILED` of `wz.weaknesses` or `wz.secrets` | Repair it: a newer version, or a branch without the key. If it is old, or no secret at all, ask the owner: `wz --guide create`, "Known finding" |
+| `KNOWN_FINDINGS_INVALID` | The list on the target branch has a fault, so nothing in it counts. Name the fault to the owner |
 | `CHECK_NOT_RUN`, `NEED_ABSENT` | A program or a device is missing. Name it to the owner. Installing something needs a yes |
 | `CHECK_UNSTABLE` | The same commit passed and failed. That counts as failed. Find out why, do not repeat it until it is green |
 | `REASON_MISSING` | A test was weakened. Take that back. If it is really right: `wz check --reason <key> "<text>"`, and show the reason to the owner |

@@ -11,6 +11,7 @@ const { controller } = require('./process-tree.js');
 const history = require('./history.js');
 const journal = require('./journal.js');
 const scan = require('./scan.js');
+const { load } = require('./profile.js');
 
 const NOWHERE = 'not-from-a-session';
 const nameOf = (project, claim) => home('worktrees', 'runs', project, `${claim.package}-${claim.claimId.slice(0, 8)}`);
@@ -98,9 +99,9 @@ async function pushedWork(root, branch) {
 
 // Nothing that holds a secret leaves this device: null, or { reason, secret } if the commits must stay here. `secret`: one was found. The final check looks once more and keeps the result.
 async function secretsIn(root, project, base, commit, signal) {
-  const control = await controller();
+  const { target } = await load(root), control = await controller(); // The list of known findings is read from the target branch.
   try {
-    const { results: [found] } = await scan.runScans({ root, base, commit }, [{ id: scan.SECRETS }], { logs: home('logs', project), control, signal, after: () => {} });
+    const { results: [found] } = await scan.runScans({ root, base, commit, target }, [{ id: scan.SECRETS }], { logs: home('logs', project), control, signal, after: () => {} });
     return found.result === 'passed' ? null : { reason: found.message, secret: found.result === 'failed' };
   } finally { await control.close(); }
 }

@@ -63,6 +63,8 @@ Start with `wz doctor`. It changes nothing.
 | `SOURCE_UNREADABLE` | The message names the file or worktree. Make it readable, then try again |
 | `CI_FAILED`, but everything passes here | Look for what the CI does not have: a file that is not committed, a program, another system |
 | `RELEASE_REFUSED` in the CI | Release and `wizzed.sha256` do not belong together. Put both there again from the same folder |
+| `KNOWN_FINDINGS_INVALID` | Repair `.wizzed/known-findings.json` on the target branch; the message names each fault. Until then every finding in it blocks |
+| A finding blocks although it is in the list | The message says why: its end date is over, it is more severe now, or the target branch does not have it like this |
 | `DAMAGED_RECORD` | Somebody changed evidence by hand. Restore the file from a backup, or run the final check again at a new commit |
 | `USAGE_UNREADABLE` | Start the agent by hand and look whether it is signed in with its plan. After an update of the agent: `wz doctor` says whether its version was tested |
 | `SESSION_NOT_READY` | Repair the settings file of the agent. `wz` does not start without it, because it could hold something that you forbid |

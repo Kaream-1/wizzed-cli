@@ -3,7 +3,7 @@
 // package, the evidence and the review, and never from what the author says about the work. It needs no claim: the owner decides later.
 const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
-const { fileAt } = require('./git.js');
+const known = require('./known-findings.js');
 const checks = require('./check.js');
 const packages = require('./packages.js');
 const documents = require('./documents.js');
@@ -15,16 +15,9 @@ const accepted = require('./accepted.js');
 const { ANSWERS, REASONS, chosen, person, allowed, decide } = require('./decide.js');
 const outcome = require('./outcome.js');
 
-const KNOWN = '.wizzed/known-findings.json', LONG = 150;
+const LONG = 150;
 const some = (list, most = 3) => list.length > most ? `${list.slice(0, most).join(', ')} and ${list.length - most} more` : list.join(', ');
 const sentence = text => oneLine(oneLine(text, 1000).match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text, LONG);
-
-// How many findings the project knows and leaves for now, and which end comes next (section 3.5), or a text that says why nobody knows.
-async function knownFindings(root, commit) {
-  const text = await fileAt(root, commit, KNOWN);
-  if (text === null) return { count: 0, until: null };
-  try { const { entries } = JSON.parse(text); return { count: entries.length, until: entries.map(e => e.until).sort()[0] ?? null }; } catch { return { fault: `${KNOWN} cannot be read, so no finding counts as known` }; }
-}
 
 // Everything that the page says. `standing(at, package, data)` gives the review that counts, with its security pass, or null.
 async function gather(at, claim, standing) {
@@ -33,7 +26,7 @@ async function gather(at, claim, standing) {
   if (!name) throw new WzError(EXIT.notReady, 'NO_CLAIM', data.packages.length ? `This commit has evidence of several packages: ${data.packages.join(', ')}` : 'Nobody says which package this is, and there is no evidence for this commit', 'wz claim <package>, then wz check --final');
   const file = await packages.read(root, commit, name);
   if (!file) throw new WzError(EXIT.notReady, 'NO_PACKAGE_FILE', `${name} has no file in this commit, so nobody can say what was asked`, `.wizzed/packages/${name}.json`);
-  const [review, gaps, known, all, given] = await Promise.all([standing(at, name, data), documents.gapsOf(root, profile, commit, data.changed), knownFindings(root, target.commit), approvals(at), accepted.answers(profile.project)]);
+  const [review, gaps, left, all, given] = await Promise.all([standing(at, name, data), documents.gapsOf(root, profile, commit, data.changed), known.summary(root, target), approvals(at), accepted.answers(profile.project)]);
   const acceptance = file.acceptance.map(c => ({ ...c, met: 'unproven', evidence: [], ...review?.acceptance.find(a => a.id === c.id) }));
   const reasons = review?.security.reasons ?? [], secure = review?.security.record ?? null, noPass = reasons.length > 0 && !secure;
   const found = [...(review?.findings ?? []), ...(secure?.findings ?? [])], findings = found.filter(f => f.status !== 'refuted'), refuted = found.filter(f => f.status === 'refuted'), open = findings.filter(counts), unmet = acceptance.filter(a => a.met === 'no'), unproven = acceptance.filter(a => a.met === 'unproven');
@@ -51,7 +44,9 @@ async function gather(at, claim, standing) {
   for (const w of [...state.warnings, ...documents.report(gaps).warnings]) warn(`${w.message}${w.hint?.startsWith('Reason: ') ? `. ${w.hint}` : ''}`, !['NO_DOCUMENT', 'NO_PROOF'].includes(w.code));
   for (const n of documents.notNamed(profile)) warn(`not_run: ${n}`, false);
   if (review?.reviewer.sameVendor) warn('The reviewer comes from the same maker as the author', review.class === 'protected');
-  if (known.fault) warn(known.fault); else if (known.count) warn(`Known findings that are left for now: ${known.count}, the next one ends on ${known.until}`, false);
+  if (left.fault) warn(left.fault);
+  if (left.count) warn(`Known findings that are left for now: ${left.count}, the next one ends on ${left.until}`, false);
+  if (left.ended.length) warn(`Known findings whose end date is over, so they count again: ${some(left.ended)}`, false);
   for (const n of review?.notChecked ?? []) warn(`Not checked by the reviewer: ${n}`, false);
   if (secure) warn(`Not checked by the security pass: ${some(secure.notChecked)}`, false);
 
@@ -85,8 +80,8 @@ function textOf(p) {
     ...part(1, 'What changes', [p.goal.trim() ? sentence(p.goal) : oneLine(p.title, LONG), ...(review ? [`The reviewer: ${oneLine(review.answers.asOrdered, LONG)}`] : [])]),
     ...part(2, `Class: ${p.class.class}`, [...none(reasons.map(r => `${r.rule}: ${some(r.paths)}`), 'No rule for more care applies'), `Protected parts that use a changed file: ${users(p.protectedUsers)}`]),
     ...part(3, `Warnings: ${p.warnings.length}`, none([...p.warnings].sort((a, b) => b.grave - a.grave).map(w => `${w.grave ? '!' : '-'} ${w.text}`), 'None')),
-    ...part(4, `Checks: ${passed.length} of ${p.checks.length} passed`, none(p.checks.map(c => `${c.state.padEnd(9)}${c.check}`), 'None, so no command has proven anything')),
-    ...part(5, `Findings that remain: ${p.findings.length}`, none(p.findings.map(f => `${f.severity}, ${where(f)}: ${oneLine(f.claim, LONG)}`), review ? 'None' : 'Not known without a review')),
+    ...part(4, `Checks: ${passed.length} of ${p.checks.length} passed`, none(p.checks.map(c => `${c.state.padEnd(9)}${c.check}${c.known ? `, known and left for now: ${c.known.map(k => `${k.id} until ${k.until}`).join(', ')}` : ''}`), 'None, so no command has proven anything')),
+    ...part(5, `Findings that remain: ${p.findings.length}`, none(p.findings.map(f => `${f.severity}${f.status === 'known' ? `, known as ${f.known}` : ''}, ${where(f)}: ${oneLine(f.claim, LONG)}`), review ? 'None' : 'Not known without a review')),
     ...part(6, 'Acceptance criteria', p.acceptance.map(a => `${a.met.padEnd(9)}${a.id}: ${oneLine(a.statement, LONG)} (${evidenceOf(a)})`)),
     ...part(7, 'How to undo it', [`Before the merge there is nothing to undo. After it: git revert <commit>, for a merge git revert -m 1 <merge>`, 'That brings back the files, not data that the product has changed in the meantime']),
     ...(objective ? part(8, 'No question', [`It belongs to the objective ${objective}, and you decide about the milestone`]) : part(8, 'Accept this commit?', [

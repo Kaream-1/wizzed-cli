@@ -72,7 +72,8 @@ function compare(found, ci, { profile, changed }) {
     const error = { code: 'CI_FAILED', message: `The CI failed for this commit${ci.message && `: ${ci.message}`}`, hint: null };
     return { found: { ...found, ready: false, errors: [...found.errors, error], exitCode: EXIT.problems }, overruled: [], warnings: found.ready ? [differs('Every check passed here, but not in the CI. The CI counts')] : [] };
   }
-  const other = found.checks.filter(c => OVERRULED.includes(c.state)), names = other.map(c => `${c.check} (${c.state})`).join(', ');
+  // The CI may have passed before the end date of a known finding. After it the finding counts here (R2-33).
+  const other = found.checks.filter(c => OVERRULED.includes(c.state) && !c.ended), names = other.map(c => `${c.check} (${c.state})`).join(', ');
   if (!other.length) return same;
   if (changed.some(p => [...profile.ci.paths, TOOL].some(x => matches(x, p)))) return { ...same, warnings: [differs(`The CI passed, but not here: ${names}. The change alters the CI, so its answer does not count against that`)] };
   const overruled = other.map(c => c.check), errors = found.errors.filter(e => !overruled.includes(e.check));
