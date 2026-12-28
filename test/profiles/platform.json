@@ -74,6 +74,7 @@
   "limits": { "undecided": 3, "failedAttempts": 2 },
   "rules": { "read": [ "README.md", "plan/architecture.md" ], "stricter": [] },
   "priority": 60,
+  "journeys": "plan/journeys.json",
   "documents": [
     { "kinds": [ "start", "develop" ], "components": [ "core" ], "paths": [ "README.md" ] },
     { "kinds": [ "reference" ], "components": [ "core" ], "paths": [ "docs/reference/**" ] }

@@ -101,9 +101,9 @@ async function who(at, level, author) {
 
 // { value, by }: the answer of a session that counts, and who gave it. `author`: the agent that built, so that another maker is only asked with the owner's yes.
 async function ask(at, { commit, contract, level, author, hidden, signal, run = session.run }) {
-  const chosen = await who(at, level, author), instructions = fs.readFileSync(path.join(__dirname, '..', 'skills', 'review', 'accept.md'), 'utf8').trim(), copy = await productAt(at, commit, signal);
+  const chosen = await who(at, level, author), instructions = fs.readFileSync(path.join(__dirname, '..', 'skills', 'accept.md'), 'utf8').trim(), copy = await productAt(at, commit, signal);
   try {
-    const task = taskOf(instructions, contract, hidden, copy.root), had = { skills: [{ name: 'review/accept', sha256: sha256(instructions) }], packs: [], lessons: [] };
+    const task = taskOf(instructions, contract, hidden, copy.root), had = { skills: [{ name: 'accept', sha256: sha256(instructions) }], packs: [], lessons: [] };
     let said, s;
     for (let n = 1; n <= TRIES; n++) {
       // Again in a new session: one session, one result (AR-11).

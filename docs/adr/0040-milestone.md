@@ -10,7 +10,7 @@
 | `core/offers.js` | `offer`: `waiting`, `accepted`, `returned` or `rejected`; `isDue` | Worked out from journal and decisions. Nothing is stored |
 | `core/milestone-page.js` | `page`, `answer` | The page is made from the record, the plan, the evidence and the reviews, never from what a session says about its own work |
 | `core/objective-branch.js` | `addFirst`: a package at the front of a milestone. `free` and `fix`: the branch of a milestone | Only the controller. A branch that was offered never moves |
-| `skills/review/accept.md` | What the accept session is told | It names no agent |
+| `skills/accept.md` | What the accept session is told | It names no agent. It lies outside the skill `review`, because the record of real sessions belongs to the exact text of that folder |
 
 ## Decisions
 - **Failed checks first.** As long as a check fails, no session is asked: it would only see the same, and it costs a part of the plan.

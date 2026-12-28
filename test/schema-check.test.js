@@ -72,7 +72,7 @@ test('schema check: the schemas have the fields of the specification', () => {
     if (name !== 'profile') assert.deepEqual(Object.keys(properties).sort(), [...fields, ...optional].sort(), name);
   }
   const optional = Object.keys(load('profile').properties).filter(f => !load('profile').required.includes(f));
-  assert.deepEqual(optional.sort(), ['behaviour', 'documents', 'entryPoints', 'impact', 'productPlan']);
+  assert.deepEqual(optional.sort(), ['behaviour', 'documents', 'entryPoints', 'impact', 'journeys', 'productPlan']);
   assert.deepEqual(Object.keys(load('profile').properties.productPlan.properties).sort(), [...Object.keys(example('3.12').productPlan), 'old'].sort());
 });
 

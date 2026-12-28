@@ -9,7 +9,8 @@ const adapters = require('../core/adapters.js');
 const journal = require('../core/journal.js');
 
 const after = (words, name) => words[words.indexOf(name) + 1];
-const OWN = 'Edit(~/.wizzed/bans.json)'; // No session lifts the bans itself (R4-60). What it may not do to the records is in the floor already.
+// No session lifts the bans itself (R4-60), and none reads what it is tested with (E3-08). What it may not do to the records is in the floor already.
+const OWN = ['Edit(~/.wizzed/bans.json)', 'Read(~/.wizzed/records/hidden/**)', 'Read(~/.wizzed/records/milestones/**)', 'Read(~/.wizzed/state/sessions/**)'];
 const alive = id => { try { process.kill(id, 0); return true; } catch { return false; } };
 const until = async (what, limit = 20_000) => { for (const end = Date.now() + limit; Date.now() < end;) { if (what()) return true; await new Promise(r => setTimeout(r, 20)); } return false; };
 
@@ -34,8 +35,8 @@ test('session: rights', async t => {
   await t.test('what is always forbidden, what the user forbids and what the step forbids all count. Nothing else of the user is taken over', () => {
     const floor = adapters.list()[0].manifest.permissionFloor;
     for (const always of ['Read(//**/.env)', 'Edit(~/.wizzed/records/**)', 'Bash(git push --force *)']) assert.ok(floor.includes(always), always);
-    assert.deepEqual(read.settings.permissions.deny, [...floor, 'Read(//secret/**)', 'Bash(git push origin main)', OWN, 'Bash(git push)', 'Bash(git push *)', 'PowerShell(git push)', 'PowerShell(git push *)']);
-    assert.deepEqual(edit.settings.permissions.deny, [...floor, 'Read(//secret/**)', 'Bash(git push origin main)', OWN]);
+    assert.deepEqual(read.settings.permissions.deny, [...floor, 'Read(//secret/**)', 'Bash(git push origin main)', ...OWN, 'Bash(git push)', 'Bash(git push *)', 'PowerShell(git push)', 'PowerShell(git push *)']);
+    assert.deepEqual(edit.settings.permissions.deny, [...floor, 'Read(//secret/**)', 'Bash(git push origin main)', ...OWN]);
     for (const s of [read, edit]) {
       assert.deepEqual([Object.keys(s.settings).sort(), s.settings.permissions.allow], [['autoMemoryEnabled', 'permissions'], undefined]);
       assert.equal(after(s.words, '--setting-sources'), '');

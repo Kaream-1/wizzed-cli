@@ -39,7 +39,7 @@ test('objective: a package that fails together with another is taken out, its ca
   assert.equal(p.show('src/export/two.txt'), 'both');
   assert.deepEqual((await p.look()).moves.map(m => m.kind), ['start', 'integrate', 'integrate', 'take-out', 'integrate']);
   const kinds = p.agent.seen().filter(s => s.kind !== 'usage').map(s => s.kind);
-  assert.deepEqual(kinds.slice(4), ['diagnose', 'session', 'review'], 'the diagnosis comes before the repair');
+  assert.deepEqual(kinds.slice(4), ['diagnose', 'session', 'review', 'accept'], 'the diagnosis comes before the repair, and the last look at the milestone after it');
   assert.match(p.agent.seen('session')[2].input, /Say neither/);
 });
 
