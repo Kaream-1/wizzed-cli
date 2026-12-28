@@ -28,9 +28,10 @@ module.exports = { FAULTS, EXAMPLES, answer };
 if (require.main === module) {
   let text = '';
   process.stdin.on('data', d => { text += d; }).on('end', () => {
-    // "sometimes": a fault only in every second answer, counted in a file.
-    const [fault, count] = process.argv.slice(2), fs = require('fs');
+    // "sometimes": a fault only in every second answer to the same question, counted in a file for each. Questions are asked side by side, so
+    // one count for all of them would leave it to chance which question meets the fault.
+    const [fault, counts] = process.argv.slice(2), fs = require('fs'), asked = JSON.parse(text), count = counts && `${counts}-${asked.question.replace(/\W+/g, '-')}`;
     if (count) fs.appendFileSync(count, '.');
-    console.log(JSON.stringify(answer(JSON.parse(text), count && fs.statSync(count).size % 2 ? undefined : fault)));
+    console.log(JSON.stringify(answer(asked, count && fs.statSync(count).size % 2 ? undefined : fault)));
   });
 }
