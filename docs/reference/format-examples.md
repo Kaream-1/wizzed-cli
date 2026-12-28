@@ -150,3 +150,10 @@ One complete example of each file. `test/schema-check.test.js` compares them wit
   { "id": "k-001", "source": "dependencies", "key": "<weakness> <part> in <list>",
     "severity": "major", "reason": "…", "until": "2027-03-31", "secretReplacedAt": null } ] }
 ```
+
+### Bans of the owner, `bans.json`
+```json
+{ "schemaVersion": 1, "version": 3, "bans": [
+  { "id": "no-force-push", "kind": "command", "words": ["git", "push", "--force"], "why": "…" },
+  { "id": "no-key-files", "kind": "read", "paths": ["**/*.pem"], "why": "…" } ] }
+```

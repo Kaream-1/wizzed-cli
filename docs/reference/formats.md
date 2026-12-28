@@ -357,6 +357,33 @@ In `.wizzed` in the user profile. It holds no secret. Without the file the name 
 | `config.agents.table[].step`, `config.agents.table[].class` | The step: `plan`, `understand`, `build`, `review`, `diagnose` or `accept`. With a class only for changes of this class |
 | `config.agents.table[].agent`, `config.agents.table[].model` | Who does it: the agent, and the model under the name that the agent knows |
 
+## The bans of the owner, `bans.json`
+In `.wizzed` in the user profile, beside the device settings. What no agent may do on this device. It counts only as you accepted it, letter by letter. [How to](../use.md#say-what-no-agent-may-do)
+
+| Field | Meaning |
+|---|---|
+| `bans.schemaVersion` | 1 |
+| `bans.version` | A number that rises with each change |
+| `bans.bans` | The list. It may be empty |
+| `bans.bans[].id` | Name of the ban, once in the file |
+| `bans.bans[].kind` | `command`: may not run. `read`: may not be read. `change`: may not be written or changed |
+| `bans.bans[].words` | Only for `command`: the words with which it begins, one by one. More words behind them are forbidden too. `*` stands for any text |
+| `bans.bans[].paths` | Only for `read` and `change`: whole paths with `/`, beginning with `~/`, `/`, a drive such as `C:/`, or `**/` for any folder. `*` stands for a part of a name, `**` for any folders |
+| `bans.bans[].why` | Why. For people |
+
+### Your yes to the bans
+In `records/bans/`, one file for each yes, written only by `wz profile --bans`. The newest one counts.
+
+| Field | Meaning |
+|---|---|
+| `bans-yes.schemaVersion` | 1 |
+| `bans-yes.version` | The version that was accepted |
+| `bans-yes.sha256` | Checksum of the accepted text |
+| `bans-yes.by` | `owner` |
+| `bans-yes.at` | When |
+| `bans-yes.secondsOnPage` | How long the question was on the screen |
+| `bans-yes.text` | The accepted text itself, so that it can be put back |
+
 ## The answer of every command
 With `--json`.
 
@@ -432,7 +459,7 @@ In `state/journal/<project>/`, one line per entry. It says what `wz` did, not wh
 | `journal.phase` | `intent` before the action, `result` after it, `note` for everything else |
 | `journal.session`, `journal.process` | Who did it |
 | `journal.commit` | The commit it concerns, or `null` |
-| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, what comes next after a [handoff](#handoff), or, with a key that begins with `change@`, why a session was changed. A key that begins with `settings@` says that the person was told about changed settings of Git. For `checkpoint`: its commit, or which ones were removed. For `session-start`: how the session ended, the version of `wz`, and in `had` the skills, packs and lessons of its task. For `activity`: see below. For `objective`: how `wz` moved the branch, from which commit, and why |
+| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, what comes next after a [handoff](#handoff), or, with a key that begins with `change@`, why a session was changed. A key that begins with `settings@` says that the person was told about changed settings of Git. For `checkpoint`: its commit, or which ones were removed. For `session-start`: how the session ended, the version of `wz`, in `bans` the version and checksum of the [bans](#the-bans-of-the-owner-bansjson) that held, and in `had` the skills, packs and lessons of its task. For `activity`: see below. For `objective`: how `wz` moved the branch, from which commit, and why |
 | `journal.usage` | After a session: the [usage reading](#usage-reading). Otherwise `null` |
 
 **What a session did** stands in the note `activity`. What the agent does not report is `unavailable`. No conversation, no output and no command line stands there.

@@ -10,16 +10,17 @@ Everything of Wizzed on a device is in `.wizzed` in the user profile. The projec
 | `app/` | The present release and the one before, each with its runtime | Install again |
 | `bin/` | The start file `wz` | Install again |
 | `engines/` | Outside programs, and their files as fetched | Install again |
-| `records/` | Evidence, that of a CI in `ci/`, reviews, recovery records, handoffs, in `decisions/` what the owner decided, and in `outcomes/` what became of each package | **Cannot be made again,** except `outcomes/`: `wz review --outcomes` works it out from the others and the journal. The final check must run again for each open commit, and the owner must approve each open contract again. `wz state` then no longer knows which commits were accepted |
+| `records/` | Evidence, that of a CI in `ci/`, reviews, recovery records, handoffs, in `decisions/` what the owner decided, in `bans/` their yes to the bans, and in `outcomes/` what became of each package | **Cannot be made again,** except `outcomes/`: `wz review --outcomes` works it out from the others and the journal. The final check must run again for each open commit, and the owner must approve each open contract again. `wz state` then no longer knows which commits were accepted |
 | `state/` | Claims and journal; in `pending-claims/` claims without a clear answer, in `sights/` since when a claim of another holder is unchanged; in `weaknesses/` the fetched data on known weaknesses; in `parts/` what registries said about parts, for a day; in `impact/` what the impact engine knows about each worktree; in `sessions/` the task and the output of each session of an agent, with complete command lines, for 30 days; in `runs/` which run works now | Claims are gone, the history of actions too. Git and evidence still give most of the state. The data is fetched or built again |
 | `logs/` | Output of checks, for 30 days | Nothing to do |
 | `worktrees/` | Clean copies while a check runs. In `runs/` the worktrees of packages that agents build | In `runs/`: files that are not committed are lost. Commits are in the repository of the project |
 | `coordination/` | What Git sends to and fetches from the coordination repository | It is made again |
 | `config.json` | Settings of this device | Write it again |
+| `bans.json` | What no agent may do on this device | No session starts. `wz profile --bans` in a terminal puts back what you accepted; without `records/bans/` it proposes a first file again |
 
 The repository of a project also holds checkpoints: work of sessions that was not committed, under `refs/wizzed/checkpoint/`. `git for-each-ref refs/wizzed/` lists them. They were not scanned for secrets, and `wz` never pushes them. **`git push --mirror` would.** 14 days after you decided about a package, or merged it, the next `wz run` in the project removes them. If the commits were squashed and there is no decision record, they stay: `git update-ref -d <name>` removes one.
 
-So back up `records/`, `state/`, `worktrees/runs/` and `config.json`. There is no command for that yet.
+So back up `records/`, `state/`, `worktrees/runs/`, `config.json` and `bans.json`. There is no command for that yet.
 
 ## Install, repair, go back
 The installer writes to one place outside `.wizzed`: the start skill, one file `wizzed/SKILL.md` in the folder where an agent on this device looks for skills of all projects. A mark in the file says that it is ours. A skill of the same name that is not ours, or that was changed, stays as it is, and the installer says so.
@@ -70,6 +71,10 @@ Start with `wz doctor`. It changes nothing.
 | `BUDGET_UNREADABLE` | Move the named file out of `state/budget/`. `wz` then counts its share of this week from zero, so lower the share for this week if it was nearly used |
 | `USAGE_UNREADABLE` | Start the agent by hand and look whether it is signed in with its plan. After an update of the agent: `wz doctor` says whether its version was tested |
 | `SESSION_NOT_READY` | Repair the settings file of the agent. `wz` does not start without it, because it could hold something that you forbid |
+| `BANS_MISSING`, `BANS_NOT_ACCEPTED` | `wz profile --bans` in a terminal, and answer |
+| `BANS_CHANGED` | Did you change `bans.json`? Then raise its `version` and type `wz profile --bans`. If not, find out who did. To take the change back, remove the file and type the same command |
+| `BANS_BROKEN` | Repair what the message names. If it is `bans.json`, you can also remove it: `wz profile --bans` puts back what you accepted. If it is a file in `records/bans/`, restore it from a backup |
+| `BAN_NOT_ENFORCED` | Word the ban in another way, or choose another agent for the step |
 | `wz run` was cut off | Start it again with the same package. It goes on where the last one ended, on the same branch |
 | `OUTCOME_OPEN` | Your decision is stored. Repair what the message names, then `wz review --outcomes` |
 | `CHECKPOINT_FAILED` | The work itself lies in the worktree that the run names. Look whether a program holds one of its files, and whether the disk is full |

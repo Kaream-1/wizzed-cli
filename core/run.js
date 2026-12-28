@@ -31,6 +31,7 @@ const { skill } = require('./skill.js');
 const { sha256 } = require('./records.js');
 const terminal = require('./terminal.js');
 const usage = require('./usage.js');
+const bans = require('./bans.js');
 const budget = require('./budget.js');
 const accepted = require('./accepted.js');
 const activity = require('./activity.js');
@@ -122,6 +123,7 @@ async function planOf(at, name) {
   if (begin.returned) Object.assign(last, { next: 'session', stop: { code: 'RETURNED', message: `The owner looked at ${short(begin.returned.commit)} and returned it: ${begin.returned.reason}` } });
   // The package file of the state is the one of the target branch, too.
   const known = begin.state.packages.get(name), packageFile = known.blobs(begin.branch).target, changed = changesOf(begin.state.journals, name, packageFile), facts = await packet.gather(at, name, begin.start, begin.state, { files: branches.leftIn(begin.tree ?? undefined).files });
+  if (last.next === 'session') bans.forSession(choice.adapter, REFUSED); // Asked again when the session starts.
   if (last.next === 'session' && changed > MOST) throw tooLarge(name, changed);
   // What the last holding saved, if the worktree does not show it.
   const holding = { project: profile.project, package: name, claimId: begin.claim?.claimId ?? known.last?.claimId }, saved = last.next === 'session' && holding.claimId ? await checkpoints.offered(root, holding, begin.tree?.path ?? null, begin.start, lastKnown(begin.state.journals)) : null;

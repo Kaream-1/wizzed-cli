@@ -9,6 +9,7 @@ const adapters = require('../core/adapters.js');
 const journal = require('../core/journal.js');
 
 const after = (words, name) => words[words.indexOf(name) + 1];
+const OWN = ['Edit(~/.wizzed/bans.json)', 'Edit(~/.wizzed/records/**)']; // No session lifts the bans itself (R4-60).
 const alive = id => { try { process.kill(id, 0); return true; } catch { return false; } };
 const until = async (what, limit = 20_000) => { for (const end = Date.now() + limit; Date.now() < end;) { if (what()) return true; await new Promise(r => setTimeout(r, 20)); } return false; };
 
@@ -31,8 +32,8 @@ test('session: rights', async t => {
     for (const name of ['Edit', 'Write', 'NotebookEdit', 'Bash', 'PowerShell']) assert.deepEqual([tools(read).includes(name), tools(edit).includes(name)], [false, true], name);
   });
   await t.test('what the user forbids stays forbidden, with what the step forbids. Nothing else of the user is taken over', () => {
-    assert.deepEqual(read.settings.permissions.deny, ['Read(//secret/**)', 'Bash(git push origin main)', 'Bash(git push)', 'Bash(git push *)', 'PowerShell(git push)', 'PowerShell(git push *)']);
-    assert.deepEqual(edit.settings.permissions.deny, ['Read(//secret/**)', 'Bash(git push origin main)']);
+    assert.deepEqual(read.settings.permissions.deny, ['Read(//secret/**)', 'Bash(git push origin main)', ...OWN, 'Bash(git push)', 'Bash(git push *)', 'PowerShell(git push)', 'PowerShell(git push *)']);
+    assert.deepEqual(edit.settings.permissions.deny, ['Read(//secret/**)', 'Bash(git push origin main)', ...OWN]);
     for (const s of [read, edit]) {
       assert.deepEqual([Object.keys(s.settings).sort(), s.settings.permissions.allow], [['autoMemoryEnabled', 'permissions'], undefined]);
       assert.equal(after(s.words, '--setting-sources'), '');

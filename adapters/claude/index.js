@@ -17,16 +17,45 @@ function userRefusals(env) {
   if (!Array.isArray(deny) || deny.some(rule => typeof rule !== 'string')) throw new Error('permissions.deny is not a list of texts');
   return deny;
 }
-const refusalOf = words => ['Bash', 'PowerShell'].flatMap(tool => [`${tool}(${words.join(' ')})`, `${tool}(${words.join(' ')} *)`]);
+
+// One ban of the owner as rules of the program, or the reason why there is none (code.claude.com/docs: permissions). Its deny rules also hold
+// for subagents. A rule ending in " *" covers the bare command only if it has no other "*", so both are always given.
+function forbid({ kind, words, path: place }) {
+  const text = kind === 'command' ? words.join(' ') : place;
+  if (/[()]/.test(text)) return 'a rule of this agent cannot hold a round bracket';
+  if (kind !== 'command' && /[[\]]|\s$/.test(text)) return 'this agent reads a square bracket, and a space at the end of a path, in another way';
+  if (kind !== 'command') return [`${kind === 'read' ? 'Read' : 'Edit'}(${place.startsWith('**/') ? `//${place}` : place.replace(/^([A-Za-z]):\//, (_, drive) => `//${drive.toLowerCase()}/`).replace(/^\/(?!\/)/, '//')})`];
+  if (/:\*$|\\\*/.test(text)) return 'this agent reads ":*" at the end, and "*" after a backslash, in another way';
+  return ['Bash', 'PowerShell'].flatMap(tool => [text, `${text} *`].map(t => `${tool}(${t.replaceAll('\\', '\\\\')})`));
+}
+
+// The way back: which bans stand in the settings of the user. { bans, other }. `other`: rules that a ban of the owner cannot say. `partly` of a
+// ban: the settings hold less than the ban does, for example only one of the two shells, or only the exact text of a command.
+const TOOLS_OF = { Bash: 'command', PowerShell: 'command', Read: 'read', Edit: 'change', Write: 'change', NotebookEdit: 'change' };
+function settingsBans(env) {
+  const bans = [], other = [], deny = userRefusals(env), whole = r => deny.includes(r) || (!r.includes('*') && deny.includes(r.replace(/\)$/, ' *)')));
+  for (const rule of deny) {
+    const [, tool, text] = rule.match(/^(\w+)\(([^()]+)\)$/) ?? [], kind = Object.hasOwn(TOOLS_OF, tool ?? '') ? TOOLS_OF[tool] : null;
+    if (kind === 'command') {
+      const words = text.replace(/(:| )\*$/, '').replaceAll('\\\\', '\\').split(/\s+/).filter(Boolean);
+      if (words.some(w => !/^\*+$/.test(w)) && Array.isArray(forbid({ kind, words }))) { bans.push({ id: rule, kind, words }); continue; }
+    } else if (kind && /^(\/\/|~\/)[^\\]+$/.test(text) && !/(^|\/)\.\.?(\/|$)/.test(text)) {
+      const place = text.replace(/^\/\/(?=\*\*\/)/, '').replace(/^\/\/([A-Za-z])\//, (_, drive) => `${drive.toUpperCase()}:/`).replace(/^\/\//, '/');
+      if (/^(\*\*\/|~\/|\/|[A-Z]:\/)./.test(place) && Array.isArray(forbid({ kind, path: place }))) { bans.push({ id: rule, kind, paths: [place] }); continue; }
+    }
+    other.push(rule);
+  }
+  return { bans: bans.map(b => ({ ...b, partly: !forbid({ ...b, path: b.paths?.[0] }).every(whole) })), other };
+}
 
 // What starts one session: { words, files }. The task is given over standard input, so no shell ever reads it.
-// `folders`: more places that it may read. `rights` is "read" or "edit", `refuse` a list of commands as word lists; `folder` is the session's own and gets `files`.
-function session({ rights, refuse = [], folders = [], model, sessionId, folder, env }) {
+// `folders`: more places that it may read. `rights` is "read" or "edit", `forbidden` a list of rules from `forbid`; `folder` is the session's own and gets `files`.
+function session({ rights, forbidden = [], folders = [], model, sessionId, folder, env }) {
   const file = path.join(folder, 'settings.json');
-  const settings = { autoMemoryEnabled: false, permissions: { deny: [...new Set([...userRefusals(env), ...refuse.flatMap(refusalOf)])], disableBypassPermissionsMode: 'disable' } };
+  const forbids = [...new Set([...userRefusals(env), ...forbidden])], settings = { autoMemoryEnabled: false, permissions: { deny: forbids, disableBypassPermissionsMode: 'disable' } };
   return {
     words: [...manifest.program, ...manifest.headless, ...{ read: manifest.readOnly, edit: manifest.editing }[rights], '--model', model, '--session-id', sessionId, '--settings', file, ...folders.flatMap(f => ['--add-dir', f])],
-    files: { [file]: JSON.stringify(settings, null, 1) },
+    files: { [file]: JSON.stringify(settings, null, 1) }, forbids,
   };
 }
 
@@ -53,6 +82,10 @@ function result(text, { rights, sessionId }) {
   if (init.session_id !== sessionId) return is('failed', 'the program started another session than the one that was asked for');
   const allowed = [...toolsOf({ read: manifest.readOnly, edit: manifest.editing }[rights]), ...ALWAYS], more = (init.tools ?? ['no list of tools']).filter(t => !allowed.includes(t));
   if (more.length) return is('failed', `the session had more rights than it was given: ${more.join(', ')}`);
+  // What was used, also by a subagent: it never gets more rights than its session (R4-60). A call that was refused is no use.
+  const calls = all.flatMap(e => Array.isArray(e.message?.content) ? e.message.content : []), worked = new Set(calls.filter(c => c.type === 'tool_result' && !c.is_error).map(c => c.tool_use_id));
+  const used = [...new Set(calls.filter(c => c.type === 'tool_use' && worked.has(c.id) && !allowed.includes(c.name)).map(c => c.name))];
+  if (used.length) return is('failed', `the session or a subagent of it used a tool that it was not given: ${used.join(', ')}`);
   const rejected = all.some(e => e.type === 'rate_limit_event' && e.rate_limit_info?.status === 'rejected');
   if (!end) return rejected ? is('limit', 'the limit of the plan is reached') : is('unavailable', 'the session ended without a result');
   if (end.subtype === 'success' && end.is_error === false) return is('finished');
@@ -133,4 +166,4 @@ function read(text) {
 const answer = (kind, text) => JSON.stringify({ hookSpecificOutput: kind === 'start' ? { hookEventName: 'SessionStart', additionalContext: text } : { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: text } });
 const early = { settings, read, answer };
 
-module.exports = { session, result, usageQuery, usage, follower, startSkillFolder, early };
+module.exports = { session, forbid, settingsBans, result, usageQuery, usage, follower, startSkillFolder, early };

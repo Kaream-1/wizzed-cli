@@ -2,7 +2,7 @@
 // A project of state-project.js with a remote repository on this computer and the stand-in for an agent, for the tests of `wz run`.
 const fs = require('fs'), path = require('path');
 const { tempFolder, startWz, git } = require('./helpers.js');
-const { fakeAgent } = require('./fake-agent.js');
+const { fakeAgent, acceptBans } = require('./fake-agent.js');
 const { stateProject, NAME } = require('./state-project.js');
 const { SCANNER } = require('./claimed-project.js');
 const terminal = require('../core/terminal.js');
@@ -11,6 +11,7 @@ const journal = require('../core/journal.js');
 // `work`: what the sessions do, see run-session.js. `agent`: more for the plan of the stand-in.
 async function runProject(t, { packages = { 'p-1': {} }, work = [{ files: { 'p-1/a.txt': 'one\n' } }], agent: more = {}, remote = true, change } = {}) {
   const agent = fakeAgent(t), p = await stateProject(t, { packages, change }), bare = path.join(tempFolder(t), 'remote.git');
+  acceptBans(p.home, []);
   if (remote) {
     git(p.home, 'init', '-q', '--bare', '--template=', '-b', 'main', bare);
     git(bare, 'config', 'core.logAllRefUpdates', 'true');
