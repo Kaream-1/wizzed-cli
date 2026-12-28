@@ -12,7 +12,7 @@ A stop is an answer, not an obstacle. Read the message and its hint first: the h
 | `3` | Refused: somebody else holds it, or it is not allowed | Do not try another way to the same thing. Find out who holds it, or tell the owner what needs their yes |
 | `4` | Not ready: something required did not run or is missing | Bring what is missing and repeat. "Not run" is never "passed" |
 | `5` | Failure outside: Git, network, the system, or a fault in `wz`. The result may be unknown | Look what is there with `wz state` before you repeat anything |
-| `6` | A limit is reached | Wait for the time that is named, or tell the owner. No command uses it yet |
+| `6` | A limit is reached | Wait for the time that is named, or tell the owner |
 
 ## Stops and their answers
 
@@ -38,6 +38,8 @@ A stop is an answer, not an obstacle. Read the message and its hint first: the h
 | `OUTSIDE_PACKAGE` | Files were changed that the package does not name. Take them back, or ask the owner for a wider package |
 | `WAITS` | Something outside has to happen first. The package names it. Tell the owner |
 | `NO_PERSON` | Only the owner can do this, at a terminal. Name the line to type |
+| `BUDGET_USED` | The limit of the plan or of the budget is reached. The hint names when it starts again. The work is saved. Only the owner changes the budget |
+| `BUDGET_UNREADABLE`, `NO_BUDGET` | Tell the owner. The message names the file |
 | `USAGE_UNREADABLE` | No session starts while nobody knows how much of the plan is used. Is the agent signed in? |
 | `PUSH_KEPT` | The commits may hold a secret. Tell the owner at once: a real key is exchanged at its maker first |
 | `GIT_SETTINGS_CHANGED`, `HISTORY_CHANGED`, `BRANCH_LEFT` | A session did what it was not allowed to. Nothing was pushed. Show it to the owner before the next run |

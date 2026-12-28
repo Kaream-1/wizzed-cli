@@ -9,6 +9,7 @@ const { clean } = require('./clean-env.js');
 const { choose } = require('./models.js');
 const { controller } = require('./process-tree.js');
 const usage = require('./usage.js');
+const budget = require('./budget.js');
 const journal = require('./journal.js');
 const { version: WIZZED } = require('../package.json');
 
@@ -28,17 +29,19 @@ function planOf(adapter, { rights, refuse, folders, model, sessionId, env }) {
 // folders         more folders that it may read
 // seconds, signal how long at most; ends it early                                 where    { project, claim } for the journal
 // before, set     a usage reading that was just taken; more variables for the session
+// unattended      no person watches: then the device settings must name a budget (core/budget.js)
 // had             { skills, packs, lessons } that its task holds, each a list of { name, version or sha256 }, for the outcome (R12-01)
 // beside          ({ adapter, log, signal }) → { signal, settle, end }: stands beside the session, and can end it early (core/watch.js)
-// Returns { session, agent, model, outcome, reason, ended, answer, refused, subagents, removed, usage: { before, after }, log, … }
+// Returns { session, agent, model, outcome, reason, ended, answer, refused, subagents, removed, usage: { before, after }, budget, log, … }
 async function run(asked) {
   if (!RIGHTS.includes(asked.rights)) throw new WzError(EXIT.wrongUse, 'WRONG_USE', `"${asked.rights}" is not a right of a session. There are: ${RIGHTS.join(', ')}`);
   const choice = asked.choice ?? choose(asked.step, asked.kind ?? null), control = await controller();
   try { return await held(asked, choice, control); } finally { await control.close(); }
 }
 
-async function held({ step, kind = null, task, cwd, rights, refuse = [], folders = [], seconds, signal, where, commit = null, before: reading, set = {}, had = null, beside, env = process.env }, { adapter, model, by }, control) {
-  const before = reading ?? await usage.required(adapter, { env, control }), sessionId = randomUUID();
+async function held({ step, kind = null, task, cwd, rights, refuse = [], folders = [], seconds, signal, where, commit = null, before: given, set = {}, had = null, unattended = false, beside, env = process.env }, { adapter, model, by }, control) {
+  // A person can take long to say yes, and others use the plan meanwhile.
+  const before = given && Date.now() - Date.parse(given.at) < budget.LIMITS.fresh ? given : await usage.required(adapter, { env, control }), sessionId = randomUUID();
   const own = { ...set, WZ_SESSION: sessionId, WZ_AGENT: adapter.id, WZ_MODEL: model, WZ_PROCESS: String(process.pid) };
   const { env: cleaned, removed } = clean(env, { keep: adapter.manifest.environment.keep, set: { ...adapter.manifest.environment.set, ...own } });
   const { words, files, place } = planOf(adapter, { rights, refuse, folders, model, sessionId, env: cleaned });
@@ -47,21 +50,33 @@ async function held({ step, kind = null, task, cwd, rights, refuse = [], folders
 
   const about = { session: sessionId, agent: adapter.id, model, step, class: kind, rights, chosenBy: by, removed, wizzed: WIZZED, had };
   if (adapter.manifest.capabilities.memoryOff?.status !== 'supported') control.warnings.push({ code: 'AGENT_MEMORY', message: `The agent "${adapter.id}" keeps its own memory, and wz cannot switch that off. It may bring something into the session that nobody sees`, hint: null });
-  return journal.around(where, { action: 'session-start', key: sessionId, commit }, async () => {
-    const other = beside?.({ adapter, log: place.log, signal });
-    let end, seen = null;
-    try { end = await control.run(words, { cwd, env: cleaned, input: place.task, log: place.log, errors: place.errors, seconds, signal: other?.signal ?? signal, settle: other?.settle }); } finally { seen = await other?.end() ?? null; }
+  const reserved = await budget.reserve(adapter, before, { step, model, unattended });
+  let after = null, counted = false;
+  // A fault here must not hide how the session ended. The reserve then stays until this wz has ended.
+  const correct = async reading => {
+    counted = true;
+    try { return await budget.settle(adapter, reserved, reading); } catch (e) { control.warnings.push({ code: 'BUDGET_NOT_CORRECTED', message: `What the session used was not written down: ${e.message}`, hint: null }); return null; }
+  };
+  try { return await journal.around(where, { action: 'session-start', key: sessionId, commit }, async () => {
+    const guard = budget.watch(adapter, { signal, env, unattended });
+    let end, over, other, seen = null;
+    try {
+      other = beside?.({ adapter, log: place.log, signal: guard.signal });
+      end = await control.run(words, { cwd, env: cleaned, input: place.task, log: place.log, errors: place.errors, seconds, signal: other?.signal ?? guard.signal, settle: async () => { guard.settle(); await other?.settle(); } });
+    } finally { over = await guard.end(); seen = await other?.end() ?? null; }
     const { session, tokens, model: usedModel, answer, ...said } = adapter.result(fs.readFileSync(place.log, 'utf8'), { rights, sessionId });
-    const after = { ...await usage.read(adapter, { env, control }), session: tokens && { tokens, usd: null } };
-    const done = { ...about, usedModel, ...said, refused: said.refused ?? seen?.said?.refused ?? null, ...endOf(said, end, seconds, seen), ended: end.ended, durationMs: end.durationMs };
-    const exitCode = ['finished', 'changed'].includes(done.outcome) ? EXIT.done : done.outcome === 'limit' || end.ended === 'timeout' ? EXIT.limit : EXIT.outside;
+    after = { ...await usage.read(adapter, { env, control }), session: tokens && { tokens, usd: null } };
+    const done = { ...about, usedModel, ...said, refused: said.refused ?? seen?.said?.refused ?? null, ...endOf(said, end, seconds, seen, over), ended: end.ended, durationMs: end.durationMs };
+    const exitCode = ['finished', 'changed'].includes(done.outcome) ? EXIT.done : done.outcome === 'limit' || done.overBudget || end.ended === 'timeout' ? EXIT.limit : EXIT.outside;
+    const share = await correct(after);
     // The answer of the agent is not written into the journal: it holds no conversation (R4-32).
-    return { ...done, exitCode, answer, seen, usage: { before, after }, log: place.log, warnings: control.warnings, entry: { ...done, usageBefore: before }, spent: after };
-  });
+    return { ...done, exitCode, answer, seen, usage: { before, after }, budget: share, overBudget: over, log: place.log, warnings: control.warnings, entry: { ...done, usageBefore: before, budget: share }, spent: after };
+  }); } finally { if (!counted) await correct(after ?? await usage.read(adapter, { env, control })); }
 }
 
 // A session that was cut off, or whose program failed, did not finish, whatever it said before. "changed" is a planned change of session and no failure (R4-33).
-function endOf(said, end, seconds, seen) {
+function endOf(said, end, seconds, seen, over) {
+  if (end.ended === 'stopped' && over) return { outcome: 'stopped', reason: over.reason, overBudget: true };
   if (end.ended === 'stopped' && seen?.change) return { outcome: 'changed', reason: seen.change };
   if (end.ended === 'timeout') return { outcome: 'stopped', reason: `stopped after ${seconds} seconds` };
   if (end.ended === 'stopped') return { outcome: 'stopped', reason: 'stopped from outside' };

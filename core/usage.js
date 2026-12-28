@@ -6,6 +6,7 @@ const { randomUUID } = require('crypto');
 const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
 const { clean } = require('./clean-env.js');
+const { capture } = require('./process.js');
 const { controller } = require('./process-tree.js');
 const schemaCheck = require('./schema-check.js');
 
@@ -24,13 +25,27 @@ async function ask(adapter, env, limit, control) {
   } finally { for (const file of [given, log, errors]) fs.rmSync(file, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 }
 
+// The same question while a session runs. The controller of that session ends everything that this wz started, so it cannot ask a second time.
+async function askBeside(adapter, env, limit, signal) {
+  const { words, input } = adapter.usageQuery(), cwd = home('state', 'agents', adapter.id), { keep, set } = adapter.manifest.environment;
+  fs.mkdirSync(cwd, { recursive: true });
+  let timer;
+  // Not only the time limit of the start: a program behind a script can outlive the script and keep its output open.
+  const late = new Promise(resolve => { timer = setTimeout(resolve, limit + 1000, { exitCode: null }); });
+  try {
+    const r = await Promise.race([capture(words, { cwd, env: clean(env, { keep, set }).env, input, timeout: limit, signal }), late]);
+    if (r.exitCode === null) return { reason: `the program gave no answer in ${limit / 1000} seconds` };
+    return r.exitCode === 0 ? adapter.usage(r.stdout) : { reason: `the program ended with exit code ${r.exitCode}` };
+  } finally { clearTimeout(timer); }
+}
+
 const unavailable = (source, at, reason) => ({ schemaVersion: 1, status: 'unavailable', reason, windows: [], session: null, source, at });
 
-// `control` is an open controller (core/process-tree.js), so that a session needs only one.
-async function read(adapter, { env = process.env, limit = LIMIT, control } = {}) {
-  const at = new Date().toISOString(), not = reason => unavailable(adapter.id, at, reason), holder = control ?? await controller();
+// `control` is an open controller (core/process-tree.js), so that a session needs only one. `beside`: a signal, for a question while a session runs.
+async function read(adapter, { env = process.env, limit = LIMIT, control, beside } = {}) {
+  const at = new Date().toISOString(), not = reason => unavailable(adapter.id, at, reason), holder = beside ? null : control ?? await controller();
   let said;
-  try { said = await ask(adapter, env, limit, holder); } catch (e) { return not(e.message); } finally { if (!control) await holder.close(); }
+  try { said = await (beside ? askBeside(adapter, env, limit, beside) : ask(adapter, env, limit, holder)); } catch (e) { return not(e.message); } finally { if (!control) await holder?.close(); }
   if (said.reason) return not(said.reason);
   const reading = { ...not(null), status: 'ok', windows: said.windows }, problems = schemaCheck.check(schemaCheck.load('usage'), reading);
   if (problems.length) return not(`the report has another form than expected: ${problems.map(p => `${p.path} ${p.message}`).join(', ')}`);

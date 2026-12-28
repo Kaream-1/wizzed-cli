@@ -69,6 +69,10 @@
     ]
   },
   "session": { "checkpointMinutes": 5, "contextShare": 70, "mostChanges": 3, "keepLogDays": 30, "keepCheckpointDays": 14 },
+  "budget": {
+    "fiveHourPercent": 90, "weeklyPercent": 95, "ownerSharePercent": 30, "readMinutes": 5, "unreadableMinutes": 15,
+    "reserve": { "sessions": 10, "five": { "first": 10, "most": 30 }, "week": { "first": 2, "most": 6 } }
+  },
   "finishedWords": ["done", "finished", "finishes", "complete", "completed", "completes"],
   "tests": {
     "declarations": [
