@@ -73,6 +73,38 @@
    "date": "2026-12-28"
   },
   {
+   "path": "skills/design/SKILL.md",
+   "origin": "own",
+   "thirdParty": [],
+   "compared": [
+    {
+     "name": "superpowers",
+     "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+     "result": "not run",
+     "reason": "`brainstorming` of obra/superpowers, read in full. It talks until the owner picks and has no misuse, failures or way back. The sessions allowed went into the comparison with no skill"
+    },
+    {
+     "name": "agent-skills",
+     "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+     "result": "not run",
+     "reason": "`documentation-and-adrs` of addyosmani/agent-skills, read in full. It records a decision and mostly treats other documents. The same reason"
+    },
+    {
+     "name": "mattpocock",
+     "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+     "result": "not run",
+     "reason": "`codebase-design` of mattpocock/skills, read in full. A vocabulary for the interfaces of modules; it decides no question of a product"
+    }
+   ],
+   "searched": [
+    "obra/superpowers",
+    "addyosmani/agent-skills",
+    "mattpocock/skills"
+   ],
+   "record": "test/skills/design/trials/2026-12-28-third.json",
+   "date": "2026-12-28"
+  },
+  {
    "path": "skills/review/SKILL.md",
    "origin": "own",
    "thirdParty": [],

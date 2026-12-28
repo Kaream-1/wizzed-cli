@@ -50,6 +50,25 @@
       }
     }
   },
+  "design": {
+    "brings": {
+      "outsiders": ["misuse"],
+      "sign-in": ["misuse"],
+      "roles": ["misuse", "attempts"],
+      "uploads": ["misuse"],
+      "payments": ["misuse", "failures"],
+      "personal data": ["misuse"],
+      "several customers": ["attempts"],
+      "messages": ["attempts", "failures"],
+      "background work": ["failures"],
+      "ai actions": ["failures", "examples"],
+      "ai answers": ["examples"],
+      "irreplaceable data": ["failures"]
+    },
+    "attempts": ["read", "change", "delete", "forged message", "repeated message"],
+    "failures": ["fails", "slow", "wrong result", "twice", "wrong order", "gone for good", "too fast"],
+    "sensitive": ["yes", "several"]
+  },
   "models": {
     "plan": "strongest",
     "understand": "middle",
