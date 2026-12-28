@@ -33,6 +33,7 @@
     "usage": { "status": "partial", "note": "With the sign-in of a plan. The maker calls the form of the report experimental" },
     "memoryOff": { "status": "supported" },
     "subagents": { "status": "supported" },
+    "bans": { "status": "partial", "note": "Also in a subagent. A command is judged by its text, and a path only in the tools for files and in commands that the program recognises" },
     "contextReport": { "status": "partial", "note": "The program tells the tokens of each step, and the size of the window only at the end. Until then contextWindow counts" },
     "hooks": { "status": "partial", "note": "Start, compaction and the tools that write files. A change made by a command in the shell is not seen, and a hook that fails stops nothing" }
   }

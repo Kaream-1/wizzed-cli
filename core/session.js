@@ -9,6 +9,7 @@ const { clean } = require('./clean-env.js');
 const { choose } = require('./models.js');
 const { controller } = require('./process-tree.js');
 const usage = require('./usage.js');
+const bans = require('./bans.js');
 const budget = require('./budget.js');
 const journal = require('./journal.js');
 const { version: WIZZED } = require('../package.json');
@@ -18,13 +19,17 @@ const RIGHTS = ['read', 'edit'];
 const placeOf = id => { const folder = home('state', 'sessions', id); return { folder, task: path.join(folder, 'task.txt'), log: path.join(folder, 'output.jsonl'), errors: path.join(folder, 'errors.txt') }; };
 
 const NO_FLOOR = 'PERMISSION_FLOOR_MISSING';
-function planOf(adapter, { rights, refuse, folders, model, sessionId, env }) {
+function planOf(adapter, { rights, forbidden, folders, model, sessionId, env }) {
   // What is forbidden to every session on every device. Without it nothing starts (Spec 02, section 4.2).
   if (!adapter.manifest.permissionFloor?.length) throw new WzError(EXIT.notReady, NO_FLOOR, `The adapter "${adapter.id}" does not say what is always forbidden, so no session starts`, 'Install Wizzed again');
   const place = placeOf(sessionId);
-  try { return { ...adapter.session({ rights, refuse, folders, model, sessionId, folder: place.folder, env }), place }; } catch (e) {
+  let plan;
+  try { plan = adapter.session({ rights, forbidden, folders, model, sessionId, folder: place.folder, env }); } catch (e) {
     throw new WzError(EXIT.notReady, 'SESSION_NOT_READY', `The rights of the session could not be set: ${e.message}`, 'Look at the settings of the agent on this device');
   }
+  const lost = forbidden.filter(rule => !plan.forbids?.includes(rule));
+  if (lost.length) throw new WzError(EXIT.notReady, 'BAN_NOT_ENFORCED', `The adapter for "${adapter.id}" left out ${lost.length} rules of what is forbidden: ${lost.slice(0, 5).join(', ')}`, 'This is a fault in wz. The agent gets no session');
+  return { ...plan, place };
 }
 
 // step, kind      which step, and the class of the change (core/models.js)       task     the text that the session gets
@@ -38,20 +43,20 @@ function planOf(adapter, { rights, refuse, folders, model, sessionId, env }) {
 // Returns { session, agent, model, outcome, reason, ended, answer, refused, subagents, removed, usage: { before, after }, budget, log, … }
 async function run(asked) {
   if (!RIGHTS.includes(asked.rights)) throw new WzError(EXIT.wrongUse, 'WRONG_USE', `"${asked.rights}" is not a right of a session. There are: ${RIGHTS.join(', ')}`);
-  const choice = asked.choice ?? choose(asked.step, asked.kind ?? null), control = await controller();
-  try { return await held(asked, choice, control); } finally { await control.close(); }
+  const choice = asked.choice ?? choose(asked.step, asked.kind ?? null), banned = bans.forSession(choice.adapter, asked.refuse), control = await controller();
+  try { return await held(asked, choice, banned, control); } finally { await control.close(); }
 }
 
-async function held({ step, kind = null, task, cwd, rights, refuse = [], folders = [], seconds, signal, where, commit = null, before: given, set = {}, had = null, unattended = false, beside, env = process.env }, { adapter, model, by }, control) {
+async function held({ step, kind = null, task, cwd, rights, folders = [], seconds, signal, where, commit = null, before: given, set = {}, had = null, unattended = false, beside, env = process.env }, { adapter, model, by }, banned, control) {
   // A person can take long to say yes, and others use the plan meanwhile.
   const before = given && Date.now() - Date.parse(given.at) < budget.LIMITS.fresh ? given : await usage.required(adapter, { env, control }), sessionId = randomUUID();
   const own = { ...set, WZ_SESSION: sessionId, WZ_AGENT: adapter.id, WZ_MODEL: model, WZ_PROCESS: String(process.pid) };
   const { env: cleaned, removed } = clean(env, { keep: adapter.manifest.environment.keep, set: { ...adapter.manifest.environment.set, ...own } });
-  const { words, files, place } = planOf(adapter, { rights, refuse, folders, model, sessionId, env: cleaned });
+  const { words, files, place } = planOf(adapter, { rights, forbidden: banned.rules, folders, model, sessionId, env: cleaned });
   fs.mkdirSync(place.folder, { recursive: true });
   for (const [file, text] of Object.entries({ ...files, [place.task]: task })) fs.writeFileSync(file, text, { mode: 0o600 });
 
-  const about = { session: sessionId, agent: adapter.id, model, step, class: kind, rights, chosenBy: by, removed, wizzed: WIZZED, had };
+  const about = { session: sessionId, agent: adapter.id, model, step, class: kind, rights, chosenBy: by, removed, wizzed: WIZZED, had, bans: { version: banned.version, sha256: banned.sha256 } };
   if (adapter.manifest.capabilities.memoryOff?.status !== 'supported') control.warnings.push({ code: 'AGENT_MEMORY', message: `The agent "${adapter.id}" keeps its own memory, and wz cannot switch that off. It may bring something into the session that nobody sees`, hint: null });
   const reserved = await budget.reserve(adapter, before, { step, model, unattended });
   let after = null, counted = false;

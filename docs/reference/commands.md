@@ -18,6 +18,7 @@
 | `wz profile --pack` | With `--level`: the pack |
 | `wz profile --component` | With `--level`: the component |
 | `wz profile --reason` | With `--level`: what proves the level, or why it falls |
+| `wz profile --bans` | Shows what no agent may do on this device, what each agent makes of it, and what is new or no longer forbidden. At a terminal it asks you for your yes to a new version. Without you it only shows, and ends with 4 while a yes is missing. Needs no project. [How to](../use.md#say-what-no-agent-may-do) |
 | `wz check` | Runs the fast checks that match the changed files, in the worktree. For use while working |
 | `wz check --final` | Runs all required checks in a clean copy of the commit, tries new tests on the old code, looks at the documents, looks for secrets and known weaknesses, and stores evidence. Needs a claim |
 | `wz check --status` | Says whether the latest commit is ready and what is missing. Runs no check. If the profile names a command for the CI, it asks that |

@@ -1,7 +1,7 @@
 'use strict';
 // A project with a ready commit, and a stand-in for the reviewer that answers as the test says. One at a time in a test file.
 const fs = require('fs'), path = require('path');
-const { fakeAgent } = require('./fake-agent.js');
+const { fakeAgent, acceptBans } = require('./fake-agent.js');
 const { claimed, node, SESSION } = require('./claimed-project.js');
 const { filesIn } = require('./helpers.js');
 
@@ -21,6 +21,7 @@ const file = '.wizzed/packages/p-1.json';
 async function reviewable(t, { checks = [node('unit', '')], change, files = {}, criteria, ready = true } = {}) {
   const onTarget = at => { fs.mkdirSync(path.dirname(path.join(at, file)), { recursive: true }); fs.writeFileSync(path.join(at, file), packageFile(criteria)); };
   const agent = fakeAgent(t), project = await claimed(t, checks, { change: (p, at) => { onTarget(at); change?.(p, at); }, files: { 'src.txt': 'new\n', [file]: packageFile(criteria), ...files } });
+  acceptBans(project.home, []);
   const answering = path.join(agent.folder, 'answering.js'), PATH = Object.entries(process.env).find(([k]) => k.toUpperCase() === 'PATH')[1];
   // The answer depends on how many sessions there were. `note` holds what the reviewer saw of its two folders.
   fs.writeFileSync(answering, `const fs = require('fs'), path = require('path');

@@ -3,12 +3,14 @@
 const test = require('node:test'), assert = require('assert');
 const fs = require('fs'), path = require('path');
 const { root, tempFolder, git, wz } = require('./helpers.js');
+const { acceptBans } = require('./fake-agent.js');
 
 const text = fs.readFileSync(path.join(root, 'skills', 'wizzed', 'guide', 'create.md'), 'utf8').replaceAll('\r\n', '\n');
 const example = kind => JSON.parse(text.match(new RegExp(`\`\`\`json ${kind.replace('.', '\\.')}\\n([\\s\\S]*?)\`\`\``))[1]);
 
 test('T3-59 a project made from the examples alone passes the checks that the guide names', t => {
   const home = tempFolder(t), cwd = tempFolder(t);
+  acceptBans(home, []); // As on a device whose owner has looked at them.
   const put = (file, value) => { const place = path.join(cwd, file); fs.mkdirSync(path.dirname(place), { recursive: true }); fs.writeFileSync(place, typeof value === 'string' ? value : `${JSON.stringify(value, null, 1)}\n`); };
   const ask = (...words) => { const r = wz([...words, '--json'], { cwd, home, env: { WZ_SESSION: 'driver', WZ_AGENT: 'some-agent' } }), value = JSON.parse(r.stdout); return { ...value, said: [...value.errors, ...value.warnings].map(e => `${e.code}: ${e.message}`).join('\n') }; };
   const passes = (...words) => { const r = ask(...words); assert.equal(r.exitCode, 0, `${words.join(' ')}\n${r.said}`); return r; };

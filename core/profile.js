@@ -5,6 +5,8 @@ const { isDeepStrictEqual } = require('util');
 const { EXIT, WzError } = require('./envelope.js');
 const { repositoryRoot, targetBranch, fileAt } = require('./git.js');
 const { probe } = require('./needs.js');
+const adapters = require('./adapters.js');
+const bans = require('./bans.js');
 const { controller } = require('./process-tree.js');
 const documents = require('./documents.js');
 const gapsOf = require('./gaps.js');
@@ -77,13 +79,15 @@ function requireDocuments(profile, files, label) {
 const unknownFacts = profile => Object.keys(profile.facts).filter(f => profile.facts[f] === 'unknown');
 
 const profileCommand = {
-  usage: 'wz profile [--check] [--gaps] | --level <0-3> --pack <pack> | --component <component> --reason <text>',
-  summary: 'Shows the profile of the target branch; with --check it also tries every need, names missing kinds of proof and of documentation, and reads the files in the worktree; --gaps names missing packs, traits and tools and shows the levels; --level records a level that the owner decides',
+  usage: 'wz profile [--check] [--gaps] | --bans | --level <0-3> --pack <pack> | --component <component> --reason <text>',
+  summary: 'Shows the profile of the target branch; with --check it also tries every need, names missing kinds of proof and of documentation, and reads the files in the worktree; --gaps names missing packs, traits and tools and shows the levels; --level records a level that the owner decides; --bans shows what no agent may do on this device, and takes the yes of the owner to a new version',
   words: [0, 0],
-  options: { check: { type: 'boolean' }, gaps: { type: 'boolean' }, level: { type: 'string' }, pack: { type: 'string' }, component: { type: 'string' }, reason: { type: 'string' } },
+  options: { check: { type: 'boolean' }, gaps: { type: 'boolean' }, bans: { type: 'boolean' }, level: { type: 'string' }, pack: { type: 'string' }, component: { type: 'string' }, reason: { type: 'string' } },
   async run({ options, cwd }) {
     const { check, gaps, level, pack, component, reason } = options, stray = ['pack', 'component', 'reason'].find(o => options[o] !== undefined);
     const wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
+    if (options.bans && Object.keys(options).some(o => o !== 'bans' && o !== 'json')) throw wrong('--bans stands alone');
+    if (options.bans) return bans.command(adapters.list()); // It belongs to the device, so it needs no project.
     if (level !== undefined && (check || gaps)) throw wrong('--level stands alone');
     if (level === undefined && stray) throw wrong(`--${stray} belongs to --level`);
     const root = await repositoryRoot(cwd), here = draft(root);
