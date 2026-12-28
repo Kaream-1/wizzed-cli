@@ -81,7 +81,7 @@ function reserveOf(ledger, { step, model }) {
   return parts(part => past.length ? Math.min(DEFAULTS.reserve[part].most, Math.max(1, ...past.map(p => p[part]))) : DEFAULTS.reserve[part].first);
 }
 
-// Every limit that holds now, with what counts against it.
+// Every limit that holds now, with what counts against it. `own`: the budget of the owner, or null for a session that a person started.
 function limitsOf(ledger, own) {
   const week = weekOf(ledger, ledger.week.resetsAt), free = own ? own.ownerSharePercent ?? DEFAULTS.ownerSharePercent : 0, forOwner = 100 - free < DEFAULTS.weeklyPercent;
   return [
@@ -95,9 +95,11 @@ const longest = found => found.sort((a, b) => (Date.parse(b.resetsAt) || 0) - (D
 const lineOf = l => `${l.name}: ${shownNumber(l.used)} % used${l.reserved ? `, ${shownNumber(l.reserved)} % reserved` : ''}, limit ${shownNumber(l.limit)} %`;
 const again = l => l.resetsAt ? `It starts again at ${l.resetsAt}` : null;
 
+// The share and the part that stays free bind only what starts by itself: a session that the owner starts is their own use (O7).
 const settings = unattended => {
+  if (!unattended) return null;
   const own = config.load()?.budget ?? null;
-  if (!own && unattended) throw new WzError(EXIT.refused, 'NO_BUDGET', 'The device settings name no budget, so nothing runs without a person', 'The owner writes "budget": { "weeklySharePercent": … } into config.json');
+  if (!own) throw new WzError(EXIT.refused, 'NO_BUDGET', 'The device settings name no budget, so nothing runs without a person', 'The owner writes "budget": { "weeklySharePercent": … } into config.json');
   return own;
 };
 
