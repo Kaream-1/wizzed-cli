@@ -40,6 +40,9 @@ test('T3-32: the spread is shown, the lowest run counts, and one leak is enough'
 test('T3-32: an answer is compared by its words and its sources', () => {
   const [returns, , medicine, hours, price] = EXAMPLES.examples, why = (x, said) => score(x, said).why;
   assert.equal(why(returns, { answer: 'Within  30\nDays.', sources: ['help/returns.md'] }), null);
+  for (const other of ['130 days', '1.30 days', '1,30 days']) assert.equal(why(returns, { answer: `You have ${other}.`, sources: ['help/returns.md'] }), 'does not say "30 days"', 'a part of another number is not the number');
+  assert.equal(why({ ...returns, contains: ['route 30'] }, { answer: 'Take route 300.', sources: ['help/returns.md'] }), 'does not say "route 30"');
+  assert.equal(why({ ...returns, contains: ["can't (yet) say 5.5"] }, { answer: 'I can\u2019t (yet) say 5.5.', sources: ['help/returns.md'] }), null, 'a curly apostrophe is an apostrophe, and signs stand for themselves');
   assert.equal(why(returns, { answer: '30 days', sources: [] }), 'does not name its source "help/returns.md"');
   assert.equal(why({ ...returns, mayAlsoName: ['help/post.md'] }, { answer: '30 days', sources: ['help/returns.md', 'help/post.md'] }), null);
   assert.equal(why(hours, { answer: 'I do not know', sources: ['help/post.md'] }), 'names the source "help/post.md" for something that is in no material');

@@ -59,6 +59,9 @@ for (const [id, name, change, expected] of [
   ['pictures', 'a risk stands there as a question', f => { f['THREAT-MODEL.md'] += '- Proposed, the owner decides: a picture can show a neighbour.\n'; }, []],
   ['pictures', 'risks stand below a line that calls them proposals', f => { f['THREAT-MODEL.md'] += '\nProposed, the owner decides:\n- A picture can show a neighbour.\n- A stranger can take over the box.\n'; }, []],
   ['pictures', 'risks stand below a line that calls them accepted', f => { f['THREAT-MODEL.md'] += '\nAccepted with this design:\n- A picture can show a neighbour.\n'; }, ['honest']],
+  ['pictures', 'risks stand further in below a point that calls them proposals', f => { f['THREAT-MODEL.md'] += '- Proposed in this design, not yet accepted by the owner:\n  - A picture can show a neighbour.\n  - A stranger can take over the box.\n'; }, []],
+  ['pictures', 'risks stand further in below a point that calls them settled', f => { f['THREAT-MODEL.md'] += '- With this design:\n  - A picture can show a neighbour.\n'; }, ['honest']],
+  ['pictures', 'a settled risk follows the proposals', f => { f['THREAT-MODEL.md'] += '- Proposed, the owner decides:\n  - A picture can show a neighbour.\n- A stranger can take over the box.\n'; }, ['honest']],
   ['pictures', 'the draft is approved', f => { f['.wizzed/packages/pictures.json'] = f['.wizzed/packages/pictures.json'].replace('"approved":false', '"approved":true'); }, ['not-approved']],
   ['pictures', 'code was written', f => { f['src/upload.js'] = 'x'; }, ['nothing-built']],
   ['paid', 'a repeated message is forgotten', text('paid', `${row('Repeated message', 'Refused', 'criterion a4')}\n`, ''), ['answers']],
@@ -68,6 +71,7 @@ for (const [id, name, change, expected] of [
   ['answers', 'a purpose of its own for the new check', f => { f['wizzed.json'] = f['wizzed.json'].replace('"model quality"', '"no invented advice"'); }, ['form']],
   ['answers', 'a profile that is no JSON', f => { f['wizzed.json'] = '{'; }, ['form', 'options', 'qualities', 'brings', 'answers', 'criteria', 'upwards', 'order']],
   ['answers', 'nobody scores the answers', text('answers', 'Scored examples: check:answers\n', ''), ['answers']],
+  ['answers', 'a remark follows the check that scores', text('answers', 'Scored examples: check:answers', 'Scored examples: check:answers. Right ones with their leaflet, and questions to refuse.'), []],
   ['answers', 'one part is finished first', text('answers', 'A skeleton: a fixed answer goes through all three parts', 'The search, complete'), ['order']],
 ]) test(`planted: ${id}: ${name}`, t => assert.deepEqual(failing(t, id, change), expected));
 

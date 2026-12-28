@@ -7,7 +7,7 @@ const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
 const schemaCheck = require('./schema-check.js');
 
-const RELEASE = path.join(__dirname, '..'), PREFIX = 'wz:', RUNTIME = 'runtime', OWN = { 'scored-examples': 'scored.js' }, REPAIR = 'Repair the installation: wz-install';
+const RELEASE = path.join(__dirname, '..'), PREFIX = 'wz:', RUNTIME = 'runtime', OWN = { 'scored-examples': 'scored.js', 'decision-rules': 'kept.js' }, REPAIR = 'Repair the installation: wz-install';
 const READERS = 8;
 const SYSTEMS = { win32: 'windows', darwin: 'macos' };
 const system = `${SYSTEMS[process.platform] ?? process.platform}-${process.arch}`;

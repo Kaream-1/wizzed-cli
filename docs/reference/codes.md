@@ -296,6 +296,8 @@ No command moves this branch yet. `wz objective --status` gives the first code a
 |---|---|
 | `ENGINE_MISSING` | An outside program of Wizzed is not installed. Run the installer again |
 | `ENGINE_DAMAGED` | Its files are not those of the release. It is not started. Run the installer again |
+| `RULE_UNREADABLE` | A file with a rule could not be tried, for example because its form is wrong. The message of the engine follows |
+| `GIT_FAILED` | Git could not look for comments that switch a rule off, so the rule counts as not tried |
 | `ENGINE_UNKNOWN` | This release has no engine of this name |
 | `ENGINE_UNSUPPORTED` | The engine has no files for this system |
 | `ENGINE_NOT_INSTALLED` | The installer could not bring an engine. Everything else is installed |

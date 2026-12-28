@@ -24,8 +24,10 @@ function contradictions(file) {
 }
 const parse = (text, label) => schemaCheck.parse('scored-examples', text, label, contradictions);
 
-const even = text => text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ');
-const has = (text, wanted) => [wanted].flat().some(w => even(text).includes(even(w)));
+const even = text => text.normalize('NFKC').toLowerCase().replace(/[\u2018\u2019\u02bc]/g, "'").replace(/\s+/g, ' ');
+// A number has to be the whole number: "130 days" and "1.30 days" do not say "30 days".
+const pattern = w => new RegExp(`${/^\d/.test(w) ? '(?<!\\d[.,]?)' : ''}${w.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&')}${/\d$/.test(w) ? '(?![.,]?\\d)' : ''}`);
+const has = (text, wanted) => [wanted].flat().some(w => pattern(even(w)).test(even(text)));
 
 // The answer of the product: { answer, sources }, or a fault.
 function readAnswer(text) {

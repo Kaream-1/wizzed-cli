@@ -248,5 +248,28 @@
     "releasedOn": "2026-12-10",
     "readOn": "2026-12-27",
     "sums": { "windows-x64": "3d846af75629788b403eb1221210914c709a63de0648879d0d50f9a43fdee39f", "linux-x64": "3d846af75629788b403eb1221210914c709a63de0648879d0d50f9a43fdee39f" }
+  },
+  {
+    "id": "rules",
+    "name": "ast-grep",
+    "version": "0.51.4",
+    "set": "base",
+    "sourceUrl": "https://github.com/ast-grep/ast-grep",
+    "commit": "b4e26d34ab208745f5af446b287c6939d6c59b9c",
+    "mayBePassedOn": true,
+    "licence": "MIT",
+    "licenceFile": "licences/rules.txt",
+    "purpose": "Checks that the code keeps to a decision, by a rule that the project writes",
+    "isolation": "none",
+    "network": false,
+    "files": [
+      { "system": "windows-x64", "url": "https://github.com/ast-grep/ast-grep/releases/download/0.51.4/app-x86_64-pc-windows-msvc.zip", "redirects": [ "release-assets.githubusercontent.com" ], "path": ".", "sha256": "815abb95d923b4468dc5cae419b8e5af337de2622711cff51545539294114295", "bytes": 16909217, "unpack": "zip", "take": { "ast-grep.exe": "ast-grep.exe" }, "part": { "ecosystem": "crates.io", "name": "ast-grep", "version": "0.51.4" } },
+      { "system": "linux-x64", "url": "https://github.com/ast-grep/ast-grep/releases/download/0.51.4/app-x86_64-unknown-linux-musl.zip", "redirects": [ "release-assets.githubusercontent.com" ], "path": ".", "sha256": "10a99323a6318be293dcbc3e4b796a51594153251e0731befe07d6242044b88a", "bytes": 9182314, "unpack": "zip", "take": { "ast-grep": "ast-grep" }, "part": { "ecosystem": "crates.io", "name": "ast-grep", "version": "0.51.4" } }
+    ],
+    "start": { "windows-x64": [ "ast-grep.exe" ], "linux-x64": [ "ast-grep" ] },
+    "test": [ "--version" ],
+    "releasedOn": "2026-12-12",
+    "readOn": "2026-12-28",
+    "sums": { "windows-x64": "750bc848d91c5c67595b1ba29d6ba736b5c1e2b14ef0194a9d875a342cec85c8", "linux-x64": "8afca5e7414c3650c74c37c5b841ca8b1a39eecc11f82ebecd53cabff1d76b71" }
   }
 ] }

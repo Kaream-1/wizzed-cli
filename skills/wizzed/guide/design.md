@@ -20,6 +20,8 @@ Look again: with the second house
 Kept by: check:unit
 Brings: nothing
 ```
+A rule about the form of the code: write it for ast-grep into `rules/<name>.yml`, with a `message` that says what is right, and call it with `"run": ["wz:decision-rules", "rules/<name>.yml"]`. The folder belongs under `classes.protected`.
+
 What it brings asks for tables, each row with `criterion <id>` or `risk: …` under `Becomes`, or for the last two `does not apply: <why>`. `For: <package>` names whose criteria they are. Write all columns and all rows, also those that do not apply.
 - **outsiders, sign-in, roles, uploads, payments, personal data:** `Misuse | What stops it | Becomes`.
 - **roles, several customers, messages:** `Attempt | Expected | Becomes`, with the rows read, change, delete, forged message, repeated message.

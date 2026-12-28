@@ -213,10 +213,10 @@ For: tills
 | `Accepted` | `<quality>, because …`, if the chosen option harms a named quality |
 | `Reversibility` | `trivial`, `moderate`, `hard` or `very hard`, also with a reason behind it |
 | `Way back` | What somebody would do to take it back, in the line or as a list below it |
-| `Kept by` | `check:<id>` of the profile, or `by review only, because …`. The second one needs `Paths`: the files that it is about, separated by commas |
+| `Kept by` | `check:<id>` of the profile, several of them separated by commas, or `by review only, because …`. The second one needs `Paths`: the files that it is about, separated by commas. A remark may follow behind a full stop |
 | `Brings` | `nothing`, or some of: outsiders, sign-in, roles, uploads, payments, personal data, several customers, messages, background work, AI actions, AI answers, irreplaceable data |
 | `For` | The objective or package whose criteria the answers become |
-| `Scored examples` | `check:<id>`, the check that scores the answers of the model |
+| `Scored examples` | `check:<id>`, the check that scores the answers of the model. A remark may follow behind a full stop |
 
 What a design brings asks for tables:
 

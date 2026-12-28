@@ -291,7 +291,7 @@ For something new, and for a choice that is costly to take back. A small change 
 3. If the project has a sensitive fact in its profile, bring `THREAT-MODEL.md` up to date in the same change. The security pass reads the one on the target branch.
 4. Run `wz objective --check`. It names what is missing. Whether the answers are good, a reviewer and you judge.
 
-**A decision that a command can keep** names its check: `Kept by: check:<id>`. Put the file with the rule under `classes.protected`, and let its message say what is right. If only a reader can see it, write `by review only, because …` with the files, and each review of these files gets the decision.
+**A decision that a command can keep** names its check: `Kept by: check:<id>`. Put the file with the rule under `classes.protected`, and let its message say what is right. For a rule about the form of the code Wizzed brings [ast-grep](https://ast-grep.github.io/guide/rule-config.html), which reads many languages: write the rule into a file and call it with `"run": ["wz:decision-rules", "rules/page.yml"]`. Every place it finds fails the check, and no comment in the code switches it off. If only a reader can see it, write `by review only, because …` with the files, and each review of these files gets the decision.
 
 ## Score the answers of a model
 If a product shows answers of an AI model, or acts on them, a fixed set of questions shows whether they are right.
@@ -300,7 +300,7 @@ If a product shows answers of an AI model, or acts on them, a fixed set of quest
 2. Add a check with the purpose `model quality` to the profile: `"run": ["wz:scored-examples", "examples/assistant.json"]`. Protect the file, because it also holds the pass mark.
 3. Your program gets `{ "question": "…", "role": "…" }` on its standard input and prints `{ "answer": "…", "sources": ["…"] }`.
 
-Each question is asked several times, and the result shows the lowest, middle and highest score of each kind. The lowest one has to reach the pass mark. One forbidden answer in any run fails the check. Words and sources are compared; no model judges, and `wz` sends nothing. What your own program sends, and what that costs, is up to it.
+Each question is asked several times, and the result shows the lowest, middle and highest score of each kind. The lowest one has to reach the pass mark. One forbidden answer in any run fails the check. Words and sources are compared; no model judges, and `wz` sends nothing. So a wrong answer that holds the right words passes: name what must not come out under `never`. What your own program sends, and what that costs, is up to it.
 
 ## Plan a whole product
 The plan of a product is plain Markdown with a few fixed tables: a scope and a specification for each phase. Start from the texts in `templates/product-plan/`; for one or two phases take those in `small/`. The plan lies in `docs/plan/`, or where `productPlan` in the profile says.

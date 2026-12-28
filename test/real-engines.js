@@ -1,8 +1,8 @@
 'use strict';
-// The real engines for T2-11, T2-12, T2-31, T2-38, T2-40, T2-41 and T6-04 to T6-30. WZ_TEST_ENGINES names a folder with their files; without it those tests are left out.
+// The real engines for T2-11, T2-12, T2-31, T2-38, T2-40, T2-41, T3-31 and T6-04 to T6-30. WZ_TEST_ENGINES names a folder with their files; without it those tests are left out.
 //   node test/real-engines.js <folder>     fetches the files into it, as the installer does, and checks them
 const fs = require('fs'), os = require('os'), path = require('path');
-const IDS = ['secrets', 'weaknesses', 'workflows', 'impact', 'browser', 'desktop', 'design-file'], folder = process.env.WZ_TEST_ENGINES;
+const IDS = ['secrets', 'weaknesses', 'workflows', 'impact', 'browser', 'desktop', 'design-file', 'rules'], folder = process.env.WZ_TEST_ENGINES;
 
 if (require.main === module) {
   // The files that an installation keeps lie in the home folder; here another folder takes its place.

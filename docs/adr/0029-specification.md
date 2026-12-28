@@ -6,7 +6,7 @@
 | Part | Offers | Rule |
 |---|---|---|
 | `core/behaviour.js` | `readChange` reads the specification of a change, `readArea` one area of the description, `apply` works out the description after a change, `missing` says what it lacks, `checks` gives the final check `wz.behaviour` | The only place that reads these two texts. The packet, the check of drafts and the cases of the skill use it |
-| `core/qualities.js` | `ofPlan` reads the strengths of a product plan, `newComponents` says what a contract brings, `readRecord` and `judge` look at a record that compares options | `design` (WP3.04) writes such records and added more lines to the form: [0033](0033-design.md) |
+| `core/qualities.js` | `ofPlan` reads the strengths of a product plan, `newComponents` says what a contract brings, `readRecord` and `judge` look at a record that compares options | `design` (WP3.04) writes such records and added more lines to the form: [0036](0036-design.md) |
 | `core/drafts.js` | `look(at)` → `{ packages, specifications, errors, warnings }` for what is new or changed against the target branch | `wz objective --check` shows it. It never says that something is approved |
 | `unsourced(line)` of `core/product-plan-check.js` | The first number of a line without a source, or `null` | The product plan and a specification use the same rule |
 

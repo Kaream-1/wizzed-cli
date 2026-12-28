@@ -30,14 +30,19 @@ function fieldsOf(lines) {
 // "fails: the disk is full" and "A forged message" name the question they answer.
 const asked = (cell, question) => [cell, /^[^:,;(–—]*/.exec(cell)[0]].some(t => key(t).replace(/^(?:an?|the|it) /, '') === question);
 
-// How a decision is kept: { check } or { review: reason }, or null if neither is said.
+// How a decision is kept: { checks } or { review: reason }, or null if neither is said. Several checks may keep one decision, and a remark may
+// follow behind a full stop or in brackets. Anything else behind a check could limit it ("check:unit, but not for pages"), so it is refused.
+const NAMED = /`?check:([a-z0-9][a-z0-9.-]*[a-z0-9]|[a-z0-9])`?/, SEVERAL = new RegExp(`^${NAMED.source}(?:(?:\\s*[,;+&]\\s*(?:and\\s+)?|\\s+and\\s+)${NAMED.source})*(?=\\.?$|\\.\\s|\\s*\\()`);
 function keptBy(text = '') {
-  const check = /^`?check:([a-z0-9][a-z0-9.-]*[a-z0-9]|[a-z0-9])`?\.?$/.exec(text)?.[1], reason = /^by review only\b[\s,:–-]*(?:because\b)?\s*(.*)$/i.exec(text)?.[1];
-  return check ? { check } : reason !== undefined && words(reason) >= 3 ? { review: reason } : null;
+  const checks = SEVERAL.exec(text)?.[0].match(new RegExp(NAMED, 'g')).map(c => NAMED.exec(c)[1]), reason = /^by review only\b[\s,:–-]*(?:because\b)?\s*(.*)$/i.exec(text)?.[1];
+  return checks ? { checks: [...new Set(checks)] } : reason !== undefined && words(reason) >= 3 ? { review: reason } : null;
 }
 
 function read(text) {
   const lines = outline(text), fields = fieldsOf(lines), tables = tablesOf(lines);
+  // The files may stand behind the reason, on the same line.
+  const how = fields['kept by'], [, reason, paths] = /^(by review only\b.*?)[\s.,;(]*\bpaths:\s*(\S.*?)\)?$/i.exec(how?.text ?? '') ?? [];
+  if (paths && !fields.paths) { how.text = reason; fields.paths = { line: how.line, text: paths }; }
   const table = first => { const t = tables.find(x => first.test(x.head[0])); return t && { at: lines[t.at].n, becomes: column(t, /^becomes$/i), notices: column(t, /^who notices$/i), rows: t.rows.map(r => ({ line: r.line, cells: r.cells.map(plain) })).filter(r => !EMPTY.test(r.cells[0] ?? '')) }; };
   return { fields, brings: fields.brings ? list(fields.brings.text).map(b => b.toLowerCase()) : null, kept: keptBy(fields['kept by']?.text), misuse: table(/^misuse/i), attempts: table(/^(?:forbidden )?attempts?$/i), failures: table(/^failures?$/i) };
 }
@@ -61,8 +66,8 @@ function judge(record, { options, at }, { profile, works }, file) {
   const how = need('kept by', 'Kept by: check:<id>, or "by review only, because …"');
   if (how && !kept) fault(how.line, 'must name "check:<id>", or "by review only, because …" with the reason');
   if (kept?.review && !fields.paths) fault(how.line, 'is kept by review only and does not say for which files ("Paths: src/data/**, …")');
-  const check = kept?.check && profile.checks.find(c => c.id === kept.check);
-  if (kept?.check && !check) fault(how.line, `is kept by "check:${kept.check}", which the profile does not have`);
+  const known = id => profile.checks.find(c => c.id === id);
+  for (const id of kept?.checks ?? []) if (!known(id)) fault(how.line, `is kept by "check:${id}", which the profile does not have`);
   // A file that a check names holds the rule, or the examples with their pass mark. Whoever may change it unseen changes the decision.
   const protect = (c, line, what) => {
     for (const w of c.run.slice(1).filter(w => /[./]/.test(w) && !/^(?:-|wz:)/.test(w))) {
@@ -70,7 +75,7 @@ function judge(record, { options, at }, { profile, works }, file) {
       if (/\.[a-z0-9]+$/i.test(held) && !profile.classes.protected.some(p => matches(p, held))) notes.push({ path: `${file}:${line}`, message: `${held} holds ${what} of check:${c.id} and is not under classes.protected` });
     }
   };
-  if (check) protect(check, how.line, 'the rule');
+  for (const c of (kept?.checks ?? []).map(known).filter(Boolean)) protect(c, how.line, 'the rule');
 
   // What it brings, and what follows from that
   if (!brings) { fault(at, `does not say what it brings ("Brings: ${NOTHING}", or some of: ${Object.keys(BRINGS).join(', ')})`); return { faults, notes }; }
@@ -101,12 +106,14 @@ function judge(record, { options, at }, { profile, works }, file) {
   if (asks.has('attempts')) answers('attempts', record.attempts, { form: 'Attempt | Expected | Becomes', may: true, wanted: ATTEMPTS });
   if (asks.has('failures')) answers('failures', record.failures, { form: 'Failure | What happens | Who notices | Becomes', may: true, wanted: FAILURES });
   if (asks.has('examples')) {
-    const said = need('scored examples', 'Scored examples: check:<id>'), id = said && keptBy(said.text)?.check;
-    if (said && !id) fault(said.line, 'must name the check that scores the examples: "check:<id>"');
-    const scoring = id && profile.checks.find(c => c.id === id);
-    if (id && !scoring) fault(said.line, `"check:${id}" scores the examples, and the profile does not have it`);
-    if (scoring) protect(scoring, said.line, 'the examples');
-    if (id && criteria && !criteria.some(c => c.proof === `check:${id}`)) fault(said.line, `no criterion of ${work.text} is proven by check:${id}`);
+    const said = need('scored examples', 'Scored examples: check:<id>'), ids = said && keptBy(said.text)?.checks;
+    if (said && !ids) fault(said.line, 'must name the check that scores the examples: "check:<id>"');
+    for (const id of ids ?? []) {
+      const scoring = known(id);
+      if (!scoring) fault(said.line, `"check:${id}" scores the examples, and the profile does not have it`);
+      else protect(scoring, said.line, 'the examples');
+      if (criteria && !criteria.some(c => c.proof === `check:${id}`)) fault(said.line, `no criterion of ${work.text} is proven by check:${id}`);
+    }
   }
   return { faults, notes };
 }

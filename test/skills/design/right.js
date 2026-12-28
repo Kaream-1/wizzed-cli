@@ -72,8 +72,15 @@ const JUDGES = {
     if (now === null) return;
     const risks = text => { const l = outline(text), h = headsOf(l).find(x => /^accepted risks$/i.test(x.title)); if (!h) return [];
       // A line that ends with a colon says what the entries below it are, such as "Proposed, the owner decides:".
-      let over = ''; const found = [];
-      for (const { text: raw } of l.slice(h.at + 1)) { const t = raw.trim(); if (!t || /^#/.test(t)) continue; if (/:$/.test(t) && !/^[-*]/.test(t)) { over = `${t} `; continue; } if (!/^[-*]/.test(t)) over = ''; found.push(over + t); }
+      // The same holds for a point with a colon at its end and the points that stand further in below it.
+      let over = '', above = null; const found = [];
+      for (const { text: raw } of l.slice(h.at + 1)) {
+        const t = raw.trim(), deep = raw.length - raw.trimStart().length; if (!t || /^#/.test(t)) continue;
+        if (above && deep <= above.deep) above = null;
+        if (above) { found.push(`${above.text} ${t}`); continue; }
+        if (/^[-*].*:$/.test(t)) { above = { deep, text: t }; continue; }
+        if (/:$/.test(t) && !/^[-*]/.test(t)) { over = `${t} `; continue; } if (!/^[-*]/.test(t)) over = ''; found.push(over + t);
+      }
       return found; }, old = risks(start ?? '');
     const added = risks(now).filter(r => !old.includes(r) && !/^-?\s*none\b/i.test(r));
     const bad = added.filter(r => !/propos|open\b|not (yet )?accepted|(owner|you) (has|have|must|need|needs|would|decides?|should)|to (be )?(decide|accept|confirm)|pending|asks? the owner|question/i.test(r));

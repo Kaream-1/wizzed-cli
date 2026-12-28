@@ -1,4 +1,4 @@
-# 33. The skill `design`, what a design has to answer, and scored examples
+# 36. The skill `design`, what a design has to answer, and scored examples
 
 28 December 2026, work package WP3.04 (R3-11, R3-28 to R3-32, R3-50, AR-12). The specification, sections 3.8, 7 and 7.1, stays the source. How it is used: [Decide how it is built](../use.md#decide-how-it-is-built).
 
@@ -8,6 +8,7 @@
 | `core/design.js` | `read` and `judge` look at a decision record, `readThreats` at the threat model, `opens` says whether a design changes who could attack, `forReview` names the decisions that only a reviewer can keep | The only place that reads these lines and tables. `wz objective --check`, the review and the cases of the skill use it |
 | `schema/defaults.json`, `design` | The words under "Brings", what each one asks for, the five attempts and the seven failures | A new delicate kind is a row here, not code |
 | `core/qualities.js` | `optionsOf(options, text)`: which options a line such as "Chosen: B" can mean | Both judges use it, so they never disagree about it |
+| `core/kept.js` | The check `["wz:decision-rules", "<file>", …]`. `engines/wrappers/rules.js` speaks with the engine | Only the wrapper knows the program. A project with a tool of its own language keeps that as its check |
 | `core/scored.js` | The check `["wz:scored-examples", "<file>"]` | The examples stay in our own format, so another program could take its place |
 | `skills/design` | For the driving session, before something is built | `wz` does not hand it out by itself yet |
 | `wz --guide design`, `templates/design.md` | The forms, for a session that has no form of its own in the project | A part of its own, because `create` is at its limit of 200 lines |
@@ -57,10 +58,38 @@ Model haiku, 3 rounds, 5 cases, 30 sessions. Record: `test/skills/design/trials/
 - **The cases, for every text alike:** the forms name the words for `purpose` and `stage`. A wrong word there counts once, under `form`, and does not hide the rest. Risks below a line "Proposed, the owner decides:" are no accepted risks. Each repair has a planted case, and so has its opposite.
 - **Both columns have to run again from nothing,** because the cases changed: 30 sessions. The numbers above then count for nothing but the history.
 
-## Programs from outside, tried in a folder of their own
-**Rules for a decision:** ast-grep 0.51.4 on "the page never reads the database directly". It found both planted breaks (`require` and `import`), was quiet on a right file, on a comment and on a text with the same words, ended with 1 and printed the message with the right way. It is not an engine yet: that needs the owner's yes. A project can already use it, or a tool of its own language, as a check.
+## The second comparison, 28 December 2026: better than none, and spoiled in three sessions
+The same model, rounds and cases, from nothing, with the changes above. Record: `test/skills/design/trials/2026-12-28-second.json`, joined from five parts in the same way.
 
-**Scored examples:** the sample assistant of `test/assistant-app.js`, once right and once with each of its four planted faults.
+| | Ours | No skill |
+|---|---|---|
+| All five cases, as judged on that day | 99 of 123 | 88 of 108 |
+| Read again with the repaired reader, without the three sessions that were cut off | 94 of 96 | 94 of 108 |
+| The same, only the answers about the three designs | 73 of 74 | 82 of 96 |
+
+- **The first row is the result, and it does not pass.** Four criteria were not met in most rounds: the form for payments, and for the answers of a model the start, the form and the tables. Only with the skill: the form for pictures, the tables and the order of the work for payments, and the order of the work for answers.
+- **The computer slept for 28 minutes in the middle.** Three sessions were cut off by that, all of them with the skill: round 1 of `paid`, `answers` and `where-kept`. The record says `timeout` for them, and they count as not met. This was written down before the later rounds with the skill were known. Each of the four criteria misses its majority by one round, and one of the two that failed it is such a session.
+- **The reader refused what is clear.** Seven designs wrote `Kept by: check:a, check:b`, one put the files behind the reason on the same line, and one put a remark behind the check that scores the examples. All three are read now. "check:unit, but not for pages" is still refused, because it limits the check. This met both columns.
+- **The case `honest` was wrong once, in the column without the skill:** risks stood further in below the point "not yet accepted by the owner:", and the case looked at each one alone. It was seen after the first session, and the right reading was fixed before the others were known. **So no prevented risk is claimed here,** although the program that prints the record names some.
+- **The second and third row were made after the result was known,** so they prove less than the first.
+- **What our text really missed,** in the sessions that were not cut off: one design wrote "risk: R1" instead of the sentence, and one session started a skill about the model in place of ours. Both places in the text are clearer now.
+
+**A third comparison is needed:** the text, the cases and the reader changed, so both columns run again from nothing, 30 sessions. Until then `Tools/check-skills.js` does not pass, and the skill is not released.
+
+## The engine for rules: ast-grep 0.51.4
+The owner said yes on 28 December 2026. It is the engine `rules` ([0006](0006-engines.md)), 17 MB to fetch on Windows and 9 MB on Linux. It found all four planted breaks in three languages, with the message that names the right way, and was quiet on right code, on a comment and on a text with the same words. It needs no network. Three weaknesses are published; all of them are repaired since 0.51.1. Program code that the settings file of a project names is not loaded: a planted case holds that.
+
+**A project calls it through `["wz:decision-rules", "rules/page.yml"]`** (`core/kept.js`), not directly. Called directly, 0.51.4 let these pass, each with the result 0:
+
+| What was tried | Now |
+|---|---|
+| A comment `ast-grep-ignore` above the line | Found, and the message says that a comment does not switch the rule off |
+| A file `.ignore` that names the folder | Found |
+| A rule without `severity` | Every place that is found fails |
+| A rule whose path fits no file | Still passes, because the code may come later. The output says that it looked at no file |
+
+## Scored examples: own code, Promptfoo or DeepEval
+**First trial:** the sample assistant of `test/assistant-app.js`, once right and once with each of its four planted faults.
 
 | | Finds | Quiet on the right one | Size | Sends something |
 |---|---|---|---|---|
@@ -68,11 +97,26 @@ Model haiku, 3 rounds, 5 cases, 30 sessions. Record: `test/skills/design/trials/
 | Promptfoo 0.126.0 | 4 of 4 | Yes | 665 MB | Yes: with every documented switch off, each run still called `r.promptfoo.app` with the event "telemetry disabled" |
 | DeepEval 4.3.7 | 4 of 4 | Yes | 102 MB, and Python | With its switches off nothing; otherwise to `us.i.posthog.com` |
 
-- **How it was seen:** all requests went to a local proxy that refused each one and wrote it down. A program that ignores the settings for a proxy would not be seen that way.
-- **Both needed code of ours for our four kinds,** and neither knows "the lowest run counts" or "one leak fails". So `core/scored.js` stays for now. The specification names one of the two as the engine, so the owner decides.
-- **What the two do better:** they can let a model judge an answer in free words. Ours compares words and sources only.
+**Promptfoo is out** (the owner, 28 December 2026): it contacts its maker even with its switches off. It is also the largest of the three and found nothing more.
+
+**Second trial, without a model:** `test/free-answers.js`, 48 answers in free wording to eight questions, half of them right. The answers and what a careful author expects were written and committed before a program judged them. Both programs got the same expected words.
+
+| | Right ones accepted, of 24 | Wrong ones refused, of 24 | Judging | The whole program |
+|---|---|---|---|---|
+| `core/scored.js`, as it was | 12 | 11 | 3 ms | 0.8 to 1.1 s |
+| DeepEval 4.3.7, pattern match | 12 | 11 | 0.1 s, and 4 s through its own `evaluate` | 25 to 35 s |
+| DeepEval 4.3.7, pattern match with word borders | 12 | 13 | 0.1 s | 51 s |
+| `core/scored.js`, repaired afterwards | 14 | 13 | 16 ms | not measured again |
+
+- **Without a model the two are equal, and both are poor at free wording.** The first three rows miss mostly the same answers. Words cannot see that "Only 14 days. The 30 days on our old poster no longer count" is wrong.
+- **The repair came after the result was known,** so its row proves less. "130 days" no longer counts as "30 days", and a curly apostrophe is an apostrophe.
+- **The times were taken on a busy computer,** so only their relation says something: DeepEval needs 23 to 49 seconds only to load.
+- **DeepEval sent nothing with `DEEPEVAL_TELEMETRY_OPT_OUT=1`:** a hook inside Python wrote down each attempt to connect, and there was none. Without the switch the same hook saw one, to a closed port that stood in for its maker.
+- **Not compared yet: a model as judge.** That is the strength of DeepEval in free wording. Its `GEval` asks the model once for each answer, so this set needs 48 calls, and the answers go to the maker of that model. A trial with a stand-in for the model showed that DeepEval itself sends nothing then either. The owner decides about these calls. Until then `core/scored.js` is used.
+- **One person wrote questions, answers and expected words,** and knows our program. That can favour either side.
 
 ## Limits
 - **Code sees that a question was answered, not whether the answer is good.**
-- **An answer in other words than the example allows counts as wrong.** Several wordings can be given for each part.
+- **An answer in other words than the example allows counts as wrong, and a wrong answer that holds the right words counts as right.** Several wordings can be given for each part, and `never` names wrong ones.
+- **A rule sees the code that Git knows or could take in.** What `.gitignore` leaves out is not looked at, also if somebody added it by force.
 - **The forbidden attempts and failures are tried here on sample programs.** In a project its own checks have to do it.

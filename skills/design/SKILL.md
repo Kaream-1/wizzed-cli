@@ -1,6 +1,6 @@
 ---
 name: design
-description: Decides how something new or costly to take back is built, before anybody builds it, and writes it down as a decision record with options, a way back, and the criteria that follow from it. Use it whenever somebody asks to design, choose or decide how something is done, for a new product, and for a change that opens a way in for outsiders, or brings sign-in, roles, uploads, payments, personal data, several customers, messages of other systems, background work or answers of an AI model. Not for a small change, not for a question about what is there, and not for writing code.
+description: Decides how something new or costly to take back is built, before anybody builds it, and writes it down as a decision record with options, a way back, and the criteria that follow from it. Use it whenever somebody asks to design, choose or decide how something is done, for a new product, and for a change that opens a way in for outsiders, or brings sign-in, roles, uploads, payments, personal data, several customers, messages of other systems, background work or answers of an AI model. It comes before any skill about one library, service or model, because those say how to use it and not whether. Not for a small change, not for a question about what is there, and not for writing code.
 ---
 # Decide how it is built
 
@@ -52,7 +52,7 @@ Go through this list once and say of each: yes or no. Write down only what this 
 
 **A table is finished when every row of the form is there, once, and every column is filled.** A row that you leave out looks like a question that you forgot.
 
-**Every answer becomes a criterion or a risk.** Write the criterion into the contract or package, with an own id and a proof: one that a command can show, not "is secure". Then name this id in the table. What you do not want to build is `risk: …`, in words that the owner understands. **Only the owner accepts a risk.** Never write it under "Accepted risks" as if they had; if it stands there, then with "proposed, the owner decides". A row that cannot happen here gets `does not apply:` with the reason.
+**Every answer becomes a criterion or a risk.** Write the criterion into the contract or package, with an own id and a proof: one that a command can show, not "is secure". Then name this id in the table. What you do not want to build is `risk: …` with the whole sentence there in the table, in words that the owner understands, and not a number such as "risk: R1". **Only the owner accepts a risk.** Never write it under "Accepted risks" as if they had; if it stands there, then with "proposed, the owner decides". A row that cannot happen here gets `does not apply:` with the reason.
 
 ## 6. The order of the work
 - **Something new:** first a skeleton, alone: the thinnest way through all parts, with a fixed answer, started and tested. Then the contracts between the parts. Only then the parts.
