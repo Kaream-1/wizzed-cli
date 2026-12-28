@@ -3,6 +3,7 @@
 // stored. Nothing here writes. A package waits until everything it needs is finished: integrated into the branch of the same objective, or accepted
 // by the owner and merged into the target branch.
 const accepted = require('./accepted.js');
+const cards = require('./cards.js');
 const { approvals } = require('./approval.js');
 const failure = require('./failure.js');
 const journal = require('./journal.js');
@@ -11,16 +12,21 @@ const objectives = require('./objectives.js');
 const { look } = require('./objective-branch.js');
 const { offer, isDue } = require('./offers.js');
 const planCheck = require('./plan-check.js');
+const same = require('./same-failure.js');
 const { packageFileOf } = require('./planned.js');
+const { count, madeOf } = require('./replan.js');
 const { acceptedMilestones } = require('./product-plan-status.js');
 const { rebuild, short } = require('./state.js');
 const workflow = require('./workflow.js');
 
 // Finishing comes before starting. The kinds of an offer, in this order.
-const ORDER = ['go-on', 'repair', 'integrate', 'new'];
+// `ask` writes a card, `replan` corrects the plan (F5), `pattern` looks for the one cause of three similar failures (AR-05).
+const ORDER = ['pattern', 'ask', 'replan', 'go-on', 'repair', 'integrate', 'new'];
 const DONE = ['integrated', 'merged'];
 // Nothing that wz could do alone opens a package again that stopped for one of these.
-const FOR_THE_OWNER = ['PLAN_FAULT', 'NEEDS_OWNER', 'NEW_DEPENDENCY', 'PACKAGE_TOO_LARGE'];
+const FOR_THE_OWNER = ['PLAN_FAULT', 'NEEDS_OWNER', 'NEW_DEPENDENCY', 'PACKAGE_TOO_LARGE', 'REQUEST'];
+// In an objective these correct the plan. The others are a question for the owner.
+const PLANNED_AGAIN = ['PLAN_FAULT', 'PACKAGE_TOO_LARGE', 'REQUEST'];
 
 // How many packages wait behind this one, one after the other: the longest chain that needs it.
 function chains(members) {
@@ -36,7 +42,7 @@ function chains(members) {
   return new Map(members.map(m => [m.package, length(m.package)]));
 }
 
-// { objectives, packages, offered, known, state, stands }
+// { objectives, packages, offered, known, state, stands, patterns, cards }
 //   packages   [{ package, title, objective, milestone, state, step, why, waits, priority, chain }]
 //   offered    those that can go on or start, the first one first: { package, objective, kind }
 async function see(at) {
@@ -46,28 +52,39 @@ async function see(at) {
   const faults = new Map();
   for (const { id, contract, plan, planAt } of known.objectives) if (contract && plan) {
     const interfaces = objectives.interfacesIn(await objectives.atCommit(root, planAt.commit, planAt.ref));
-    faults.set(id, planCheck.check(plan, contract, { profile, interfaces, elsewhere: planCheck.elsewhere(known, id) }));
+    faults.set(id, planCheck.check(plan, contract, { profile, interfaces, grants: known.grants.get(id), elsewhere: planCheck.elsewhere(known, id) }));
   }
   const said = accepted.newest(state.given), landed = new Set(state.arrived.landed.map(l => l.package)), milestones = await acceptedMilestones(at), chain = chains(known.packages);
   const offers = new Map(known.objectives.map(({ id, plan }) => [id, new Map((plan?.milestones ?? []).map(m => [m.id, offer(stands.get(id).entries, state.given, id, m.id)]))]));
-  const seen = { target: at.target, known, state, stands, faults, said, landed, milestones, offers }, packages = known.packages.map(m => stateOf(seen, m, chain.get(m.package))), byName = new Map(packages.map(p => [p.package, p]));
+  const asked = cards.all(profile.project, known.decisions), seen = { target: at.target, cards: asked, known, state, stands, faults, said, landed, milestones, offers }, packages = known.packages.map(m => stateOf(seen, m, chain.get(m.package))), byName = new Map(packages.map(p => [p.package, p]));
 
   for (const p of packages) {
     const needs = known.packages.find(m => m.package === p.package && m.objective === p.objective).value?.needs ?? [];
     p.waits = needs.filter(n => { const q = byName.get(n); return !q || !(q.state === 'merged' || (q.state === 'integrated' && q.objective === p.objective)); });
-    if (p.state !== 'ready') continue;
+    // A corrected plan can give a new need to a package that was begun already.
+    if (p.state !== 'ready' && !(p.objective && ['go-on', 'repair'].includes(p.kind))) continue;
     if (p.waits.length) Object.assign(p, { state: 'waiting', kind: null, why: [`it needs ${p.waits.map(n => `${n} (${byName.get(n)?.state ?? 'unknown'})`).join(', ')}`] });
+  }
+  // Three packages with one failure: nothing of this objective begins or is repaired before its cause is known.
+  const patterns = new Map();
+  for (const o of known.objectives) {
+    const mine = packages.filter(p => p.objective === o.id), found = o.approved && ![...offers.get(o.id).values()].some(x => x?.state === 'rejected') && same.due(state.journals, o.id, new Set(mine.map(p => p.package)));
+    if (!found) continue;
+    patterns.set(o.id, found);
+    for (const p of mine) if (['go-on', 'repair', 'new'].includes(p.kind)) p.kind = null, p.why = [`${found.packages.join(', ')} failed in the same way, and the cause comes first`];
+    const p = mine.findLast(x => found.packages.includes(x.package) && !DONE.includes(x.state)) ?? mine.find(x => found.packages.includes(x.package));
+    p.kind = 'pattern';
   }
   // So many results wait for the owner that nothing of a further milestone begins (profile, limits.undecided). What has begun is finished.
   const undecided = [...offers.values()].flatMap(o => [...o.values()]).filter(o => o?.state === 'waiting').length, limit = profile.limits.undecided;
   const begun = p => offers.get(p.objective)?.get(p.milestone) || packages.some(q => q.objective === p.objective && q.milestone === p.milestone && !['ready', 'waiting'].includes(q.state));
   if (undecided >= limit) for (const p of packages.filter(x => x.kind === 'new' && x.objective && !begun(x))) Object.assign(p, { state: 'waiting', kind: null, why: [`${undecided} ${undecided === 1 ? 'milestone waits' : 'milestones wait'} for your decision, and the profile allows ${limit}`] });
   const offered = packages.filter(p => p.kind).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.priority - a.priority || b.chain - a.chain).map(({ package: name, objective, kind }) => ({ package: name, objective, kind }));
-  return { packages, offered, objectives: known.objectives.map(o => progress(seen, o, packages.filter(p => p.objective === o.id))), known, state, stands };
+  return { packages, offered, objectives: known.objectives.map(o => progress(seen, o, packages.filter(p => p.objective === o.id))), known, state, stands, patterns, cards: asked };
 }
 
 // One package, still without its needs. `kind` is null if it is not offered.
-function stateOf({ target, known, state, stands, faults, said, landed, milestones, offers }, m, chain) {
+function stateOf({ target, cards: asked, known, state, stands, faults, said, landed, milestones, offers }, m, chain) {
   const { package: name, objective: id, value } = m, p = state.packages.get(name), here = id && stands.get(id), there = here?.packages.get(name);
   const milestone = id ? known.objectives.find(o => o.id === id).plan?.milestones.find(x => x.packages.some(q => q.id === name)) : null, flow = workflow.load(there?.state === 'out' ? 'repair' : 'package');
   const answer = (now, kind = null, why = [], results = null) => ({ package: name, title: m.title, objective: id, milestone: milestone?.id ?? null, state: now, kind, step: results && workflow.position(flow, { results })?.step.id || null, why, waits: [], priority: value?.priority ?? 0, chain });
@@ -80,9 +97,9 @@ function stateOf({ target, known, state, stands, faults, said, landed, milestone
   if (!id && about?.decision === 'accept') return answer('accepted', null, ['the owner accepted it, and it is not merged yet']);
   if (p?.living) {
     const gone = state.differences.some(d => d.kind === 'claim_without_session' && d.package === name);
-    if (!gone) return answer('building', null, [`session ${p.living.claim.session} works on it`]);
+    if (!gone) return { ...answer('building', null, [`session ${p.living.claim.session} works on it`]), held: true };
     // A run takes over only what another run left.
-    if (!p.living.claim.session.startsWith('run-')) return answer('building', null, [`session ${p.living.claim.session} holds it, and nobody works there: wz state ${name}`]);
+    if (!p.living.claim.session.startsWith('run-')) return { ...answer('building', null, [`session ${p.living.claim.session} holds it, and nobody works there: wz state ${name}`]), held: true };
   }
 
   if (!m.approved) return answer('proposed', null, m.why);
@@ -95,7 +112,11 @@ function stateOf({ target, known, state, stands, faults, said, landed, milestone
 
   const returned = about?.decision === 'return', entries = p?.last ? entriesOf(state.journals, p.last.claimId) : [], ran = entries.some(e => ['session-start', 'record'].includes(e.action)), last = lastOf(entries);
   const used = failure.history(state.journals, name, id ? packageFileOf(value) : p?.blobs(p.last?.branch ?? '').target ?? null, returned ? Date.parse(about.at) : 0).findLast(f => f.used);
-  if (!returned && (used || FOR_THE_OWNER.includes(last.stop?.code))) return answer('stopped', null, [used ? `it failed too often: ${used.used}` : last.stop.message]);
+  if (!returned && used) return answer('stopped', null, [`it failed too often: ${used.used}`]);
+  if (!returned && FOR_THE_OWNER.includes(last.stop?.code)) {
+    const open = id ? afterStop({ known, state, asked }, m, entries, last.stop) : { kind: null, why: [last.stop.message] };
+    if (open) return { ...answer('stopped', open.kind, open.why), stop: open.stop, card: open.card ?? null };
+  }
   // Work that was taken out counts as proven on its own branch. The newer work begins with the commit that takes the removal back.
   if (there?.state === 'out' && !workAfter(state, p, here)) return answer('repairing', 'repair', [`it was taken out: ${there.why}`], {});
   const started = p?.last && p.at.ref !== target.branch && p.at.commit !== p.last.start;
@@ -103,19 +124,32 @@ function stateOf({ target, known, state, stands, faults, said, landed, milestone
   if (started || p?.living || ran) return answer(last.next === 'check' ? 'checking' : 'building', 'go-on', [returned ? `the owner returned it: ${about.reason}` : last.stop?.message ?? 'its last session ended before it was finished'], last.next === 'check' ? { build: 'passed', cause: 'passed', fix: 'passed' } : {});
   return answer('ready', 'new', [], {});
 }
+// What follows when a package of an objective stopped for something that it cannot solve: { kind, why, stop, card }, or null if the way is open again.
+function afterStop({ known, state, asked }, { package: name, objective: id }, entries, last) {
+  const noted = entries.findLast(e => e.action === 'stop' && e.key === last.code), stop = { ...last, at: noted?.at ?? entries.at(-1).at, about: noted?.result.about ?? null }, { contract, plan } = known.objectives.find(o => o.id === id);
+  if (madeOf(state.journals, id, plan).some(e => e.at > stop.at && e.result.changed.includes(name))) return null;
+  const card = asked.findLast(c => c.objective === id && c.package === name && c.at >= stop.at) ?? null, again = PLANNED_AGAIN.includes(last.code) || (last.code === 'NEW_DEPENDENCY' && contract.mandate.newDependencies === 'refuse');
+  if (!card) return { kind: again ? 'replan' : 'ask', why: [last.message], stop };
+  if (!card.answer) return { kind: null, why: [`${card.id} waits for your answer: ${card.question}`], stop, card };
+  if (card.answer.option === 'stop') return { kind: null, why: [`you said to leave it (${card.id}): ${last.message}`], stop, card };
+  return ['dependency', 'owner'].includes(card.about) ? null : { kind: 'replan', why: [`you answered ${card.id}: ${card.answer.option}`], stop, card };
+}
 // Whether a session took the package up again after it was taken out.
 const workAfter = (state, p, here) => Boolean(p?.last) && entriesOf(state.journals, p.last.claimId)[0]?.at > here.moves.findLast(m => m.kind === 'take-out' && m.package === p.id).at;
 
 
 // How far an objective is. A milestone that is finished here is looked at, and then waits for the owner: core/milestone.js.
-function progress({ faults, stands, offers }, { id, contract, approved, why, plan }, members) {
+function progress({ known, state: { journals }, faults, stands, milestones: ended, offers }, { id, contract, approved, why, plan }, members) {
   const here = stands.get(id), done = members.filter(p => DONE.includes(p.state)).map(p => p.package);
   const milestones = (plan?.milestones ?? []).map(m => ({ id: m.id, title: m.title, detail: m.detail, done: m.packages.filter(p => done.includes(p.id)).length, of: m.packages.length, offer: offers.get(id).get(m.id) }));
   const full = milestones.filter(m => m.detail === 'full' && m.of > 0), is = s => milestones.filter(m => m.offer?.state === s), rejected = is('rejected')[0];
   const ready = full.length > 0 && full.every(m => m.done === m.of), open = milestones.some(m => m.offer?.state === 'returned' && !m.offer.taken);
   const state = !approved ? 'draft' : here.foreign || faults.get(id)?.length ? 'blocked' : !here.started ? 'approved' : rejected ? 'rejected' : open ? 'returned'
     : !ready ? 'running' : full.some(m => isDue(m, m.offer)) ? 'verifying' : is('waiting').length ? 'waiting' : is('accepted').length === milestones.length ? 'accepted' : 'running';
-  return { objective: id, title: contract?.title ?? null, state, why: approved ? [...here.foreign ? [here.foreign.message] : [], ...rejected ? [`the owner rejected ${rejected.id}: ${rejected.offer.decision.reason}`] : [], ...(faults.get(id) ?? []).map(f => f.message), ...plan ? [] : ['it has no plan yet']] : why, done: done.length, of: members.length, milestones };
+  return { objective: id, title: contract?.title ?? null, state, why: approved ? [...here.foreign ? [here.foreign.message] : [], ...rejected ? [`the owner rejected ${rejected.id}: ${rejected.offer.decision.reason}`] : [], ...(faults.get(id) ?? []).map(f => f.message), ...plan ? [] : ['it has no plan yet']] : why, done: done.length, of: members.length, milestones, replans: contract ? replans(count(journals, { id, contract, plan }, known.grants.get(id)), id, ended) : null };
 }
+
+// How often the plan was corrected, and how often that led to a milestone that the owner accepted (AR-07).
+const replans = ({ tried, limit, made }, id, ended) => ({ tried, limit, made: made.length, accepted: made.filter(e => ended.has(`${id} ${e.result.milestone}`)).length });
 
 module.exports = { ORDER, see, workAfter };

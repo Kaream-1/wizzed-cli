@@ -37,8 +37,8 @@ async function act(folder, words) {
   if (words[0] === 'auth') { fs.writeSync(1, plan.signIn?.text ?? JSON.stringify({ ...SIGNED_IN, ...plan.signIn })); process.exitCode = plan.signInExit ?? 0; return; }
   const talks = words.includes('--input-format'), old = words.includes('--resume') ? after('--resume') : null;
   const input = talks ? '' : fs.readFileSync(0, 'utf8'), asked = words.includes('--session-id') ? 'session' : 'usage';
-  // With `auto`, a review, a diagnosis and the acceptance of a milestone are known by their task, and do not count as sessions.
-  const kind = !plan.auto || asked !== 'session' ? asked : input.startsWith('# Accept a milestone') ? 'accept' : input.includes('"asOrdered"') ? 'review' : input.startsWith('Find out why the work package') ? 'diagnose' : 'session', seen = path.join(folder, 'seen');
+  // With `auto`, a review, a diagnosis, a correction of the plan and the acceptance of a milestone are known by their task, and do not count as sessions.
+  const kind = !plan.auto || asked !== 'session' ? asked : input.startsWith('# Accept a milestone') ? 'accept' : input.includes('"asOrdered"') ? 'review' : input.startsWith('Find out why the work package') ? 'diagnose' : input.startsWith('Correct the plan of the objective') ? 'plan' : 'session', seen = path.join(folder, 'seen');
   const number = fs.readdirSync(seen).filter(f => f.endsWith(`${kind}.json`)).length;
   const note = { kind, words, input, env: process.env, cwd: process.cwd(), process: process.pid, settings: kind !== 'usage' ? JSON.parse(fs.readFileSync(after('--settings'), 'utf8')) : null };
   if (old && (plan.deaf || !fs.existsSync(path.join(keptIn(process.env), `${old}.jsonl`)))) { fs.writeFileSync(path.join(folder, 'refused'), old); console.error(`No conversation found with session ID: ${old}`); process.exitCode = 1; return; }
@@ -54,8 +54,8 @@ async function act(folder, words) {
     process.exitCode = more.exit ?? 0;
     return;
   }
-  // `review`, `diagnose` and `accept`: a list of { answer, events, files, crash, halt, told }, one per such session, and the last one counts for all that follow.
-  if (['review', 'diagnose', 'accept'].includes(kind)) return answered(plan[kind]?.[Math.min(number, plan[kind].length - 1)], { kind, input, after, note, folder });
+  // `review`, `diagnose`, `plan` and `accept`: a list of { answer, events, files, crash, halt, told }, one per such session, and the last one counts for all that follow.
+  if (['review', 'diagnose', 'plan', 'accept'].includes(kind)) return answered(plan[kind]?.[Math.min(number, plan[kind].length - 1)], { kind, input, after, note, folder });
   const s = plan.session ?? {}, id = after('--session-id');
   if (s.init !== null && !talks) line(began);
   const own = s.run && require(s.run);

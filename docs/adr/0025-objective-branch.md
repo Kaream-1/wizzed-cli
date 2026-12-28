@@ -52,6 +52,6 @@ The tests ran with Git 2.39 too, so nothing here needs a newer one.
 
 ## Limits
 - **The journal is a file of this device.** On another device the branch counts as started elsewhere. Taking an objective over comes in Phase 4.
-- **Not built here:** decision cards and a new plan after a removal (WP3.06). The branch of a milestone came with WP3.07: [0040](0040-milestone.md).
+- **Not built here:** the branch of a milestone, which came with WP3.07 ([0040](0040-milestone.md)), and decision cards and a corrected plan, which came with WP3.06 ([0042](0042-cards-and-replanning.md)).
 - **The loop, the push of the branch and the way of `wz run` and `wz review` to a package of a plan** came with WP3.05: [0037](0037-scheduler.md).
 - **Only the fast checks run after an integration,** as the specification says. What needs all checks shows at the milestone.

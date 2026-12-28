@@ -3,6 +3,7 @@
 const { test } = require('node:test'), assert = require('assert');
 const fs = require('fs'), path = require('path');
 const { runProject, NAME } = require('./run-project.js');
+const { objectiveRun, P } = require('./objective-run-project.js');
 const { as } = require('./owner.js');
 const { startWz } = require('./helpers.js');
 const message = require('../core/message.js');
@@ -43,4 +44,13 @@ test('TAR-02 a message whose wz ended after sending it: what the output of the s
   assert.deepEqual((await post()).given().map(m => m.text), ['one']);
   for (const [text, why] of [['', 'empty'], ['x'.repeat(4001), 'too long']]) await assert.rejects(message.write(NAME, 'p-1', text), { code: 'WRONG_USE' }, why);
   assert.equal((await message.write(NAME, 'p-1', 'a\u0007b\u001b[31m')).text, 'ab[31m'); assert.ok(p.home);
+});
+
+test('TAR-02 what a card allowed is not built once more, but a message of the owner that waits still gets a session', async t => {
+  const adds = { files: { 'src/export/one.txt': 'one\n', 'src/export/package.json': '{ "dependencies": { "a-part": "1.0.0" } }\n' } };
+  const p = await objectiveRun(t, { list: [{}], work: [adds, { files: { 'src/export/one.txt': 'two\n' } }] });
+  await p.loop(); await p.answer((await p.cards()).open[0].id, 'allow'); await message.write(NAME, P(1), 'Write two into it');
+  const r = p.ok(await p.loop()), seen = p.agent.seen('session');
+  assert.deepEqual([r.data.done, seen.length, p.show('src/export/one.txt').trim()], [1, 2, 'two']);
+  assert.match(seen[1].input, /\nWrite two into it\n/); assert.match(p.show('src/export/package.json'), /a-part/);
 });

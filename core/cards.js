@@ -1,0 +1,72 @@
+'use strict';
+// Decision cards (Spec 03, section 3.5; E3-04): what only the owner can decide, as a question with options. A card is a file of this device and never
+// changes. Its ID comes from what it is about, so the same question is never asked twice. The answer is a decision record that names the card.
+const fs = require('fs'), path = require('path');
+const { EXIT, WzError } = require('./envelope.js');
+const { home } = require('./config.js');
+const { createFile } = require('./files.js');
+const { sumOf } = require('./grants.js');
+const schemaCheck = require('./schema-check.js');
+
+const REASONS = ['requirement', 'money', 'account', 'publication', 'not-undoable', 'outside-mandate'];
+// What each option means for the decision record. "words": the owner has to say something, because the next session needs it.
+const MEANS = { allow: { decision: 'accept' }, 'go-on': { decision: 'accept', words: true }, 'once-more': { decision: 'accept' }, 'another-way': { decision: 'return', words: true }, stop: { decision: 'reject' } };
+const STOP = { id: 'stop', text: 'Leave it', effect: 'Nothing is widened. This work stays where it is, and what needs it waits' };
+const OPTIONS = {
+  plan: [{ id: 'allow', text: 'Allow exactly this', effect: 'The plan changes as shown. The mandate is widened once, for these packages as they stand here' }, { id: 'another-way', text: 'Look for another way', effect: 'A session plans again with your words' }, STOP],
+  requirement: [{ id: 'another-way', text: 'Look for another way', effect: 'A session plans again with your words' }, STOP],
+  dependency: [{ id: 'allow', text: 'Allow these files', effect: 'This package may change them, and no other one' }, { id: 'another-way', text: 'Do without', effect: 'The next session takes the change back and gets your words' }, STOP],
+  owner: [{ id: 'go-on', text: 'It is decided', effect: 'The next session gets your words and goes on' }, STOP],
+  replans: [{ id: 'once-more', text: 'Plan once more', effect: 'One more session may correct the plan. Your words go with it' }, STOP],
+  share: [{ id: 'once-more', text: 'Go on for seven days', effect: 'In the next seven days the objective may use as much again as its mandate allows' }, STOP],
+};
+
+const folder = () => home('state', 'cards'), fileOf = id => path.join(folder(), `${id}.json`);
+const idOf = (...parts) => `card-${sumOf(parts).slice(0, 12)}`;
+
+// Writes a card, or returns the one that is there already. `key`: what it is about, for example the time of a stop.
+function ask({ project, objective, package: name = null, key }, { about, reason, question, recommendation = OPTIONS[about][0].id, proof = [], costOfWaiting, blocks = [], ...more }) {
+  const id = idOf(project, objective, name, about, key);
+  if (fs.existsSync(fileOf(id))) return read(fileOf(id));
+  const text = JSON.stringify({ schemaVersion: 1, id, project, objective, package: name, about, reason, question, recommendation, options: OPTIONS[about], proof, costOfWaiting, withoutAnswer: 'nothing happens', blocks, at: new Date().toISOString(), ...more });
+  const card = schemaCheck.parse('card', text, 'card');
+  fs.mkdirSync(folder(), { recursive: true });
+  createFile(fileOf(id), text);
+  return card;
+}
+const read = file => schemaCheck.parse('card', fs.readFileSync(file, 'utf8'), file);
+
+// All cards of a project, the oldest first, each with `answer`: { option, words, at } or null
+function all(project, decisions) {
+  let names;
+  try { names = fs.readdirSync(folder()); } catch (e) { if (e.code === 'ENOENT') return []; throw e; }
+  const cards = names.filter(n => /^card-[0-9a-f]{12}\.json$/.test(n)).map(n => read(path.join(folder(), n))).filter(c => c.project === project);
+  const said = c => { const d = decisions.findLast(x => x.type === 'mandate' && x.by === 'owner' && x.details.card === c.id); return d ? { option: d.details.option, words: d.reason.trim() || null, at: d.at } : null; };
+  return cards.map(c => ({ ...c, answer: said(c) })).sort((a, b) => a.at < b.at ? -1 : 1);
+}
+
+// The same answer to the same kind of question three times: then the mandate is what should change (section 3.5).
+function habits(cards) {
+  const counted = new Map();
+  for (const c of cards) if (c.answer) { const key = `${c.objective} ${c.about} ${c.answer.option}`; counted.set(key, (counted.get(key) ?? 0) + 1); }
+  return [...counted].filter(([, n]) => n >= 3).map(([key, times]) => { const [objective, about, option] = key.split(' '); return { objective, about, option, times }; });
+}
+
+function text(card) {
+  return [
+    `Card ${card.id}: ${card.objective}${card.package ? `, ${card.package}` : ''} (${card.reason})`, `  ${card.question}`,
+    ...card.proof.map(p => `  - ${p}`),
+    ...card.options.map(o => `  ${o.id}: ${o.text}. ${o.effect}${o.id === card.recommendation ? ' (recommended)' : ''}`),
+    `  While it waits: ${card.costOfWaiting}. Without an answer nothing happens`,
+  ].join('\n');
+}
+
+// The option that the owner chose, or a refusal.
+function chosen(card, option, words) {
+  const wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, `wz objective --answer ${card.id} <${card.options.map(o => o.id).join('|')}> --reason "<your words>"`);
+  if (!card.options.some(o => o.id === option)) throw wrong(`${card.id} has no option "${option ?? ''}"`);
+  if (MEANS[option].words && !words?.trim()) throw wrong(`"${option}" needs your words, because the next session works with them`);
+  return MEANS[option].decision;
+}
+
+module.exports = { REASONS, ask, all, habits, text, chosen };

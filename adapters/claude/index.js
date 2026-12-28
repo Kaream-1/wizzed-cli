@@ -100,7 +100,7 @@ function result(text, { rights, sessionId }) {
   return is('failed', [end.subtype, end.api_error_status].filter(x => x && x !== 'success').join(' ') || 'the program reports an error');
 }
 
-// --- Going on, a word of the owner, and the list of sessions (R4-62, R4-63). Tried with version 2.1.356 (docs/adr/0042).
+// --- Going on, a word of the owner, and the list of sessions (R4-62, R4-63). Tried with version 2.1.356 (docs/adr/0043).
 // `id` comes back in the output as soon as the session has read it.
 const input = (text, id) => `${JSON.stringify({ type: 'user', uuid: id, message: { role: 'user', content: [{ type: 'text', text }] }, parent_tool_use_id: null })}\n`;
 // Whether the session began, and what arrived in it.

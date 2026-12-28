@@ -1,4 +1,4 @@
-# 42. Going on in a session, and a word of the owner
+# 43. Going on in a session, and a word of the owner
 
 28 December 2026, work package WP4.14 (R4-62, R4-63, AR-02). The specification of phase 4 stays the source, sections 5.1, 5.3 and 8. It builds on [0014](0014-adapter.md), [0018](0018-watched-run.md), [0021](0021-checkpoints.md) and [0039](0039-register.md).
 
