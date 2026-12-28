@@ -54,7 +54,7 @@ Windows, 26 December 2026, on a computer where other builders worked at the same
 ## Limits
 - **A decision record is a file on this device.** Every program that runs as the owner can write one, and another device does not see it. The page on which the owner decides comes in Phase 2, the shared record in Phase 4.
 - **`wz state` and `wz claim` do not ask for the approval yet.** What is offered next (R1-10) is told by `core/scheduler.js` since WP3.05 ([0037](0037-scheduler.md)).
-- **The limits that need a running objective are only stored:** `unattended`. `maxReplans` and `newDependencies` are kept since WP3.06 ([0041](0041-cards-and-replanning.md)). The share in `budget` is kept since WP3.05, money is not ([0037](0037-scheduler.md)).
+- **Only stored so far:** `unattended`. `maxReplans` and `newDependencies` are kept since WP3.06 ([0041](0041-cards-and-replanning.md)). The share in `budget` is kept since WP3.05, money is not ([0037](0037-scheduler.md)).
 - **The order of packages (R3-52) is not judged,** apart from a circle. It comes with WP3.11.
 - **`plan.json` still raises the class of a change,** like everything under `.wizzed/`. The exception of section 3.2 is safe only with the controller that alone commits it (WP3.02).
 - **Whether a package that uses an interface contract says so** in `interfaces` is not seen by code. Neither is whether the check of a side really tests the interface.
