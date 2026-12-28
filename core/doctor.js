@@ -11,6 +11,7 @@ const { controller } = require('./process-tree.js');
 const profile = require('./profile.js');
 const agentsInCi = require('./ci-agents.js');
 const adapters = require('./adapters.js');
+const bans = require('./bans.js');
 const startSkill = require('./start-skill.js');
 const { weaknesses } = require('../engines/weaknesses.js');
 const { version } = require('../package.json');
@@ -106,16 +107,16 @@ async function projectState(cwd) {
 
 const doctorCommand = {
   usage: 'wz doctor',
-  summary: 'Looks for faults of the installation and of the project here: engines, their published weaknesses, Git, profile, needs, waiting time for new parts, agents on this device and in the CI. Changes nothing',
+  summary: 'Looks for faults of the installation and of the project here: engines, their published weaknesses, Git, profile, needs, waiting time for new parts, agents on this device and in the CI, bans of the owner. Changes nothing',
   words: [0, 0],
   async run({ cwd }) {
     const sets = engines.installed().sets;
     const [git, states] = [await gitState(cwd), await engineStates(sets)];
-    const weak = await weaknessesOf(states.found), project = await projectState(cwd), ci = await ciState(cwd), agents = await agentStates(cwd), parts = [git, states, weak, project, ci, agents, startSkills()];
+    const weak = await weaknessesOf(states.found), project = await projectState(cwd), ci = await ciState(cwd), agents = await agentStates(cwd), forbidden = bans.report(adapters.list()), parts = [git, states, weak, project, ci, agents, forbidden, startSkills()];
     const errors = parts.flatMap(p => p.errors), onlyUnknown = errors.length > 0 && errors.every(e => e.code === 'WEAKNESSES_UNKNOWN');
     return {
       exitCode: onlyUnknown ? EXIT.notReady : errors.length ? EXIT.problems : EXIT.done, errors, warnings: parts.flatMap(p => p.warnings),
-      data: { version, folder: home(), runtime: process.version, system: engines.system, git: git.version, sets, engines: states.found, project: project.name, agents: agents.found, agentsInCi: ci.agents },
+      data: { version, folder: home(), runtime: process.version, system: engines.system, git: git.version, sets, engines: states.found, project: project.name, agents: agents.found, agentsInCi: ci.agents, bans: forbidden.data },
       text: [`wz ${version}, ${git.version ?? 'no Git'}`, ...states.found.map(e => `${e.state.padEnd(12)}${e.id}  ${e.name} ${e.version}`), ...agents.found.filter(f => f.state !== 'absent').map(agentLine), ...(errors.length ? [] : ['No fault found'])].join('\n'),
     };
   },

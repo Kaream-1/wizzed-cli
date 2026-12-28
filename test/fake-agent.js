@@ -43,6 +43,14 @@ async function act(folder, words) {
   process.exitCode = s.exit ?? 0;
 }
 
+// The owner's bans on the device with this profile, accepted (R4-60). Without them no session starts.
+function acceptBans(home, bans, version = 1) {
+  const real = require('os').homedir, text = JSON.stringify({ schemaVersion: 1, version, bans });
+  fs.mkdirSync(path.join(home, '.wizzed'), { recursive: true }); fs.writeFileSync(path.join(home, '.wizzed', 'bans.json'), text);
+  require('os').homedir = () => home;
+  try { require('../core/bans.js').accept(text, 0); } finally { require('os').homedir = real; }
+}
+
 // The session that reads or diagnoses. Without an entry, a review finds nothing and every criterion is met.
 function answered(one, { kind, input, after, note, folder }) {
   const id = after('--session-id'), passing = () => ({ asOrdered: 'Yes.', wellBuilt: 'Yes.', findings: [], notChecked: [], acceptance: [...input.matchAll(/^- "([^"]+)": /gm)].map(m => ({ id: m[1], visible: false, met: 'yes', why: 'the check passed' })) });
@@ -70,6 +78,7 @@ function fakeAgent(t, plan = {}) {
   const set = env => { for (const n of Object.keys(process.env)) if (!(n in env)) delete process.env[n]; Object.assign(process.env, env); };
   set(own);
   t.after(() => set(before));
+  acceptBans(home, []);
   const be = next => fs.writeFileSync(path.join(folder, 'plan.json'), JSON.stringify(next));
   be(plan);
   // `seen(kind)`: how it was started, in order. `userSettings`: the text of the settings file of the user, or an object.
@@ -82,4 +91,4 @@ function fakeAgent(t, plan = {}) {
   };
 }
 
-if (require.main === module) act(__dirname, process.argv.slice(2)); else module.exports = { fakeAgent, REPORT };
+if (require.main === module) act(__dirname, process.argv.slice(2)); else module.exports = { fakeAgent, acceptBans, REPORT };

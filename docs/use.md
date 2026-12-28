@@ -155,7 +155,27 @@ The profile must name an engine. Wizzed brings one for many languages:
 "agents": { "table": [{ "step": "build", "class": "ordinary", "agent": "claude", "model": "opus" }] }
 ```
 
-A session of `wz run` does not see the credentials in your environment variables, and what you forbid in the settings of the agent stays forbidden. Some things are forbidden to every session, whatever your settings say: reading files with keys and sign-ins, changing the settings of the agent and the records of `wz`, and pushing with force.
+A session of `wz run` does not see the credentials in your environment variables. What you forbid in the settings of the agent stays forbidden there, beside your [bans](#say-what-no-agent-may-do). Some things are forbidden to every session, whatever your settings say: reading files with keys and sign-ins, changing the settings of the agent and the records of `wz`, and pushing with force.
+
+## Say what no agent may do
+One file holds what is forbidden to every agent on this device: `bans.json` in `.wizzed` in your user profile. **Without your yes to it `wz` starts no session.** Checks, claims and the state go on working.
+
+1. The installer writes a first proposal, made from what the settings of your agents forbid already. It accepts nothing.
+2. Type `wz profile --bans` in a terminal. It shows each ban, what each agent makes of it, and which rules of an agent do not fit into the file. Those go on holding in the settings of that agent.
+3. Answer with yes or no. After a no the file stays, so that you can change it and look again.
+
+To change it later, edit the file, raise `version` by one and type the command again. It names what is new and what is **no longer forbidden**. The new version holds from the next session on.
+
+```json
+{ "schemaVersion": 1, "version": 2, "bans": [
+  { "id": "no-force-push", "kind": "command", "words": ["git", "push", "--force"], "why": "It overwrites the work of others" },
+  { "id": "no-key-files", "kind": "read", "paths": ["**/*.pem", "~/.ssh/**"], "why": "Secrets" } ] }
+```
+
+- The bans hold for subagents too. Every session is also forbidden to change the file or your yes, with the same limit as every ban, see below.
+- If an agent cannot keep to one of them, it gets no session, and the message says why. Word the ban in another way, or let another agent do the step.
+- `wz` changes no setting of an agent. A session that you start by hand keeps only to those settings; `wz doctor` names what differs.
+- **It does not replace isolation.** A ban on a command looks at its text, so the same thing in another form can pass. A ban on reading holds for the tools of the agent and for commands that it recognises, not for a program that opens the file itself.
 
 ## Say how much of your plan wz may use
 Before each session `wz` reads how much of your plan is used, and reserves a part. No session starts if that would lead beyond 90 % of the 5-hour window or 95 % of the weekly one. While a session runs, `wz` looks again every five minutes; at a limit it saves the work and ends the session. The next run goes on from there.

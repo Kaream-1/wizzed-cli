@@ -269,6 +269,13 @@ No command moves this branch yet. `wz objective --status` gives the first code a
 | `BUDGET_UNREADABLE` | The file in which `wz` keeps what it used of the plan is damaged. No session starts |
 | `BUDGET_NOT_CORRECTED` | Warning: what a session used could not be written down. What was reserved for it stays reserved until this `wz` has ended |
 | `SESSION_NOT_READY` | The rights of a session could not be set, for example because the settings of the agent cannot be read. No session starts |
+| `BANS_MISSING` | Exit code 4. There is no file with your [bans](../use.md#say-what-no-agent-may-do) on this device, or the one that you accepted is gone. No session starts. As a warning of the doctor: you were never asked for one |
+| `BANS_BROKEN` | Exit code 4. The file or the record of your yes cannot be read, or the record was changed. The message names each fault. No session starts |
+| `BANS_CHANGED` | Exit code 4. The file is not the text that you accepted under this number. No session starts |
+| `BANS_NOT_ACCEPTED` | Exit code 4. The file holds a new version, and your yes to it is missing. No session starts. As a warning of the doctor: the same |
+| `BAN_NOT_ENFORCED` | Exit code 4. The agent cannot keep to a ban; the message says which one and why. This agent gets no session. As a warning: the same, before one starts |
+| `BANS_UNREADABLE` | What the settings of an agent forbid cannot be read. With exit code 4 if `wz` wants to make the first file from it: a ban could be missing. Otherwise a warning |
+| `BANS_DIFFER` | Warning of the doctor: a ban stands only in the settings of an agent, or only in your file, or the settings hold less of it: one shell of two, or only the exact text of a command. `wz` changes neither |
 | `NO_EARLY_WARNING` | The adapter of this agent offers no early warning. Nothing is lost by that: without a claim nothing can become ready |
 | `STARTED_BY_WZ` | `wz --guide` was asked by a session that `wz` started. Such a session has one task and drives nothing |
 | `UNKNOWN_AGENT` | `wz` has no adapter for this agent |

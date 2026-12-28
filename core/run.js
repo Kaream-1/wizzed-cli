@@ -32,6 +32,7 @@ const { skill } = require('./skill.js');
 const { sha256 } = require('./records.js');
 const terminal = require('./terminal.js');
 const usage = require('./usage.js');
+const bans = require('./bans.js');
 const budget = require('./budget.js');
 const accepted = require('./accepted.js');
 const activity = require('./activity.js');
@@ -139,6 +140,7 @@ async function planOf(at, name) {
   if (begin.returned) Object.assign(last, { next: 'session', stop: { code: 'RETURNED', message: `The owner looked at ${short(begin.returned.commit)} and returned it: ${begin.returned.reason}` } });
   // The package file of the state is the one of the target branch, too.
   const known = begin.state.packages.get(name), packageFile = known.blobs(begin.branch).target, changed = changesOf(begin.state.journals, name, packageFile), facts = await packet.gather(at, name, begin.start, begin.state, { files: branches.leftIn(begin.tree ?? undefined).files });
+  if (last.next === 'session') bans.forSession(choice.adapter, REFUSED); // Asked again when the session starts.
   if (last.next === 'session' && changed > MOST) throw tooLarge(name, changed);
   const since = begin.returned ? Date.parse(begin.returned.at) : 0, past = failure.history(begin.state.journals, name, packageFile, since), used = past.findLast(f => f.used);
   if (used) throw new WzError(EXIT.notReady, 'LIMITS_USED_UP', `${name} failed too often: ${used.used}. ${used.message}`, 'Look at it. A changed file of the package, or a return by the owner, begins the count again');

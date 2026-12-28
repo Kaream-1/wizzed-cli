@@ -8,6 +8,8 @@ const { spawnSync } = require('child_process');
 const { randomBytes } = require('crypto');
 const { EXIT, WzError, envelope, failure } = require('../core/envelope.js');
 const { home } = require('../core/config.js');
+const adapters = require('../core/adapters.js');
+const bans = require('../core/bans.js');
 const engines = require('../core/engines.js');
 const startSkill = require('../core/start-skill.js');
 const { obtain } = require('./fetch.js');
@@ -101,6 +103,11 @@ function clean({ present, previous }) {
   for (const id of names(home('engines')).filter(n => n !== 'files')) drop(home('engines', id), n => all.some(e => e.id === id && e.version === n));
 }
 
+// The first file of bans is a proposal (R4-60): only the owner accepts it. A fault here must not spoil the installation; without the file no session starts.
+function proposeBans() {
+  try { return bans.propose(adapters.list()) ? { waits: true, warnings: [] } : { waits: false, warnings: [] }; } catch (e) { return { waits: true, warnings: [{ code: e.code ?? 'BANS_UNREADABLE', message: `The first file of bans could not be proposed: ${e.message}`, hint: 'wz profile --bans' }] }; }
+}
+
 async function install({ from, set = [] }, say) {
   const source = path.join(__dirname, '..'), { version } = JSON.parse(fs.readFileSync(path.join(source, 'package.json'), 'utf8'));
   const release = releaseFolder(version), before = engines.installed(), sets = [...new Set([...before.sets, ...set])];
@@ -110,11 +117,11 @@ async function install({ from, set = [] }, say) {
   if (path.resolve(source) !== path.resolve(release)) for (const part of PARTS) copyPart(path.join(source, part), path.join(release, part));
   const { done, errors } = await bring(release, sets, { folder: from }, say);
   const usable = done.some(e => e.id === engines.RUNTIME), previous = before.present === version ? before.previous : before.present;
-  let placed = { skills: [], warnings: [] };
-  if (usable) { const state = { present: version, previous, sets }; activate(version, state); clean(state); placed = startSkill.place(release); }
+  let placed = { skills: [], warnings: [] }, forbidden = { waits: false, warnings: [] };
+  if (usable) { const state = { present: version, previous, sets }; activate(version, state); clean(state); placed = startSkill.place(release); forbidden = proposeBans(); }
   return {
-    exitCode: errors.length ? EXIT.notReady : EXIT.done, errors, warnings: placed.warnings, data: { version, previous, sets, engines: done, usable, skills: placed.skills },
-    text: usable ? `Wizzed ${version} is installed. Start: ${home('bin', windows ? 'wz.cmd' : 'wz')}` : `Wizzed ${version} cannot be used without its runtime${before.present ? `, so ${before.present} stays` : ''}`,
+    exitCode: errors.length ? EXIT.notReady : EXIT.done, errors, warnings: [...placed.warnings, ...forbidden.warnings], data: { version, previous, sets, engines: done, usable, skills: placed.skills, bansWait: forbidden.waits },
+    text: usable ? `Wizzed ${version} is installed. Start: ${home('bin', windows ? 'wz.cmd' : 'wz')}${forbidden.waits ? '\nNo agent gets a session before you have looked at the bans: wz profile --bans' : ''}` : `Wizzed ${version} cannot be used without its runtime${before.present ? `, so ${before.present} stays` : ''}`,
   };
 }
 

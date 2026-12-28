@@ -25,6 +25,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | What does the product do now? | None: read `docs/behaviour/`, or the folder that the profile names under `behaviour` |
 | What of the product plan is proven, and which packages can start? | `wz plan --status` |
 | Is the product plan without a fault? | `wz plan --check` |
+| What may no agent do on this device? | `wz profile --bans` |
 | Is Wizzed healthy? | `wz doctor` |
 | Which release is this, and which words does a command take? | `wz --version`, `wz --help <command>` |
 
@@ -45,6 +46,8 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `finding` | A fact that somebody found out, with its evidence | `.wizzed/findings/<id>.json` | You | `wz check` |
 | `known-findings` | Which old findings the owner leaves for now, and until when | `.wizzed/known-findings.json` | You, with the owner's yes for each entry | `wz review --page` |
 | `config` | Settings of this device: its name, a shared repository, the model for a step | `~/.wizzed/config.json` | You, with the owner's yes | `wz doctor` |
+| `bans` | What no agent may do on this device | `~/.wizzed/bans.json` | The owner. You may propose words for it in the conversation | `wz profile --bans` |
+| `bans-yes` | The owner's yes to one version of the bans | `~/.wizzed/records/bans/` | `wz` | `wz profile --bans` |
 | `claim` | Who holds a package | `~/.wizzed/state/claims/` | `wz` | `wz claim <package> --status` |
 | `journal` | What was begun and ended, in order | `~/.wizzed/state/journal/` | `wz` | `wz state` |
 | `evidence` | The result of each check for one commit | `~/.wizzed/records/evidence/` | `wz` | `wz check --status` |

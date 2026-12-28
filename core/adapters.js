@@ -1,7 +1,9 @@
 'use strict';
 // The adapters of the agents (Spec 02, section 3.1). An adapter translates; how a session runs is decided in core/session.js.
 // adapters/index.js lists them; each has its folder with adapter.json and index.js:
-//   session({ rights, refuse, folders, model, sessionId, folder, env }) → { words, files }   result(text, { rights, sessionId }) → what happened
+//   session({ rights, forbidden, folders, model, sessionId, folder, env }) → { words, files, forbids }   result(text, { rights, sessionId }) → what happened
+//   forbid({ kind, words or path }) → the rules of the agent for one ban, or a text: why it cannot enforce it. `forbidden` is a list of such rules, and `forbids` what the session really holds
+//   settingsBans(env) → { bans, other }: what the settings of the agent forbid already (core/bans.js); `partly` of a ban: they hold less of it. An adapter may leave it out
 //   follower() → { read(text), said() }: what a session does while it runs
 //   usageQuery() → { words, input }                                                  usage(text) → { windows } or { reason }
 //   early: { settings() → { file, text }, read(text) → { kind: "start", folder } or { kind: "edit", files } or null, answer(kind, text) → what the program reads }
