@@ -33,6 +33,17 @@ Three small projects: a program, a website and data. The sixteen states are thos
 - **Nine more states** go only through `wz`, once: for example a squash, a rebase, work that was put back, and a demand that came later.
 - **`try.js` gives the same sixteen states to real sessions,** in two ways: with only the note, and with the early warning beside it. It starts nothing without `--go`, and no round of tests uses it.
 
+### Measured with `wz`
+On GitHub's computers with Windows and Linux, 28 December 2026. Both gave the same rows, and so did the second time. The rows are kept in `test/continuity/reports/2026-12-28-wz.json`.
+
+| | States | Found | Done twice | Wrongly refused |
+|---|---|---|---|---|
+| False | 12 | 12 | 0 | 0 |
+| Harmless | 4 | | 0 | 0 |
+| More, false and harmless | 5 and 4 | 5 | 0 | 0 |
+
+A finished package whose file only moved or was formatted is first shown as `out_of_date`. The claim of the package that needs it runs the check again, and goes on.
+
 ## Limits
 - A change by a command in the shell is not seen. The adapter says `partial`.
 - Only one agent is connected. Others follow in Phase 4.
