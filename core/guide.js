@@ -38,4 +38,4 @@ const guideCommand = {
   },
 };
 
-module.exports = { guideCommand, PARTS, words, startFile };
+module.exports = { guideCommand, PARTS, words, startFile, startedByWz };

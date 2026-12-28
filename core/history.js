@@ -170,7 +170,7 @@ async function packageNames(root, commit) {
 }
 
 // The package files for pairs [commit, id]: a function (commit, id) → { blob, value } or null
-async function packageFiles(root, pairs) {
+async function packageFiles(root, pairs, { broken = false } = {}) {
   const wanted = [...new Map(pairs.map(p => [p.join(' '), p])).values()], found = new Map();
   if (!wanted.length) return () => null;
   const { stdout } = await git(['cat-file', '--batch'], { cwd: root, binary: true, input: wanted.map(([c, n]) => `${c}:${PACKAGES}${n}.json\n`).join('') });
@@ -181,7 +181,8 @@ async function packageFiles(root, pairs) {
     at = end + 1;
     if (head.at(-1) === 'missing') continue;
     const [blob, , size] = head, key = `${blob} ${n}`;
-    if (!read.has(key)) read.set(key, { blob, value: packages.parse(stdout.toString('utf8', at, at + +size), `${PACKAGES}${n}.json in ${c.slice(0, 12)}`, n) });
+    const parse = () => { try { return packages.parse(stdout.toString('utf8', at, at + +size), `${PACKAGES}${n}.json in ${c.slice(0, 12)}`, n); } catch (e) { if (broken && e instanceof WzError) return null; throw e; } };
+    if (!read.has(key)) read.set(key, { blob, value: parse() });
     found.set(`${c} ${n}`, read.get(key));
     at += +size + 1;
   }

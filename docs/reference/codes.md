@@ -245,6 +245,7 @@ No command moves this branch yet. `wz objective --status` gives the first code a
 |---|---|
 | `USAGE_UNREADABLE` | The usage of the agent cannot be read. The reason follows. No session starts |
 | `SESSION_NOT_READY` | The rights of a session could not be set, for example because the settings of the agent cannot be read. No session starts |
+| `NO_EARLY_WARNING` | The adapter of this agent offers no early warning. Nothing is lost by that: without a claim nothing can become ready |
 | `STARTED_BY_WZ` | `wz --guide` was asked by a session that `wz` started. Such a session has one task and drives nothing |
 | `UNKNOWN_AGENT` | `wz` has no adapter for this agent |
 | `AGENT_OLD` | Warning of the doctor: the agent is older than its adapter needs. Update it |

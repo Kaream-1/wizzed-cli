@@ -4,6 +4,8 @@
 //   session({ rights, refuse, folders, model, sessionId, folder, env }) → { words, files }   result(text, { rights, sessionId }) → what happened
 //   follower() → { read(text), said() }: what a session does while it runs
 //   usageQuery() → { words, input }                                                  usage(text) → { windows } or { reason }
+//   early: { settings() → { file, text }, read(text) → { kind: "start", folder } or { kind: "edit", files } or null, answer(kind, text) → what the program reads }
+//     for sessions that a person starts by hand (core/early-warning.js). An adapter may leave it out.
 //   startSkillFolder(env) → the folder for skills of all projects if a setting of the device moved it, else null. An adapter may leave it out.
 const fs = require('fs'), path = require('path');
 const { EXIT, WzError } = require('./envelope.js');

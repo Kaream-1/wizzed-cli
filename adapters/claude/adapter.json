@@ -28,6 +28,6 @@
     "memoryOff": { "status": "supported" },
     "subagents": { "status": "supported" },
     "contextReport": { "status": "partial", "note": "The program tells the tokens of each step, and the size of the window only at the end. Until then contextWindow counts" },
-    "hooks": { "status": "experimental", "note": "WP2.13" }
+    "hooks": { "status": "partial", "note": "Start, compaction and the tools that write files. A change made by a command in the shell is not seen, and a hook that fails stops nothing" }
   }
 }
