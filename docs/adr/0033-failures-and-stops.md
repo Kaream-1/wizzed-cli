@@ -1,6 +1,6 @@
 # 33. Failures, diagnosis and stops
 
-28 December 2026, work package WP2.06 (R4-10, R4-11, R4-12, E2-02, E2-03, E2-04). The [specification](../../Specification/WIZZED-Spec-Phase-02-Review-and-Watched-Run.md) stays the source, sections 4 and 6. It builds on [0018](0018-watched-run.md), [0021](0021-checkpoints.md) and [0024](0024-build-and-debug.md).
+28 December 2026, work package WP2.06 (R4-10, R4-11, R4-12, E2-02, E2-03, E2-04). The specification stays the source, sections 4 and 6. It builds on [0018](0018-watched-run.md), [0021](0021-checkpoints.md) and [0024](0024-build-and-debug.md).
 
 ## Interfaces that later packages build on
 | Part | Offers | Rule |
