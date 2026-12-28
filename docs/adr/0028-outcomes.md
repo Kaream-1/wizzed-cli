@@ -6,7 +6,7 @@
 | Part | Offers | Rule |
 |---|---|---|
 | `core/outcome.js` | `settle(at)` works out one outcome for each decided package and stores what is new. `read(project)` gives the last outcome of each package, `textOf` the text for a person | The only place that writes `records/outcomes/`. Lessons (WP2.15) and the packet of a session read from here and count nothing again |
-| `core/fingerprint.js` | `of(name, text)` | The only fingerprint of a failure. The repair loop (WP2.06) must use the same one, or "the same failure twice" and the outcome would disagree |
+| `core/fingerprint.js` | `of(name, text)` | The only fingerprint of a failure. The repair loop (`core/failure.js`) uses the same one, or "the same failure twice" and the outcome would disagree |
 | `core/observed.js` | `changes(at, given, arrived, own)` | Which accepted package a later commit of the target branch changes. It only reads |
 | `core/decide.js` | `REASONS`, `chosen`, `reasonOf` | The list of reasons stands here once |
 | `had` of `core/session.js` | `{ skills, packs, lessons }`, each entry with `name`, and `version` or `sha256` | **Whoever puts a skill, a pack or a lesson into the task of a session names it here.** `core/review.js` does it for its skill. `core/run.js` gives empty lists until the skills `build` and `debug` come (WP2.04): then `had.skills` holds `{ name, sha256 }` of the text that was handed over |
@@ -20,7 +20,7 @@
 - **An attempt is a session that builds.** A planned change of session and a limit of the plan are none (section 4.1). A repair is an attempt after a failed final check or a failed review. A new session after the owner returned the package is an attempt and no repair: nothing had failed.
 - **Work that no `wz run` did has no number of attempts.** Nobody knows how many sessions it took, so the number is `unavailable`, and so are its tokens. Its agent and model come from the evidence.
 - **A sum with one unknown part is unknown.** A part would look like the whole. The same holds for a package whose journal is damaged.
-- **The failure classes F1 to F3 are derived here.** F1 is a limit of the plan, F2 a session that failed or was cut off, F3 a failed check or a critical or major finding. A stop by the person is no failure. F4 to F7 come with the package that decides about them (WP2.06).
+- **The failure classes F1 to F3 are derived here.** F1 is a limit of the plan, F2 a session that failed or was cut off, F3 a failed check or a critical or major finding. A stop by the person is no failure. F4 to F7 stand as entries of the journal, see [0033](0033-failures-and-stops.md); the outcome does not count them yet.
 
 ### The fingerprint
 - **It is stored with the evidence,** in the new optional field `fingerprint`. The log goes after 30 days; without the field the same outcome could not be built again later.

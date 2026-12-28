@@ -12,7 +12,7 @@ A stop is an answer, not an obstacle. Read the message and its hint first: the h
 | `3` | Refused: somebody else holds it, or it is not allowed | Do not try another way to the same thing. Find out who holds it, or tell the owner what needs their yes |
 | `4` | Not ready: something required did not run or is missing | Bring what is missing and repeat. "Not run" is never "passed" |
 | `5` | Failure outside: Git, network, the system, or a fault in `wz`. The result may be unknown | Look what is there with `wz state` before you repeat anything |
-| `6` | A limit is reached | Wait for the time that is named, or tell the owner. No command uses it yet |
+| `6` | A limit is reached | Wait for the time that is named, or tell the owner |
 
 ## Stops and their answers
 
@@ -36,6 +36,11 @@ A stop is an answer, not an obstacle. Read the message and its hint first: the h
 | `NO_VALID_ANSWER`, `NO_REVIEW` | The review gave no result. Once more; after the second time tell the owner |
 | `DIFF_TOO_LARGE`, `PACKAGE_TOO_LARGE` | Propose to the owner how to split the package |
 | `OUTSIDE_PACKAGE` | Files were changed that the package does not name. Take them back, or ask the owner for a wider package |
+| `LIMITS_USED_UP`, `DIAGNOSIS_UNPROVEN` | Do not start it again. Show the owner the failure and the diagnosis in the handoff, and propose a changed package |
+| `PLAN_FAULT`, `NEEDS_OWNER`, `NEW_DEPENDENCY`, `UNKNOWN_FACT` | Only the owner can settle this. Name it with your proposal |
+| `SEVERE_ERROR`, `SESSION_PUSHED` | Change nothing. The owner looks at it, then types `wz run --restart` |
+| `STOPPED`, `STOP_REQUESTED` | The owner asked for it. Do not remove a stop file yourself |
+| `TARGET_BROKEN` | The target branch fails its own check. Propose a package that repairs it |
 | `WAITS` | Something outside has to happen first. The package names it. Tell the owner |
 | `NO_PERSON` | Only the owner can do this, at a terminal. Name the line to type |
 | `USAGE_UNREADABLE` | No session starts while nobody knows how much of the plan is used. Is the agent signed in? |

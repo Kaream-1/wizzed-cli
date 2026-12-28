@@ -5,7 +5,7 @@
 ## Interfaces that later packages build on
 | Part | Offers | Rule |
 |---|---|---|
-| `core/run.js` | The command `wz run` | One package, at most one session, one run at a time in a project |
+| `core/run.js` | The command `wz run` | One package, one run at a time in a project. What happens after a failure: [0033](0033-failures-and-stops.md) |
 | `core/last-run.js` | `lastOf`, `seenSettings` | What the journal says about the last run, see [0021](0021-checkpoints.md) |
 | `core/branch.js` | `prepare`, `withoutPush`, `collect`, `push`, `settlePushes` | The only place that pushes, and only one branch by its name. Never with force |
 | `core/packet.js` | `gather`, `build` → `{ text, tokens, entries, leftOut }` | By rules, from Git, evidence, state and journal. Never from an earlier packet |
@@ -49,7 +49,7 @@ In that trial `test/person.js` said yes in place of a person, and stand-ins took
 - **Global settings of Git are not watched.** Files that the settings of the project include are, since WP2.12 ([0021](0021-checkpoints.md)).
 - **A2 was tried once,** with one small package. Larger packages, and those that need the CI while they are built, were not tried.
 - **A session cannot give the reason for a weakened test.** The run stops, and a person gives it.
-- **One session per run.** Repair and `--stop` come with WP2.06, the review with WP2.05, checkpoints and the planned change of session came with WP2.12 ([0021](0021-checkpoints.md)), the impact list with WP2.11.
+- **One session per run** was true until WP2.06: repair, diagnosis, review and `--stop` stand in [0033](0033-failures-and-stops.md). The review came with WP2.05, checkpoints and the planned change of session came with WP2.12 ([0021](0021-checkpoints.md)), the impact list with WP2.11.
 - **On macOS** `wz` cannot end programs that a dead run left. It says so.
 - **Commit messages** reach the handoff and the packet as they are. The scan before the push looks at them, but the handoff is written also if it finds something.
 - **The tokens are estimated:** four bytes count as one.

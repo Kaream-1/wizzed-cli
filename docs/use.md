@@ -155,7 +155,7 @@ The profile must name an engine. Wizzed brings one for many languages:
 "agents": { "table": [{ "step": "build", "class": "ordinary", "agent": "claude", "model": "opus" }] }
 ```
 
-A session of `wz run` does not see the credentials in your environment variables, and what you forbid in the settings of the agent stays forbidden.
+A session of `wz run` does not see the credentials in your environment variables, and what you forbid in the settings of the agent stays forbidden. Some things are forbidden to every session, whatever your settings say: reading files with keys and sign-ins, changing the settings of the agent and the records of `wz`, and pushing with force.
 
 ## Build a package while you watch
 `wz run` lets an agent build one package, and proves the result itself. You start it and stay beside it.
@@ -163,12 +163,29 @@ A session of `wz run` does not see the credentials in your environment variables
 1. The package needs its file, `.wizzed/packages/<id>.json`, on the target branch. Name under `touches` which files may change, and under `acceptance` which check proves what.
 2. Look first: `wz run p-012 --dry` shows the branch, the model, the next step and with `--json` everything that the session would be told about this package. The text of [`skills/build`](../skills/build/SKILL.md) follows it, the same for every package: how to build. It starts nothing.
 3. Start it in a terminal: `wz run p-012 --watch`. It shows the same and the usage of your plan, and asks. Only `y` or `yes` starts it.
-4. Wait. The session works in a worktree of its own and commits there. `Ctrl+C` ends it; its commits stay.
-5. Then `wz` looks at what was left, pushes the branch, runs the final check and says how it ended.
-6. If it is not finished, start the same command again. A new session goes on from the last commit and is told what failed. If only the final check is missing, no session starts.
-7. If it is finished, have it reviewed with `wz review`, which needs the package held in its worktree, and [decide](#decide-about-a-change). `wz` never merges.
+4. Wait. The session works in a worktree of its own and commits there. Then `wz` looks at what was left, pushes the branch, runs the final check and has the commit reviewed by another session.
+5. If something fails, `wz` answers it by itself, within the limits below.
+6. If it is finished, you see the page for your [decision](#decide-about-a-change). `wz` never merges.
+7. If it stopped, it says why. Start the same command again: it goes on from the last commit. If only the final check or the review is missing, no session builds.
 
-**If the package itself is wrong,** because it contradicts a decision or a rule of the project, the session should build nothing. It leaves a commit with a line `Deviation:` that says what contradicts what, and what it proposes. The handoff shows this line. Correct the package, then start again.
+**What happens when something fails**
+
+| What failed | What `wz` does | How often |
+|---|---|---|
+| Network, service, or the limit of your plan | Waits 1, 2, 4, 8, 16 and 32 minutes, then goes on | 6 waits in a run. They do not count as an attempt |
+| A session crashed or printed nothing for 10 minutes | A new session goes on from the last commit | 2 |
+| The final check failed, or the review found something serious | A repair session gets exactly what failed | 2 |
+| The same failure came twice, or both repairs did not help | A diagnose session looks for the cause in a copy that is thrown away. It has to name a command that it ran and a line that this command printed; otherwise it is refused. Then one more session builds | 1 |
+| The package cannot work as it is, or only you can decide something | Stops and shows it | – |
+| Something severe: a session had more rights than it was given or pushed by itself, or evidence was changed | Stops the whole project | Until you start it again with `wz run --restart` |
+
+When these limits are used up, the package stops, also for the next run. A changed file of the package, or a return with `wz review --decide return`, begins the count again.
+
+**Stop it at any time,** in one of three ways: `Ctrl+C`; `wz run --stop` in another terminal; or a file named `stop` in the folder `.wizzed` of your user profile, which stops every project and lets no run start until you remove it. The session ends with all its programs, its work is saved, and the next run goes on from there.
+
+**These also stop a run:** a new dependency or a change of `wizzed.json` that the package does not name by its file name under `touches`, a file about which a fact in the profile is still `unknown`, a check that cannot run, and a check that fails on the target branch too. Repair the target branch first in that case.
+
+**If the package itself is wrong,** because it contradicts a decision or a rule of the project, the session should build nothing. It leaves a commit with a line `Deviation:` that says what contradicts what, and what it proposes. The handoff shows this line. Correct the package, then start again. If only you can decide something, such as an account or money, the line begins with `Needs the owner:`.
 
 **The session cannot push,** and `wz` does not push either if it changed files outside the package, rewrote old commits, led Git to another address or committed a secret.
 
@@ -178,7 +195,9 @@ A session of `wz run` does not see the credentials in your environment variables
 
 **That is no lock.** The session runs programs with your rights and could get around it. So watch, and use it only for projects you know.
 
-**Limits for now:** one step per run, at most 90 minutes for each session. The review does not start by itself. A test that was weakened stops the run, because the session cannot give the reason. You can: in its worktree hold the package yourself, give the reason with `wz check --reason`, and run `wz check --final`.
+**A session may take 90 minutes.** Then it ends with all its programs, what it changed inside the package becomes a commit, and the run stops.
+
+**Limit for now:** a test that was weakened stops the run, because the session cannot give the reason. You can: in its worktree hold the package yourself, give the reason with `wz check --reason`, and run `wz check --final`.
 
 ## Packs and levels
 A pack is what `wz` and an agent should know about a technology, a product, an industry or a practice: a skill with a file [`pack.json`](reference/formats.md#a-pack-packjson). Wizzed brings one, [`interface`](#the-interface-pack). Write your own in `.agents/skills/<pack>/`; one of your project with the same name counts instead of ours.

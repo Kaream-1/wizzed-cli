@@ -7,7 +7,7 @@
 |---|---|---|
 | `core/skill.js` | `skill(name)`: the text of a skill of this release, without its head | The only way in which `wz` gives a skill to a session. It goes into the task as text; no session loads one by itself |
 | `skills/build` | The last part of each task of `wz run`, behind the packet | It does not count for the 6,000 tokens of the packet: a longer skill must not make a package too large |
-| `skills/debug` | For the diagnose session (WP2.06). Until then `wz` does not use it | It has rules for a session that may not change anything |
+| `skills/debug` | For the diagnose session ([0033](0033-failures-and-stops.md)) | It has rules for a session that may not change anything |
 | Line `Deviation:` in a commit message | `deviations` in the packet and the handoff, like `Decision:` and `Trap:` | It says that the package itself is wrong. The commit may be empty |
 | `code` of a case, `lines` and `refused` of a run, `--keep` | For questions like "does this rule save code?", and for looking at what a session really left | `docs/develop.md`, "Skills" |
 
@@ -134,4 +134,4 @@ T3-07 asks for a small task in a real project too: one line of output of a check
 - **Small JavaScript projects,** each made for its case, and one copy of a real one. Nothing here shows how the texts do in a large or old project.
 - **Our descriptions were repaired after we had seen the cases,** those of the candidates were not. For `build` the fairer comparison is the first one, 121 against 121, and for `debug` 96 against 77.
 - **Three rounds** show a difference that is there nearly always, not one of a few percent.
-- **`debug` was never tried by `wz` itself:** the diagnose session comes with WP2.06.
+- **`debug` was never tried by `wz` itself** with a real agent: `core/diagnose.js` gives it to the diagnose session, and the tests use a stand-in.

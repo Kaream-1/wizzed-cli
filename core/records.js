@@ -33,7 +33,7 @@ function files(kind, project, commit = '') {
 
 // A file that was changed is an error and is never left out: it could be a failure.
 function unchanged(file, text) {
-  if (!file.endsWith(`-${sha256(text).slice(0, 16)}.json`)) throw new WzError(EXIT.wrongUse, 'DAMAGED_RECORD', `${file} was changed after it was written`);
+  if (!file.endsWith(`-${sha256(text).slice(0, 16)}.json`)) throw Object.assign(new WzError(EXIT.wrongUse, 'DAMAGED_RECORD', `${file} was changed after it was written`), { severe: true }); // False evidence: Spec 02, section 4.1, F7.
   return text;
 }
 

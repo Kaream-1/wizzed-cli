@@ -68,6 +68,9 @@ Start with `wz doctor`. It changes nothing.
 | `DAMAGED_RECORD` | Somebody changed evidence by hand. Restore the file from a backup, or run the final check again at a new commit |
 | `USAGE_UNREADABLE` | Start the agent by hand and look whether it is signed in with its plan. After an update of the agent: `wz doctor` says whether its version was tested |
 | `SESSION_NOT_READY` | Repair the settings file of the agent. `wz` does not start without it, because it could hold something that you forbid |
+| `SEVERE_ERROR` | Look at what the message names: which session, which record. Restore a changed record from a backup. Then `wz run --restart` |
+| `LIMITS_USED_UP` | Read the handoff and the last diagnosis in it. Change the package, or return it with your reason |
+| `STOP_REQUESTED` | Remove the file that the message names |
 | `wz run` was cut off | Start it again with the same package. It goes on where the last one ended, on the same branch |
 | `OUTCOME_OPEN` | Your decision is stored. Repair what the message names, then `wz review --outcomes` |
 | `CHECKPOINT_FAILED` | The work itself lies in the worktree that the run names. Look whether a program holds one of its files, and whether the disk is full |

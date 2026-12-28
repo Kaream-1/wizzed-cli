@@ -68,7 +68,7 @@
       "JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "GOPATH", "GOROOT", "CARGO_HOME", "RUSTUP_HOME", "DOTNET_ROOT", "FLUTTER_ROOT", "PYENV_ROOT", "NVM_DIR", "PNPM_HOME"
     ]
   },
-  "session": { "checkpointMinutes": 5, "contextShare": 70, "mostChanges": 3, "keepLogDays": 30, "keepCheckpointDays": 14 },
+  "session": { "checkpointMinutes": 5, "mostMinutes": 90, "silentMinutes": 10, "contextShare": 70, "mostChanges": 3, "keepLogDays": 30, "keepCheckpointDays": 14 },
   "finishedWords": ["done", "finished", "finishes", "complete", "completed", "completes"],
   "tests": {
     "declarations": [

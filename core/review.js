@@ -27,6 +27,7 @@ const recovery = require('./recovery.js');
 const journal = require('./journal.js');
 const schemaCheck = require('./schema-check.js');
 const session = require('./session.js');
+const { classOf } = require('./failure.js');
 const shared = require('./shared-claim.js');
 
 const KIND = 'reviews', GENERAL = 'general', SECURITY = 'security', SECONDS = 1800, TRIES = 2;
@@ -159,7 +160,7 @@ async function ask({ at, claim, p, who, where, counter, used, signal, run }, { n
     // Again in a new session: one session, one result (AR-11).
     const s = await run({ step: 'review', kind: p.class.class, choice: who, rights: 'read', cwd: where.before, folders: [where.after, where.pictures], seconds: SECONDS, signal, commit: at.commit, had, where: { project: at.profile.project, claim },
       task: n === 1 ? task : `${task}\n\nAn earlier answer could not be used:\n${wrong.map(w => `- ${w}`).join('\n')}\nReview again, and avoid these faults.\n` });
-    if (s.outcome !== 'finished') throw new WzError(s.exitCode, 'NO_REVIEW', `The review did not finish: ${s.reason}`, `Output: ${s.log}`);
+    if (s.outcome !== 'finished') throw Object.assign(new WzError(s.exitCode, 'NO_REVIEW', `The review did not finish: ${s.reason}`, `Output: ${s.log}`), classOf(s));
     if (used.includes(s.session)) throw new WzError(EXIT.outside, 'SAME_SESSION', 'The review ran in the session whose work it should judge, so it does not count');
     await counter.load(pathsIn(s.answer));
     said = { ...readAnswer(s.answer, counter.lines), session: s };

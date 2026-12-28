@@ -23,8 +23,10 @@ Choose one way. The first is the usual one: another session builds, and `wz` pro
 | Step | Who | Command | Leaves behind | Finished when | Then |
 |---|---|---|---|---|---|
 | 1 Look first | you | `wz run <package> --dry` | Nothing | It shows branch, model and next step, and names no obstacle | 2 |
-| 2 Start it | owner | `wz run <package> --watch` | A branch, a worktree of its own, commits, evidence, a handoff | The command has ended and says how. It asks before it starts, and it works only at a terminal with a person | 3 |
-| 3 Read the end | you | `wz state <package>` | Nothing | The package is finished, or you know what failed | Finished: review. Not finished: step 2 again; it goes on from the last commit. Twice the same failure: `wz --guide trouble` |
+| 2 Start it | owner | `wz run <package> --watch` | A branch, a worktree of its own, commits, evidence, a review, a handoff | The command has ended and says how. It repairs and has the work reviewed by itself, within limits. It asks before it starts, and it works only at a terminal with a person | 3 |
+| 3 Read the end | you | `wz state <package>` | Nothing | The package is finished, or you know what failed | Finished: it is reviewed too, so "Review and decision", step 5. Not finished: step 2 again; it goes on from the last commit. `LIMITS_USED_UP`: `wz --guide trouble` |
+
+To end a run early: `wz run --stop` in another terminal, or `Ctrl+C` where it runs. The work is saved. After a severe error only the owner lets runs start again: `wz run --restart`.
 
 **You build it yourself**, if the owner wants that
 

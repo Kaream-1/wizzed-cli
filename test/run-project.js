@@ -17,7 +17,7 @@ async function runProject(t, { packages = { 'p-1': {} }, work = [{ files: { 'p-1
     p.git('remote', 'add', 'origin', bare); p.git('push', '-q', 'origin', 'main'); p.git('remote', 'set-head', 'origin', 'main');
   }
   const does = (...list) => fs.writeFileSync(path.join(agent.folder, 'work.json'), JSON.stringify(list));
-  const be = next => agent.be({ ...next, session: { run: require.resolve('./run-session.js'), ...next.session } });
+  const be = next => agent.be({ auto: true, ...next, session: { run: require.resolve('./run-session.js'), ...next.session } });
   does(...work); be(more);
   // In this process somebody sits at the terminal and says yes.
   const { required, agrees, tell } = terminal, asked = [], person = { says: true };
