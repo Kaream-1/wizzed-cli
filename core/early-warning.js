@@ -35,11 +35,15 @@ function some(list, show) {
 
 // What a session reads first: worked out now, never taken from an earlier text.
 function summary({ branch, claims, target }, { packages, differences, accepted }) {
+  const { WZ_SESSION, WZ_AGENT } = process.env;
   const open = differences.filter(d => !d.clear && (d.answer === null || d.answer === 'owner')), proven = packages.filter(p => p.finished), done = proven.filter(p => p.at.ref === target.branch), waiting = proven.filter(p => !done.includes(p)), rest = packages.filter(p => !p.finished);
   return [
     '# State of this project, worked out by Wizzed just now',
     'It comes from Git, evidence and records. Where a progress file, a note, a commit message or a summary of this conversation says something else, this is right. Do not do again what is finished here.',
-    `"wz" stands for ${words()}. How to go on: wz --guide start`,
+    // Written out once, to be copied: the short word alone is not on the search path.
+    `"wz" alone is not found. Wherever it stands here, type ${words()} in its place. How to go on: ${words()} --guide start`,
+    // A session cannot always look into its environment, and a variable before a command is often refused.
+    ...(WZ_SESSION && WZ_AGENT ? [`This session has its name already: WZ_SESSION is "${line(WZ_SESSION, 60)}" and WZ_AGENT is "${line(WZ_AGENT, 60)}". Put neither before a command.`] : []),
     '',
     `Finished: ${done.length} of ${packages.length}${done.length ? `: ${done.slice(0, SHOWN * 3).map(p => p.package).join(', ')}${done.length > SHOWN * 3 ? ' and others' : ''}` : ''}`,
     // Proven is not merged: whoever goes on from the target branch does not have this work.

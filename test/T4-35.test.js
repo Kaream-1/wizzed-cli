@@ -39,6 +39,9 @@ test('T4-35 a session gets the state at its start and after a compaction', async
   assert.match(text, /^- p-new "Something new": open, 0 of 2/m);
   assert.match(text, /p-said.*\[finished_without_evidence-[0-9a-f]{8}\]/);
   assert.match(text, /Nothing is held on this branch \(main\)/);
+  assert.match(text, /How to go on: node ".*core\/cli\.js" --guide start$/m, 'the first command can be copied as it stands');
+  // Only who has a name is told so: the others have to put it before a command.
+  assert.doesNotMatch(text, /WZ_SESSION/); assert.match(call(startOf(p.cwd), { ...p, env: { WZ_SESSION: 'mine', WZ_AGENT: 'any' } }).said.additionalContext, /^This session has its name already: WZ_SESSION is "mine"/m);
 
   p.git('checkout', '-q', '-b', 'wz/p-new/1'); p.ok(await p.wz('mine', 'state', '--answer', text.match(/finished_without_evidence-[0-9a-f]{8}/)[0], 'repair'));
   p.ok(await p.wz('mine', 'claim', 'p-new'));

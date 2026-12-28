@@ -252,7 +252,9 @@ async function rebuild(at, { claiming = null, holder = null, planned = new Map()
 
   for (const p of all.values()) {
     const branch = p.last && headOf(p.last.branch), landed = [...p.commits].some(c => log.has(c) && before(c, target.commit));
-    p.at = p.living && branch ? { ref: p.last.branch, commit: branch } : !landed && branch ? { ref: p.last.branch, commit: branch } : { ref: target.branch, commit: target.commit };
+    // A repair: the target branch holds wrong or old work, and the branch holds everything that the target knows of these files, and a proof.
+    const repaired = () => p.last.branch !== target.branch && judge(p, target.commit).known !== 'verified' && ![...log.values()].some(c => before(c.sha, target.commit) && !before(c.sha, branch) && c.files.some(p.owns)) && judge(p, branch).known === 'verified';
+    p.at = branch && (p.living || !landed || repaired()) ? { ref: p.last.branch, commit: branch } : { ref: target.branch, commit: target.commit };
     Object.assign(p, judge(p, p.at.commit));
   }
 
