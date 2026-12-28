@@ -15,7 +15,7 @@ async function placed(at, name) {
   const branch = own && objectives.branchOf(own.objective), commit = own && known.heads.get(`refs/heads/${branch}`);
   if (!commit) return at;
   return { ...at, objective: own.objective, planned: new Map(known.packages.filter(p => p.objective && p.approved).map(p => [p.package, p.value])), against: { branch, commit },
-    mandate: known.objectives.find(o => o.id === own.objective).contract.mandate, grants: known.grants.get(own.objective), mates: new Set(known.packages.filter(p => p.objective === own.objective).map(p => p.package)) };
+    contract: known.objectives.find(o => o.id === own.objective).contract, mandate: known.objectives.find(o => o.id === own.objective).contract.mandate, grants: known.grants.get(own.objective), mates: new Set(known.packages.filter(p => p.objective === own.objective).map(p => p.package)) };
 }
 
 // packageFileOf: the checksum of a planned package takes the place of the file's. A changed plan begins the count of failures again.

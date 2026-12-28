@@ -11,6 +11,7 @@ const { classify } = require('./class.js');
 const { approvals } = require('./approval.js');
 const { outside: notOf } = require('./branch.js');
 const { status, changes, select, inCleanCopy, outcome } = require('./check.js');
+const assumptions = require('./assumptions.js');
 const history = require('./history.js');
 const journal = require('./journal.js');
 const objectives = require('./objectives.js');
@@ -318,6 +319,14 @@ async function withFile(root, tree, [name, ...rest], blob) {
   return (await git(['mktree', '-z'], { cwd: root, input: [...lines.filter(l => l !== old), entry].map(l => `${l}\0`).join('') })).stdout;
 }
 
+// Stores the register of assumptions (section 3.14). It grants nothing, so nothing is asked.
+async function saveAssumptions(at, id, list) {
+  const { root } = at, { now } = await settled(at, id), file = assumptions.fileOf(id), text = `${JSON.stringify({ schemaVersion: 1, objective: id, assumptions: list }, null, 2)}\n`;
+  assumptions.parse(text, file, id);
+  const { stdout: blob } = await git(['hash-object', '-w', '--stdin'], { cwd: root, input: text });
+  await move(at, id, { kind: 'assumptions', before: now.head, commit: await commitOf(root, await withFile(root, `${now.head}^{tree}`, file.split('/'), blob), [now.head], `Assumptions of ${id}: ${list.length}`) });
+}
+
 // Stores the next revision of the plan. Only the controller does, and only a plan that the check accepts: { commit } or { faults }
 async function savePlan(at, id, plan, message) {
   const { now } = await settled(at, id), agreement = await agreed(at, id), next = objectives.parsePlan(JSON.stringify(plan), `the new plan of ${id}`, id);
@@ -392,4 +401,4 @@ async function tryPlan(at, id, plan) {
   return { wanted, faults: planCheck.check(plan, contract, { profile: at.profile, interfaces: await interfacesAt(at, id, now), grants: wanted?.all ?? grants, elsewhere: planCheck.elsewhere(known, id) }) };
 }
 
-module.exports = { agreed, addFirst, free, fix, provenBy, look, start, integrate, takeOut, freshness, refresh, savePlan, tryPlan, beginning, ownBase };
+module.exports = { agreed, addFirst, saveAssumptions, free, fix, provenBy, look, start, integrate, takeOut, freshness, refresh, savePlan, tryPlan, beginning, ownBase };

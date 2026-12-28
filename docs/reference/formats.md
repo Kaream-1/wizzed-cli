@@ -264,7 +264,7 @@ What the owner and `wz` agree on for a larger piece of work. Read from the targe
 |---|---|
 | `contract.schemaVersion` | 1 |
 | `contract.id`, `contract.title` | Its name, the same as that of the folder, and a title for people |
-| `contract.approved` | `true` only with the owner's yes. Not possible while an assumption that would change the outcome is not confirmed |
+| `contract.approved` | `true` only with the owner's yes. Not possible while an assumption that would change the outcome is not confirmed, unless it stands in the register |
 | `contract.request` | The owner's words, unchanged |
 | `contract.goal` | A goal from `goals.json`, or `null` |
 | `contract.phase` | The phase of the product plan. Missing if there is none |
@@ -277,6 +277,8 @@ What the owner and `wz` agree on for a larger piece of work. Read from the targe
 | `contract.assumptions` | What was assumed instead of asked |
 | `contract.assumptions[].text`, `contract.assumptions[].status` | The assumption, and whether it is `open`, `confirmed` or `wrong` |
 | `contract.assumptions[].changesOutcome` | Whether the outcome would be another one if it is wrong |
+| `contract.assumptions[].id` | Its name in the register of assumptions. With a name all fields below are needed, and without one none of them counts |
+| `contract.assumptions[].reason`, `contract.assumptions[].ifWrong`, `contract.assumptions[].howToChange`, `contract.assumptions[].canUndo`, `contract.assumptions[].dependsOnIt`, `contract.assumptions[].source` | As in the [register](#register-of-assumptions-wizzedobjectivesidassumptionsjson). With `canUndo` an open one no longer holds the whole contract back: only what depends on it waits, and only if it cannot be undone |
 | `contract.qualities.strong` | At most three qualities that matter most. `qualities` can be left out; `wz objective --check` asks for it if the contract brings a new component |
 | `contract.qualities.strong[].what`, `contract.qualities.strong[].proof` | The quality, and how it is proven, as above |
 | `contract.qualities.weaker` | What may be weaker in return |
@@ -324,6 +326,35 @@ How an objective is divided. It lies on the branch `wz/obj/<id>`. `wz` looks the
 | `plan.changes[].revision`, `plan.changes[].at` | Which revision it made, and when |
 | `plan.changes[].what`, `plan.changes[].why` | What was changed, and the reason |
 
+## Register of assumptions, `.wizzed/objectives/<id>/assumptions.json`
+On the branch of the objective, written only by `wz run --objective`. A session records an assumption in the message of a commit, before the work that uses it or together with it:
+```
+Assumption (as-currency): Prices are in euro
+Reason: the brief names no currency
+If wrong: every price is wrong
+How to change: the line in src/currency.js
+Can be undone: yes
+Needed by: obj-1-p1, a2
+Source: usual choice
+```
+What cannot be undone also needs `Stand-in (<reason>: <fact>): <the question for the owner>`. In the files `WZ-ASSUMES` with the name in brackets marks where an assumption is used, and `WZ-STAND-IN` a stand-in. `Wrong assumption (<name>): <what is right, and what shows it>` says that one proved wrong.
+
+| Field | Meaning |
+|---|---|
+| `assumptions.schemaVersion`, `assumptions.objective` | 1, and the name of the objective |
+| `assumptions.assumptions` | All of them. None is ever removed |
+| `assumptions.assumptions[].id`, `assumptions.assumptions[].text` | Its name in this objective, and what is taken as given |
+| `assumptions.assumptions[].reason`, `assumptions.assumptions[].ifWrong` | Why it was assumed, and what happens if it is wrong |
+| `assumptions.assumptions[].howToChange` | The way back |
+| `assumptions.assumptions[].canUndo` | `false`: it cannot be undone, so only a stand-in may take its place before the answer |
+| `assumptions.assumptions[].dependsOnIt` | The packages and acceptance items that depend on it |
+| `assumptions.assumptions[].source` | `brief`, `research` or `usual choice` |
+| `assumptions.assumptions[].standIn.reason`, `assumptions.assumptions[].standIn.fact`, `assumptions.assumptions[].standIn.question` | The question for the owner, as on a card. `standIn` is `null` if nothing stands in |
+| `assumptions.assumptions[].status` | `open`, `confirmed` or `wrong` |
+| `assumptions.assumptions[].why` | The owner's answer, or what is right instead. Missing while it is open |
+| `assumptions.assumptions[].at`, `assumptions.assumptions[].package` | When it was stored, and the package that recorded it. Without a package it comes from the contract |
+| `assumptions.assumptions[].changesOutcome` | As in the contract. Only for those that come from there |
+
 ## A card, `card-<checksum>.json`
 In `.wizzed/state/cards/`, one file for each question that only the owner can answer. `wz run --objective` writes it, and it never changes. The answer is a [decision](#decision) of the type `mandate` whose `details` name the card and the option.
 
@@ -332,8 +363,9 @@ In `.wizzed/state/cards/`, one file for each question that only the owner can an
 | `card.schemaVersion` | 1 |
 | `card.id` | `card-` and a checksum of what the question is about, so the same question is never asked twice |
 | `card.project`, `card.objective`, `card.package` | Where it comes from. `package` is `null` if it concerns the whole objective |
-| `card.about` | `plan`: a plan outside the mandate. `requirement`: no plan reaches the contract. `dependency`: parts from elsewhere. `owner`: a question of a session. `replans`: planned as often as allowed. `share`: the share of the weekly limit is used |
+| `card.about` | `plan`: a plan outside the mandate. `requirement`: no plan reaches the contract. `dependency`: parts from elsewhere. `owner`: a question of a session. `replans`: planned as often as allowed. `share`: the share of the weekly limit is used. `assumption`: something is missing and cannot be undone |
 | `card.reason` | Why only the owner can decide: `requirement`, `money`, `account`, `publication`, `not-undoable` or `outside-mandate` |
+| `card.fact` | What the reason rests on: the acceptance item or requirement, the amount with its currency, for what the account is, where it is published, the entry of the list of what cannot be undone, or what lies outside the mandate. Older cards have none |
 | `card.question`, `card.proof[]` | The question, and what it rests on |
 | `card.options[].id`, `card.options[].text`, `card.options[].effect` | What can be answered, and what follows from it |
 | `card.recommendation` | The option that `wz` recommends |
@@ -611,7 +643,7 @@ In `state/journal/<project>/`, one line per entry. It says what `wz` did, not wh
 ## Handoff
 `records/handoff/<project>/<package>.md`, for people. `wz run` writes it at the end of every run from Git, evidence and journal, also if the session ended early: goal, done with evidence, remaining, next actions, decisions, traps, then branch, commit, claim and the state. `State: finished` stands there only after a final check that passed.
 
-A session can hand something on with a line in a commit message that begins with `Decision:`, `Trap:` or `Failed:`. `Decision (topic):` takes the place of an earlier one with the same topic. Decisions on the target branch reach a session if their commit changed files of its package. If the package itself is wrong, the session builds nothing and leaves a line that begins with `Deviation:`. The next packet and the handoff show all four. A line that begins with `Needs the owner:` names what only you can decide, and stops the run.
+A session can hand something on with a line in a commit message that begins with `Decision:`, `Trap:` or `Failed:`. `Decision (topic):` takes the place of an earlier one with the same topic. Decisions on the target branch reach a session if their commit changed files of its package. If the package itself is wrong, the session builds nothing and leaves a line that begins with `Deviation:`. The next packet and the handoff show all four. A line that begins with `Needs the owner (<reason>: <fact>):` names what only you can decide, and stops the run. In an objective it becomes a card only if the reason is one of the six and fits its fact. Otherwise the next session decides it and records an assumption.
 
 ## Checkpoint
 A commit under `refs/wizzed/checkpoint/<project>/<package>/<claim ID>` with the files of a worktree, without ignored ones. Its first parent is the commit on which they lay, the second one the checkpoint before.
@@ -813,6 +845,7 @@ For the maintainers of Wizzed. It is never edited by hand.
 | `defaults.models` | The first choice of model for each step, as a strength |
 | `defaults.design` | What a design has to answer: the words under "Brings" with what each asks for, the attempts, the failures, and which values of a fact count as sensitive |
 | `defaults.environment` | Names of variables that a session of an agent may see. All others are removed |
+| `defaults.notUndoable` | What cannot be undone: a name, what it is, and the words by which code finds it in an assumption. An assumption that speaks of it cannot be called undoable |
 | `defaults.session` | Minutes between two checkpoints, how long a session may take (`mostMinutes`) and how long it may print nothing (`silentMinutes`), the share of the context at which a session is changed, the most changes in one package, and the days after which outputs of sessions and checkpoints of decided packages are removed |
 | `defaults.guard` | `readings`: how many minutes lie between two readings of the usage guard. The first row counts whose `below` is higher than the usage, in percent of the limit. `context`: sizes of the context in tokens. At `noteAt` a session is told to write down where it stands, at `handoverAt` to hand over to a new session, and again after every `repeatEvery` |
 | `defaults.budget` | The limits of the two windows of a plan, what stays free for the owner, minutes between two readings during a session, minutes after which an unreadable usage ends a session, and how much is reserved for one: `first` without experience, `most` at the upper end |

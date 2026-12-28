@@ -271,6 +271,10 @@ These come from `wz run`.
 | `NO_PLAN_PROPOSED` | The session that corrects the plan did not finish |
 | `NO_CARD` | There is no card with this name in the project. `wz objective --cards` shows them |
 | `ANSWERED` | This card has an answer already. An answer is given once |
+| `CARD_REFUSED` | A question has none of the six reasons, or its reason does not fit its fact, so it does not reach you. `wz` takes the recommendation instead |
+| `ASSUMPTION_FAULT` | What a session assumes is not recorded as it has to be: a field is missing, above all the way back, or a file used it before it was recorded. The next session repairs that |
+| `ASSUMPTION_UNPLANNED` | Warning: an assumption is wrong or was answered, and the plan cannot take a package for that, for example because every milestone was offered already. Return the milestone, or change the plan or the mandate |
+| `NO_ASSUMPTION` | There is no assumption with this name in the objective. `wz objective --assumptions` shows them |
 | `NO_PROGRESS` | The same step of a package came a second time without any change, so the package stops |
 | `NOTHING_OFFERED` | The objective is not finished, and none of its packages can start. `wz next` says why |
 | `MILESTONE_UNPLANNED` | The last look at a milestone found something, or you returned it, and the plan cannot take a package for that. The message says why, for example that the files lie outside the mandate, or that the milestone already has five packages |
@@ -284,6 +288,7 @@ These come from `wz run`.
 | `NO_MILESTONE` | `--page` or `--decide`, and no milestone of this objective is finished yet |
 | `NO_MILESTONE_RECORD` | What `wz` found out about the milestone is not on this device. Look on the device where the run was |
 | `MILESTONE_MOVED` | The branch of the milestone is gone or stands at another commit than the one that `wz` looked at. Only that one can be accepted |
+| `STAND_IN_LEFT` | The commit of the milestone still holds a stand-in, so it cannot be accepted. The message names the files. Answer its card, or return the milestone |
 | `PUSH_LATER` | Warning: the branch of the objective is not in the remote repository yet. The next run pushes it |
 
 ## Agents

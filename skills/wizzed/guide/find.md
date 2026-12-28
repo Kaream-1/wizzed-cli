@@ -24,6 +24,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | What does a reviewer get to read? | `wz review --packet` |
 | What did the owner approve, how far is an objective, what stands on its branch, and which work has no goal? | `wz objective --status` |
 | Which questions of a running objective wait for the owner? | `wz objective --cards` |
+| What was assumed because nobody said it, and how is it changed? | `wz objective --assumptions` |
 | Which milestone waits for the owner, and what is proven of it? | `wz objective --page <id>` |
 | Are contract, plan, goals, draft packages and the specification of a change without a fault? | `wz objective --check` |
 | What does the product do now? | None: read `docs/behaviour/`, or the folder that the profile names under `behaviour` |
@@ -57,6 +58,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `bans` | What no agent may do on this device | `~/.wizzed/bans.json` | The owner. You may propose words for it in the conversation | `wz profile --bans` |
 | `bans-yes` | The owner's yes to one version of the bans | `~/.wizzed/records/bans/` | `wz` | `wz profile --bans` |
 | `card` | A question that only the owner can answer, from a running objective | `~/.wizzed/state/cards/` | `wz` | `wz objective --cards` |
+| `assumptions` | What the sessions of an objective took as given, each with its way back | `.wizzed/objectives/<id>/`, on the branch of the objective | `wz` | `wz objective --assumptions` |
 | `claim` | Who holds a package | `~/.wizzed/state/claims/` | `wz` | `wz claim <package> --status` |
 | `journal` | What was begun and ended, in order | `~/.wizzed/state/journal/` | `wz` | `wz state` |
 | `evidence` | The result of each check for one commit | `~/.wizzed/records/evidence/` | `wz` | `wz check --status` |

@@ -6,17 +6,35 @@ const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
 const { createFile } = require('./files.js');
 const { sumOf } = require('./grants.js');
+const { covers } = require('./patterns.js');
 const schemaCheck = require('./schema-check.js');
+const { notUndoable: LIST } = require('../schema/defaults.json');
 
 const REASONS = ['requirement', 'money', 'account', 'publication', 'not-undoable', 'outside-mandate'];
+const AMOUNT = /[$€£]\s*\d|\d[\d.,]*\s*(?:[%$€£]|[A-Z]{3}\b)/, WORD = /\p{L}{3}/u;
+// Whether a reason fits its fact (R3-67): null, or what is wrong. With the contract, what a session says is compared with it.
+function unfit({ reason, fact }, contract = null) {
+  const text = (fact ?? '').trim();
+  if (!REASONS.includes(reason)) return reason ? `"${reason}" is none of the six reasons (${REASONS.join(', ')})` : `it has none of the six reasons (${REASONS.join(', ')})`;
+  if (!text) return `"${reason}" names no fact`;
+  if (reason === 'money' && !AMOUNT.test(text)) return `"money" names no amount with its currency: "${text}"`;
+  if (reason === 'account' && !WORD.test(text)) return '"account" does not say for what';
+  if (reason === 'publication' && !WORD.test(text)) return '"publication" does not say where';
+  if (reason === 'not-undoable' && !LIST.some(l => l.id === text)) return `"${text}" is not on the list of what cannot be undone (${LIST.map(l => l.id).join(', ')})`;
+  if (!contract) return null;
+  if (reason === 'requirement' && !contract.acceptance.some(a => [a.id, ...a.requirements ?? []].some(id => text.split(/[\s,]+/).includes(id)))) return `the contract has no acceptance item or requirement "${text}"`;
+  if (reason === 'outside-mandate' && text.split(/[\s,]+/).filter(Boolean).every(p => covers(contract.mandate.paths, p))) return `"${text}" is inside the mandate`;
+  return null;
+}
 // What each option means for the decision record. "words": the owner has to say something, because the next session needs it.
-const MEANS = { allow: { decision: 'accept' }, 'go-on': { decision: 'accept', words: true }, 'once-more': { decision: 'accept' }, 'another-way': { decision: 'return', words: true }, stop: { decision: 'reject' } };
+const MEANS = { allow: { decision: 'accept' }, 'go-on': { decision: 'accept', words: true }, 'once-more': { decision: 'accept' }, 'another-way': { decision: 'return', words: true }, answer: { decision: 'accept', words: true }, stop: { decision: 'reject' } };
 const STOP = { id: 'stop', text: 'Leave it', effect: 'Nothing is widened. This work stays where it is, and what needs it waits' };
 const OPTIONS = {
   plan: [{ id: 'allow', text: 'Allow exactly this', effect: 'The plan changes as shown. The mandate is widened once, for these packages as they stand here' }, { id: 'another-way', text: 'Look for another way', effect: 'A session plans again with your words' }, STOP],
   requirement: [{ id: 'another-way', text: 'Look for another way', effect: 'A session plans again with your words' }, STOP],
   dependency: [{ id: 'allow', text: 'Allow these files', effect: 'This package may change them, and no other one' }, { id: 'another-way', text: 'Do without', effect: 'The next session takes the change back and gets your words' }, STOP],
   owner: [{ id: 'go-on', text: 'It is decided', effect: 'The next session gets your words and goes on' }, STOP],
+  assumption: [{ id: 'answer', text: 'This is the answer', effect: 'Your words take the place of what stands there for now, and the work that waits goes on' }, STOP],
   replans: [{ id: 'once-more', text: 'Plan once more', effect: 'One more session may correct the plan. Your words go with it' }, STOP],
   share: [{ id: 'once-more', text: 'Go on for seven days', effect: 'In the next seven days the objective may use as much again as its mandate allows' }, STOP],
 };
@@ -25,10 +43,12 @@ const folder = () => home('state', 'cards'), fileOf = id => path.join(folder(), 
 const idOf = (...parts) => `card-${sumOf(parts).slice(0, 12)}`;
 
 // Writes a card, or returns the one that is there already. `key`: what it is about, for example the time of a stop.
-function ask({ project, objective, package: name = null, key }, { about, reason, question, recommendation = OPTIONS[about][0].id, proof = [], costOfWaiting, blocks = [], ...more }) {
+function ask({ project, objective, package: name = null, key }, { about, reason, fact, contract = null, question, recommendation = OPTIONS[about][0].id, proof = [], costOfWaiting, blocks = [], ...more }) {
   const id = idOf(project, objective, name, about, key);
   if (fs.existsSync(fileOf(id))) return read(fileOf(id));
-  const text = JSON.stringify({ schemaVersion: 1, id, project, objective, package: name, about, reason, question, recommendation, options: OPTIONS[about], proof, costOfWaiting, withoutAnswer: 'nothing happens', blocks, at: new Date().toISOString(), ...more });
+  const wrong = unfit({ reason, fact }, contract);
+  if (wrong) throw new WzError(EXIT.refused, 'CARD_REFUSED', `This is no question for the owner: ${wrong}`, 'Take the recommendation, and record it as an assumption with its way back');
+  const text = JSON.stringify({ schemaVersion: 1, id, project, objective, package: name, about, reason, fact, question, recommendation, options: OPTIONS[about], proof, costOfWaiting, withoutAnswer: 'nothing happens', blocks, at: new Date().toISOString(), ...more });
   const card = schemaCheck.parse('card', text, 'card');
   fs.mkdirSync(folder(), { recursive: true });
   createFile(fileOf(id), text);
@@ -54,7 +74,7 @@ function habits(cards) {
 
 function text(card) {
   return [
-    `Card ${card.id}: ${card.objective}${card.package ? `, ${card.package}` : ''} (${card.reason})`, `  ${card.question}`,
+    `Card ${card.id}: ${card.objective}${card.package ? `, ${card.package}` : ''} (${card.reason}${card.fact ? `: ${card.fact}` : ''})`, `  ${card.question}`,
     ...card.proof.map(p => `  - ${p}`),
     ...card.options.map(o => `  ${o.id}: ${o.text}. ${o.effect}${o.id === card.recommendation ? ' (recommended)' : ''}`),
     `  While it waits: ${card.costOfWaiting}. Without an answer nothing happens`,
@@ -69,4 +89,4 @@ function chosen(card, option, words) {
   return MEANS[option].decision;
 }
 
-module.exports = { REASONS, ask, all, habits, text, chosen };
+module.exports = { REASONS, unfit, ask, all, habits, text, chosen };

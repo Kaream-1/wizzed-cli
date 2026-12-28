@@ -18,6 +18,7 @@ const { classify } = require('./class.js');
 const { git } = require('./git.js');
 const cards = require('./cards.js');
 const { diagnose } = require('./diagnose.js');
+const missing = require('./missing.js');
 const replan = require('./replan.js');
 const same = require('./same-failure.js');
 const { see } = require('./scheduler.js');
@@ -62,7 +63,7 @@ function withinShare({ contract: { id, mandate: { budget } }, share, seen, mine 
   const more = seen.known.grants.get(id).share.filter(g => Date.parse(g.at) > Date.now() - WEEK), most = budget.weeklySharePercent + more.reduce((n, g) => n + g.percent, 0);
   if (share < most) return;
   const waits = mine.filter(p => !['integrated', 'merged'].includes(p.state)).map(p => p.package);
-  if (project && budget.weeklySharePercent > 0) cards.ask({ project, objective: id, key: [more.length, more.at(-1)?.at ?? new Date().toISOString().slice(0, 10)] }, { about: 'share', reason: 'money', question: `${id} used ${percent(share)} % of the weekly limit in seven days, and its mandate allows ${percent(most)} %. May it go on?`, grants: { share: budget.weeklySharePercent }, blocks: waits, costOfWaiting: `${waits.length ? `${waits.length} ${waits.length === 1 ? 'package waits' : 'packages wait'}` : 'the last look at a milestone waits'} until older sessions no longer count` });
+  if (project && budget.weeklySharePercent > 0) cards.ask({ project, objective: id, key: [more.length, more.at(-1)?.at ?? new Date().toISOString().slice(0, 10)] }, { about: 'share', reason: 'money', fact: `${percent(budget.weeklySharePercent)} % of the weekly limit`, question: `${id} used ${percent(share)} % of the weekly limit in seven days, and its mandate allows ${percent(most)} %. May it go on?`, grants: { share: budget.weeklySharePercent }, blocks: waits, costOfWaiting: `${waits.length ? `${waits.length} ${waits.length === 1 ? 'package waits' : 'packages wait'}` : 'the last look at a milestone waits'} until older sessions no longer count` });
   throw new WzError(EXIT.limit, 'MANDATE_USED', `The sessions of ${id} used ${percent(share)} % of the weekly limit in the last seven days. Its mandate allows ${percent(most)} %`, 'It goes on when older sessions no longer count, with a yes to its card (wz objective --cards), or with a new mandate');
 }
 
@@ -132,7 +133,13 @@ async function round({ root, id, run, signal, one }) {
   if (request || signal.aborted) throw new WzError(EXIT.refused, 'STOPPED', 'The owner asked to stop', 'The next run goes on from here');
   const push = fixed => pushed(at, id, run, signal, fixed), note = warnings => run.warnings.push(...warnings.filter(w => !run.warnings.some(x => x.code === w.code && x.message === w.message)));
   if (!run.begun) { await lookAt(at, id); await branch.start(at, id); await push(); run.begun = true; for (const m of (await lookAt(at, id)).objective.milestones) if (m.offer?.state === 'waiting') await push(m.offer); }
-  const now = await lookAt(at, id), { objective, offered } = now, valueOf = name => now.seen.known.packages.find(p => p.package === name && p.objective === id).value;
+  let now = await lookAt(at, id);
+  const about = await missing.settle(at, id, now);
+  for (const line of about.told) terminal.tell(line);
+  for (const c of about.cards) { run.cards.push(c.id); terminal.tell(cards.text(c)); }
+  note(about.warnings);
+  if (about.moved) { await push(); now = await lookAt(at, id); }
+  const { objective, offered } = now, valueOf = name => now.seen.known.packages.find(p => p.package === name && p.objective === id).value;
   const next = offered.find(o => ANSWERED.includes(o.kind) || !run.stopped.some(s => s.package === o.package));
 
   // The target branch comes in once a day, at the end of a milestone, and before a package that needs something from there.
@@ -176,6 +183,8 @@ async function round({ root, id, run, signal, one }) {
     }
   } catch (e) { if (!(e instanceof WzError) || signal.aborted) throw e; end = stopFrom(e); }
   if (!end) return true;
+  // A question that the owner need not answer: the next session decides, and records what it assumed.
+  if (end.code === 'NEEDS_OWNER' && (await lookAt(at, id)).offered.some(o => o.package === name && o.kind === 'go-on')) { terminal.tell(`${name} asked something that has none of the six reasons for a question. The next session decides it and records that`); return true; }
   if (ONLY_THIS.has(end.code)) return stop(end);
   throw new WzError(end.exitCode, end.code, end.message, end.hint);
 }
@@ -192,7 +201,7 @@ async function lacksNeed({ root, target }, { seen, objective }, name, { needs },
 async function answered(at, id, { package: name, kind }, now, { run, signal, valueOf }) {
   const { profile, profile: { project } } = at, { seen, contract } = now, plan = seen.known.objectives.find(o => o.id === id).plan, p = now.mine.find(x => x.package === name);
   const card = c => { run.cards.push(c.id); terminal.tell(cards.text(c)); return false; };
-  if (kind === 'ask') return card(replan.askFor(project, id, p, plan, valueOf(name)));
+  if (kind === 'ask') return card(replan.askFor(project, id, p, plan, valueOf(name), contract));
   if (kind === 'pattern') {
     const found = seen.patterns.get(id), known = seen.state.packages.get(name).at.commit;
     terminal.tell(`${found.packages.join(', ')} failed in the same way. One session looks for the cause, before anything else begins.`);

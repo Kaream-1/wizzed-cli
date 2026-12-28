@@ -13,6 +13,7 @@ const documents = require('./documents.js');
 const journal = require('./journal.js');
 const markdown = require('./markdown.js');
 const objectives = require('./objectives.js');
+const assumptions = require('./assumptions.js');
 const branch = require('./objective-branch.js');
 const { ACTION, RETURNED } = require('./offers.js');
 const { sha256, unchanged } = require('./records.js');
@@ -59,7 +60,8 @@ async function verify(at, id, m, { signal, author = null, run } = {}) {
   const all = [...needs.checks, ...profile.checks.filter(c => proving.includes(c.id) && !needs.checks.includes(c))];
   const { results, warnings } = await checks.inCleanCopy(at, commit, all, async () => {}, { base: needs.base, scans: needs.scans });
   if (signal?.aborted) throw new WzError(EXIT.refused, 'STOPPED', 'The owner asked to stop', 'The next run looks at the milestone again');
-  const docs = await documentation(at, commit, needs.changed), failed = results.filter(r => r.result === 'failed');
+  // A stand-in is never delivered as finished, also if no register names it (R3-66).
+  const left = await assumptions.standIns(root, commit), docs = await documentation(at, commit, needs.changed), failed = results.filter(r => r.result === 'failed');
 
   // As long as a check fails, no session is asked: it would only see the same.
   let acceptance = contract.acceptance.map(a => ({ id: a.id, proof: a.proof, met: 'unproven', why: 'Not looked at, because a check of the milestone failed', how: null })), hidden = [], said = null;
@@ -75,6 +77,7 @@ async function verify(at, id, m, { signal, author = null, run } = {}) {
     ...failed.map(r => ({ kind: 'check', id: r.check, message: `"${r.check}" ${r.message}` })),
     // With hidden checks nothing that the session wrote may reach a session that builds: it saw them.
     ...acceptance.filter(a => a.met === 'no').map(a => ({ kind: 'item', id: a.id, message: `Not met: ${statement(a.id)}${secret.length ? '' : `. ${a.why}${a.how ? `. Seen like this: ${a.how}` : ''}`}` })),
+    ...left.map(s => ({ kind: 'stand-in', id: s.id, message: `${s.path} still holds the stand-in ${s.id}` })),
     ...docs.missing.map(g => ({ kind: 'document', id: `${g.component}/${g.kind}`, message: `${g.component} has no documentation of the kind ${g.kind}` })),
     ...docs.journeys.map(j => ({ kind: 'journey', id: j.journey, message: j.message })),
   ];
@@ -92,18 +95,18 @@ async function verify(at, id, m, { signal, author = null, run } = {}) {
   if (offered) await branch.fix(at, record.branch, commit);
   await journal.append({ project, objective: id }, { action: ACTION, key: `${m.id}@${commit}`, phase: 'note', commit, result: { milestone: m.id, offered, branch: record.branch, record: path.basename(file) }, exitCode: offered ? EXIT.done : EXIT.problems });
   if (offered) return { offered, commit, branch: record.branch, record };
-  return { offered, commit, record, problems, ...await repair(at, id, m, problems, `the last look at ${m.id} found: ${problems.map(p => p.message).join('; ')}`) };
+  return { offered, commit, record, problems, ...await repair(at, id, m, problems, `the last look at ${m.id} found: ${problems.map(p => p.message).join('; ')}`, left) };
 }
 
 // --- What has to be repaired ---
 
 // One package for everything that was found, at the front of the milestone: { package, faults }
-async function repair(at, id, m, problems, why) {
+async function repair(at, id, m, problems, why, left = []) {
   const { profile } = at;
   const { contract } = await branch.agreed(at, id), fits = c => /^check:/.test(c) && profile.checks.some(k => `check:${k.id}` === c) ? c : null;
-  const acceptance = problems.map((p, i) => p.kind === 'item' ? { id: p.id, statement: contract.acceptance.find(a => a.id === p.id).statement, proof: fits(contract.acceptance.find(a => a.id === p.id).proof) } : { id: `${p.kind}-${i + 1}`, statement: { check: `"${p.id}" passes`, document: `The documents explain it: ${p.message}`, journey: `The documents explain it: ${p.message}` }[p.kind], proof: p.kind === 'check' ? fits(`check:${p.id}`) : null });
+  const acceptance = problems.map((p, i) => p.kind === 'item' ? { id: p.id, statement: contract.acceptance.find(a => a.id === p.id).statement, proof: fits(contract.acceptance.find(a => a.id === p.id).proof) } : { id: `${p.kind}-${i + 1}`, statement: { check: `"${p.id}" passes`, 'stand-in': `Nothing stands in for ${p.id} any more: ${p.message}`, document: `The documents explain it: ${p.message}`, journey: `The documents explain it: ${p.message}` }[p.kind], proof: p.kind === 'check' ? fits(`check:${p.id}`) : null });
   const pages = problems.filter(p => p.kind === 'document').flatMap(p => { const [component, kind] = p.id.split('/'); return (profile.documents ?? []).filter(d => d.kinds.includes(kind) && d.components.includes(component)).flatMap(d => d.paths); });
-  return branch.addFirst(at, id, m.id, { title: `Repair what the last look at ${m.id} found`, goal: problems.map(p => p.message).join('\n'), acceptance, touches: pages }, why);
+  return branch.addFirst(at, id, m.id, { title: `Repair what the last look at ${m.id} found`, goal: problems.map(p => p.message).join('\n'), acceptance, touches: [...pages, ...left.map(s => s.path)] }, why);
 }
 
 // The owner returned a milestone: their words become a package at the front.

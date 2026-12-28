@@ -113,7 +113,7 @@ async function correct(at, id, offer, now, { signal, run = session.run }) {
     if (all.length) return { faults: all };
     if (wanted) {
       const asked = cards.ask({ project, objective: id, package: name, key: [stop.at, sumOf(next.milestones)] }, {
-        about: 'plan', reason: 'outside-mandate', question: `The plan needs a step outside the mandate: ${change.what}`, proof: [`Why: ${change.why}`, ...wanted.why.map(w => oneLine(w, 600))],
+        about: 'plan', reason: 'outside-mandate', fact: oneLine(wanted.why.join('; '), 300), question: `The plan needs a step outside the mandate: ${change.what}`, proof: [`Why: ${change.why}`, ...wanted.why.map(w => oneLine(w, 600))],
         class: wanted.level, grants: wanted.grants, proposal: { revision: plan.revision, before: plan.milestones, after: next.milestones, what: change.what, why: change.why }, ...waitingFor(plan, name) });
       await note(`card@${asked.id}`, { state: 'card', card: asked.id, ...by });
       return { state: 'card', card: asked };
@@ -137,7 +137,7 @@ async function correct(at, id, offer, now, { signal, run = session.run }) {
   }
 
   const { tried, limit } = count(journals, { id, contract, plan }, grants), before = triedOf(journals, id).map((e, i) => `Attempt ${i + 1}, for ${e.package}: ${e.result.state === 'planned' ? `the plan changed: ${e.result.what}` : e.result.state === 'card' ? 'a question for the owner' : `no valid plan: ${e.result.why}`}`);
-  const failed = async (key, question, proof) => { const asked = cards.ask({ project, objective: id, package: name, key: [stop.at, key] }, { about: 'replans', reason: 'outside-mandate', question, proof: proof.map(p => oneLine(p, 600)), grants: { replans: 1 }, ...waitingFor(plan, name) }); return { state: 'card', card: asked }; };
+  const failed = async (key, question, proof) => { const asked = cards.ask({ project, objective: id, package: name, key: [stop.at, key] }, { about: 'replans', reason: 'outside-mandate', fact: `more than ${limit} corrections of the plan`, question, proof: proof.map(p => oneLine(p, 600)), grants: { replans: 1 }, ...waitingFor(plan, name) }); return { state: 'card', card: asked }; };
   if (tried >= limit) return failed(tried, `The plan of ${id} was corrected or tried ${tried} times, and the mandate allows ${limit}. ${name} still cannot be built. May it be planned once more?`, [`Now: ${stop.message}`, ...before]);
 
   const copy = await cleanCopy(root, now.stand.head, signal), how = skill('design'), choice = choose('plan');
@@ -150,7 +150,7 @@ async function correct(at, id, offer, now, { signal, run = session.run }) {
       if (s.outcome !== 'finished') throw Object.assign(new WzError(s.exitCode, s.overBudget ? 'BUDGET_USED' : 'NO_PLAN_PROPOSED', `The plan session did not finish: ${s.reason}`, `Output: ${s.log}`), classOf(s));
       const value = extract(s.answer), text = v => typeof v === 'string' && v.trim();
       if (value?.possible === false && text(value.question)) {
-        const asked = cards.ask({ project, objective: id, package: name, key: [stop.at, s.session] }, { about: 'requirement', reason: 'requirement', question: oneLine(value.question, 600), proof: [...(text(value.why) ? [`Why: ${oneLine(value.why, 600)}`] : []), `Now: ${oneLine(stop.message, 600)}`], ...waitingFor(plan, name) });
+        const asked = cards.ask({ project, objective: id, package: name, key: [stop.at, s.session] }, { about: 'requirement', reason: 'requirement', fact: plan.milestones.find(m => m.id === milestoneOf)?.covers.join(', ') || contract.acceptance.map(a => a.id).join(', '), question: oneLine(value.question, 600), proof: [...(text(value.why) ? [`Why: ${oneLine(value.why, 600)}`] : []), `Now: ${oneLine(stop.message, 600)}`], ...waitingFor(plan, name) });
         await note(`card@${asked.id}`, { state: 'card', card: asked.id, session: s.session });
         return { state: 'card', card: asked };
       }
@@ -193,10 +193,10 @@ function packet({ contract, plan, packages, journals }, { package: name, stop, c
 }
 
 // The cards for what no plan can solve: a decision of the owner, or parts from elsewhere. `value`: the package.
-function askFor(project, id, { package: name, stop }, plan, value) {
+function askFor(project, id, { package: name, stop }, plan, value, contract) {
   const about = stop.about ?? {}, where = { project, objective: id, package: name, key: stop.at }, waits = waitingFor(plan, name);
-  if (stop.code === 'NEW_DEPENDENCY') return cards.ask(where, { about: 'dependency', reason: 'outside-mandate', question: `${name} changes files that name parts from elsewhere, or settings of the project: ${(about.files ?? []).join(', ')}. May it?`, proof: [oneLine(stop.message, 600)], grants: { files: [{ package: name, sha256: sumOf(value), paths: about.files ?? [] }] }, ...waits });
-  return cards.ask(where, { about: 'owner', reason: cards.REASONS.includes(about.reason) ? about.reason : 'outside-mandate', question: oneLine(stop.message, 700), ...waits });
+  if (stop.code === 'NEW_DEPENDENCY') return cards.ask(where, { about: 'dependency', reason: 'outside-mandate', fact: (about.files ?? []).join(', '), question: `${name} changes files that name parts from elsewhere, or settings of the project: ${(about.files ?? []).join(', ')}. May it?`, proof: [oneLine(stop.message, 600)], grants: { files: [{ package: name, sha256: sumOf(value), paths: about.files ?? [] }] }, ...waits });
+  return cards.ask(where, { about: 'owner', reason: about.reason, fact: about.fact, contract, question: oneLine(stop.message, 700), ...waits });
 }
 
-module.exports = { REPLAN, correct, askFor, count, madeOf, join, changedIn, broken };
+module.exports = { REPLAN, waitingFor, correct, askFor, count, madeOf, join, changedIn, broken };

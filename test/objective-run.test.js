@@ -53,7 +53,7 @@ test('objective: a package that does not fit any more is joined by a session', a
 });
 
 test('objective: a package that only the owner can help stops alone, and the others go on', async t => {
-  const p = await objectiveRun(t, { list: [{}, { needs: [P(1)] }, {}], work: [{ ...file('one'), message: 'Work\n\nNeeds the owner: an account' }, file('three')] });
+  const p = await objectiveRun(t, { list: [{}, { needs: [P(1)] }, {}], work: [{ ...file('one'), message: 'Work\n\nNeeds the owner (account: the mail service): an account' }, file('three')] });
   const r = await p.loop();
   is(r, 3, 'NEEDS_OWNER', /an account/);
   assert.deepEqual([r.data.integrated, r.data.stopped.map(s => s.package), r.data.endedBy], [[P(3)], [P(1)], null]);

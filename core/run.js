@@ -25,6 +25,7 @@ const cards = require('./cards.js');
 const same = require('./same-failure.js');
 const { decisions } = require('./approval.js');
 const { REPLAN } = require('./replan.js');
+const assumptions = require('./assumptions.js');
 const packages = require('./packages.js');
 const { placed, packageFileOf } = require('./planned.js');
 const objectiveBranch = require('./objective-branch.js');
@@ -55,7 +56,7 @@ const halt = require('./stop.js');
 const { diagnose } = require('./diagnose.js');
 const { reviewCommand } = require('./review.js');
 const { runObjective } = require('./objective-run.js');
-const { session: { mostChanges: MOST, keepLogDays: KEEP }, classes: { dependencies: LISTS, manifests: MANIFESTS } } = require('../schema/defaults.json');
+const { session: { mostChanges: MOST, keepLogDays: KEEP }, classes: { dependencies: LISTS, manifests: MANIFESTS }, notUndoable } = require('../schema/defaults.json');
 
 const PLAN_FORMAT = require('../schema/plan.schema.json');
 
@@ -72,7 +73,8 @@ const taskOf = name => `Build the work package ${name}. This is your only step, 
 - Do what the open criteria ask, and run their proof here before you commit. Saying "done" proves nothing.
 - Change only files that belong to the package. If another one has to change, leave it alone, commit what can be done, and end with a commit whose message has a line "Request (<path>): what has to change there, and why". wz makes a package of it, and this one goes on after that.
 - If two sources disagree, this order counts: running code and checks, approved decision, specification, finding, note. Name the contradiction in your last answer.
-- If only the owner can decide something that the package needs, such as an account or money, commit what can be done, and end with a commit whose message has a line "Needs the owner (<reason>): the question". The reason is one of: ${cards.REASONS.join(', ')}.
+- If something that you need to know is missing, do not stop. In this order: look in the contract, the documents and the decisions; find it out; if it can be undone, take the most usual choice that is easiest to change; if it cannot be undone, build everything up to that line and put a stand-in there. Record it in the message of a commit before the work that uses it, or of the same one, as a block of lines: "Assumption (<short-id>): what you take as given", "Reason:", "If wrong:", "How to change:", "Can be undone: yes" or "no", "Needed by:" with the IDs of packages or acceptance items, "Source:" with brief, research or usual choice, and for a stand-in "Stand-in (<reason>: <fact>): the question for the owner". Write WZ-ASSUMES(<short-id>) in a comment where a file uses it, and WZ-STAND-IN(<short-id>) at a stand-in. If a recorded one proves wrong: "Wrong assumption (<short-id>): what is right, and what shows it".
+- If the package cannot go on at all without the owner, commit what can be done, and end with a commit whose message has a line "Needs the owner (<reason>: <fact>): the question". A question counts only with one of these reasons and a fact that fits: requirement (its ID in the contract), money (the amount with its currency), account (for what), publication (where), not-undoable (${notUndoable.map(l => l.id).join(', ')}), outside-mandate (the path). Everything else you decide yourself and record as an assumption.
 - What the next session must know goes into a commit message, as a line that begins with "Decision:", "Trap:" or "Failed:". "Failed:" says which approach did not work, and why. "Decision (topic):" takes the place of an earlier one with the same topic. If the package itself is wrong, the line begins with "Deviation:", and the run stops.
 - How to build stands in the last part of this text.
 
@@ -153,9 +155,17 @@ async function newsOf(at, name, journals) {
   const entry = (section, text, source, known) => ({ section, text: packet.oneLine(text, 900), source, known });
   return { card: said.toSorted((a, b) => a.answer.at < b.answer.at ? -1 : 1).at(-1) ?? null, news: [
     ...said.slice(-3).map(c => entry('What the owner answered', `${packet.oneLine(c.question, 300)} Answer: ${c.options.find(o => o.id === c.answer.option).text}${c.answer.words ? `. ${c.answer.words}` : ''}`, 'decision record', 'verified')),
+    ...(await assumptions.at(at.root, at.against.commit, at.objective)).filter(a => a.dependsOnIt.includes(name) || a.package === name || at.planned.get(name).acceptance.some(x => a.dependsOnIt.includes(x.id))).map(a => entry('Assumptions', `${a.id}, ${a.status}: ${a.text}${a.why ? `. ${a.status === 'wrong' ? 'What is right' : 'The owner answered'}: ${a.why}` : ''}${a.standIn && a.status === 'open' ? '. A stand-in holds its place' : ''}`, 'register of assumptions', 'verified')),
+    ...unasked(at, name, journals).map(why => entry('No question for the owner', `The last session asked the owner, but ${why}. Decide it yourself: take what you would have recommended, and record it as an assumption with its way back`, 'wz', 'verified')),
     ...notes.filter(e => e.action === REPLAN && e.result.state === 'planned' && e.result.changed.includes(name)).slice(-2).map(e => entry('How the plan changed', `${e.result.what}. Because: ${e.result.why}`, 'plan', 'verified')),
     ...notes.filter(e => e.action === same.SAME && e.result.diagnosis).slice(-2).map(({ result: { packages: list, diagnosis: d } }) => entry('Diagnosis', `${list.join(', ')} failed in the same way. Cause: ${d.path}: ${packet.oneLine(d.cause, 400)}. Approach: ${packet.oneLine(d.approach, 300)}`, 'diagnose session', 'reported')),
   ] };
+}
+
+// Why the last question of this package was none for the owner (R3-67): a list with one sentence, or empty.
+function unasked({ contract }, name, journals) {
+  const last = journals.filter(j => j.package === name).flatMap(j => j.entries).filter(e => e.action === 'stop').at(-1), why = last?.key === 'NEEDS_OWNER' && cards.unfit(last.result.about ?? {}, contract);
+  return why ? [why] : [];
 }
 
 // The last packet for a session of this holding, with the checksums of the settings of Git before it.
@@ -381,14 +391,14 @@ const PLACE = new RegExp(PLAN_FORMAT.$defs.pathPattern.pattern);
 function wordOf(commits) {
   const line = word => commits.flatMap(c => [...`${c.subject}\n${c.body}`.matchAll(new RegExp(`^${word}(?:[ \\t]*\\([^)\\n]+\\))?:[ \\t]*(\\S.*)$`, 'gim'))].map(m => packet.oneLine(m[1], 600)))[0];
   const deviation = line('Deviation'), owner = line('Needs the owner'), said = commits.map(c => `${c.subject}\n${c.body}`).join('\n');
-  const [, places, wish] = /^Request(?:[ \t]*\(([^)\n]+)\))?:[ \t]*(\S.*)$/im.exec(said) ?? [], [, reason] = /^Needs the owner[ \t]*\(([^)\n]+)\):/im.exec(said) ?? [];
+  const [, places, wish] = /^Request(?:[ \t]*\(([^)\n]+)\))?:[ \t]*(\S.*)$/im.exec(said) ?? [], [, reason, fact] = /^Needs the owner[ \t]*\(([^:)\n]+)(?::([^)\n]*))?\):/im.exec(said) ?? [];
   if (deviation) return stopOf(EXIT.refused, 'PLAN_FAULT', `The session says that the package cannot work as it is: ${deviation}`, 'Correct the package, then start again');
   // A change in another part (AR-02). Without a path that can be used, only a session can say what it means for the plan.
   if (wish) {
     const paths = (places ?? '').split(/[\s,]+/).filter(Boolean), usable = paths.length > 0 && paths.every(p => PLACE.test(p));
     return stopOf(EXIT.refused, 'REQUEST', `The session needs a change in another part${usable ? ` (${paths.join(', ')})` : ''}: ${packet.oneLine(wish, 600)}`, 'wz run --objective makes a package of it. Without an objective the owner does', { about: { paths: usable ? paths : null, text: packet.oneLine(wish, 600) } });
   }
-  return owner ? stopOf(EXIT.refused, 'NEEDS_OWNER', `Only the owner can decide this: ${owner}`, null, { about: { reason: reason?.trim().toLowerCase() ?? null } }) : null;
+  return owner ? stopOf(EXIT.refused, 'NEEDS_OWNER', `Only the owner can decide this: ${owner}`, null, { about: { reason: reason?.trim().toLowerCase() ?? null, fact: fact?.trim() || null } }) : null;
 }
 
 // A new dependency or toolchain needs a yes: the package names the file itself, not only a pattern that happens to fit it.
@@ -442,6 +452,11 @@ async function round(at, plan, claim, run, { place, now, signal }) {
     if (strange.length) return stopOf(EXIT.problems, 'OUTSIDE_PACKAGE', `Changed, but not part of ${plan.name}: ${strange.join(', ')}. Nothing was pushed`, 'The next session takes it back, or the owner widens "touches"');
     if (!word && unknown) return stopOf(EXIT.refused, 'UNKNOWN_FACT', `The change touches what an unknown fact is about: ${unknown}`, SAY);
     return word ?? stopOf(EXIT.problems, 'NO_CHANGE', `Nothing on ${branch} differs from ${against.branch}`, run.session ? `Output: ${run.session.log}` : null);
+  }
+  // What the package assumes is recorded before it is used, with its way back. Otherwise the next session repairs that first.
+  if (at.objective) {
+    const { faults: assumed } = await assumptions.look(root, change.base, commit, await assumptions.at(root, against.commit, at.objective), at.contract);
+    if (assumed.length) { run.next = 'session'; return stopOf(EXIT.problems, 'ASSUMPTION_FAULT', `What ${plan.name} assumes is not recorded as it has to be: ${packet.oneLine(assumed.join('; '), 900)}`, 'The next session records it again in a new commit, in full', { failure: { class: 'F3', prints: assumed.map(f => `assumption:${f.split(':')[0]}`) } }); }
   }
   run.collected = true;
   if (readClaim(project, plan.name)?.claimId !== claim.claimId) return null; // `finish` says so.

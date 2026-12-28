@@ -14,7 +14,7 @@ function offer(entries, given, objective, milestone) {
   const taken = Boolean(decision) && entries.some(e => e.action === RETURNED && e.key === `${milestone}@${last.commit}`);
   return { commit: last.commit, branch: last.result.branch, at: last.at, record: last.result.record, round: mine.length, decision, taken, state: { accept: 'accepted', return: 'returned', reject: 'rejected' }[decision?.decision] ?? 'waiting' };
 }
-// Whether wz has to look at a milestone now. `m`: { id, detail, done, of }
-const isDue = (m, o) => m.detail === 'full' && m.of > 0 && m.done === m.of && (!o || (o.state === 'returned' && o.taken));
+// Whether wz has to look at a milestone now. `m`: { id, detail, done, of, held }. As long as a stand-in waits for its answer, nothing is offered as finished.
+const isDue = (m, o) => m.detail === 'full' && m.of > 0 && m.done === m.of && !m.held?.length && (!o || (o.state === 'returned' && o.taken));
 
 module.exports = { ACTION, RETURNED, offer, isDue };

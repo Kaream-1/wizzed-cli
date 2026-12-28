@@ -230,7 +230,7 @@ When these limits are used up, the package stops, also for the next run. A chang
 
 **These also stop a run:** a new dependency or a change of `wizzed.json` that the package does not name by its file name under `touches`, a file about which a fact in the profile is still `unknown`, a check that cannot run, and a check that fails on the target branch too. Repair the target branch first in that case.
 
-**If the package itself is wrong,** because it contradicts a decision or a rule of the project, the session should build nothing. It leaves a commit with a line `Deviation:` that says what contradicts what, and what it proposes. The handoff shows this line. Correct the package, then start again. If only you can decide something, such as an account or money, the line begins with `Needs the owner:`.
+**If the package itself is wrong,** because it contradicts a decision or a rule of the project, the session should build nothing. It leaves a commit with a line `Deviation:` that says what contradicts what, and what it proposes. The handoff shows this line. Correct the package, then start again. If only you can decide something, such as an account or money, the line begins with `Needs the owner`, a reason and its fact.
 
 **The session cannot push,** and `wz` does not push either if it changed files outside the package, rewrote old commits, led Git to another address or committed a secret.
 
@@ -301,6 +301,9 @@ Only you raise a level: `wz profile --level 2 --pack <pack> --reason "<what prov
 
    Accepting does not merge. Merge the branch of the milestone yourself; `wz state` then shows whether exactly this arrived.
 10. `wz objective --cards` shows the questions that only you can answer: a step outside the mandate, a new part from elsewhere, an account, or a goal that no plan reaches. Each says what every answer does and what waits for it. Nothing happens until you answer: `wz objective --answer <card> <option> --reason "<your words>"`. Then start step 7 again.
+11. `wz objective --assumptions <id>` shows what the sessions took as given because nobody said it, and how each one is changed. The page of a milestone begins with the five that you would most likely change. If one is wrong, say what is right: `wz objective --wrong <id> <assumption> --reason "Prices are in dollars"`. The next run changes what rested on it. If the milestone waits for you already, return it too.
+
+**When something is missing,** the work does not stop. A session looks for the answer, then takes the most usual choice that is easy to change, and records it with its way back. What cannot be undone, such as a message to customers or a payment, is built up to that line. A marked stand-in holds the place, a card asks you, and everything else goes on. No milestone is offered or accepted while a stand-in is left. You are asked for six reasons only: a requirement, money, an account, a publication, something that cannot be undone, or something outside the mandate.
 
 **Hidden checks** show whether the work does what you meant, or only what the visible checks ask. Write them into `~/.wizzed/records/hidden/<id>/checks.json`, before the work begins and without an agent that will build it. The fields are in [formats](reference/formats.md#hidden-checks-wizzedrecordshiddenobjectivechecksjson). If one fails, the building session learns only which item is not met. The page shows for each item how many of them passed, and leaves out the words of the accept session, because they could tell what the checks do.
 

@@ -8,8 +8,9 @@
     "project": { "$ref": "#/$defs/name" },
     "objective": { "$ref": "#/$defs/name" },
     "package": { "type": ["string", "null"], "pattern": "\\S" },
-    "about": { "enum": ["plan", "requirement", "dependency", "owner", "replans", "share"] },
+    "about": { "enum": ["plan", "requirement", "dependency", "owner", "assumption", "replans", "share"] },
     "reason": { "enum": ["requirement", "money", "account", "publication", "not-undoable", "outside-mandate"] },
+    "fact": { "$ref": "#/$defs/text" },
     "question": { "$ref": "#/$defs/text" },
     "recommendation": { "$ref": "#/$defs/text" },
     "options": {

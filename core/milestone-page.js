@@ -4,6 +4,8 @@
 // missing. Of the hidden checks it shows only the result for each item, because everybody can read this page, also who builds (E3-08).
 const { EXIT, WzError } = require('./envelope.js');
 const accepted = require('./accepted.js');
+const assumptions = require('./assumptions.js');
+const { dependents } = require('./missing.js');
 const { ANSWERS, REASONS, chosen, person, allowed, decide } = require('./decide.js');
 const { git } = require('./git.js');
 const milestones = require('./milestone.js');
@@ -62,6 +64,8 @@ async function collect(at, id) {
   // A session that used the product with hidden results may repeat them in its own words, so these stay in the record.
   const items = record.acceptance.map(a => ({ ...a, statement: statement(a.id), why: secret ? null : a.why, how: secret ? null : a.how, hidden: record.hidden.filter(h => h.item === a.id).map(h => h.result) }));
   const unproven = items.filter(a => a.met === 'unproven' && a.proof !== 'owner'), warnings = [], warn = (text, grave = true) => { const t = oneLine(text, 2 * LONG); if (!warnings.some(w => w.text === t)) warnings.push({ text: t, grave }); };
+  const assumed = assumptions.ordered(await assumptions.at(at.root, offer.commit, id)).map(a => ({ ...a, packages: dependents(plan, a).map(p => p.id) }));
+  for (const a of assumed.filter(x => x.status === 'wrong')) warn(`${a.id} was assumed and is wrong: ${a.text}. It depends on it: ${a.packages.join(', ') || 'no package'}`);
   if (!record.started) warn('The accept session could not start the product, so nobody saw it work');
   if (unproven.length) warn(`Not proven: ${some(unproven.map(a => a.id), 5)}`);
   if (offer.state === 'waiting' && seen.known.heads.get(`refs/heads/${offer.branch}`) !== offer.commit) warn(`The branch ${offer.branch} does not stand at the commit that was looked at`);
@@ -77,7 +81,7 @@ async function collect(at, id) {
     class: record.class, started: record.started, items, unproven: unproven.map(a => a.id), hidden: { of: record.hidden.length, passed: record.hidden.filter(h => h.result === 'passed').length }, phase, checks: record.checks, documents: record.documents, warnings,
     packages: list.map(({ page: p, ...x }) => ({ ...x, class: p?.class.class ?? null, verdict: p?.review?.verdict ?? null, reviewer: p?.review?.reviewer ?? null, protectedPaths: p?.class.reasons.filter(r => r.class === 'protected').flatMap(r => r.paths) ?? [], findings: p?.findings.length ?? null, base: p?.base ?? null })),
     changes: plan.changes.filter(c => c.revision > (first?.revision ?? 1)), size: { first: first ? packagesOf(first).length : null, now: packagesOf(plan).length },
-    exclusions: contract.exclusions, open: contract.assumptions.filter(a => a.status === 'open').map(a => a.text), notChecked: secret ? [] : record.notChecked, withheld: secret && (record.notChecked.length > 0 || items.length > 0), later: plan.milestones.filter(m => m.id !== planned.id && !seen.objectives.find(o => o.objective === id).milestones.find(x => x.id === m.id)?.offer).map(m => `${m.id}, ${m.title}`),
+    assumed, forNextCommission: assumptions.questions(assumed), exclusions: contract.exclusions, open: contract.assumptions.filter(a => a.status === 'open' && !a.id).map(a => a.text), notChecked: secret ? [] : record.notChecked, withheld: secret && (record.notChecked.length > 0 || items.length > 0), later: plan.milestones.filter(m => m.id !== planned.id && !seen.objectives.find(o => o.objective === id).milestones.find(x => x.id === m.id)?.offer).map(m => `${m.id}, ${m.title}`),
     cost: { sessions: sessions.length, week: Math.round(week * 10) / 10 }, decisions: given.map(d => ({ milestone: d.details.milestone, decision: d.decision, at: d.at, reason: d.reason })), decided: offer.decision && { decision: offer.decision.decision, at: offer.decision.at, reason: offer.decision.reason },
   };
 }
@@ -99,11 +103,14 @@ function able(p) {
   if (!p.started) return ['The product could not be started, so nothing here was seen in use.'];
   return [yes.length ? `Shown to work: ${some(yes, 3)}.` : 'Nothing of it is shown to work yet.', `This is the milestone "${oneLine(p.milestoneTitle, LONG)}" of "${oneLine(p.title, LONG)}".`];
 }
+const STATUS = { open: '', confirmed: ' (confirmed)', wrong: ' (wrong)' };
+const assumedLines = a => [`   ${a.id}${STATUS[a.status]}: ${oneLine(a.text, LONG)}`, `      If wrong: ${oneLine(a.ifWrong, LONG)}. Way back: ${oneLine(a.howToChange, LONG)}${a.canUndo ? '' : '. It cannot be undone'}`];
 function textOf(p) {
   const part = (n, title, lines) => [`${n}  ${title}`, ...lines.map(l => `   ${l}`)], met = p.items.filter(a => a.met === 'yes').length, passed = p.checks.filter(c => c.result === 'passed').length;
   const shielded = p.packages.filter(x => x.class === 'protected'), diff = x => `git diff ${short(x.base)} ${short(x.tip)}`, day = at => at.slice(0, 10);
   return [
     `${p.objective} ${p.milestone}: ${oneLine(p.milestoneTitle, LONG)}`, `Commit ${short(p.commit)} on ${p.branch}, for ${p.target.branch}${p.round > 1 ? `; offered for the ${p.round}. time` : ''}`,
+    ...(p.assumed.length ? [`What was assumed: ${p.assumed.length}. The one that you would most likely change stands first`, ...p.assumed.slice(0, assumptions.SHOWN).flatMap(a => assumedLines(a)), ...(p.assumed.length > assumptions.SHOWN ? [`   ${p.assumed.length - assumptions.SHOWN} more: wz objective --assumptions ${p.objective}`] : [])] : []),
     ...part(1, 'What users can do now', able(p)),
     ...part(2, `Acceptance: ${met} of ${p.items.length}`, [
       ...p.items.flatMap(a => [`${a.met.padEnd(9)}${a.id}: ${oneLine(a.statement, LONG)} (${evidence(a)}${hiddenOf(a)})`, ...(a.why ? [`         ${oneLine(a.why, LONG)}${a.how ? `. Seen like this: ${oneLine(a.how, LONG)}` : ''}`] : [])]),
@@ -136,6 +143,8 @@ async function answer(at, id, { decide: decision, reason = '', reviewer = null }
   allowed({ ...given, level: p.class });
   const { stdout: there } = await git(['for-each-ref', '--format=%(objectname)', `refs/heads/${p.branch}`], { cwd: at.root });
   if (decision === 'accept') {
+    const left = await assumptions.standIns(at.root, p.commit);
+    if (left.length) throw new WzError(EXIT.refused, 'STAND_IN_LEFT', `This commit still holds a stand-in, so it is not finished: ${left.map(s => `${s.id} in ${s.path}`).join(', ')}`, 'Answer its card (wz objective --cards), or return the milestone');
     if (there !== p.commit) throw new WzError(EXIT.refused, 'MILESTONE_MOVED', `${p.branch} ${there ? `stands at ${short(there)}` : 'is gone'}, and wz looked at ${short(p.commit)}. Only that can be accepted`, `git branch -f ${p.branch} ${p.commit}`);
     if (p.unproven.length && !given.reason) throw new WzError(EXIT.refused, 'REASON_NEEDED', `Not proven: ${p.unproven.join(', ')}`, 'If you accept it all the same, say why: --reason "<text>"');
   }
@@ -145,4 +154,4 @@ async function answer(at, id, { decide: decision, reason = '', reviewer = null }
   return { data: { decision: record, file }, text: `Recorded: ${decision} for ${id} ${p.milestone} at ${short(p.commit)}\n${next}` };
 }
 
-module.exports = { page, answer, textOf, advice };
+module.exports = { page, answer, textOf, advice, assumedLines };

@@ -103,7 +103,7 @@ test('schema check: the formats of the objective layer have the fields of the sp
   const contract = load('contract'), agreed = example('3.1'), { acceptance, assumptions, mandate } = contract.properties;
   compare('contract', contract, agreed, ['phase'], ['qualities']);
   compare('contract: acceptance', acceptance.items, agreed.acceptance[0], ['requirements']);
-  compare('contract: assumptions', assumptions.items, agreed.assumptions[0]);
+  compare('contract: assumptions', assumptions.items, agreed.assumptions[0], [], ['id', 'reason', 'ifWrong', 'howToChange', 'canUndo', 'dependsOnIt', 'source']);
   compare('contract: mandate', mandate, agreed.mandate, [], ['protectedPaths']);
   compare('contract: budget', mandate.properties.budget, agreed.mandate.budget);
 
