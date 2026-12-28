@@ -1,0 +1,1 @@
+{ "name": "prices", "version": "5.0.1", "bin": { "prices": "src/cli.js" }, "scripts": { "test": "node --test --test-isolation=none" } }

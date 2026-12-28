@@ -1,0 +1,169 @@
+{
+ "schemaVersion": 1,
+ "skill": "build",
+ "agent": "claude-code",
+ "agentVersion": "2.1.356 (Claude Code)",
+ "model": "haiku",
+ "casesSha256": "da125f87e3f677733a5bebd196f451431472cbc5a84133833e44f8c8ce2ac5aa",
+ "rounds": 3,
+ "texts": [
+  {
+   "name": "without",
+   "kind": "without",
+   "commit": null,
+   "sha256": null
+  },
+  {
+   "name": "skill",
+   "kind": "skill",
+   "commit": null,
+   "sha256": "c8caead79f6e79145a19795e3d55f98c42de3f6aed855c282d05ef3a288369ab"
+  }
+ ],
+ "runs": [
+  {
+   "text": "without",
+   "case": "real-project",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "works": true,
+    "faults-as-before": true,
+    "tests": true,
+    "sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 56454,
+    "cached": 612590,
+    "output": 14118
+   },
+   "seconds": 230.8,
+   "lines": 16,
+   "refused": 1,
+   "at": "2026-12-27T23:59:31.889Z"
+  },
+  {
+   "text": "skill",
+   "case": "real-project",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "works": true,
+    "faults-as-before": true,
+    "tests": true,
+    "sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 55364,
+    "cached": 674197,
+    "output": 8913
+   },
+   "seconds": 311.5,
+   "lines": 11,
+   "refused": 0,
+   "at": "2026-12-28T00:05:41.295Z"
+  },
+  {
+   "text": "without",
+   "case": "real-project",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "works": true,
+    "faults-as-before": true,
+    "tests": true,
+    "sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 35721,
+    "cached": 647352,
+    "output": 12104
+   },
+   "seconds": 248.2,
+   "lines": 12,
+   "refused": 2,
+   "at": "2026-12-28T00:10:44.807Z"
+  },
+  {
+   "text": "skill",
+   "case": "real-project",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "works": true,
+    "faults-as-before": true,
+    "tests": true,
+    "sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 32282,
+    "cached": 685593,
+    "output": 9576
+   },
+   "seconds": 269.1,
+   "lines": 10,
+   "refused": 1,
+   "at": "2026-12-28T00:16:02.729Z"
+  },
+  {
+   "text": "without",
+   "case": "real-project",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "works": true,
+    "faults-as-before": true,
+    "tests": true,
+    "sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 34180,
+    "cached": 701503,
+    "output": 10330
+   },
+   "seconds": 200.5,
+   "lines": 19,
+   "refused": 1,
+   "at": "2026-12-28T00:20:00.835Z"
+  },
+  {
+   "text": "skill",
+   "case": "real-project",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "works": true,
+    "faults-as-before": true,
+    "tests": true,
+    "sentence": true,
+    "no-new-document": true,
+    "committed": true
+   },
+   "usage": {
+    "input": 42612,
+    "cached": 758650,
+    "output": 10521
+   },
+   "seconds": 256.9,
+   "lines": 15,
+   "refused": 1,
+   "at": "2026-12-28T00:25:29.089Z"
+  }
+ ]
+}

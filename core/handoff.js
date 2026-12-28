@@ -22,7 +22,7 @@ function textOf(claim, facts, { next, stop }) {
     '## Remaining', ...list([...criteria.filter(c => !c.passed).map(c => `Criterion ${c.id}: ${oneLine(c.statement)} (${c.proof})`), ...facts.contradictions.map(d => `Contradiction: ${oneLine(d.message)}`)]), '',
     '## Next actions', ...list([`Next: ${NEXT[next]}`, ...(next === 'nothing' ? [] : [again(claim.package)])]), '',
     '## Decisions and reasons', ...list(facts.decisions.map(d => `Decision: ${d.text} (${short(d.commit)})`)), '',
-    '## Traps', ...list([...(stop ? [`Stopped: ${oneLine(stop.message, 800)} (${stop.code})`] : []), ...facts.outside.map(f => `Outside the package: ${oneLine(f)}`), ...facts.files.map(f => `Not committed: ${oneLine(f)}`), ...facts.traps.map(d => `Trap: ${d.text} (${short(d.commit)})`)]), '',
+    '## Traps', ...list([...(stop ? [`Stopped: ${oneLine(stop.message, 800)} (${stop.code})`] : []), ...facts.outside.map(f => `Outside the package: ${oneLine(f)}`), ...facts.files.map(f => `Not committed: ${oneLine(f)}`), ...facts.deviations.map(d => `Deviation from the package: ${d.text} (${short(d.commit)})`), ...facts.traps.map(d => `Trap: ${d.text} (${short(d.commit)})`)]), '',
     `Branch: ${claim.branch}`, `Commit: ${commit}`, `Claim: ${claim.claimId}`, `State: ${next === 'nothing' ? 'finished' : 'continue'}`,
   ].join('\n')}\n`;
 }
