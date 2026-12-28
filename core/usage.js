@@ -12,8 +12,8 @@ const schemaCheck = require('./schema-check.js');
 
 const LIMIT = 90_000; // The agent of this device needed up to 21 seconds.
 
-async function ask(adapter, env, limit, control) {
-  const { words, input } = adapter.usageQuery(), cwd = home('state', 'agents', adapter.id), { keep, set } = adapter.manifest.environment;
+async function ask(adapter, env, limit, control, place) {
+  const { words, input } = adapter.usageQuery(), cwd = place ?? home('state', 'agents', adapter.id), { keep, set } = adapter.manifest.environment;
   const [given, log, errors] = ['input', 'output', 'errors'].map(name => path.join(cwd, `${randomUUID()}.${name}`));
   fs.mkdirSync(cwd, { recursive: true }); // A folder without a project, so none is read.
   try {
@@ -42,13 +42,14 @@ async function askBeside(adapter, env, limit, signal) {
 const unavailable = (source, at, reason) => ({ schemaVersion: 1, status: 'unavailable', reason, windows: [], session: null, source, at });
 
 // `control` is an open controller (core/process-tree.js), so that a session needs only one. `beside`: a signal, for a question while a session runs.
-async function read(adapter, { env = process.env, limit = LIMIT, control, beside } = {}) {
+// `place`: another empty folder than the usual one.
+async function read(adapter, { env = process.env, limit = LIMIT, control, beside, place } = {}) {
   const at = new Date().toISOString(), not = reason => unavailable(adapter.id, at, reason), holder = beside ? null : control ?? await controller();
   let said;
-  try { said = await (beside ? askBeside(adapter, env, limit, beside) : ask(adapter, env, limit, holder)); } catch (e) { return not(e.message); } finally { if (!control) await holder?.close(); }
+  try { said = await (beside ? askBeside(adapter, env, limit, beside) : ask(adapter, env, limit, holder, place)); } catch (e) { return not(e.message); } finally { if (!control) await holder?.close(); }
   if (said.reason) return not(said.reason);
   const reading = { ...not(null), status: 'ok', windows: said.windows }, problems = schemaCheck.check(schemaCheck.load('usage'), reading);
-  if (problems.length) return not(`the report has another form than expected: ${problems.map(p => `${p.path} ${p.message}`).join(', ')}`);
+  if (problems.length) return not(`the report has another form than expected at: ${problems.map(p => p.path).join(', ')}`); // Without the values: they come from outside.
   if (!reading.windows.length) return not('the report names no window of the plan');
   const old = reading.windows.find(w => w.resetsAt !== null && !(Date.parse(w.resetsAt) > Date.parse(at)));
   return old ? not(`the value of the window ${old.windowKey} is older than its last reset`) : reading;

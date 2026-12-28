@@ -45,8 +45,9 @@ A stop is an answer, not an obstacle. Read the message and its hint first: the h
 | `NO_PERSON` | Only the owner can do this, at a terminal. Name the line to type |
 | `BUDGET_USED` | The limit of the plan or of the budget is reached. The hint names when it starts again. The work is saved. Only the owner changes the budget |
 | `BUDGET_UNREADABLE`, `NO_BUDGET` | Tell the owner. The message names the file |
-| `USAGE_UNREADABLE` | No session starts while nobody knows how much of the plan is used. Is the agent signed in? |
+| `USAGE_UNREADABLE` | No session starts while nobody knows how much of the plan is used. Is the agent signed in? `wz doctor --agents` says so |
 | `BANS_MISSING`, `BANS_NOT_ACCEPTED`, `BANS_CHANGED`, `BANS_BROKEN` | What the owner forbids does not hold, so no session starts. Do not touch the file. Tell the owner what the message says, and name the line to type: `wz profile --bans` |
+| `AGENT_NOT_TRIED` | This agent has not passed a trial with Wizzed, so it gets no session. The owner chooses another one for the step |
 | `BAN_NOT_ENFORCED` | This agent cannot keep to a ban, so it gets no session. Tell the owner which ban and why. They word it in another way, or another agent does the step |
 | `PUSH_KEPT` | The commits may hold a secret. Tell the owner at once: a real key is exchanged at its maker first |
 | `GIT_SETTINGS_CHANGED`, `HISTORY_CHANGED`, `BRANCH_LEFT` | A session did what it was not allowed to. Nothing was pushed. Show it to the owner before the next run |

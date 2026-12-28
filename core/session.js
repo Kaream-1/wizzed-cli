@@ -10,6 +10,7 @@ const { choose } = require('./models.js');
 const { controller } = require('./process-tree.js');
 const usage = require('./usage.js');
 const bans = require('./bans.js');
+const register = require('./register.js');
 const budget = require('./budget.js');
 const journal = require('./journal.js');
 const { version: WIZZED } = require('../package.json');
@@ -39,11 +40,14 @@ function planOf(adapter, { rights, forbidden, folders, model, sessionId, env }) 
 // before, set     a usage reading that was just taken; more variables for the session
 // unattended      no person watches: then the device settings must name a budget (core/budget.js)
 // had             { skills, packs, lessons } that its task holds, each a list of { name, version or sha256 }, for the outcome (R12-01)
+// trial           this session is the trial of the agent itself: the only one that starts without a passed trial (R4-61)
 // beside          ({ adapter, log, signal }) → { signal, settle, end }: stands beside the session, and can end it early (core/watch.js)
 // Returns { session, agent, model, outcome, reason, ended, answer, refused, subagents, removed, usage: { before, after }, budget, log, … }
 async function run(asked) {
   if (!RIGHTS.includes(asked.rights)) throw new WzError(EXIT.wrongUse, 'WRONG_USE', `"${asked.rights}" is not a right of a session. There are: ${RIGHTS.join(', ')}`);
-  const choice = asked.choice ?? choose(asked.step, asked.kind ?? null), banned = bans.forSession(choice.adapter, asked.refuse), control = await controller();
+  const choice = asked.choice ?? choose(asked.step, asked.kind ?? null);
+  register.tried(choice.adapter, asked.trial);
+  const banned = bans.forSession(choice.adapter, asked.refuse), control = await controller();
   try { return await held(asked, choice, banned, control); } finally { await control.close(); }
 }
 

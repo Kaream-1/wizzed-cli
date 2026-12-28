@@ -650,6 +650,7 @@ For the maintainers of Wizzed. It says how `wz` starts one agent.
 | `adapter.vendor` | Optional. The maker of the agent, to tell whether author and reviewer have the same. Without it the name of the adapter counts |
 | `adapter.contractVersion` | The version of the connection to `core/`. 1 |
 | `adapter.agentVersions.min`, `adapter.agentVersions.maxTested` | The oldest version of the agent that works, and the newest one that was tried |
+| `adapter.trial.version`, `adapter.trial.at` | Optional. The version of the agent with which it passed its trial, and the day. Without it no session starts, except the trial |
 | `adapter.instructionFiles` | Files that this agent reads by itself in a project |
 | `adapter.skillsPath`, `adapter.startSkillPath` | Where its skills lie in a project, and for all projects |
 | `adapter.program`, `adapter.version` | The words that start it, and those that ask for its version |
@@ -657,11 +658,27 @@ For the maintainers of Wizzed. It says how `wz` starts one agent.
 | `adapter.readOnly`, `adapter.editing` | Words for a session that may only read, and for one that may change files |
 | `adapter.permissionFloor` | What is forbidden to every session on every device, in the words of this agent. Without it no session starts |
 | `adapter.usageReader` | Words for the question about usage |
+| `adapter.signInReader` | Optional. Words for the question whether somebody is signed in |
 | `adapter.environment.keep`, `adapter.environment.set` | Variables that this agent also needs, and those that it gets |
 | `adapter.models.strongest`, `adapter.models.strong`, `adapter.models.middle` | Its model for each strength |
 | `adapter.contextWindow` | Optional. How many tokens the context of a session holds, for an agent that tells it only at the end |
 | `adapter.capabilities` | What it can do, by name |
 | `adapter.capabilities.<name>.status`, `adapter.capabilities.<name>.note` | `supported`, `partial`, `unavailable` or `experimental`, and a remark |
+
+## The register of agents
+The answer of `wz doctor --agents --json`, in `data.agents`. It is worked out anew each time and stored nowhere. **What an agent does not tell is `unknown`,** never "no" and never zero. It never says who is signed in.
+
+| Field | Meaning |
+|---|---|
+| `agent`, `installed` | Its name, and whether it is on this device |
+| `version`, `versionState` | The version, and how it stands to its adapter: `tested`, `newer`, `older` or `unknown` |
+| `signedIn`, `signInEnds` | Whether somebody is signed in, and until when |
+| `trial` | `version` and `at` of the trial that it passed, or `null`: then it gets no session |
+| `abilities` | What it can do, by name: the `status` of its manifest |
+| `models` | The models that `wz` uses with it |
+| `limits` | `windows` as in the reading of the [usage](#usage-reading) |
+| `reasons` | Why the sign-in or the limits are `unknown` |
+| `readAt` | When it was asked |
 
 ## The list of engines, `engines/engines.json`
 For the maintainers of Wizzed. It is never edited by hand.

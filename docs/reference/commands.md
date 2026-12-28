@@ -63,6 +63,7 @@
 | `wz plan --adopt` | Takes the path of a plan that exists already. Names what is missing and proposes the additions on the branch `wz/plan-adopt`. No file of the worktree changes |
 | `wz plan` | Needs exactly one of these options |
 | `wz doctor` | Looks for faults of the installation and of the project: engines, their published weaknesses, Git, profile, needs, waiting time and install scripts of its package managers, the agents on this device, their versions, their start skill and their usage guard, and agents in the CI that a text from outside can reach. Changes nothing |
+| `wz doctor --agents` | Only the [register of agents](formats.md#the-register-of-agents): for each one that `wz` knows its version, whether it is signed in, its trial, what it can do, its models and its limits. Asks the agents, so it takes up to half a minute. What is wrong with one is a warning. Changes nothing |
 
 ## The installer
 `wz-install` is `install\install.cmd` on Windows and `sh install/install.sh` on Linux.

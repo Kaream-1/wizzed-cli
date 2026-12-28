@@ -6,6 +6,7 @@
 //   settingsBans(env) → { bans, other }: what the settings of the agent forbid already (core/bans.js); `partly` of a ban: they hold less of it. An adapter may leave it out
 //   follower() → { read(text), said() }: what a session does while it runs
 //   usageQuery() → { words, input }                                                  usage(text) → { windows } or { reason }
+//   signIn(text) → { signedIn: true, false or "unknown", endsAt }: the answer to the words `signInReader` of the manifest. Never who is signed in. An adapter may leave it out
 //   early: { settings() → { file, text }, read(text) → { kind: "start", folder } or { kind: "edit", files } or null, answer(kind, text) → what the program reads }
 //     for sessions that a person starts by hand (core/early-warning.js). An adapter may leave it out.
 //   guard: for the usage guard (core/guard.js, core/guard-place.js), with the entry of the release in guard.json beside it. An adapter may leave it out.

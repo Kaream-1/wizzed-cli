@@ -80,12 +80,13 @@ Start with `wz doctor`. It changes nothing.
 | `DAMAGED_RECORD` | Somebody changed evidence by hand. Restore the file from a backup, or run the final check again at a new commit |
 | `BUDGET_USED` | Wait for the time that is named, or change `budget` in the device settings. The limits of 90 % and 95 % are fixed |
 | `BUDGET_UNREADABLE` | Move the named file out of `state/budget/`. `wz` then counts its share of this week from zero, so lower the share for this week if it was nearly used |
-| `USAGE_UNREADABLE` | Start the agent by hand and look whether it is signed in with its plan. After an update of the agent: `wz doctor` says whether its version was tested |
+| `USAGE_UNREADABLE` | `wz doctor --agents` says whether the agent is signed in, and why its limits cannot be read. After an update of the agent: `wz doctor` says whether its version was tested |
 | `SESSION_NOT_READY` | Repair the settings file of the agent. `wz` does not start without it, because it could hold something that you forbid |
 | `BANS_MISSING`, `BANS_NOT_ACCEPTED` | `wz profile --bans` in a terminal, and answer |
 | `BANS_CHANGED` | Did you change `bans.json`? Then raise its `version` and type `wz profile --bans`. If not, find out who did. To take the change back, remove the file and type the same command |
 | `BANS_BROKEN` | Repair what the message names. If it is `bans.json`, you can also remove it: `wz profile --bans` puts back what you accepted. If it is a file in `records/bans/`, restore it from a backup |
 | `BAN_NOT_ENFORCED` | Word the ban in another way, or choose another agent for the step |
+| `AGENT_NOT_TRIED` | Choose another agent for the step in the device settings |
 | `SEVERE_ERROR` | Look at what the message names: which session, which record. Restore a changed record from a backup. Then `wz run --restart` |
 | `LIMITS_USED_UP` | Read the handoff and the last diagnosis in it. Change the package, or return it with your reason |
 | `STOP_REQUESTED` | Remove the file that the message names |

@@ -28,6 +28,7 @@ const recovery = require('./recovery.js');
 const journal = require('./journal.js');
 const schemaCheck = require('./schema-check.js');
 const bans = require('./bans.js');
+const register = require('./register.js');
 const session = require('./session.js');
 const { classOf } = require('./failure.js');
 const shared = require('./shared-claim.js');
@@ -93,9 +94,10 @@ async function reviewer({ project, level, author, cwd }, { all = adapters.list()
   // An unknown author could have the same maker, so nothing better is said.
   const same = a => maker === null || vendorOf(a) === maker;
   if (level === 'protected' && allowed && maker !== null) {
-    for (const a of all.filter(x => !same(x) && canReview(x))) if (['tested', 'newer'].includes((await versionOf(a, { cwd })).state)) return { adapter: a, model: a.manifest.models.strong, strength: 'strong', by: 'another maker', sameVendor: false };
+    for (const a of all.filter(x => !same(x) && canReview(x) && x.manifest.trial)) if (['tested', 'newer'].includes((await versionOf(a, { cwd })).state)) return { adapter: a, model: a.manifest.models.strong, strength: 'strong', by: 'another maker', sameVendor: false };
   }
   const choice = first();
+  register.tried(choice.adapter);
   if (!canReview(choice.adapter)) throw new WzError(EXIT.notReady, 'CANNOT_REVIEW', `The agent "${choice.adapter.id}" cannot be started without write access and without its own memory, so it may not review`, 'Choose another one for the step "review" in the settings of this device');
   if (!same(choice.adapter) && !allowed) throw new WzError(EXIT.notReady, 'VENDOR_NOT_ALLOWED', `This change would go to another maker, "${vendorOf(choice.adapter)}", and nobody has allowed that for ${project}`, 'In the settings of this device: "secondVendor": true for the project');
   return { ...choice, sameVendor: same(choice.adapter) };

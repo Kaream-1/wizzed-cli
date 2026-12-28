@@ -292,6 +292,10 @@ These come from `wz run`.
 | `UNKNOWN_AGENT` | `wz` has no adapter for this agent |
 | `AGENT_OLD` | Warning of the doctor: the agent is older than its adapter needs. Update it |
 | `AGENT_UNKNOWN` | Warning of the doctor: the agent is here but does not tell its version |
+| `AGENT_NOT_TRIED` | Exit code 4. This agent has not passed a trial with Wizzed yet, so it gets no session. As a warning of `wz doctor --agents`: the same, before one starts |
+| `AGENT_SIGNED_OUT` | Warning of `wz doctor --agents`: nobody is signed in to this agent on this device |
+| `AGENT_SIGN_IN_UNKNOWN` | Warning of `wz doctor --agents`: the agent does not tell whether it is signed in. The message says why |
+| `AGENT_LIMITS_UNKNOWN` | Warning of `wz doctor --agents`: the limits of the plan cannot be read. Without them no session starts |
 | `AGENT_MEMORY` | Warning of the doctor and of a session: `wz` cannot switch off the own memory of this agent. It may bring something into the work that nobody sees, so the agent may not review |
 
 ## What a project takes in

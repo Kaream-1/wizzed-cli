@@ -5,6 +5,7 @@
   "adapterVersion": "1.0.0",
   "contractVersion": 1,
   "agentVersions": { "min": "2.1.273", "maxTested": "2.1.356" },
+  "trial": { "version": "2.1.356", "at": "2026-12-25" },
   "instructionFiles": ["CLAUDE.md", "AGENTS.md"],
   "skillsPath": ".claude/skills",
   "startSkillPath": "~/.claude/skills",
@@ -20,6 +21,7 @@
     "Bash(rm -rf /)", "Bash(rm -rf ~)", "Bash(rm -rf ~/)", "Bash(rm -rf \"$HOME\")"
   ],
   "usageReader": ["-p", "--output-format", "stream-json", "--verbose", "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence", "--tools", ""],
+  "signInReader": ["auth", "status"],
   "environment": {
     "keep": ["CLAUDE_CONFIG_DIR", "CLAUDE_CODE_GIT_BASH_PATH"],
     "set": { "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1", "DISABLE_AUTOUPDATER": "1" }
