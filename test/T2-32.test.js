@@ -117,9 +117,11 @@ describe('T2-32', { concurrency: 2 }, () => {
     const [, text] = Object.values(planted)[1], p = await claimed(t, [node('unit', '')], { before: [], files: { [LIST]: npm({ 'weak-one': '1.2.0', 'sound-one': '1.3.0' }), 'example.txt': text() } });
     real.install(p.home, 'secrets'); real.install(p.home, 'weaknesses');
     for (const { file, data } of database()) { const place = path.join(p.home, '.wizzed', 'state', 'weaknesses', file); fs.mkdirSync(path.dirname(place), { recursive: true }); fs.writeFileSync(place, data); fs.writeFileSync(`${place}.json`, JSON.stringify({ tag: null, bytes: data.length, at: new Date().toISOString() })); }
+    // Before the first check: a later commit on the target branch that touches a file of this change would need the owner's answer first.
+    onTarget(p, { [LIST]: npm({ 'weak-one': '1.2.0', 'sound-one': '1.2.9' }) });
     const first = await p.final();
     assert.deepEqual(first.data.scans.map(s => s.result), ['failed', 'failed'], JSON.stringify(first.errors));
-    onTarget(p, { [LIST]: npm({ 'weak-one': '1.2.0', 'sound-one': '1.2.9' }), [FILE]: listOf(...first.data.scans.flatMap(s => s.proposed).map((e, i) => ({ ...e, id: `k-${i}`, reason: 'Planted' }))) });
+    leave(p, ...first.data.scans.flatMap(s => s.proposed).map((e, i) => ({ ...e, id: `k-${i}`, reason: 'Planted' })));
     const r = await p.final();
     assert.deepEqual([r.exitCode, r.data.scans.map(s => [s.result, s.known?.length])], [0, [['passed', first.data.scans[0].proposed.length], ['passed', 1]]], JSON.stringify(r.errors));
     p.commit({ [LIST]: npm({ 'weak-one': '1.2.0', 'weak-one-deep': '1.0.0' }) });
