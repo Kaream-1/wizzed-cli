@@ -8,10 +8,12 @@ const engines = require('../core/engines.js');
 
 const pause = ms => new Promise(r => setTimeout(r, ms)), WAIT = 60_000, CONSOLES = ['ConsoleWindowClass', 'PseudoConsoleWindow', 'CASCADIA_HOSTING_WINDOW_CLASS'];
 
+const shell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+
 // The windows that appear while work() runs: [{ program, kind }]
 async function seen(folder, work) {
   const out = path.join(folder, `seen-${process.hrtime.bigint()}`);
-  const watch = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'windows-seen.ps1'), '-Out', out], { stdio: 'ignore', windowsHide: true }), ended = new Promise(r => watch.on('exit', r));
+  const watch = spawn(shell, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'windows-seen.ps1'), '-Out', out], { cwd: path.dirname(shell), stdio: 'ignore', windowsHide: true }), ended = new Promise(r => watch.on('exit', r));
   for (const until = Date.now() + WAIT; !fs.existsSync(out);) { assert.ok(Date.now() < until && watch.exitCode === null, 'the list of windows did not start'); await pause(100); }
   try { await work(); } finally { fs.writeFileSync(`${out}.stop`, ''); await ended; }
   return fs.readFileSync(out, 'utf8').split('\n').slice(1).filter(Boolean).map(l => l.split('|')).map(([program, kind]) => ({ program, kind }));

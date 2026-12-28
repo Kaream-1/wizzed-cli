@@ -5,8 +5,10 @@ const fs = require('fs'), path = require('path'), { spawn } = require('child_pro
 
 const RIGHT = { sound: [true, true], missing: [false, false], dead: [true, false] };
 const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-// Hides only the console of the shell. The window itself is shown.
-const start = (title, state) => spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'desktop.ps1'), '-Title', title, '-State', state], { stdio: 'ignore', windowsHide: true });
+const shell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+// Hides only the console of the shell. The window itself is shown. It does not start in the folder of the project: without a usual user
+// profile this shell writes its cache where it was started.
+const start = (title, state) => spawn(shell, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'desktop.ps1'), '-Title', title, '-State', state], { cwd: path.dirname(shell), stdio: 'ignore', windowsHide: true });
 
 // Works with one window only, the one with this title: { button, press, text, fill, picture }
 function windowOf(run, title, { seconds = 60 } = {}) {
