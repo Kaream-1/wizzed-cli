@@ -1,6 +1,7 @@
 'use strict';
 // R1-28: an engine is started only from its own folder and only if its files are those of the release. With the parts of R1-27 that
 // the installer gives: only the named addresses, a wrong checksum and an unreachable maker are named, nothing takes their place.
+const claude = require('../core/adapters.js').get('claude');
 const test = require('node:test'), assert = require('assert');
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { root, windows, tempFolder, filesIn } = require('./helpers.js');
@@ -66,7 +67,7 @@ test('T1-28 the installer asks only the named addresses, and the engine is start
   assert.deepEqual(again.value.data.engines.find(e => e.id === 'tool').from, ['kept']);
   assert.equal((await wz(home, ['check'], { cwd, env })).exitCode, 0);
   assert.ok(!fs.existsSync(toolFolder(home, 'x')), 'what no release names is removed');
-  assert.equal(fs.readFileSync(agent, 'utf8'), '{"own":true}');
+  assert.deepEqual(claude.guard.put(JSON.parse(fs.readFileSync(agent, 'utf8')), null), { own: true }); // Only the usage guard came (R4-59).
   // The shell of Windows, with which wz holds the programs of a check, makes AppData.
   assert.deepEqual(fs.readdirSync(home).filter(n => n !== 'AppData').sort(), ['.claude', '.wizzed', 'false']);
 });

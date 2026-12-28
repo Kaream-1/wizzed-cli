@@ -35,10 +35,10 @@ function lookAt(folder) {
 
 const foreign = ({ agent, folder }) => ({ code: 'START_SKILL_FOREIGN', message: `${folder} was not placed by the installer, or was changed by hand. It stays as it is, so the agent "${agent}" does not find this Wizzed by its name`, hint: 'If you do not need it, rename that folder and start the installer again' });
 
-// Puts the start skill of a release into its places. A release without one takes back only what the installer placed.
+// Puts the start skill of a release into its places. A release without one, or null, takes back only what the installer placed.
 // { skills: [{ agent, file, state }], warnings }. state: "placed", "kept", "removed", "none", "foreign" or "failed"
 function place(release, env = process.env) {
-  const wanted = textOf(release), skills = [], warnings = [];
+  const wanted = release === null ? null : textOf(release), skills = [], warnings = [];
   for (const p of places(env)) {
     const file = path.join(p.folder, FILE), done = state => skills.push({ agent: p.agent, file, state });
     try {

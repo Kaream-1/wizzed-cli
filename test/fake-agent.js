@@ -46,8 +46,11 @@ async function act(folder, words) {
   process.exitCode = s.exit ?? 0;
 }
 
-// The owner's bans on the device with this profile, accepted (R4-60). Without them no session starts.
-function acceptBans(home, bans, version = 1) {
+function nextVersion(home) { try { return fs.readdirSync(path.join(home, '.wizzed', 'records', 'bans')).length + 1; } catch { return 1; } }
+
+// The owner's bans on the device with this profile, accepted (R4-60). Without them no session starts. Each further yes gets the next number:
+// two with the same one in the same millisecond have no order.
+function acceptBans(home, bans, version = nextVersion(home)) {
   const real = require('os').homedir, text = JSON.stringify({ schemaVersion: 1, version, bans });
   fs.mkdirSync(path.join(home, '.wizzed'), { recursive: true }); fs.writeFileSync(path.join(home, '.wizzed', 'bans.json'), text);
   require('os').homedir = () => home;

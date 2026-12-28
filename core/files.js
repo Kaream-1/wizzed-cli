@@ -23,11 +23,11 @@ function createFile(file, text) {
   } finally { fs.rmSync(draft, { force: true }); }
 }
 
-// Puts a file in the place of another one. Nobody ever sees a half file.
-function replaceFile(file, text) {
+// Puts a file in the place of another one. Nobody ever sees a half file. `mode`: the rights that it gets.
+function replaceFile(file, text, mode) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const draft = `${file}.${randomBytes(8).toString('hex')}.tmp`;
-  try { fs.writeFileSync(draft, text, { flag: 'wx', flush: true }); fs.renameSync(draft, file); } finally { fs.rmSync(draft, { force: true }); }
+  try { fs.writeFileSync(draft, text, { flag: 'wx', flush: true }); if (mode !== undefined) fs.chmodSync(draft, mode); fs.renameSync(draft, file); } finally { fs.rmSync(draft, { force: true }); }
 }
 
 // The contents of files, in the order of the list. Many at once: opening a file can take a millisecond, and there are thousands.

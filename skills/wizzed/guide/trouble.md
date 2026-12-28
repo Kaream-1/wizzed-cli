@@ -52,7 +52,8 @@ A stop is an answer, not an obstacle. Read the message and its hint first: the h
 | `PUSH_KEPT` | The commits may hold a secret. Tell the owner at once: a real key is exchanged at its maker first |
 | `GIT_SETTINGS_CHANGED`, `HISTORY_CHANGED`, `BRANCH_LEFT` | A session did what it was not allowed to. Nothing was pushed. Show it to the owner before the next run |
 | `OBJECTIVE_CHANGED` | Commits on the branch of an objective did not come from `wz`. Leave the branch alone and show them to the owner |
-| `ENGINE_MISSING`, `ENGINE_DAMAGED`, `START_SKILL_MISSING` | Propose `wz-install` to the owner. It repairs the present release |
+| `GUARD_FOREIGN`, `GUARD_OFF` | A setting of the owner. Tell them, and change nothing |
+| `ENGINE_MISSING`, `ENGINE_DAMAGED`, `START_SKILL_MISSING`, `GUARD_MISSING` | Propose `wz-install` to the owner. It repairs the present release |
 | `START_SKILL_FOREIGN` | There is another skill named `wizzed`. It was not touched. Ask the owner whose it is |
 | `INTERNAL` | A fault of `wz` itself. Keep the output and make a proposal: `wz --guide create`, "Something of Wizzed itself" |
 
@@ -75,6 +76,7 @@ The owner agrees first: it changes what is installed.
 | `wz-install --from <folder>` | Looks in this folder before it asks the network |
 | `wz-install --set <set>` | Also brings a set of further programs |
 | `wz-install --back` | Goes back to the release before |
+| `wz-install --remove` | Takes the start skill and the usage guard out of the settings of the agents. Only the owner decides that |
 | `wz-install --json` | The answer in one line for a program |
 
 In a CI, not for you: `wz check --ci --records <file>`, with the place of its evidence.
