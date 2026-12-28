@@ -709,6 +709,7 @@ For the maintainers of Wizzed. It is never edited by hand.
 | `defaults.design` | What a design has to answer: the words under "Brings" with what each asks for, the attempts, the failures, and which values of a fact count as sensitive |
 | `defaults.environment` | Names of variables that a session of an agent may see. All others are removed |
 | `defaults.session` | Minutes between two checkpoints, how long a session may take (`mostMinutes`) and how long it may print nothing (`silentMinutes`), the share of the context at which a session is changed, the most changes in one package, and the days after which outputs of sessions and checkpoints of decided packages are removed |
+| `defaults.guard` | `readings`: how many minutes lie between two readings of the usage guard. The first row counts whose `below` is higher than the usage, in percent of the limit |
 | `defaults.budget` | The limits of the two windows of a plan, what stays free for the owner, minutes between two readings during a session, minutes after which an unreadable usage ends a session, and how much is reserved for one: `first` without experience, `most` at the upper end |
 | `defaults.tests` | How tests, marks that switch them off, and limits look in the usual languages and test tools |
 

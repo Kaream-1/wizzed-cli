@@ -8,6 +8,10 @@
 //   usageQuery() → { words, input }                                                  usage(text) → { windows } or { reason }
 //   early: { settings() → { file, text }, read(text) → { kind: "start", folder } or { kind: "edit", files } or null, answer(kind, text) → what the program reads }
 //     for sessions that a person starts by hand (core/early-warning.js). An adapter may leave it out.
+//   guard: for the usage guard (core/guard.js, core/guard-place.js), with the entry of the release in guard.json beside it. An adapter may leave it out.
+//     { file(env) → the settings for all projects, look(settings) → { entry: ours or null, foreign, off }, put(settings, entry or null) → the settings with only ours changed,
+//       foreign(folder, env) → whether another guard works there, read(text) → { kind, session, folder, record } or null }
+//     kind: "begin" of a turn, "work" in it, its "end", "cut" by a limit, "back" after a pause, "over". `record`: a file that grows while the session works
 //   startSkillFolder(env) → the folder for skills of all projects if a setting of the device moved it, else null. An adapter may leave it out.
 const fs = require('fs'), path = require('path');
 const { EXIT, WzError } = require('./envelope.js');

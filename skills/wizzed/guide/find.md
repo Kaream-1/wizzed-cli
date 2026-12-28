@@ -9,6 +9,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | Where does the project stand, and what is next? | `wz state` |
 | Which package comes next, and why do the others wait? | `wz next` |
 | What is known about one package? | `wz state <package>` |
+| What does the usage guard write into the settings of the agent? The installer places it; you add nothing | `wz guard <agent> --settings` |
 | What belongs into the settings of the project, so that each session you start by hand gets the state and a warning before an edit without a claim? | `wz early <agent> --settings` |
 | Do the finished packages still hold after other files changed? | `wz state --verify` |
 | Which rules does the project have? | `wz profile` |

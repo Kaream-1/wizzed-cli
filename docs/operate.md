@@ -23,7 +23,7 @@ The repository of a project also holds checkpoints: work of sessions that was no
 So back up `records/`, `state/`, `worktrees/runs/`, `config.json` and `bans.json`. There is no command for that yet.
 
 ## Install, repair, go back
-The installer writes to one place outside `.wizzed`: the start skill, one file `wizzed/SKILL.md` in the folder where an agent on this device looks for skills of all projects. A mark in the file says that it is ours. A skill of the same name that is not ours, or that was changed, stays as it is, and the installer says so.
+The installer writes to two places outside `.wizzed`. One is the entry of the [usage guard](#the-usage-guard) in the settings that an agent has for all projects. The other is the start skill, one file `wizzed/SKILL.md` in the folder where an agent on this device looks for skills of all projects. A mark in the file says that it is ours. A skill of the same name that is not ours, or that was changed, stays as it is, and the installer says so.
 
 | Goal | Do |
 |---|---|
@@ -31,7 +31,18 @@ The installer writes to one place outside `.wizzed`: the start skill, one file `
 | Repair | Start the same installer again. It fetches only what is missing or damaged |
 | Install without network | `wz-install --from <folder>`, with the files that another device keeps in `.wizzed/engines/files` |
 | Take an update back | `wz-install --back`. Once more goes forward again |
-| Remove Wizzed | Delete the folder `.wizzed` in the user profile. Evidence is lost with it. Also delete the start skill: the folder `wizzed` among the skills for all projects of each agent, such as `.claude/skills/wizzed` in the user profile |
+| Remove Wizzed | `wz-install --remove` takes the start skill and the usage guard out. Then delete the folder `.wizzed` in the user profile. Evidence is lost with it |
+
+## The usage guard
+It works in sessions that a person starts. Sessions of `wz` have their own [budget](use.md#build-a-package-while-you-watch).
+
+- **What it writes.** One entry in the settings of the agent, for the first agent `.claude/settings.json` in the user profile. `wz guard claude --settings` prints it. Every other setting stays as it was. A file that cannot be read is not changed, and the installer says so.
+- **What it does.** While a session works, a small program beside it reads the usage: every 30 minutes, and more often near a limit. All sessions share one reading. At the limit the session is told to save its work and to end its turn. After the reset it is told to go on.
+- **When the time of the reset is missing or wrong,** the length of the window counts, and every 30 minutes the guard looks whether there is room again. So another account is noticed too. If the usage cannot be read, the session goes on 30 minutes after the reset.
+- **When it cannot help.** The session was closed, the computer is off, or a program started the session for one answer only. If you open a session again that was waiting, it goes on waiting.
+- **Another usage guard** in the settings of the agent or of the project: ours is silent and the installer does not place it. `wz doctor` says so.
+- **To stop a session for good,** tell it so before the reset, or close it. To switch the guard off for all, use `wz-install --remove`; the next installation places it again.
+- **What it stores.** Times, percentages and the names of sessions, in `.wizzed/state/guard/`. No account and no text of a session. Entries go after 14 days.
 
 ## A release for the CI of a project
 1. In a clean checkout of Wizzed, with the runtime of `wz`: `node Tools/make-release.js <folder>`. It writes `wizzed-<version>.tar.gz` and `wizzed.sha256`.
