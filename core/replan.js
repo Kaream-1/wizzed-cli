@@ -30,6 +30,7 @@ const TASK = id => `Correct the plan of the objective ${id}. This is your only s
 - You may only read. The folder holds the project as it is on the branch of the objective. Look at the code before you decide.
 - Change as little as the reason needs. Add, split, move or drop packages. Each package has one result, and no size above M.
 - A package that is "integrated" stays word for word as it is. A new package gets an ID that was never used. A package stands below everything that it needs.
+- A milestone that was offered to the owner keeps its packages. New work goes into a later one.
 - A package keeps its ID if it is still the same work. Each acceptance item of the contract keeps its proof.
 - Stay inside the mandate of the contract. If there is no way inside it, propose the smallest step outside: then the owner is asked. Never hide it.
 - If no plan can reach the contract, "possible" is false, and "question" says in plain words what the owner has to decide.
@@ -64,10 +65,13 @@ function join({ before, after }, present) {
 }
 
 // What a new plan may never do, whatever the mandate says: [{ path, message }]
-function broken(before, after, contract, fixed, used) {
+function broken(before, after, contract, fixed, used, offered = []) {
   const [a, b] = [before, after].map(byId), found = [], fault = message => found.push({ path: 'milestones', message });
   for (const n of fixed) if (!isDeepStrictEqual(a.get(n), b.get(n))) fault(`${n} is finished or in work elsewhere, so it stays as it is`);
   for (const n of b.keys()) if (!a.has(n) && used.has(n)) fault(`the ID ${n} was used before`);
+  // The owner decides about the commit that was offered, so what comes in later would never be looked at.
+  const namesIn = (all, id) => all.find(m => m.id === id)?.packages.map(p => p.id).sort() ?? [];
+  for (const id of offered) if (!isDeepStrictEqual(namesIn(before, id), namesIn(after, id))) fault(`the milestone ${id} was offered to the owner, so it keeps its packages. New work belongs into a later one`);
   // The proof that the owner agreed to does not become a weaker one.
   for (const { id, proof } of contract.acceptance) {
     const proves = all => [...all.values()].some(p => p.acceptance.some(x => x.id === id && x.proof === proof));
@@ -89,7 +93,7 @@ function behind(plan, name) {
 }
 const waitingFor = (plan, name) => { const n = name ? behind(plan, name).length : planCheck.packagesOf(plan).length; return { blocks: name ? behind(plan, name) : planCheck.packagesOf(plan).map(p => p.id), costOfWaiting: `${n} ${n === 1 ? 'package waits' : 'packages wait'}, and the others go on` }; };
 
-// One correction for one package that stopped. `offer`: { package, stop: { code, message, at, about }, card }. `now`: { contract, plan, grants, packages, stand, journals, decisions }
+// One correction for one package that stopped. `now.offered`: the milestones that wait for the owner or were accepted. `offer`: { package, stop: { code, message, at, about }, card }. `now`: { contract, plan, grants, packages, stand, journals, decisions }
 // { state: "planned", changed, what } or { state: "card", card }
 async function correct(at, id, offer, now, { signal, run = session.run }) {
   const { root, profile, profile: { project } } = at, { contract, plan, grants, journals } = now, { package: name, stop, card } = offer, where = { project, objective: id };
@@ -105,7 +109,7 @@ async function correct(at, id, offer, now, { signal, run = session.run }) {
     const changed = changedIn(plan.milestones, next.milestones);
     if (!changed.length && isDeepStrictEqual(plan.milestones, next.milestones)) return { faults: [{ path: 'milestones', message: 'nothing in the plan changes' }] };
     if (planCheck.packagesOf(next).some(p => p.id === name && isDeepStrictEqual(p, byId(plan.milestones).get(name)))) return { faults: [{ path: 'milestones', message: `${name} stays as it is, so it would stop again` }] };
-    const { faults, wanted } = await objectiveBranch.tryPlan(at, id, next), all = [...broken(plan.milestones, next.milestones, contract, fixed, used), ...faults];
+    const { faults, wanted } = await objectiveBranch.tryPlan(at, id, next), all = [...broken(plan.milestones, next.milestones, contract, fixed, used, now.offered), ...faults];
     if (all.length) return { faults: all };
     if (wanted) {
       const asked = cards.ask({ project, objective: id, package: name, key: [stop.at, sumOf(next.milestones)] }, {
@@ -164,7 +168,7 @@ async function correct(at, id, offer, now, { signal, run = session.run }) {
 function request({ profile }, id, plan, name, { paths, text }) {
   const own = `${id}-req-${sumOf([name, paths, text]).slice(0, 6)}`, files = paths.filter(p => !/[*?]/.test(p)), milestones = structuredClone(plan.milestones), place = milestones.find(m => m.packages.some(p => p.id === name)), i = place.packages.findIndex(p => p.id === name), asking = place.packages[i];
   const inside = c => paths.some(p => c.path === '.' || p === c.path || p.startsWith(`${c.path}/`)), checks = profile.checks.filter(c => c.stage === 'fast' && paths.some(p => c.when.some(w => p === w || matches(w, p))));
-  const usual = place.packages.flatMap(p => p.acceptance.map(a => a.proof)).find(p => profile.checks.some(c => p === `check:${c.id}`)), proofs = checks.length ? checks.map(c => `check:${c.id}`) : usual ? [usual] : [];
+  const usual = objectiveBranch.provenBy(profile, place), proofs = checks.length ? checks.map(c => `check:${c.id}`) : usual ? [usual] : [];
   if (!proofs.length) return null;
   const parts = [...profile.components].sort((a, b) => b.path.length - a.path.length);
   place.packages.splice(i, 0, {

@@ -9,10 +9,14 @@ const { correct } = require('../core/replan.js');
 const { objectiveCommand } = require('../core/objective.js');
 const checks = require('../core/check.js');
 const objective = require('../core/objective-branch.js');
+const { kinds } = require('../schema/defaults.json').documentation;
+
+// The kinds of documentation that a milestone needs are not what these tests ask, so the profile leaves them out with a reason (T3-47 asks).
+const withoutDocuments = profile => { for (const c of profile.components) c.documentsLeftOut = Object.keys(kinds).map(kind => ({ kind, reason: 'A test' })); };
 
 // `list`: the packages of the first milestone, each as the fields that differ. `work` and `agent` as in run-project.js.
 async function objectiveRun(t, { list = [{}, {}], agreed = () => {}, planned = () => {}, files = {}, ...more } = {}) {
-  const p = await runProject(t, { packages: {}, ...more, change: x => { Object.assign(x.checks[0], { run: [process.execPath, '-e', UNIT] }); more.change?.(x); } });
+  const p = await runProject(t, { packages: {}, ...more, change: x => { Object.assign(x.checks[0], { run: [process.execPath, '-e', UNIT] }); withoutDocuments(x); more.change?.(x); } });
   p.git('config', 'user.name', 'owner'); p.git('config', 'user.email', 'owner@example.invalid');
   const packs = list.map((m, i) => pack(P(i + 1), { acceptance: ['a1', 'a2'].map(id => ({ id, statement: 'works', proof: 'check:unit' })), ...m }));
   const commit = p.commit({ [CONTRACT]: json(contract(agreed)), [PLAN]: json(plan(x => { x.milestones[0].packages = packs; planned(x); })), [GOALS]: json(goals), 'src/export/base.txt': 'base\n', ...files }, 'contract and plan');
@@ -41,4 +45,4 @@ async function objectiveRun(t, { list = [{}, {}], agreed = () => {}, planned = (
   };
 }
 
-module.exports = { objectiveRun, P, BRANCH, ID, NAME };
+module.exports = { objectiveRun, withoutDocuments, P, BRANCH, ID, NAME };

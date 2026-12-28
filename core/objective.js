@@ -1,10 +1,11 @@
 'use strict';
-// The command wz objective (Spec 03, section 9). It only reads: --check looks at drafts, also of single packages and specifications, --status says what the owner approved,
-// how far it is, what stands on its branch, and which work has no goal. States and progress are those of core/scheduler.js.
+// The command wz objective (Spec 03, section 9). All but --decide only read: --check looks at drafts, also of single packages and specifications, --status says what the owner approved,
+// how far it is, what stands on its branch, and which work has no goal, --page and --decide are in core/milestone-page.js. States and progress are those of core/scheduler.js.
 const { EXIT, WzError } = require('./envelope.js');
 const { present } = require('./check.js');
 const drafts = require('./drafts.js');
 const { approvals, decisions, plansOf, same, withoutGoal } = require('./approval.js');
+const milestonePage = require('./milestone-page.js');
 const objectives = require('./objectives.js');
 const { matches } = require('./paths.js');
 const planCheck = require('./plan-check.js');
@@ -80,6 +81,8 @@ function branchOf(id, { started, head, packages, foreign, untested }) {
 }
 const branchLines = b => b ? [`    ${b.name}: ${b.integrated.length ? `holds ${b.integrated.join(', ')}` : 'holds no package yet'}${b.untested ? `; ${b.untested} is not tried together with the others yet` : ''}`, ...b.takenOut.map(p => `    taken out: ${p.package}, ${p.why}`)] : [];
 
+const OFFERED = { waiting: 'waits for your decision', accepted: 'you accepted it', returned: 'you returned it', rejected: 'you rejected it' };
+
 async function status(at, only) {
   const { known, stands, objectives: worked, packages } = await see(at), list = known.objectives.filter(o => only === undefined || o.id === only), members = known.packages.filter(p => only === undefined || p.objective === only);
   if (only !== undefined && !list.length) throw unknown(only);
@@ -94,7 +97,7 @@ async function status(at, only) {
       packages: members.map(m => ({ package: m.package, title: m.title, objective: m.objective, approved: m.approved, why: m.why, state: stateOf(m).state, waits: stateOf(m).waits })),
     },
     text: [
-      `Objectives: ${list.length}, approved: ${list.filter(o => o.approved).length}`, ...list.flatMap(o => [`  ${o.id}: ${o.contract?.title ?? 'no title'}; ${said(o)}${o.approved ? `; ${progress(o.id).state}, ${progress(o.id).done} of ${progress(o.id).of} packages finished` : ''}`, ...progress(o.id).milestones.map(m => `    ${m.id}: ${m.title}; ${m.detail === 'full' ? `${m.done} of ${m.of}` : 'not planned in full yet'}`), ...(progress(o.id).replans?.tried ? [`    planned again: ${progress(o.id).replans.tried} of ${progress(o.id).replans.limit}; changed the plan: ${progress(o.id).replans.made}, of these in an accepted milestone: ${progress(o.id).replans.accepted}`] : []), ...branchLines(branches.get(o.id))]),
+      `Objectives: ${list.length}, approved: ${list.filter(o => o.approved).length}`, ...list.flatMap(o => [`  ${o.id}: ${o.contract?.title ?? 'no title'}; ${said(o)}${o.approved ? `; ${progress(o.id).state}, ${progress(o.id).done} of ${progress(o.id).of} packages finished` : ''}`, ...progress(o.id).milestones.map(m => `    ${m.id}: ${m.title}; ${m.detail === 'full' ? `${m.done} of ${m.of}${m.offer ? `, ${OFFERED[m.offer.state]}` : ''}` : 'not planned in full yet'}`), ...(progress(o.id).replans?.tried ? [`    planned again: ${progress(o.id).replans.tried} of ${progress(o.id).replans.limit}; changed the plan: ${progress(o.id).replans.made}, of these in an accepted milestone: ${progress(o.id).replans.accepted}`] : []), ...branchLines(branches.get(o.id))]),
       `Packages: ${members.length}, approved: ${members.filter(m => m.approved).length}`, ...members.map(m => `  ${m.package}${m.objective ? ` (${m.objective})` : ''}: ${said(m)}${m.approved ? `; ${stateOf(m).state}` : ''}`),
       ...(orphans.length ? [`Without a goal of the owner: ${orphans.length}. This blocks nothing`, ...orphans.map(o => `  ${o.kind} ${o.id}: ${o.why}`)] : []),
     ].join('\n'),
@@ -122,17 +125,23 @@ async function answer({ profile: { project }, target }, id, option, { reason = '
 }
 
 const objectiveCommand = {
-  usage: 'wz objective --check [<id>] | --status [<id>] | --cards [<id>] | --answer <card> <option> [--reason "<text>"] [--reviewer "<name>"]',
-  summary: 'Contracts, plans and goals of larger work. --check looks for faults in drafts, also of a single package and of the specification that it names, --status shows what the owner approved, what stands on the branch of an objective, and which work has no goal. --cards shows the questions that only the owner can answer, --answer records an answer. Only --answer changes something',
+  usage: 'wz objective --check [<id>] | --status [<id>] | --cards [<id>] | --answer <card> <option> | --page <id> | --decide <id> accept | return | reject [--reason <text>] [--reviewer <name>]',
+  summary: 'Contracts, plans and goals of larger work. --check looks for faults in drafts, also of a single package and of the specification that it names, --status shows what the owner approved, what stands on the branch of an objective, and which work has no goal, --cards shows the questions that only the owner can answer, --page prints the page of the milestone that waits for the owner. These change nothing. --answer records the answer to a card, and --decide what the owner decides about that milestone, both at a terminal only',
   words: [0, 2],
-  options: { check: { type: 'boolean' }, status: { type: 'boolean' }, cards: { type: 'boolean' }, answer: { type: 'boolean' }, reason: { type: 'string' }, reviewer: { type: 'string' } },
-  async run({ words: [id, option], options, cwd }) {
+  options: { check: { type: 'boolean' }, status: { type: 'boolean' }, cards: { type: 'boolean' }, answer: { type: 'boolean' }, page: { type: 'boolean' }, decide: { type: 'boolean' }, reason: { type: 'string' }, reviewer: { type: 'string' } },
+  async run({ words: [id, choice], options, cwd }) {
     // First the project, as with every command: without a profile nothing else is said about it (R1-26).
-    const at = await present(cwd);
-    if ([options.check, options.status, options.cards, options.answer].filter(Boolean).length !== 1) throw new WzError(EXIT.wrongUse, 'WRONG_USE', 'Use one of --check, --status, --cards and --answer', this.usage);
-    if (!options.answer && (option !== undefined || options.reason !== undefined || options.reviewer !== undefined)) throw new WzError(EXIT.wrongUse, 'WRONG_USE', 'An option, --reason and --reviewer go with --answer', this.usage);
-    if (options.answer) return answer(at, id, option, options);
+    const at = await present(cwd), answers = options.answer || options.decide;
+    const wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
+    if (['check', 'status', 'cards', 'answer', 'page', 'decide'].filter(o => options[o]).length !== 1) throw wrong('Use one of --check, --status, --cards, --answer, --page and --decide');
+    if (!answers && (options.reason !== undefined || options.reviewer !== undefined)) throw wrong('--reason and --reviewer belong to --answer and --decide');
+    if (options.decide && choice === undefined) throw wrong('Name the objective and your answer: accept, return or reject');
+    if (!answers && choice !== undefined) throw wrong('Name one objective at most');
+    if (options.page && id === undefined) throw wrong('Name the objective');
+    if (options.answer) return answer(at, id, choice, options);
     if (options.cards) return show(at, id);
+    if (options.page) return milestonePage.page(at, id);
+    if (options.decide) return milestonePage.answer(at, id, { decide: choice, reason: options.reason, reviewer: options.reviewer });
     return options.check ? check(at, id) : status(at, id);
   },
 };

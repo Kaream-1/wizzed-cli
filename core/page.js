@@ -19,12 +19,13 @@ const LONG = 150;
 const some = (list, most = 3) => list.length > most ? `${list.slice(0, most).join(', ')} and ${list.length - most} more` : list.join(', ');
 const sentence = text => oneLine(oneLine(text, 1000).match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text, LONG);
 
-// Everything that the page says. `standing(at, package, data)` gives the review that counts, with its security pass, or null.
-async function gather(at, claim, standing) {
+// Everything that the page says. `standing(at, package, data)` gives the review that counts, with its security pass, or null. `inside`: for the page of a
+// milestone; the package passed when it was merged, and the look at the milestone says what the product does.
+async function gather(at, claim, standing, { inside = false } = {}) {
   const { root, profile, target, commit } = at, state = await checks.status(at), { data } = state;
   const name = claim?.package ?? (data.packages.length === 1 ? data.packages[0] : null);
   if (!name) throw new WzError(EXIT.notReady, 'NO_CLAIM', data.packages.length ? `This commit has evidence of several packages: ${data.packages.join(', ')}` : 'Nobody says which package this is, and there is no evidence for this commit', 'wz claim <package>, then wz check --final');
-  const file = await packages.read(root, commit, name);
+  const file = at.planned?.get(name) ?? await packages.read(root, commit, name);
   if (!file) throw new WzError(EXIT.notReady, 'NO_PACKAGE_FILE', `${name} has no file in this commit, so nobody can say what was asked`, `.wizzed/packages/${name}.json`);
   const [review, gaps, left, all, given] = await Promise.all([standing(at, name, data), documents.gapsOf(root, profile, commit, data.changed), known.summary(root, target), approvals(at), accepted.answers(profile.project)]);
   const acceptance = file.acceptance.map(c => ({ ...c, met: 'unproven', evidence: [], ...review?.acceptance.find(a => a.id === c.id) }));
@@ -33,9 +34,9 @@ async function gather(at, claim, standing) {
 
   // `grave`: something about this change that a person should look at. The others say how far the proof reaches in this project.
   const warnings = [], warn = (text, grave = true) => warnings.push({ text: oneLine(text, 2 * LONG), grave });
-  if (!data.ready) warn(`This commit is not ready: ${some(state.errors.map(e => e.message))}`);
+  if (!data.ready && !inside) warn(`This commit is not ready: ${some(state.errors.map(e => e.message))}`);
   if (!review) warn('Nobody has reviewed this commit');
-  else if (unproven.length) warn(`Not shown in the started product: ${some(unproven.map(a => a.id))}`);
+  else if (unproven.length && !inside) warn(`Not shown in the started product: ${some(unproven.map(a => a.id))}`);
   if (noPass) warn(`The security pass is missing: ${some(reasons.map(r => r.rule))}`);
   if (refuted.length) warn(`Refuted by a second session, so they do not count: ${some(refuted.map(f => `${where(f)}: ${f.claim}`))}`, false);
   if (!data.ci) warn('No CI: every check ran only on this computer', false);
@@ -120,4 +121,4 @@ async function answer(at, claim, standing, { decide: decision, reason = '', revi
   return { data: { decision: record, file }, warnings, text: `Recorded: ${decision} for ${p.package} at ${short(p.commit)}\n${next}` };
 }
 
-module.exports = { page, answer, textOf };
+module.exports = { page, answer, textOf, gather, some, sentence, LONG };

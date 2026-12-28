@@ -18,12 +18,12 @@ test('objective: a chain of packages is built and merged one after the other, wi
   assert.equal(p.git('for-each-ref', `refs/heads/${BRANCH}`), '', 'without a yes nothing begins');
   p.person.says = true;
   const r = p.ok(await p.loop());
-  assert.deepEqual([r.data.state, r.data.done, r.data.of, r.data.integrated], ['verifying', 3, 3, [P(1), P(2), P(3)]]);
+  assert.deepEqual([r.data.state, r.data.done, r.data.of, r.data.integrated], ['waiting', 3, 3, [P(1), P(2), P(3)]]);
   assert.equal(p.show('src/export/three.txt'), 'three');
   assert.equal(p.remoteHead(BRANCH), p.head(), 'the branch of the objective is pushed');
   assert.equal(p.git('rev-parse', 'main'), p.git('rev-parse', 'origin/main'), 'the target branch did not move');
   assert.match(p.agent.seen('session')[1].input, new RegExp(`^Build the work package ${P(2)}`));
-  assert.match(r.text, /Every package that is planned in full is on wz\/obj\/obj-1/);
+  assert.match(r.text, /You decide about m1: wz objective --page obj-1/);
   // Once more: nothing is left to do, and nothing begins.
   p.ok(await p.loop());
   assert.equal(p.agent.seen('session').length, 3);
@@ -39,7 +39,7 @@ test('objective: a package that fails together with another is taken out, its ca
   assert.equal(p.show('src/export/two.txt'), 'both');
   assert.deepEqual((await p.look()).moves.map(m => m.kind), ['start', 'integrate', 'integrate', 'take-out', 'integrate']);
   const kinds = p.agent.seen().filter(s => s.kind !== 'usage').map(s => s.kind);
-  assert.deepEqual(kinds.slice(4), ['diagnose', 'session', 'review'], 'the diagnosis comes before the repair');
+  assert.deepEqual(kinds.slice(4), ['diagnose', 'session', 'review', 'accept'], 'the diagnosis comes before the repair, and the last look at the milestone after it');
   assert.match(p.agent.seen('session')[2].input, /Say neither/);
 });
 

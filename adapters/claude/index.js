@@ -50,12 +50,13 @@ function settingsBans(env) {
 }
 
 // What starts one session: { words, files }. The task is given over standard input, so no shell ever reads it.
-// `folders`: more places that it may read. `rights` is "read" or "edit", `forbidden` a list of rules from `forbid`; `folder` is the session's own and gets `files`.
+// `folders`: more places that it may read. `rights` is "read", "edit" or "use" (run programs, but no tool that writes a file), `forbidden` a list of rules from `forbid`; `folder` is the session's own and gets `files`.
+const WORDS = { read: manifest.readOnly, edit: manifest.editing, use: manifest.using };
 function session({ rights, forbidden = [], folders = [], model, sessionId, folder, env }) {
   const file = path.join(folder, 'settings.json');
   const forbids = [...new Set([...manifest.permissionFloor, ...userRefusals(env), ...forbidden])], settings = { autoMemoryEnabled: false, permissions: { deny: forbids, disableBypassPermissionsMode: 'disable' } };
   return {
-    words: [...manifest.program, ...manifest.headless, ...{ read: manifest.readOnly, edit: manifest.editing }[rights], '--model', model, '--session-id', sessionId, '--settings', file, ...folders.flatMap(f => ['--add-dir', f])],
+    words: [...manifest.program, ...manifest.headless, ...WORDS[rights], '--model', model, '--session-id', sessionId, '--settings', file, ...folders.flatMap(f => ['--add-dir', f])],
     files: { [file]: JSON.stringify(settings, null, 1) }, forbids,
   };
 }
@@ -83,7 +84,7 @@ function result(text, { rights, sessionId }) {
   const is = (outcome, reason = null) => ({ ...found, outcome, reason });
   if (!init) return is('unavailable', 'the program did not report the start of a session');
   if (init.session_id !== sessionId) return is('failed', 'the program started another session than the one that was asked for');
-  const allowed = [...toolsOf({ read: manifest.readOnly, edit: manifest.editing }[rights]), ...ALWAYS], more = (init.tools ?? ['no list of tools']).filter(t => !allowed.includes(t));
+  const allowed = [...toolsOf(WORDS[rights]), ...ALWAYS], more = (init.tools ?? ['no list of tools']).filter(t => !allowed.includes(t));
   if (more.length) return { ...is('failed', `the session had more rights than it was given: ${more.join(', ')}`), excess: true };
   // What was used, also by a subagent: it never gets more rights than its session (R4-60). A call that was refused is no use.
   const calls = all.flatMap(e => Array.isArray(e.message?.content) ? e.message.content : []), worked = new Set(calls.filter(c => c.type === 'tool_result' && !c.is_error).map(c => c.tool_use_id));
@@ -217,6 +218,29 @@ const guard = {
     const kind = Object.hasOwn(kinds, e.hook_event_name) && kinds[e.hook_event_name];
     return kind && !e.agent_id ? { kind, session: String(e.session_id), folder: e.cwd, record: e.transcript_path } : null; // A subagent is a part of its session.
   },
+  // R4-67. The record is one JSON object per line, and it can be very long: the end is enough, and more of it only if nothing stands there.
+  size(record) {
+    let file; try { file = fs.openSync(record, 'r'); } catch { return null; }
+    try {
+      const { size } = fs.fstatSync(file);
+      for (let part = 128 * 1024; ; part *= 4) {
+        const length = Math.min(size, part), bytes = Buffer.alloc(length); fs.readSync(file, bytes, 0, length, size - length);
+        const lines = bytes.toString('utf8').split('\n');
+        for (let i = lines.length - 1; i >= 0; i--) {
+          if (!/"usage"|"compact_boundary"|\[Request interrupted by user/.test(lines[i])) continue;
+          const [e] = events(lines[i]); // A line that is cut off gives nothing.
+          if (!e || e.isSidechain) continue;
+          if (e.type === 'system' && e.subtype === 'compact_boundary') return null; // The next answer tells the new size.
+          if (e.type === 'user' && [e.message?.content].flat().some(c => (c?.text ?? c)?.startsWith?.('[Request interrupted by user'))) return null; // The person stopped the turn, and no event tells it.
+          const u = e.type === 'assistant' && e.message?.usage, sum = u ? [u.input_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens].reduce((n, x) => n + (x ?? 0), 0) : 0;
+          if (sum) return e.message.stop_reason === 'end_turn' ? null : sum; // A notice of the program itself has the sum 0.
+        }
+        if (length === size || part >= 8 * 1024 * 1024) return null;
+      }
+    } catch { return null; } finally { fs.closeSync(file); }
+  },
+  // Only the desktop app gives this tool to a session. Its other way, a handoff or "fork", copies the whole conversation.
+  successor: 'Start ONE new session with the tool mcp__ccd_session__start_session (ToolSearch loads it): initiation "user_asked", context "fresh", use_worktree false (leave that out if it is refused), a title, and the goal with its limits as background. Never use hand_off_to_session or the context "fork" for this: both copy this whole conversation.',
 };
 
 module.exports = { session, forbid, settingsBans, result, usageQuery, usage, signIn, follower, startSkillFolder, early, guard };

@@ -37,7 +37,7 @@ async function stateProject(t, { packages = {}, change = () => {} } = {}) {
     for (const v of ['WZ_SESSION', 'WZ_AGENT']) delete process.env[v];
     if (session) Object.assign(process.env, { WZ_SESSION: session, WZ_AGENT: 'any' });
     const options = {}, rest = [];
-    for (let i = 0; i < words.length; i++) if (['--answer', '--objective'].includes(words[i])) options[words[i].slice(2)] = words[++i]; else if (words[i].startsWith('--')) options[words[i].slice(2)] = true; else rest.push(words[i]);
+    for (let i = 0; i < words.length; i++) if (['--answer', '--objective', '--reason', '--reviewer'].includes(words[i])) options[words[i].slice(2)] = words[++i]; else if (words[i].startsWith('--')) options[words[i].slice(2)] = true; else rest.push(words[i]);
     try { const r = await commands[name].run({ words: rest, options, cwd }); return { ...envelope(name, r), text: r.text }; } catch (e) { const r = failure(name, e); if (r.exitCode === 5) throw e; return r; }
   }
   const ok = r => { if (r.exitCode) throw new Error(JSON.stringify(r.errors, null, 2)); return r; };

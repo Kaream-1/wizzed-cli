@@ -10,7 +10,7 @@ From then on the agent finds out where the project stands, writes drafts, starts
 - **In a project with a `wizzed.json`** you need not name Wizzed. Add the text of [agents-block.md](../templates/agents-block.md) to the `AGENTS.md` of the project. Then an agent without the skill finds the way too, for example on a computer in the cloud.
 - **An agent that you installed after Wizzed** has no start skill yet. `wz doctor` says so; run the installer again.
 - **Early warning.** `wz early <agent> --settings` prints an entry for the settings of the project, for example `wz early claude --settings`. With it a session that you start by hand gets the true state at its start and again after its conversation was shortened, and an edit without a claim is refused. Drafts, ignored files and files outside of the project stay free. `wz` never writes into the settings of an agent: you or your agent add the entry and merge it. It is help and no lock: a command in the shell can still change a file. Without a claim nothing becomes ready, with or without this entry.
-- **Usage guard.** The installer places it, and you do nothing for it. In every session that you start, in any folder, it looks how much of your plan is used. At 90 % of the 5-hour window or 95 % of the week the session saves the state of its work, and after the reset it goes on by itself. For that it has to stay open, and the computer awake. [More about it](operate.md#the-usage-guard).
+- **Usage guard.** The installer places it, and you do nothing for it. In every session that you start, in any folder, it looks how much of your plan is used. At 90 % of the 5-hour window or 95 % of the week the session saves the state of its work, and after the reset it goes on by itself. For that it has to stay open, and the computer awake. A session that has grown very long hands its work over to a new one. [More about it](operate.md#the-usage-guard).
 - **If the agent does not begin with the guide,** tell it to run `wz --guide start`, with the full path of `wz`.
 
 ## Prepare a project
@@ -280,7 +280,7 @@ Only you raise a level: `wz profile --level 2 --pack <pack> --reason "<what prov
 **Findings.** What an agent found out can lie in `.wizzed/findings/`, in the form of a [finding](reference/formats.md#a-finding-wizzedfindingsidjson). `wz check` refuses one that says "confirmed" and shows nothing for it.
 
 ## Agree on a larger piece of work
-`wz` builds the packages of such a piece of work one after the other while you watch. The last look at a milestone, with an independent acceptance and a page for your decision, comes with a later version.
+`wz` builds the packages of such a piece of work one after the other while you watch. At the end of each milestone a session that built nothing uses the product, and you decide on a page.
 
 1. Write the contract into `.wizzed/objectives/<id>/contract.json`: the request in your own words, the outcome, how each point is proven, and the mandate. The mandate says which files the work may touch, up to which class, and until when. The fields are in [formats](reference/formats.md#an-objective-contract-wizzedobjectivesidcontractjson).
 2. Write your goals into `.wizzed/goals.json` if you want to see which work serves none of them. This is only listed and blocks nothing.
@@ -289,8 +289,16 @@ Only you raise a level: `wz profile --level 2 --pack <pack> --reason "<what prov
 5. `wz objective --status` shows what counts as approved, and why something does not. Once `wz` has started the branch of an objective, it also shows which packages are in it, which were taken out and why, and commits that did not come from `wz`. How much is finished is worked out each time and never typed in.
 6. `wz next` names the next step, what else can start, and why the rest waits.
 7. `wz run --objective <id> --watch` does the work. It shows the mandate and what comes next, and asks once. Then each package is built, checked, reviewed and merged into `wz/obj/<id>`, never into your target branch. If a package fails together with the others, it is taken out, its cause is found, and it is repaired. If a package needs you, it stops alone and the others go on. If the plan does not fit to reality, a session corrects it inside the mandate, and the plan keeps the reason. Stop it as you stop every run; the next start goes on from there.
+8. When all packages of a milestone are in, `wz` takes the last look: all checks on one commit, the documentation of the changed components, your hidden checks if there are any, and a session that knows only the contract and uses the product. What is wrong becomes a package, is repaired, and `wz` looks again. A milestone without a fault is offered to you on the branch `wz/milestone/<id>-<milestone>`, which never moves afterwards.
+9. `wz objective --page <id>` shows it. Read the warnings first; those with `!` need a look. Then answer at your terminal:
+   - `wz objective --decide <id> accept`. If an item is not proven, say with `--reason` why you accept it all the same. If something protected changed, name with `--reviewer` the qualified person who looked at it. That is also so if only the plan changed, for example by a repair, because its file is protected.
+   - `wz objective --decide <id> return --reason "incomplete: the date is missing"`. The next run makes a package of your words and offers the result again.
+   - `wz objective --decide <id> reject --reason "..."`. The objective rests.
 
-8. `wz objective --cards` shows the questions that only you can answer: a step outside the mandate, a new part from elsewhere, an account, or a goal that no plan reaches. Each says what every answer does and what waits for it. Nothing happens until you answer: `wz objective --answer <card> <option> --reason "<your words>"`. Then start step 7 again.
+   Accepting does not merge. Merge the branch of the milestone yourself; `wz state` then shows whether exactly this arrived.
+10. `wz objective --cards` shows the questions that only you can answer: a step outside the mandate, a new part from elsewhere, an account, or a goal that no plan reaches. Each says what every answer does and what waits for it. Nothing happens until you answer: `wz objective --answer <card> <option> --reason "<your words>"`. Then start step 7 again.
+
+**Hidden checks** show whether the work does what you meant, or only what the visible checks ask. Write them into `~/.wizzed/records/hidden/<id>/checks.json`, before the work begins and without an agent that will build it. The fields are in [formats](reference/formats.md#hidden-checks-wizzedrecordshiddenobjectivechecksjson). If one fails, the building session learns only which item is not met. The page shows for each item how many of them passed, and leaves out the words of the accept session, because they could tell what the checks do.
 
 **What a yes to a card means:** exactly the step that it shows, once. The mandate stays as it is. If you answer the same kind of question three times in the same way, `wz` says so, and you may want to change the mandate.
 

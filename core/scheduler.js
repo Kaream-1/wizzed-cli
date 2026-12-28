@@ -10,6 +10,7 @@ const journal = require('./journal.js');
 const { entriesOf, lastOf } = require('./last-run.js');
 const objectives = require('./objectives.js');
 const { look } = require('./objective-branch.js');
+const { offer, isDue } = require('./offers.js');
 const planCheck = require('./plan-check.js');
 const same = require('./same-failure.js');
 const { packageFileOf } = require('./planned.js');
@@ -54,7 +55,8 @@ async function see(at) {
     faults.set(id, planCheck.check(plan, contract, { profile, interfaces, grants: known.grants.get(id), elsewhere: planCheck.elsewhere(known, id) }));
   }
   const said = accepted.newest(state.given), landed = new Set(state.arrived.landed.map(l => l.package)), milestones = await acceptedMilestones(at), chain = chains(known.packages);
-  const asked = cards.all(profile.project, known.decisions), seen = { target: at.target, cards: asked, known, state, stands, faults, said, landed, milestones }, packages = known.packages.map(m => stateOf(seen, m, chain.get(m.package))), byName = new Map(packages.map(p => [p.package, p]));
+  const offers = new Map(known.objectives.map(({ id, plan }) => [id, new Map((plan?.milestones ?? []).map(m => [m.id, offer(stands.get(id).entries, state.given, id, m.id)]))]));
+  const asked = cards.all(profile.project, known.decisions), seen = { target: at.target, cards: asked, known, state, stands, faults, said, landed, milestones, offers }, packages = known.packages.map(m => stateOf(seen, m, chain.get(m.package))), byName = new Map(packages.map(p => [p.package, p]));
 
   for (const p of packages) {
     const needs = known.packages.find(m => m.package === p.package && m.objective === p.objective).value?.needs ?? [];
@@ -66,19 +68,23 @@ async function see(at) {
   // Three packages with one failure: nothing of this objective begins or is repaired before its cause is known.
   const patterns = new Map();
   for (const o of known.objectives) {
-    const mine = packages.filter(p => p.objective === o.id), found = o.approved && same.due(state.journals, o.id, new Set(mine.map(p => p.package)));
+    const mine = packages.filter(p => p.objective === o.id), found = o.approved && ![...offers.get(o.id).values()].some(x => x?.state === 'rejected') && same.due(state.journals, o.id, new Set(mine.map(p => p.package)));
     if (!found) continue;
     patterns.set(o.id, found);
     for (const p of mine) if (['go-on', 'repair', 'new'].includes(p.kind)) p.kind = null, p.why = [`${found.packages.join(', ')} failed in the same way, and the cause comes first`];
     const p = mine.findLast(x => found.packages.includes(x.package) && !DONE.includes(x.state)) ?? mine.find(x => found.packages.includes(x.package));
     p.kind = 'pattern';
   }
+  // So many results wait for the owner that nothing of a further milestone begins (profile, limits.undecided). What has begun is finished.
+  const undecided = [...offers.values()].flatMap(o => [...o.values()]).filter(o => o?.state === 'waiting').length, limit = profile.limits.undecided;
+  const begun = p => offers.get(p.objective)?.get(p.milestone) || packages.some(q => q.objective === p.objective && q.milestone === p.milestone && !['ready', 'waiting'].includes(q.state));
+  if (undecided >= limit) for (const p of packages.filter(x => x.kind === 'new' && x.objective && !begun(x))) Object.assign(p, { state: 'waiting', kind: null, why: [`${undecided} ${undecided === 1 ? 'milestone waits' : 'milestones wait'} for your decision, and the profile allows ${limit}`] });
   const offered = packages.filter(p => p.kind).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.priority - a.priority || b.chain - a.chain).map(({ package: name, objective, kind }) => ({ package: name, objective, kind }));
   return { packages, offered, objectives: known.objectives.map(o => progress(seen, o, packages.filter(p => p.objective === o.id))), known, state, stands, patterns, cards: asked };
 }
 
 // One package, still without its needs. `kind` is null if it is not offered.
-function stateOf({ target, cards: asked, known, state, stands, faults, said, landed, milestones }, m, chain) {
+function stateOf({ target, cards: asked, known, state, stands, faults, said, landed, milestones, offers }, m, chain) {
   const { package: name, objective: id, value } = m, p = state.packages.get(name), here = id && stands.get(id), there = here?.packages.get(name);
   const milestone = id ? known.objectives.find(o => o.id === id).plan?.milestones.find(x => x.packages.some(q => q.id === name)) : null, flow = workflow.load(there?.state === 'out' ? 'repair' : 'package');
   const answer = (now, kind = null, why = [], results = null) => ({ package: name, title: m.title, objective: id, milestone: milestone?.id ?? null, state: now, kind, step: results && workflow.position(flow, { results })?.step.id || null, why, waits: [], priority: value?.priority ?? 0, chain });
@@ -99,6 +105,8 @@ function stateOf({ target, cards: asked, known, state, stands, faults, said, lan
   if (!m.approved) return answer('proposed', null, m.why);
   if (id && faults.get(id)?.length) return answer('blocked', null, [`the plan of ${id} has faults: ${faults.get(id).map(f => f.message).join('; ')}`]);
   if (here?.foreign) return answer('blocked', null, [here.foreign.message]);
+  const refused = id && [...offers.get(id)].find(([, o]) => o?.state === 'rejected');
+  if (refused) return answer('blocked', null, [`the owner rejected the milestone ${refused[0]}: ${refused[1].decision.reason}`]);
   if (value.waitsFor) return answer('waiting', null, [`it waits for ${value.waitsFor}`]);
   if (milestone?.detail === 'rough') return answer('waiting', null, [`the milestone ${milestone.id} is not planned in full yet`]);
 
@@ -130,11 +138,15 @@ function afterStop({ known, state, asked }, { package: name, objective: id }, en
 const workAfter = (state, p, here) => Boolean(p?.last) && entriesOf(state.journals, p.last.claimId)[0]?.at > here.moves.findLast(m => m.kind === 'take-out' && m.package === p.id).at;
 
 
-function progress({ known, state: { journals }, faults, stands, milestones: ended }, { id, contract, approved, why, plan }, members) {
+// How far an objective is. A milestone that is finished here is looked at, and then waits for the owner: core/milestone.js.
+function progress({ known, state: { journals }, faults, stands, milestones: ended, offers }, { id, contract, approved, why, plan }, members) {
   const here = stands.get(id), done = members.filter(p => DONE.includes(p.state)).map(p => p.package);
-  const milestones = (plan?.milestones ?? []).map(m => ({ id: m.id, title: m.title, detail: m.detail, done: m.packages.filter(p => done.includes(p.id)).length, of: m.packages.length }));
-  const full = milestones.filter(m => m.detail === 'full' && m.of > 0), state = !approved ? 'draft' : here.foreign || faults.get(id)?.length ? 'blocked' : !here.started ? 'approved' : full.length && full.every(m => m.done === m.of) ? 'verifying' : 'running';
-  return { objective: id, title: contract?.title ?? null, state, why: approved ? [...here.foreign ? [here.foreign.message] : [], ...(faults.get(id) ?? []).map(f => f.message), ...plan ? [] : ['it has no plan yet']] : why, done: done.length, of: members.length, milestones, replans: contract ? replans(count(journals, { id, contract, plan }, known.grants.get(id)), id, ended) : null };
+  const milestones = (plan?.milestones ?? []).map(m => ({ id: m.id, title: m.title, detail: m.detail, done: m.packages.filter(p => done.includes(p.id)).length, of: m.packages.length, offer: offers.get(id).get(m.id) }));
+  const full = milestones.filter(m => m.detail === 'full' && m.of > 0), is = s => milestones.filter(m => m.offer?.state === s), rejected = is('rejected')[0];
+  const ready = full.length > 0 && full.every(m => m.done === m.of), open = milestones.some(m => m.offer?.state === 'returned' && !m.offer.taken);
+  const state = !approved ? 'draft' : here.foreign || faults.get(id)?.length ? 'blocked' : !here.started ? 'approved' : rejected ? 'rejected' : open ? 'returned'
+    : !ready ? 'running' : full.some(m => isDue(m, m.offer)) ? 'verifying' : is('waiting').length ? 'waiting' : is('accepted').length === milestones.length ? 'accepted' : 'running';
+  return { objective: id, title: contract?.title ?? null, state, why: approved ? [...here.foreign ? [here.foreign.message] : [], ...rejected ? [`the owner rejected ${rejected.id}: ${rejected.offer.decision.reason}`] : [], ...(faults.get(id) ?? []).map(f => f.message), ...plan ? [] : ['it has no plan yet']] : why, done: done.length, of: members.length, milestones, replans: contract ? replans(count(journals, { id, contract, plan }, known.grants.get(id)), id, ended) : null };
 }
 
 // How often the plan was corrected, and how often that led to a milestone that the owner accepted (AR-07).

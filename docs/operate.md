@@ -38,11 +38,12 @@ It works in sessions that a person starts. Sessions of `wz` have their own [budg
 
 - **What it writes.** One entry in the settings of the agent, for the first agent `.claude/settings.json` in the user profile. `wz guard claude --settings` prints it. Every other setting stays as it was. A file that cannot be read is not changed, and the installer says so.
 - **What it does.** While a session works, a small program beside it reads the usage: every 30 minutes, and more often near a limit. All sessions share one reading. At the limit the session is told to save its work and to end its turn. After the reset it is told to go on.
+- **When the context is full.** Every step of a session sends its whole conversation again, so a long one costs more and more. The guard reads the size from the record that the agent keeps, and asks no model for it. At 160,000 tokens the session is told once to write down where it stands, and works on. At 275,000 it is told to write a handoff, to start a new session that goes on from it, and to stop; if it works on all the same, again after every further 25,000. No approval is asked for this. Where a session cannot start another one, for example in a terminal, it gives you one line to paste. What you have not allowed stays not allowed. A session at rest is never woken for this, and no message of yours is ever held back.
 - **When the time of the reset is missing or wrong,** the length of the window counts, and every 30 minutes the guard looks whether there is room again. So another account is noticed too. If the usage cannot be read, the session goes on 30 minutes after the reset.
 - **When it cannot help.** The session was closed, the computer is off, or a program started the session for one answer only. If you open a session again that was waiting, it goes on waiting.
 - **Another usage guard** in the settings of the agent or of the project: ours is silent and the installer does not place it. `wz doctor` says so.
 - **To stop a session for good,** tell it so before the reset, or close it. To switch the guard off for all, use `wz-install --remove`; the next installation places it again.
-- **What it stores.** Times, percentages and the names of sessions, in `.wizzed/state/guard/`. No account and no text of a session. Entries go after 14 days.
+- **What it stores.** Times, percentages, the size of the context and the names of sessions, in `.wizzed/state/guard/`. No account and no text of a session. Entries go after 14 days.
 
 ## A release for the CI of a project
 1. In a clean checkout of Wizzed, with the runtime of `wz`: `node Tools/make-release.js <folder>`. It writes `wizzed-<version>.tar.gz` and `wizzed.sha256`.
