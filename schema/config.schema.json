@@ -20,6 +20,15 @@
       "additionalProperties": false,
       "properties": { "repository": { "$ref": "#/$defs/text" } }
     },
+    "budget": {
+      "type": "object",
+      "required": ["weeklySharePercent"],
+      "additionalProperties": false,
+      "properties": {
+        "weeklySharePercent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "ownerSharePercent": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
     "agents": {
       "type": "object",
       "additionalProperties": false,

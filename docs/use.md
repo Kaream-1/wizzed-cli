@@ -157,6 +157,22 @@ The profile must name an engine. Wizzed brings one for many languages:
 
 A session of `wz run` does not see the credentials in your environment variables, and what you forbid in the settings of the agent stays forbidden.
 
+## Say how much of your plan wz may use
+Before each session `wz` reads how much of your plan is used, and reserves a part. No session starts if that would lead beyond 90 % of the 5-hour window or 95 % of the weekly one. While a session runs, `wz` looks again every five minutes; at a limit it saves the work and ends the session. The next run goes on from there.
+
+To give it less, write a `budget` into the [device settings](reference/formats.md#device-settings-configjson):
+
+```json
+"budget": { "weeklySharePercent": 40, "ownerSharePercent": 30 }
+```
+
+- **`weeklySharePercent`:** the sessions of `wz` together use at most this much of a weekly window.
+- **`ownerSharePercent`:** so much of the weekly window stays free for you. Here nothing starts any more at 70 %, whoever used it.
+
+**All use counts.** The numbers come from the maker of the agent and hold what you and other programs used. What others use while a session of `wz` runs also counts for its share, because nobody can tell the two apart. `wz run` shows every limit before it asks you.
+
+**It can end a little above a limit,** by what is used within five minutes.
+
 ## Build a package while you watch
 `wz run` lets an agent build one package, and proves the result itself. You start it and stay beside it.
 
