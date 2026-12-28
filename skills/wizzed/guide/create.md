@@ -20,6 +20,7 @@ Every example below is valid. Change the values and keep the fields: an unknown 
 | Copied component | Code from elsewhere is copied into the project | A package manager brings it | The package that copies it | `third-party.json` | `wz check --final` | The owner |
 | Pack | Several packages need the same knowledge about a technology, a product, an industry or a practice | One package needs it once: put it into the package | You, from the example | `.agents/skills/<pack>/` | `wz profile --check` | The owner, because the profile has to name it |
 | Finding | Later work relies on a fact that somebody had to find out | The code or a test shows it already | You, from the example | `.wizzed/findings/<id>.json` | `wz check` | As for the package |
+| Known finding | The owner wants to leave an old finding of a scan or a security pass for now, or a text is no secret at all | It can be repaired now, or it is a new weakness | You, from the proposal of the failed scan | `.wizzed/known-findings.json` | `wz check --final` | The owner, for each entry, with their reason and their date |
 | Device settings | Several devices share the work, or another model is wanted for a step | One device, and the first choice is fine | You, from the example | `~/.wizzed/config.json` | `wz doctor` | The owner |
 | Something of Wizzed itself | Never from a project | Always: it becomes a proposal | You write the proposal | In your answer to the owner | Wizzed's own tests, later | The owner |
 
@@ -168,6 +169,13 @@ Copy `<release>/templates/product-plan/small/` for one or two phases, else `<rel
 { "schemaVersion": 1, "id": "double-booking", "status": "hypothesis", "statement": "Two people can take the same place within one second",
   "notFound": false, "evidence": [], "target": { "name": "booking", "version": null, "identity": "the target branch on 2027-01-01" },
   "method": "Read the code", "searchComplete": false, "limits": "Nobody has tried it", "by": "the driving session", "at": "2027-01-01T10:00:00Z" }
+```
+
+## Known finding
+`wz check --final` and `wz review` print entries that fit. Show them to the owner; never fill in a reason of your own. An entry has no effect in the change that brings it. A key that still works is never left: tell the owner at once. `falseAlarm` is only for a text that is no secret.
+```json known-findings
+{ "schemaVersion": 1, "entries": [ { "id": "old-parser", "source": "dependencies", "key": "GHSA-xxxx-xxxx-xxxx old-parser in package-lock.json",
+  "severity": "major", "reason": "We replace it in March", "until": "2027-03-31", "secretReplacedAt": null } ] }
 ```
 
 ## Device settings

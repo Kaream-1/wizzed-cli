@@ -42,6 +42,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `third-party` | Which code was copied into the project | `third-party.json` | You | `wz check --final` |
 | `pack` | What `wz` and an agent should know about a technology, a product, an industry or a practice | `.agents/skills/<pack>/pack.json` | You | `wz profile --gaps` |
 | `finding` | A fact that somebody found out, with its evidence | `.wizzed/findings/<id>.json` | You | `wz check` |
+| `known-findings` | Which old findings the owner leaves for now, and until when | `.wizzed/known-findings.json` | You, with the owner's yes for each entry | `wz review --page` |
 | `config` | Settings of this device: its name, a shared repository, the model for a step | `~/.wizzed/config.json` | You, with the owner's yes | `wz doctor` |
 | `claim` | Who holds a package | `~/.wizzed/state/claims/` | `wz` | `wz claim <package> --status` |
 | `journal` | What was begun and ended, in order | `~/.wizzed/state/journal/` | `wz` | `wz state` |

@@ -34,7 +34,7 @@ git config wizzed.targetBranch main
 `wz review` adds it by itself if the change is protected, or if it is careful and touches sign-in, permissions, outside input, files, secrets or money. An ordinary change never gets one. Which paths are careful stands in the profile, so name yours there.
 
 1. A new session looks only for security faults. Each finding says who gets in and where, the way from there, and the harm.
-2. If a finding is critical or major, another session tries to refute it. `refuted` needs the place in the code that prevents the harm, and does not count any more. `confirmed` and `hypothesis` count: repair them.
+2. If a finding is critical or major, another session tries to refute it, unless you have [left it for now](#leave-a-finding-for-now). `refuted` needs the place in the code that prevents the harm, and does not count any more. `confirmed` and `hypothesis` count: repair them.
 3. The record and the page say what the pass did not look at.
 
 Nobody attacks the running product; both sessions only read. Without its pass such a change cannot be accepted. If the pass could not finish, start `wz review` again: it makes only what is missing.
@@ -82,7 +82,23 @@ Every final check also looks at these three. You set nothing up.
 - **Known weaknesses:** `wz.weaknesses` runs if a list of dependencies changed. It fetches the published data at most once a day. Without network and with older data it does not run, and the commit is not ready.
 - **Weakened tests:** a test that was deleted or switched off, or a limit that was loosened, needs a reason. `wz check` shows a key for each one. Take the change back, or say why: `wz check --reason <key> "<text>"`.
 
-**A false alarm about a secret has no way out yet.** The harmless text must leave the branch, also its history.
+If a finding is old, or a text is no secret at all, you can [leave it for now](#leave-a-finding-for-now).
+
+## Leave a finding for now
+Old weaknesses should not stop work that has nothing to do with them. You name them in `.wizzed/known-findings.json` on the target branch, each with a reason and an end date. Only you decide about this list: a change that touches it is protected, and an entry has no effect in the change that brings it.
+
+1. The failed scan, or `wz review` after a [security pass](#security-pass), prints entries that are ready to add. Copy the ones you want to leave.
+2. Give each one an `id` and a `reason`, look at `until`, and bring the list to the target branch.
+3. Run `wz check --final` again; for a finding of a security pass `wz review`. The commit can stay as it is.
+
+The finding is still shown, as known. It blocks again if it gets worse, if the change brings it to one more place, or if the end date is over.
+
+- **A known weakness of a dependency** counts as known only while the target branch has it too. A new one always blocks.
+- **A text that is no secret:** the proposed entry says `"falseAlarm": true` and covers only this text in this file. It may be new.
+- **A real key is never accepted while it works.** Exchange it first. For a key that stood in the file before, change the entry: take `falseAlarm` out and set `secretReplacedAt` to the day of the exchange.
+- **A failed test cannot be left.**
+
+The first list of an existing project can hold many entries. One decision about that change covers them all. The fields are in the [reference](reference/formats.md#known-findings-wizzedknown-findingsjson).
 
 ## Tests that prove something
 The final check also asks whether your tests notice your change. None of these reports makes a commit less ready.

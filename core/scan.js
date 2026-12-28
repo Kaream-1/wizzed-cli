@@ -10,6 +10,7 @@ const { scratch } = require('./copy.js');
 const engines = require('./engines.js');
 const { git, readObjects } = require('./git.js');
 const { matches } = require('./paths.js');
+const known = require('./known-findings.js');
 
 const SECRETS = 'wz.secrets', WEAKNESSES = 'wz.weaknesses';
 const SECONDS = 900, LARGEST = 100 * 1024 * 1024;
@@ -26,6 +27,11 @@ async function scansFor(root, commit, paths) {
 
 const about = id => ({ check: id, purpose: 'safe', stage: 'full', reason: null, exitCode: null, durationMs: 0, log: null });
 const notRun = (reason, message) => ({ result: 'not_run', reason, message });
+const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
+const NOTHING_KNOWN = { entries: [], fault: null };
+// What a scan says beside its result: the entries of the list of known findings that it used, and how many it met after their end date (R2-32).
+const usedList = (used, ended) => ({ ...(used.length && { known: used.map(known.short) }), ...(ended.length && { knownEnded: ended.length }) });
+const alsoKnown = used => used.length ? `. Known and left for now: ${used.map(e => `${e.id} until ${e.until}`).join(', ')}` : '';
 const verdict = (faults, message) => faults.length ? { result: 'failed', message: `${faults.length} found: ${faults.slice(0, 3).join('; ')}${faults.length > 3 ? `; and ${faults.length - 3} more` : ''}`, faults } : { result: 'passed', message, faults };
 
 // What an engine wrote, read by its wrapper: { answer }, with { fault } if it is not there or not whole.
@@ -57,7 +63,7 @@ const fileName = name => name.split('/').map(p => p.replace(/[\\:*?"<>|\x00-\x1f
 
 // Every new object of the commits, not their differences: so nothing is overlooked that a later commit removes, that came with a
 // merge, or that an attribute of the project keeps out of a difference.
-async function secrets({ root, base, commit }, tools) {
+async function secrets({ root, base, commit, list = NOTHING_KNOWN }, tools) {
   const { stdout } = await git(['rev-list', '--objects', commit, `^${base}`], { cwd: root });
   const listed = stdout.split('\n').filter(Boolean).map(l => { const [, id, name] = l.match(/^(\S+) ?(.*)$/); return { id, path: name }; });
   const objects = (await readObjects(root, listed.map(l => l.id), LARGEST)).map((o, i) => ({ ...o, ...listed[i] })).filter(o => o.type === 'blob' || o.type === 'commit');
@@ -76,26 +82,41 @@ async function secrets({ root, base, commit }, tools) {
     const { answer, fault } = answerOf(read, report, folder);
     if (fault) return { ...incomplete('secrets', fault, exitCode), warnings };
     const found = answer.map(f => ({ ...f, object: all[+f.file.split('/')[0]] }));
-    const { stays, old } = await sortOut({ root, base }, found);
+    const sorted = await sortOut({ root, base }, found), ended = [], used = new Map();
+    // What stood there before may be known. What is new may only be no secret at all, and never one that was replaced (R2-33).
+    const isKnown = isNew => f => {
+      if (f.object.type !== 'blob') return false;
+      const { entry, ended: late } = known.find(list, known.SECRETS, [keyOf(f)]), fits = e => e && (!isNew || e.falseAlarm);
+      if (fits(late)) { ended.push(late); f.note = known.endedText(late); }
+      if (fits(entry)) used.set(entry.id, entry);
+      return Boolean(fits(entry));
+    };
+    const stays = sorted.stays.filter(f => !isKnown(true)(f)), old = sorted.old.filter(f => !isKnown(false)(f)), entries = [...used.values()];
     const first = stays.length ? await origins({ root, base, commit }) : null;
     const named = stays.map(f => {
       const from = f.object.type === 'commit' ? f.object.id : first.get(f.object.id) ?? commit;
-      return { file: f.object.type === 'commit' ? null : f.object.path, line: f.line, rule: f.rule, commit: from, sure: f.sure, text: `${f.object.type === 'commit' ? 'the message' : `${f.object.path}:${f.line}`} in ${from.slice(0, 12)} (${f.rule})` };
+      return { file: f.object.type === 'commit' ? null : f.object.path, line: f.line, rule: f.rule, commit: from, sure: f.sure, text: `${f.object.type === 'commit' ? 'the message' : `${f.object.path}:${f.line}`} in ${from.slice(0, 12)} (${f.rule})${f.note ? `; ${f.note}` : ''}` };
     });
     const unsure = named.filter(f => !f.sure);
-    if (old.length) warnings.push({ code: 'OLD_SECRETS', message: `Not new in these commits, but in files that they change: ${old.length}, for example ${old[0].object.path} (${old[0].rule})`, hint: 'Exchange the secret; it is in the history' });
+    if (old.length) warnings.push({ code: 'OLD_SECRETS', message: `Not new in these commits, but in files that they change: ${old.length}, for example ${old[0].object.path} (${old[0].rule})`, hint: `Exchange the secret; it is in the history. Then the owner can note that in ${known.FILE}` });
     if (unsure.length) warnings.push({ code: 'POSSIBLE_SECRETS', message: `Perhaps a secret, perhaps only an example: ${unsure.slice(0, 3).map(f => f.text).join('; ')}${unsure.length > 3 ? ` and ${unsure.length - 3} more` : ''}` });
     const sure = named.filter(f => f.sure);
-    return { ...verdict(sure.map(f => f.text), `none in ${objects.length} new files and messages`), exitCode, warnings, findings: named.map(({ text, ...f }) => f) };
+    const files = stays.filter(f => f.sure && f.object.type === 'blob'), proposed = once(files.map(f => known.proposal(known.SECRETS, keyOf(f), 'minor', { falseAlarm: true })));
+    return { ...verdict(sure.map(f => f.text), `none in ${objects.length} new files and messages${alsoKnown(entries)}`), ...usedList(entries, ended), exitCode, warnings, findings: named.map(({ text, ...f }) => f),
+      proposed, about: 'A real key has to be exchanged and taken out of the commits. Only if a text is no secret at all, an entry can say so.' };
   } finally { place.remove(); }
 }
 
+const linesIn = data => known.linesOf(readable(data).toString('utf8')), linesAt = f => linesIn(f.object.data).slice(f.line - 1, f.endLine);
+const keyOf = f => `${f.rule} ${known.placeKey(f.object.path, linesAt(f))}`;
+const once = list => [...new Map(list.map(p => [p.key, p])).values()];
+
 // A secret whose lines stood in the same file before is not one of these commits.
 async function sortOut({ root, base }, found) {
-  const before = await readObjects(root, found.map(f => `${base}:${f.object.path ?? ''}`), LARGEST), lines = data => readable(data).toString('utf8').split(/\r?\n/);
+  const before = await readObjects(root, found.map(f => `${base}:${f.object.path ?? ''}`), LARGEST);
   const isOld = (f, i) => {
     if (f.object.type !== 'blob' || before[i]?.type !== 'blob' || !before[i].data) return false;
-    const own = lines(f.object.data).slice(f.line - 1, f.endLine), all = new Set(lines(before[i].data));
+    const own = linesAt(f), all = new Set(linesIn(before[i].data));
     return own.length > 0 && own.every(l => all.has(l));
   };
   const old = found.filter(isOld);
@@ -145,19 +166,62 @@ async function data(source) {
 
 const unreadable = fault => ({ result: 'failed', message: `wz could not read ${fault}` });
 
-async function weaknesses({ copy, lists }, tools) {
+async function weaknesses({ root, target, copy, lists, list = NOTHING_KNOWN }, tools) {
   const place = await scratch();
   try {
     const { fault, others, ...ready } = wrappers.weaknesses.prepare(copy, lists, path.join(place.root, 'lists'));
     if (fault) return unreadable(fault);
-    const found = ready.paths.length ? await compared({ copy, lists, ...ready, place }, tools) : verdict([], `no parts to compare in ${lists.join(', ')}`), n = others.length;
+    const { found: all, parts, ...rest } = ready.paths.length ? await compared({ copy, lists, ...ready, place }, tools) : { found: [], parts: 0, none: `no parts to compare in ${lists.join(', ')}` }, n = others.length;
+    const found = rest.stopped ?? await weighed({ root, target, list, place }, all, { ...rest, parts }, tools);
     if (!n) return found;
     // Nobody can compare these. That is said each time, also when nothing else was found.
     const many = `${n} ${n === 1 ? 'part' : 'parts'}`, named = others.slice(0, 3).map(p => `${p.name} ${p.version} in ${p.file}`).join('; ');
-    return { ...found, message: `${found.message}. Not compared: ${many}`, warnings: [{ code: 'NOT_COMPARED', message: `Nobody publishes known weaknesses for ${many}: ${named}${n > 3 ? `; and ${n - 3} more` : ''}`, hint: 'They come from a registry without such data, or from an address' }] };
+    return { ...found, message: `${found.message}. Not compared: ${many}`, warnings: [...(found.warnings ?? []), { code: 'NOT_COMPARED', message: `Nobody publishes known weaknesses for ${many}: ${named}${n > 3 ? `; and ${n - 3} more` : ''}`, hint: 'They come from a registry without such data, or from an address' }] };
   } finally { place.remove(); }
 }
 
+const weakKeys = f => f.ids.map(id => `${id} ${f.name} in ${f.file}`);
+const weakText = f => `${f.name} ${f.version} in ${f.file}: ${f.ids.join(', ')}${f.severity ? ` (${f.severity} of 10)` : ''}${f.note ? `; ${f.note}` : ''}`;
+
+// The result for these weaknesses. Those that are known do not count, as long as the target branch has them too, as often and as severe.
+async function weighed({ root, target, list, place }, all, { none, parts, exitCode = null, dataAt }, tools) {
+  const ended = [], used = new Map(), warnings = [], fits = [];
+  const findings = all.map(f => ({ ...f })), severity = f => known.severityOf(f.severity);
+  for (const f of findings) {
+    const { entry, ended: late } = known.find(list, known.DEPENDENCIES, weakKeys(f));
+    if (late) { ended.push(late); f.note = known.endedText(late); }
+    if (entry && known.isWorse(severity(f), entry)) f.note = `${entry.id} knows it only as ${entry.severity}, and it is ${severity(f)} now`;
+    else if (entry) fits.push({ f, entry });
+  }
+  if (fits.length) {
+    const { before, fault } = await onTarget({ root, target, place }, [...new Set(fits.map(x => x.f.file))], tools);
+    if (fault) warnings.push({ code: 'KNOWN_NOT_COMPARED', message: `The lists of ${target.branch} could not be compared, so no weakness counts as known: ${fault}` });
+    // The same version first, so that a second place does not take the match of the first one.
+    const left = [...before], take = (f, right) => { const i = left.findIndex(b => b.file === f.file && b.name === f.name && b.ids.some(id => f.ids.includes(id)) && right(b)); return i >= 0 && left.splice(i, 1).length > 0; };
+    const same = fits.filter(({ f }) => take(f, b => b.version === f.version)), others = fits.filter(x => !same.includes(x));
+    const taken = new Set([...same, ...others.filter(({ f }) => take(f, b => f.severity !== null && b.severity !== null && +f.severity <= +b.severity))]);
+    for (const x of fits) if (taken.has(x)) { x.f.known = x.entry.id; used.set(x.entry.id, x.entry); } else if (!fault) x.f.note = `${x.entry.id} does not cover it: ${target.branch} does not have it like this`;
+  }
+  const open = findings.filter(f => !f.known), entries = [...used.values()];
+  const proposed = once([...open].filter(f => !f.note).sort((a, b) => (+a.severity || 0) - (+b.severity || 0)).map(f => known.proposal(known.DEPENDENCIES, weakKeys(f)[0], severity(f))));
+  return { ...verdict(open.map(weakText), `${none ?? `none in ${parts} parts, data of ${dataAt}`}${alsoKnown(entries)}`), ...usedList(entries, ended), exitCode, ...(dataAt && { dataAt }), findings: findings.map(({ note, ...f }) => f),
+    warnings, proposed, about: `An entry counts only for a weakness that ${target?.branch ?? 'the target branch'} has too.` };
+}
+
+// The weaknesses in these lists as they are on the target branch: { before, fault }. They are looked up in a run of their own, so that a
+// broken list there cannot spoil the scan of a change that repairs it.
+async function onTarget({ root, target, place }, lists, tools) {
+  const found = await readObjects(root, lists.map(l => `${target.commit}:${l}`), LARGEST), folder = path.join(place.root, 'target'), there = lists.filter((l, i) => found[i]?.type === 'blob' && found[i].data);
+  if (!there.length) return { before: [] };
+  lists.forEach((l, i) => { if (there.includes(l)) { const file = path.join(folder, l); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, found[i].data); } });
+  const { fault, others, ...ready } = wrappers.weaknesses.prepare(folder, there, path.join(place.root, 'target-lists'));
+  if (fault) return { before: [], fault };
+  if (!ready.paths.length) return { before: [] };
+  const r = await compared({ copy: folder, lists: there, ...ready, place }, { ...tools, log: path.join(place.root, 'target.log') });
+  return r.stopped ? { before: [], fault: r.stopped.message } : { before: r.found };
+}
+
+// What stands in the lists: { found, parts: how many, exitCode, dataAt }, or { stopped: a result }.
 async function compared({ copy, lists, paths, made, place }, tools) {
   const { words, env, accept, sources } = wrappers.weaknesses, read = (text, folder) => wrappers.weaknesses.read(text, folder, made), report = path.join(place.root, 'report.json'), settings = path.join(place.root, 'settings');
   fs.writeFileSync(settings, '');
@@ -168,16 +232,15 @@ async function compared({ copy, lists, paths, made, place }, tools) {
   };
   // First without any data: it only tells which parts are there, and so which data is needed.
   const first = await run(path.join(place.root, 'none'));
-  if (first.stopped && !first.answer?.parts.length) return first.stopped;
-  if (first.fault) return incomplete('weaknesses', first.fault, first.exitCode);
-  if (!first.answer.parts.length) return { ...verdict([], `no parts in ${lists.join(', ')}`), exitCode: first.exitCode };
+  if (first.stopped && !first.answer?.parts.length) return { stopped: first.stopped };
+  if (first.fault) return { stopped: incomplete('weaknesses', first.fault, first.exitCode) };
+  if (!first.answer.parts.length) return { found: [], parts: 0, none: `no parts in ${lists.join(', ')}`, exitCode: first.exitCode };
   const used = await Promise.all(sources(first.answer.parts).map(data)), fault = used.find(u => u.fault);
-  if (fault) return notRun('network_absent', fault.fault);
+  if (fault) return { stopped: notRun('network_absent', fault.fault) };
   const dataAt = used.map(u => u.at).sort()[0], { stopped, answer, fault: broken, exitCode } = await run(home('state', 'weaknesses'));
-  if (stopped) return stopped;
-  if (broken || answer.parts.length < first.answer.parts.length) return incomplete('weaknesses', broken ?? 'parts are missing in it', exitCode);
-  const faults = answer.found.map(f => `${f.name} ${f.version} in ${f.file}: ${f.ids.join(', ')}${f.severity ? ` (${f.severity} of 10)` : ''}`);
-  return { ...verdict(faults, `none in ${answer.parts.length} parts, data of ${dataAt}`), exitCode, dataAt, findings: answer.found };
+  if (stopped) return { stopped };
+  if (broken || answer.parts.length < first.answer.parts.length) return { stopped: incomplete('weaknesses', broken ?? 'parts are missing in it', exitCode) };
+  return { found: answer.found, parts: answer.parts.length, exitCode, dataAt };
 }
 
 // Which parts stand in lists that lie in a folder: { parts, foreign: those that come from no registry } or { stopped: a result }. It asks
@@ -203,14 +266,15 @@ async function partsOf(folder, lists, tools) {
 }
 
 // One result per scan, in the form of runChecks, with `findings`. `copy` is the clean copy of the commit. No text of a secret is kept.
-async function runScans({ root, base, commit }, scans, { copy, logs, control, signal, after }) {
-  const results = [], warnings = [];
+// `target`: the target branch, whose list of known findings counts. Without it nothing is known.
+async function runScans({ root, base, commit, target = null }, scans, { copy, logs, control, signal, after }) {
+  const list = target ? await known.load(root, target) : NOTHING_KNOWN, results = [], warnings = scans.length ? known.faultOf(list) : [];
   fs.mkdirSync(logs, { recursive: true });
   for (const { id, lists } of scans) {
     const started = Date.now(), log = path.join(logs, `${new Date().toISOString().replaceAll(':', '-')}-${randomBytes(3).toString('hex')}-${id}.log`);
-    const tools = { control, signal, log }, { warnings: more = [], faults = [], ...found } = id === SECRETS ? await secrets({ root, base, commit }, tools) : await weaknesses({ copy, lists }, tools);
-    fs.appendFileSync(log, `${[found.message, ...faults].join('\n')}\n`);
-    const result = { ...about(id), findings: [], ...found, durationMs: Date.now() - started, log };
+    const tools = { control, signal, log }, { warnings: more = [], faults = [], proposed = [], about: said, ...found } = id === SECRETS ? await secrets({ root, base, commit, list }, tools) : await weaknesses({ root, target, copy, lists, list }, tools);
+    fs.appendFileSync(log, `${[found.message, ...faults, ...known.proposalLines(proposed, said)].join('\n')}\n`);
+    const result = { ...about(id), findings: [], ...found, ...(proposed.length && { proposed }), durationMs: Date.now() - started, log };
     results.push(result); warnings.push(...more);
     await after(result);
   }

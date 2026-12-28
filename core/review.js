@@ -22,6 +22,7 @@ const answers = require('./review-answer.js');
 const { skill } = require('./skill.js');
 const pass = require('./security-pass.js');
 const security = require('./security-answer.js');
+const knownFindings = require('./known-findings.js');
 const recovery = require('./recovery.js');
 const journal = require('./journal.js');
 const schemaCheck = require('./schema-check.js');
@@ -38,9 +39,22 @@ const changed = async (root, from, to) => (await git(['diff', '--name-only', '-z
 // Whether the rules that a review was made with are still those of the target branch.
 const sameRules = async ({ root, target }, r) => r.rulesCommit === target.commit || !(await changed(root, r.rulesCommit, target.commit)).some(f => f === FILE || packet.isInstruction(f));
 
+// A security pass beside the list of known findings as it is now (R2-32, R2-33): the record, or null if it has to be made again, because the
+// owner has added an entry that could be about one of its findings. A finding whose entry ended or is gone counts again, without a new pass.
+async function withList({ root, target }, r) {
+  if (!r.findings.some(f => f.status === 'known' || answers.counts(f))) return r;
+  const name = e => JSON.stringify([e.id, e.key, e.severity, e.claim, e.entry]), own = l => l.entries.filter(e => e.source === knownFindings.SECURITY);
+  const [now, then] = (await Promise.all([target, { ...target, commit: r.rulesCommit }].map(t => knownFindings.load(root, t)))).map(own);
+  const before = then.filter(e => e.until >= r.at.slice(0, 10)).map(name); // The reviewer saw those that counted on that day.
+  const added = now.filter(e => knownFindings.counts(e) && !before.includes(name(e)));
+  if (added.some(e => r.findings.some(f => f.known === e.id || (answers.counts(f) && e.key.startsWith(`${f.path} `))))) return null;
+  const findings = r.findings.map(f => f.status !== 'known' || now.some(e => e.id === f.known && knownFindings.counts(e)) ? f : { ...f, status: 'hypothesis' });
+  return { ...r, findings, verdict: findings.some(answers.counts) ? 'fail' : r.verdict };
+}
+
 // The review that counts for the present commit, or null (R2-18).
 async function standing(at, name, kind = GENERAL) {
-  for (const r of read(at.profile.project, name, at.commit, kind).reverse()) if (await sameRules(at, r)) return r;
+  for (const r of read(at.profile.project, name, at.commit, kind).reverse()) if (await sameRules(at, r)) return kind === SECURITY ? withList(at, r) : r;
   return null;
 }
 
@@ -57,7 +71,7 @@ async function whole(at, name, data) {
 async function earlier(at, name, kind = GENERAL) {
   for (const r of read(at.profile.project, name, undefined, kind).reverse()) {
     if (r.commit === at.commit || (await git(['merge-base', '--is-ancestor', r.commit, at.commit], { cwd: at.root, accept: [0, 1, 128] })).exitCode) continue;
-    const asked = r.findings.filter(f => f.status !== 'refuted').map(f => f.path), since = await changed(at.root, r.commit, at.commit);
+    const asked = r.findings.filter(f => !['refuted', 'known'].includes(f.status)).map(f => f.path), since = await changed(at.root, r.commit, at.commit);
     return since.length && since.every(f => asked.includes(f)) && await sameRules(at, r) ? r : null; // Only the last one counts: it saw the most.
   }
   return null;
@@ -95,11 +109,12 @@ async function prepare(at, claim) {
   if (!file) throw new WzError(EXIT.notReady, 'NO_PACKAGE_FILE', `${name} has no file in this commit, so nobody could say whether it does what was asked`, `.wizzed/packages/${name}.json`);
   const all = await packet.difference(root, data.base, commit), docs = await packet.documentsFor(at, all), before = await changedTree(root, target.commit);
   const view = async kind => { const previous = await earlier(at, name, kind); return { previous, ...packet.split(previous ? await packet.difference(root, previous.commit, commit) : all) }; };
-  const reasons = pass.reasons(data.class.class, all, profile), general = await view(GENERAL), secure = reasons.length ? await view(SECURITY) : null;
+  const reasons = pass.reasons(data.class.class, all, profile), general = await view(GENERAL), secure = reasons.length ? await view(SECURITY) : null, list = secure ? await knownFindings.load(root, target) : null;
+  const left = list ? await knownFindings.securityEntries(root, target, commit, list) : [];
   // Only a clean copy proves something about the commit, and only what passed.
   const passed = evidence.read(profile.project, commit).filter(r => r.ranIn === 'clean_copy' && r.result === 'passed' && !r.repeated);
-  const p = { name, file, docs, passed, rules: before.filter(f => profile.rules.read.includes(f) || packet.isInstruction(f)), base: data.base, class: data.class, states: [...data.scans, ...data.checks], weakened: data.weakened, warnings: state.warnings };
-  return { ...p, general: { ...p, ...general }, security: secure && { ...p, ...secure, reasons } };
+  const p = { name, file, docs, passed, rules: before.filter(f => profile.rules.read.includes(f) || packet.isInstruction(f)), base: data.base, class: data.class, states: [...data.scans, ...data.checks], weakened: data.weakened, warnings: [...state.warnings, ...(list ? knownFindings.faultOf(list) : [])] };
+  return { ...p, general: { ...p, ...general }, security: secure && { ...p, ...secure, reasons, left, known: left.map(({ entry: { id, severity, claim, entry }, path: file, lines }) => ({ id, path: file, line: lines[0], severity, claim, entry })) } };
 }
 const changedTree = async (root, commit) => (await git(['ls-tree', '-r', '-z', '--name-only', '--full-tree', commit], { cwd: root })).stdout.split('\0').filter(Boolean);
 
@@ -175,7 +190,7 @@ async function reviewGeneral(about) {
 // These fields belong to every record. The criteria and both questions are answered by the general review.
 const ELSEWHERE = 'Answered by the general review', NOT_ASKED = { acceptance: [], answers: { asOrdered: ELSEWHERE, wellBuilt: ELSEWHERE } };
 async function reviewSecurity(about, texts = pass.texts()) {
-  const view = about.p.security, found = await ask(about, { name: 'security', text: texts.find, example: security.EXAMPLE, view, read: (answer, lines) => security.read(answer, { lines }) });
+  const view = about.p.security, found = await ask(about, { name: 'security', text: texts.find, example: security.exampleFor(view.known), view, read: (answer, lines) => security.read(answer, { lines, known: view.left }) });
   const asked = security.toTest(found.value.findings);
   // Another session, so that nobody defends a finding of their own.
   const tested = asked.length ? await ask({ ...about, used: [...about.used, found.session.session] }, { name: 'security/refute', text: texts.refute, example: security.TEST_EXAMPLE, read: (answer, lines) => security.readTest(answer, { asked, lines }),
@@ -196,19 +211,22 @@ async function perform(at, claim, p, who, known, { signal, run = session.run }) 
 
 // --- The command ---
 
+// Entries for the open findings of a security pass that are not new.
+const proposals = (at, secure) => knownFindings.proposalsFor(at.root, at.target, at.commit, secure?.findings.filter(answers.counts) ?? []);
+
 const placeOf = f => `${f.path}${f.line ? `:${f.line}` : ''}`;
-function shown({ general: record, secure }, { again, warnings = [] }) {
+function shown({ general: record, secure }, { again, warnings = [], proposed = [] }) {
   const found = [...record.findings, ...(secure?.findings ?? [])], open = found.filter(answers.counts), not = record.acceptance.filter(a => a.met === 'no'), unproven = record.acceptance.filter(a => a.met === 'unproven');
   const errors = [...open.map(f => ({ code: 'FINDING', message: `${f.severity}, ${placeOf(f)}: ${f.claim}`, hint: f.why })), ...not.map(a => ({ code: 'NOT_MET', message: `Criterion ${a.id} is not met: ${a.why}` }))];
   return {
-    exitCode: errors.length ? EXIT.problems : EXIT.done, errors, data: { review: record, security: secure, again },
+    exitCode: errors.length ? EXIT.problems : EXIT.done, errors, data: { review: record, security: secure, again, ...(proposed.length && { proposed }) },
     warnings: [...warnings, ...(unproven.length ? [{ code: 'UNPROVEN', message: `Nobody has shown this in the started product: ${unproven.map(a => a.id).join(', ')}`, hint: 'A check of the stage "journey", or one that takes pictures' }] : []),
       ...(record.class === 'protected' && record.reviewer.sameVendor ? [{ code: 'SAME_VENDOR', message: 'A protected change was reviewed by an agent of the same vendor as its author' }] : [])],
     text: [`Review of ${record.commit.slice(0, 12)} for ${record.package}: ${record.verdict}${again ? ' (made before; this commit is not reviewed twice)' : ''}${record.basedOn ? `, only what changed since ${record.basedOn.slice(0, 12)}` : ''}`,
       `Does it do what was asked? ${record.answers.asOrdered}`, `Is it well built? ${record.answers.wellBuilt}`,
-      ...record.acceptance.map(a => `${a.met.padEnd(9)}${a.id}  ${a.why}`), ...found.filter(f => !answers.counts(f)).map(f => `${f.severity}${f.status === 'refuted' ? ', refuted' : ''}, ${placeOf(f)}: ${f.claim}`),
+      ...record.acceptance.map(a => `${a.met.padEnd(9)}${a.id}  ${a.why}`), ...found.filter(f => !answers.counts(f)).map(f => `${f.severity}${f.status === 'refuted' ? ', refuted' : f.status === 'known' ? `, known as ${f.known}` : ''}, ${placeOf(f)}: ${f.claim}`),
       ...(secure ? [`Security pass: ${secure.verdict}. Why: ${secure.security.reasons.map(r => r.rule).join(', ')}`, secure.security.looked] : []),
-      ...[...record.notChecked, ...(secure?.notChecked ?? [])].map(n => `Not checked: ${n}`)].join('\n'),
+      ...[...record.notChecked, ...(secure?.notChecked ?? [])].map(n => `Not checked: ${n}`), ...knownFindings.proposalLines(proposed, 'These lines are on the target branch already.')].join('\n'),
   };
 }
 
@@ -233,11 +251,12 @@ const reviewCommand = {
     }
     if (!claim) throw new WzError(EXIT.notReady, 'NO_CLAIM', 'This session holds no package on this branch, so the review could not be recorded', 'wz claim <package>');
     const review = await whole(at, claim.package, (await checks.status(at)).data), known = { general: review, secure: review?.security.record ?? null };
-    if (review) { const { security: s, ...general } = review; known.general = general; if (!s.reasons.length || s.record) return shown(known, { again: true }); }
+    if (review) { const { security: s, ...general } = review; known.general = general; if (!s.reasons.length || s.record) return shown(known, { again: true, proposed: await proposals(at, known.secure) }); }
     return shared.whileHeld(at, claim, () => checks.interruptible(async signal => {
       await recovery.ensure(at, claim);
       const p = await prepare(at, claim), who = await reviewer({ project: at.profile.project, level: p.class.class, author: claim.agent, cwd: at.root });
-      return shown(await perform(at, claim, p, who, known, { signal }), { again: false, warnings: p.warnings });
+      const made = await perform(at, claim, p, who, known, { signal });
+      return shown(made, { again: false, warnings: p.warnings, proposed: await proposals(at, made.secure) });
     }));
   },
 };

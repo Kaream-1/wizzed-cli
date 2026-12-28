@@ -40,7 +40,7 @@ New optional field in version 1 of the evidence: `dataAt`, how old the data on k
 
 ## Known weaknesses (`wz.weaknesses`, if a list of dependencies changed)
 - **`wz` fetches the data as a whole, so nobody learns which parts a project uses.** Decided here: it is at most 24 hours old. Without a network and with older data the scan did not run (`network_absent`), and the commit is not ready.
-- **Every known weakness in a changed list fails,** also one that was there before (Spec 01, section 8).
+- **Every known weakness in a changed list fails,** also one that was there before, unless the owner left it for now ([0031](0031-known-findings.md)).
 - **Only the list is read.** The engine would otherwise look for the use of a part with tools of the language, on the code of the project. Settings beside a list do not count.
 - **Every change of such a list is careful,** also a removal. The class follows from the path alone, so it needs no engine.
 - Cost, measured once: npm 226 MB in 80 s, PyPI 39 MB, Go 13, Maven 11, crates.io 4, NuGet 3. A scan with the data of npm and PyPI took 42 s, one with npm through `wz` 66 s on a busy computer: almost all of it is reading the data, not the size of the project.
@@ -57,7 +57,7 @@ New optional field in version 1 of the evidence: `dataAt`, how old the data on k
 - **Without a reason `--final` ends with 4 before any check runs.** So no evidence can make the commit ready.
 
 ## Limits
-- **A false alarm has no way out yet.** If the engine takes a harmless text for a key, the commit cannot become ready until the branch is written again without it. The same holds for a real key that a later commit removed; it must be exchanged as well.
+- **A false alarm needs the owner.** If the engine takes a harmless text for a key, an entry in the list of known findings can say so ([0031](0031-known-findings.md)). A real key that a later commit removed has no such way: exchange it, and write the branch again without it.
 - Pictures and fonts are not looked at. Files over 100 MB are named (`NOT_SCANNED`), and not scanned.
 - A test in a language that no pattern knows is noticed only if its whole file goes, or with the marks of the profile.
 - The journal does not travel before Phase 4, so CI (WP1.08) cannot see a reason.

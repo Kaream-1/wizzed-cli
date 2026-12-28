@@ -24,7 +24,7 @@ if (require.main === module) {
     const lists = words.filter((w, i) => words[i - 1] === '--lockfile').flatMap(file => { try { return [{ file, ...JSON.parse(fs.readFileSync(file, 'utf8')) }]; } catch { console.error(`Error: ${file}: could not extract: EOF`); return []; } });
     let nothing = false;
     const results = lists.map(({ file, parts: own, packages = {}, kind = own ? 'planted' : 'npm' }) => ({ source: { path: file }, packages: (own ? Object.entries(own) : Object.entries(packages).filter(([k]) => k).map(([k, v]) => [k.split('node_modules/').pop(), v.version])).slice(way === 'forgets' ? 1 : 0).map(([name, version]) => { nothing ||= !known(kind); return { package: { name, version, ecosystem: kind || undefined },
-      groups: (known(kind) ?? []).filter(k => k.name === name && k.version === version).map(k => ({ ids: [k.id], max_severity: '7.5' })) }; }) }));
+      groups: (known(kind) ?? []).filter(k => k.name === name && k.version === version).map(k => ({ ids: [k.id], max_severity: k.severity ?? '7.5' })) }; }) }));
     fs.writeFileSync(option('--output-file'), JSON.stringify({ results }));
     const parts = results.flatMap(r => r.packages);
     process.exitCode = !parts.length ? 0 : nothing ? 127 : parts.some(p => p.groups.length) ? 1 : 0;

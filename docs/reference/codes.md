@@ -62,7 +62,7 @@ These come from `wz profile --gaps` and `--level`. A pack that is missing or has
 |---|---|
 | `CHECK_FAILED` | A check failed. The hint names its log |
 | `CHECK_NOT_RUN` | A check could not run. The reason follows |
-| `CHECK_MISSING` | There is no evidence for this commit, or only from before the profile or one of its packs changed |
+| `CHECK_MISSING` | There is no evidence for this commit, or only from before the profile, one of its packs or the list of known findings changed, or a known finding has ended |
 | `CHECK_UNSTABLE` | The check passed and failed on the same commit. That counts as failed |
 | `NO_CHECK` | Warning: no check matches the changed files, so nothing is proven |
 | `NO_CHANGE` | The branch has no committed change. After a session: it committed nothing |
@@ -74,6 +74,8 @@ These come from `wz profile --gaps` and `--level`. A pack that is missing or has
 | `OLD_CODE_NOT_TRIED` | Warning: whether the new tests pass on the old code could not be tried. The message says why. It stops nothing |
 | `CODE_WITHOUT_TEST` | Warning: files that a check of behaviour covers were changed, but no test was added or changed. It stops nothing |
 | `OLD_SECRETS` | Warning: a changed file holds a secret that was there before. Exchange the secret |
+| `KNOWN_FINDINGS_INVALID` | Warning: the list of known findings on the target branch has a fault, so no finding counts as known. The message names the fault |
+| `KNOWN_NOT_COMPARED` | Warning: a list of dependencies on the target branch could not be read or compared, so no weakness counts as known |
 | `POSSIBLE_SECRETS` | Warning: a text could be a secret or only an example. Look at it |
 | `NOT_SCANNED` | Warning: a file is too large to look for secrets in it |
 | `COPY_LEFT` | Warning: a clean copy could not be removed. The hint names the folder in which it lies |
