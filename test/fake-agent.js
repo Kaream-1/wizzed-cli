@@ -20,7 +20,7 @@ async function act(folder, words) {
   if (words[0] === 'auth') { fs.writeSync(1, plan.signIn?.text ?? JSON.stringify({ ...SIGNED_IN, ...plan.signIn })); process.exitCode = plan.signInExit ?? 0; return; }
   const input = fs.readFileSync(0, 'utf8'), asked = words.includes('--session-id') ? 'session' : 'usage';
   // With `auto`, a review and a diagnosis are known by their task, and do not count as sessions.
-  const kind = !plan.auto || asked !== 'session' ? asked : input.includes('"asOrdered"') ? 'review' : input.startsWith('Find out why the work package') ? 'diagnose' : 'session', seen = path.join(folder, 'seen');
+  const kind = !plan.auto || asked !== 'session' ? asked : input.includes('"asOrdered"') ? 'review' : input.startsWith('Find out why the work package') ? 'diagnose' : input.startsWith('Correct the plan of the objective') ? 'plan' : 'session', seen = path.join(folder, 'seen');
   const number = fs.readdirSync(seen).filter(f => f.endsWith(`${kind}.json`)).length;
   const note = { kind, words, input, env: process.env, cwd: process.cwd(), process: process.pid, settings: kind !== 'usage' ? JSON.parse(fs.readFileSync(after('--settings'), 'utf8')) : null };
   fs.writeFileSync(path.join(seen, `${String(fs.readdirSync(seen).length).padStart(3, '0')}-${kind}.json`), JSON.stringify(note));
@@ -32,8 +32,8 @@ async function act(folder, words) {
     process.exitCode = more.exit ?? 0;
     return;
   }
-  // `review` and `diagnose`: a list of { answer, events, files, crash, halt }, one per such session, and the last one counts for all that follow.
-  if (kind === 'review' || kind === 'diagnose') return answered(plan[kind]?.[Math.min(number, plan[kind].length - 1)], { kind, input, after, note, folder });
+  // `review`, `diagnose` and `plan`: a list of { answer, events, files, crash, halt }, one per such session, and the last one counts for all that follow.
+  if (['review', 'diagnose', 'plan'].includes(kind)) return answered(plan[kind]?.[Math.min(number, plan[kind].length - 1)], { kind, input, after, note, folder });
   const s = plan.session ?? {}, id = after('--session-id');
   if (s.init !== null) line({ type: 'system', subtype: 'init', session_id: id, model: `${after('--model')}-9`, claude_code_version: '2.1.300', tools: after('--tools').split(',').map(t => t === 'Agent' ? 'Task' : t), ...s.init });
   const own = s.run && require(s.run);

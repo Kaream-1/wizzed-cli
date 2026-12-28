@@ -323,6 +323,27 @@ How an objective is divided. It lies on the branch `wz/obj/<id>`. `wz` looks the
 | `plan.changes[].revision`, `plan.changes[].at` | Which revision it made, and when |
 | `plan.changes[].what`, `plan.changes[].why` | What was changed, and the reason |
 
+## A card, `card-<checksum>.json`
+In `.wizzed/state/cards/`, one file for each question that only the owner can answer. `wz run --objective` writes it, and it never changes. The answer is a [decision](#decision) of the type `mandate` whose `details` name the card and the option.
+
+| Field | Meaning |
+|---|---|
+| `card.schemaVersion` | 1 |
+| `card.id` | `card-` and a checksum of what the question is about, so the same question is never asked twice |
+| `card.project`, `card.objective`, `card.package` | Where it comes from. `package` is `null` if it concerns the whole objective |
+| `card.about` | `plan`: a plan outside the mandate. `requirement`: no plan reaches the contract. `dependency`: parts from elsewhere. `owner`: a question of a session. `replans`: planned as often as allowed. `share`: the share of the weekly limit is used |
+| `card.reason` | Why only the owner can decide: `requirement`, `money`, `account`, `publication`, `not-undoable` or `outside-mandate` |
+| `card.question`, `card.proof[]` | The question, and what it rests on |
+| `card.options[].id`, `card.options[].text`, `card.options[].effect` | What can be answered, and what follows from it |
+| `card.recommendation` | The option that `wz` recommends |
+| `card.costOfWaiting`, `card.blocks[]` | What the waiting costs, and the packages that wait |
+| `card.withoutAnswer` | Always `nothing happens` |
+| `card.at` | When it was written |
+| `card.class` | The class of the step, if a yes allows one |
+| `card.grants` | What a yes allows, once: packages by name and checksum, files of a package, a number of packages, more tries, or a share. The decision takes it over |
+| `card.proposal.revision`, `card.proposal.before[]`, `card.proposal.after[]` | The plan that a session proposes, and the one that it was made for |
+| `card.proposal.what`, `card.proposal.why` | What changes, and why |
+
 ## A workflow, `workflows/<id>.json`
 Shipped with the release: the steps of a package, of a repair and of an objective. It is data and no language, and a project does not write one.
 
@@ -564,7 +585,7 @@ In `.wizzed/records/decisions/<project>/`, one file for each decision. Records a
 | Field | Meaning |
 |---|---|
 | `decision.schemaVersion` | 1 |
-| `decision.type` | What was decided: `change`, `contract`, `mandate`, `milestone`, `level`, `plan`, `policy`, `release` or `lesson`. `wz` writes `change` and `level`, and also reads `contract`, `milestone` and `plan` |
+| `decision.type` | What was decided: `change`, `contract`, `mandate`, `milestone`, `level`, `plan`, `policy`, `release` or `lesson`. `wz` writes `change`, `level` and `mandate`, and also reads `contract`, `milestone` and `plan` |
 | `decision.project` | Name of the project |
 | `decision.package`, `decision.class` | The package and its class. `null` is possible except for `change` |
 | `decision.commit` | The commit that the owner saw |

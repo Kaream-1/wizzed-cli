@@ -8,7 +8,8 @@ const { readFiles } = require('./files.js');
 const history = require('./history.js');
 const objectives = require('./objectives.js');
 const packages = require('./packages.js');
-const { outside, packagesOf } = require('./plan-check.js');
+const { grantsOf } = require('./grants.js');
+const { outside, packagesOf, widened } = require('./plan-check.js');
 const { unchanged } = require('./records.js');
 const schemaCheck = require('./schema-check.js');
 
@@ -25,6 +26,7 @@ const levelFaults = ({ pack, component, from, to }) => [
 const parseDecision = (text, label) => schemaCheck.parse('decision', text, label, d => [
   ...(d.type === 'change' ? ['package', 'class'].flatMap(f => d[f] === null ? [{ path: f, message: 'is missing: a decision about a change names it' }] : []) : []),
   ...(d.type === 'contract' && typeof d.details.objective !== 'string' ? [{ path: 'details.objective', message: 'is missing: a decision about a contract names its objective' }] : []),
+  ...(d.type === 'mandate' && d.details.grants && !(typeof d.details.objective === 'string' && typeof d.details.card === 'string') ? [{ path: 'details', message: 'needs objective and card: what widens a mandate names both' }] : []),
   ...(d.type === 'level' ? levelFaults(d.details) : []),
   // Whatever was decided: of a milestone the class is the highest of its packages (R2-21).
   ...(d.decision === 'accept' && d.class === 'protected' && d.qualifiedReviewer === null ? [{ path: 'qualifiedReviewer', message: 'is missing: a protected change needs the name of the qualified person' }] : []),
@@ -73,7 +75,7 @@ async function plansOf(root, heads, ids, target) {
 // Everything that waits for a yes or has one. A package counts as approved
 //   alone:          if its file is on the target branch and says so there
 //   of an objective: if the contract counts and the package lies inside the mandate
-// → { objectives: [{ id, contract, plan, planAt, approved, why }], packages: [{ package, title, objective, value, approved, why }], goals, faults, view, heads, plans }
+// → { objectives: [{ id, contract, plan, planAt, approved, why }], packages: [{ package, title, objective, value, approved, why }], goals, faults, view, heads, plans, grants, decisions }
 async function approvals({ root, profile, target, commit }, day = today()) {
   const all = await decisions(profile.project); // First and alone: if it ends with an error, no Git may still be at work here.
   const [view, present, heads] = await Promise.all([objectives.atCommit(root, target.commit, target.branch), commit === target.commit ? null : objectives.atCommit(root, commit, 'the present commit'), history.heads(root)]), here = present ?? view;
@@ -89,14 +91,14 @@ async function approvals({ root, profile, target, commit }, day = today()) {
   const goals = texts.has(objectives.GOALS) ? read(() => objectives.parseGoals(texts.get(objectives.GOALS), `${objectives.GOALS} on ${target.branch}`)).value?.goals ?? null : [];
   const answers = about.map((d, i) => ({ id: d.details.objective, decision: d.decision, contract: decided[i] === null ? null : objectives.attempt(() => objectives.parseContract(decided[i], 'decided', d.details.objective)).value ?? null }));
 
-  const found = [], members = [];
+  const found = [], members = [], grants = new Map(ids.map(id => [id, grantsOf(all, id)]));
   for (const id of ids) {
     const file = objectives.contractFile(id), contract = read(() => objectives.parseContract(texts.get(file), `${file} on ${target.branch}`, id)).value ?? null;
     const why = contract ? open(contract, answers.filter(a => a.id === id), day) : ['its contract is not valid'];
     const at = plans.get(id) ?? null, plan = at && read(() => objectives.parsePlan(at.text, `${objectives.planFile(id)} on ${at.ref}`, id)).value;
     found.push({ id, contract, approved: !why.length, why, plan: plan ?? null, planAt: at && { ref: at.ref, commit: at.commit } });
     for (const p of plan ? packagesOf(plan) : []) {
-      const reasons = why.length ? [`the contract of ${id} does not count: ${why.join('; ')}`] : outside(contract.mandate, p, profile);
+      const reasons = why.length ? [`the contract of ${id} does not count: ${why.join('; ')}`] : outside(widened(contract.mandate, grants.get(id), p, profile), p, profile);
       members.push({ package: p.id, title: p.title, objective: id, value: p, why: reasons });
     }
   }
@@ -109,7 +111,7 @@ async function approvals({ root, profile, target, commit }, day = today()) {
   for (const id of own(here)) if (!alone.includes(id)) members.push({ package: id, title: null, objective: null, value: null, why: [notThere] });
   // Two packages with one name: nobody can say which of them the yes meant.
   for (const m of members) if (members.some(x => x !== m && x.package === m.package)) m.why = [...m.why, 'its ID is used twice in this project'];
-  return { objectives: found, packages: members.map(m => ({ ...m, approved: !m.why.length })), goals, faults, view, heads, plans };
+  return { objectives: found, packages: members.map(m => ({ ...m, approved: !m.why.length })), goals, faults, view, heads, plans, grants, decisions: all };
 }
 
 // Work without a goal of the owner (R10-04). It is listed and never refused. `goals` is null if the file cannot be read.

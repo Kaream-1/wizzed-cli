@@ -4,9 +4,19 @@
 const { classify } = require('./class.js');
 const { covers } = require('./patterns.js');
 const { interfaceFile } = require('./objectives.js');
+const { NONE, allowed, sumOf } = require('./grants.js');
 
 const CLASSES = ['ordinary', 'careful', 'protected'], PER_MILESTONE = 5;
 const listed = list => list.map(x => `"${x}"`).join(', ');
+
+const levelOf = (pack, sure) => CLASSES[Math.max(CLASSES.indexOf(pack.class), CLASSES.indexOf(sure.class))], sureOf = (pack, profile) => classify(profile, pack.touches, [], (pattern, touch) => covers([pattern], touch));
+
+// The mandate as it holds for this package: wider if the owner allowed exactly this one (core/grants.js).
+function widened(mandate, grants, pack, profile) {
+  if (!allowed(grants, pack)) return mandate;
+  const level = levelOf(pack, sureOf(pack, profile)), maxClass = CLASSES[Math.max(CLASSES.indexOf(mandate.maxClass), CLASSES.indexOf(level))];
+  return { ...mandate, paths: [...mandate.paths, ...pack.touches], maxClass, ...(maxClass === 'protected' && { protectedPaths: [...mandate.protectedPaths ?? [], ...(level === 'protected' ? pack.touches : [])] }) };
+}
 
 // Why a package is not inside a mandate: a list of sentences, empty if it is.
 // The class in the plan is an estimate. Where all files of a named path have a higher class by the rules of the project, that class counts,
@@ -15,8 +25,7 @@ function outside(mandate, pack, profile) {
   const found = [], strange = pack.touches.filter(t => !covers(mandate.paths, t));
   if (!pack.touches.length) found.push('it names no paths, so nobody can say what it would change');
   if (strange.length) found.push(`${listed(strange)} ${strange.length === 1 ? 'is' : 'are'} not inside the paths of the mandate (${listed(mandate.paths)})`);
-  const sure = classify(profile, pack.touches, [], (pattern, touch) => covers([pattern], touch));
-  const level = CLASSES[Math.max(CLASSES.indexOf(pack.class), CLASSES.indexOf(sure.class))], rules = sure.reasons.filter(r => r.class === level);
+  const sure = sureOf(pack, profile), level = levelOf(pack, sure), rules = sure.reasons.filter(r => r.class === level);
   if (CLASSES.indexOf(level) > CLASSES.indexOf(mandate.maxClass)) {
     found.push(`it is ${level}${level === pack.class ? '' : `, although the plan says ${pack.class} (${rules.map(r => r.rule).join(', ')})`}, and the mandate allows at most ${mandate.maxClass}`);
   } else if (level === 'protected') {
@@ -71,7 +80,8 @@ const elsewhere = (known, id) => new Map(known.packages.filter(p => p.objective 
 // Every fault of a plan: [{ path, message }]
 //   elsewhere    packages of the project that are not in this plan: id → { place, needs }
 //   interfaces   names of the interface contracts that exist where the plan lies
-function check(plan, contract, { profile, elsewhere = new Map(), interfaces = [] }) {
+//   grants       what the owner allowed beyond the mandate, see core/grants.js
+function check(plan, contract, { profile, elsewhere = new Map(), interfaces = [], grants = NONE }) {
   const found = [], fault = (place, message) => found.push({ path: place, message }), items = contract.acceptance.map(a => a.id), all = packagesOf(plan);
   const needs = new Map([...[...elsewhere].map(([id, e]) => [id, e.needs]), ...all.map(p => [p.id, p.needs])]);
   const behind = id => { const seen = new Set(), open = [id]; for (const x of open) for (const n of needs.get(x) ?? []) if (!seen.has(n)) { seen.add(n); open.push(n); } return seen; };
@@ -92,7 +102,7 @@ function check(plan, contract, { profile, elsewhere = new Map(), interfaces = []
       if (!profile.components.some(c => c.id === p.component)) fault(`${here}.component`, `the profile has no component "${p.component}"`);
       if (p.size === 'L') fault(`${here}.size`, `${p.id} is larger than M. Split it`);
       p.needs.forEach((n, k) => { if (!needs.has(n)) fault(`${here}.needs[${k}]`, `there is no package "${n}"`); });
-      for (const reason of outside(contract.mandate, p, profile)) fault(here, `${p.id} is outside the mandate: ${reason}`);
+      for (const reason of outside(widened(contract.mandate, grants, p, profile), p, profile)) fault(here, `${p.id} is outside the mandate: ${reason}`);
       (p.interfaces ?? []).forEach((name, k) => {
         if (interfaces.includes(name)) return;
         const makers = all.filter(x => x.touches.includes(interfaceFile(name))).map(x => x.id), before = behind(p.id);
@@ -102,11 +112,21 @@ function check(plan, contract, { profile, elsewhere = new Map(), interfaces = []
     });
   });
   for (const id of items) if (!plan.milestones.some(m => m.covers.includes(id))) fault('milestones', `no milestone covers the acceptance item "${id}"`);
-  if (all.length > contract.mandate.maxPackages) fault('milestones', `there are ${all.length} packages, and the mandate allows ${contract.mandate.maxPackages}`);
+  const most = Math.max(contract.mandate.maxPackages, grants.count);
+  if (all.length > most) fault('milestones', `there are ${all.length} packages, and the mandate allows ${most}`);
   const round = cycle(needs);
   if (round) fault('milestones', `packages need each other in a circle: ${round.join(' → ')}`);
   else orderFaults(plan, fault);
   return found;
 }
 
-module.exports = { check, outside, cycle, packagesOf, elsewhere };
+// What the owner would have to allow so that this plan is inside the mandate: { grants, all, why, level }, or null if nothing is outside. `all`: with what is allowed already.
+function wanted(plan, { mandate }, { profile, grants = NONE }) {
+  const strange = packagesOf(plan).map(p => ({ p, why: p.touches.length ? outside(widened(mandate, grants, p, profile), p, profile) : [] })).filter(x => x.why.length), count = packagesOf(plan).length, more = count > Math.max(mandate.maxPackages, grants.count);
+  if (!strange.length && !more) return null;
+  const packages = strange.map(({ p }) => ({ package: p.id, sha256: sumOf(p) })), level = CLASSES[Math.max(0, ...strange.map(({ p }) => CLASSES.indexOf(levelOf(p, sureOf(p, profile)))))];
+  return { grants: { ...(packages.length && { packages }), ...(more && { count }) }, all: { ...grants, packages: [...grants.packages, ...packages], count: Math.max(count, grants.count) }, level,
+    why: [...strange.map(({ p, why }) => `${p.id} (${p.title}): ${why.join('; ')}`), ...(more ? [`the plan has ${count} packages, and the mandate allows ${mandate.maxPackages}`] : [])] };
+}
+
+module.exports = { check, wanted, widened, outside, cycle, packagesOf, elsewhere };

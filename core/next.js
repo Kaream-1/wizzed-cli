@@ -4,7 +4,7 @@ const { present } = require('./check.js');
 const { status } = require('./product-plan-status.js');
 const { see } = require('./scheduler.js');
 
-const HOW = { 'go-on': 'goes on where it stopped', repair: 'was taken out, and is repaired', integrate: 'is ready to be merged into the branch of its objective', new: 'can begin' };
+const HOW = { pattern: 'failed like two others, and the cause comes first', ask: 'needs an answer from you, and a card is written', replan: 'needs another plan', 'go-on': 'goes on where it stopped', repair: 'was taken out, and is repaired', integrate: 'is ready to be merged into the branch of its objective', new: 'can begin' };
 const OVER = ['integrated', 'merged', 'rejected'], CLOSED = ['draft', 'verifying'];
 const commandOf = o => o.objective ? `wz run --objective ${o.objective} --watch` : `wz run ${o.package} --watch`;
 

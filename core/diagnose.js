@@ -16,7 +16,7 @@ const session = require('./session.js');
 
 const TRIES = 2, SECONDS = 1800;
 const EXAMPLE = { path: 'src/file', line: 12, cause: 'what is wrong there, and how it leads to the failure', command: 'the command you ran that shows it', evidence: 'a line of what it printed, word for word', approach: 'what the next session should do differently', planFault: false };
-const TASK = name => `Find out why the work package ${name} fails. This is your only step, and nobody can answer a question.
+const TASK = names => `Find out why the work package${names.length > 1 ? `s ${names.join(', ')} fail in the same way. The approach that they share is in question` : ` ${names[0]} fails`}. This is your only step, and nobody can answer a question.
 
 - Change nothing that counts: you work in a copy that is thrown away. Repair nothing; the next session does.
 - What earlier sessions thought about the cause is not given as fact. Do not take it over: repeat the failure yourself and prove your own cause.
@@ -48,16 +48,16 @@ function faultsOf(value, root, ran) {
   return faults;
 }
 
-// Returns { path, line, cause, command, evidence, approach, planFault }, or throws. `packet`: the text of what is known.
-async function diagnose({ root, profile }, { name, commit, level, packet, claim, signal, run = session.run }) {
+// Returns { path, line, cause, command, evidence, approach, planFault }, or throws. `packet`: the text of what is known. `names`: several packages with one failure. `objective`: then its journal keeps the session.
+async function diagnose({ root, profile }, { name, names = [name], commit, level, packet, claim = null, objective = null, signal, run = session.run }) {
   const copy = await cleanCopy(root, commit, signal), how = skill('debug'), choice = choose('diagnose', level);
   try {
     const set = await branches.withoutPush(copy.root, home('state', 'runs', `${profile.project}-diagnose-${randomUUID()}.gitconfig`));
     let wrong = [];
     for (let n = 1; n <= TRIES; n++) {
-      const task = `${TASK(name)}${packet}\n${how}\n${wrong.length ? `\nAn earlier diagnosis could not be used:\n${wrong.map(w => `- ${w}`).join('\n')}\n` : ''}`;
+      const task = `${TASK(names)}${packet}\n${how}\n${wrong.length ? `\nAn earlier diagnosis could not be used:\n${wrong.map(w => `- ${w}`).join('\n')}\n` : ''}`;
       const s = await run({ step: 'diagnose', kind: level, choice, task, cwd: copy.root, rights: 'edit', refuse: [['git', 'push'], ['gh'], ['wz', 'run'], ['wz', 'claim']], seconds: SECONDS, signal, commit, set,
-        had: { skills: [{ name: 'debug', sha256: sha256(how) }], packs: [], lessons: [] }, where: { project: profile.project, claim }, beside: asked => beside(asked) });
+        had: { skills: [{ name: 'debug', sha256: sha256(how) }], packs: [], lessons: [] }, where: { project: profile.project, claim, objective }, beside: asked => beside(asked) });
       if (s.outcome !== 'finished') throw Object.assign(new WzError(s.exitCode, s.overBudget ? 'BUDGET_USED' : 'NO_DIAGNOSIS', `The diagnose session did not finish: ${s.reason}`, `Output: ${s.log}`), classOf(s));
       const value = extract(s.answer);
       wrong = faultsOf(value, copy.root, s.seen?.ran ?? []);

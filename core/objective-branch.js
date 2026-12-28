@@ -175,7 +175,7 @@ async function integrate(at, id, name, wanted) {
   // The class and the difference are those of what the package itself changed.
   const level = own ? classify(at.profile, paths).class : gate.data.class.class, seen = await review.whole({ ...at, commit }, name, { base: own ?? gate.data.base, class: { class: level } });
   if (seen?.verdict !== 'pass') throw no(seen ? 'REVIEW_FAILED' : 'REVIEW_MISSING', seen ? `the review of ${short(commit)} says ${seen.verdict}` : `nobody has reviewed ${short(commit)}`, 'wz review');
-  const strange = notOf(paths, p.value), over = planCheck.outside(contract.mandate, { touches: paths, class: level }, at.profile);
+  const strange = notOf(paths, p.value), over = planCheck.outside(planCheck.widened(contract.mandate, known.grants.get(id), p.value, at.profile), { touches: paths, class: level }, at.profile);
   if (strange.length) throw no('OUTSIDE_PACKAGE', `these files do not belong to it: ${strange.join(', ')}`);
   if (over.length) throw no('OUTSIDE_MANDATE', over.join('; '));
   const { reasons, record } = seen.security;
@@ -298,7 +298,7 @@ async function solve(at, id, now, { known, contract, plan }, { files, failed }) 
 // --- The plan ---
 
 const interfacesAt = async ({ root }, id, now) => objectives.interfacesIn(await objectives.atCommit(root, now.head, objectives.branchOf(id)));
-const faultsOf = ({ profile }, id, plan, { known, contract }, interfaces) => planCheck.check(plan, contract, { profile, interfaces, elsewhere: planCheck.elsewhere(known, id) });
+const faultsOf = ({ profile }, id, plan, { known, contract }, interfaces) => planCheck.check(plan, contract, { profile, interfaces, grants: known.grants.get(id), elsewhere: planCheck.elsewhere(known, id) });
 
 async function commitPlan(at, id, now, plan, message) {
   const { root } = at, file = objectives.planFile(id), { stdout: blob } = await git(['hash-object', '-w', '--stdin'], { cwd: root, input: `${JSON.stringify(plan, null, 2)}\n` });
@@ -345,4 +345,11 @@ async function beginning(at, id, name, tip = null) {
 // Where the own work of a package begins that solves a conflict with the target branch, or null: what came from there is not its work.
 const ownBase = (now, name) => conflictOf(now, name) && (now.entries.findLast(e => e.action === BEGIN && e.package === name)?.commit ?? null);
 
-module.exports = { look, start, integrate, takeOut, freshness, refresh, savePlan, beginning, ownBase };
+// The faults that this plan would have on the branch as it is, and what the owner would have to allow: { faults, wanted }. If everything that is wrong is outside
+// the mandate, `faults` is empty and `wanted` says what is missing.
+async function tryPlan(at, id, plan) {
+  const now = await look(at, id), { known, contract } = await agreed(at, id), grants = known.grants.get(id), wanted = planCheck.wanted(plan, contract, { profile: at.profile, grants });
+  return { wanted, faults: planCheck.check(plan, contract, { profile: at.profile, interfaces: await interfacesAt(at, id, now), grants: wanted?.all ?? grants, elsewhere: planCheck.elsewhere(known, id) }) };
+}
+
+module.exports = { look, start, integrate, takeOut, freshness, refresh, savePlan, tryPlan, beginning, ownBase };

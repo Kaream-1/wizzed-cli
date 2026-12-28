@@ -20,6 +20,11 @@ const { changes, interruptible, checkCommand, inCleanCopy } = require('./check.j
 const { counts } = require('./review-answer.js');
 const { needed, claimPackage, releasePackage, answer } = require('./resume.js');
 const { rebuild, short } = require('./state.js');
+const { filesFor } = require('./grants.js');
+const cards = require('./cards.js');
+const same = require('./same-failure.js');
+const { decisions } = require('./approval.js');
+const { REPLAN } = require('./replan.js');
 const packages = require('./packages.js');
 const { placed, packageFileOf } = require('./planned.js');
 const objectiveBranch = require('./objective-branch.js');
@@ -49,6 +54,8 @@ const { reviewCommand } = require('./review.js');
 const { runObjective } = require('./objective-run.js');
 const { session: { mostChanges: MOST, keepLogDays: KEEP }, classes: { dependencies: LISTS, manifests: MANIFESTS } } = require('../schema/defaults.json');
 
+const PLAN_FORMAT = require('../schema/plan.schema.json');
+
 const RUN = 'run-', TAKEN = 'TAKEN_OUT';
 // A second wall behind the missing push right. Neither is one against a program that wants to get around it: see docs/adr/0018.
 const REFUSED = [['git', 'push'], ['gh'], ['wz', 'run'], ['wz', 'claim']];
@@ -60,9 +67,9 @@ const taskOf = name => `Build the work package ${name}. This is your only step, 
 - Do not push. You have no right to. wz collects your commits, pushes them and runs the final check in a clean copy.
 - Only what is committed counts. Leave no file uncommitted.
 - Do what the open criteria ask, and run their proof here before you commit. Saying "done" proves nothing.
-- Change only files that belong to the package. If another one has to change, leave it alone and say so in your last answer.
+- Change only files that belong to the package. If another one has to change, leave it alone, commit what can be done, and end with a commit whose message has a line "Request (<path>): what has to change there, and why". wz makes a package of it, and this one goes on after that.
 - If two sources disagree, this order counts: running code and checks, approved decision, specification, finding, note. Name the contradiction in your last answer.
-- If only the owner can decide something that the package needs, such as an account or money, commit what can be done, and end with a commit whose message has a line that begins with "Needs the owner:".
+- If only the owner can decide something that the package needs, such as an account or money, commit what can be done, and end with a commit whose message has a line "Needs the owner (<reason>): the question". The reason is one of: ${cards.REASONS.join(', ')}.
 - What the next session must know goes into a commit message, as a line that begins with "Decision:", "Trap:" or "Failed:". "Failed:" says which approach did not work, and why. "Decision (topic):" takes the place of an earlier one with the same topic. If the package itself is wrong, the line begins with "Deviation:", and the run stops.
 - How to build stands in the last part of this text.
 
@@ -135,6 +142,18 @@ async function beginning(at, name) {
   return { claim: null, claimId, branch, start, tree, entries, state, adopt, returned, why: there?.why ?? null, taken: there?.taken ?? false };
 }
 
+// What happened around this package since: what the owner answered, how the plan changed, and what several packages have in common.
+async function newsOf(at, name, journals) {
+  if (!at.objective) return { news: [], card: null };
+  const said = cards.all(at.profile.project, await decisions(at.profile.project)).filter(c => c.objective === at.objective && c.package === name && c.answer), notes = journals.filter(j => j.claimId === null).flatMap(j => j.entries).filter(e => e.objective === at.objective);
+  const entry = (section, text, source, known) => ({ section, text: packet.oneLine(text, 900), source, known });
+  return { card: said.toSorted((a, b) => a.answer.at < b.answer.at ? -1 : 1).at(-1) ?? null, news: [
+    ...said.slice(-3).map(c => entry('What the owner answered', `${packet.oneLine(c.question, 300)} Answer: ${c.options.find(o => o.id === c.answer.option).text}${c.answer.words ? `. ${c.answer.words}` : ''}`, 'decision record', 'verified')),
+    ...notes.filter(e => e.action === REPLAN && e.result.state === 'planned' && e.result.changed.includes(name)).slice(-2).map(e => entry('How the plan changed', `${e.result.what}. Because: ${e.result.why}`, 'plan', 'verified')),
+    ...notes.filter(e => e.action === same.SAME && e.result.diagnosis).slice(-2).map(({ result: { packages: list, diagnosis: d } }) => entry('Diagnosis', `${list.join(', ')} failed in the same way. Cause: ${d.path}: ${packet.oneLine(d.cause, 400)}. Approach: ${packet.oneLine(d.approach, 300)}`, 'diagnose session', 'reported')),
+  ] };
+}
+
 // The last packet for a session of this holding, with the checksums of the settings of Git before it.
 const lastPacket = entries => entries.findLast(e => e.action === 'record' && e.key.startsWith(PACKET));
 
@@ -157,6 +176,9 @@ async function planOf(at, name) {
   const choice = choose('build', level), begin = await beginning(at, name), last = lastOf(begin.entries);
   if (begin.returned) Object.assign(last, { next: 'session', stop: { code: 'RETURNED', message: `The owner looked at ${short(begin.returned.commit)} and returned it: ${begin.returned.reason}` } });
   if (begin.why) last.stop = { code: begin.taken ? TAKEN : 'DOES_NOT_FIT', message: begin.why };
+  const { news, card } = await newsOf(at, name, begin.state.journals);
+  // What stopped it was allowed, so nothing has to be built once more.
+  if (card?.about === 'dependency' && card.answer.option === 'allow' && last.stop?.code === 'NEW_DEPENDENCY' && begin.entries.at(-1)?.at < card.answer.at) Object.assign(last, { next: 'check', collected: true, stop: null });
   // The package file of the state is the one of the target branch, too.
   const known = begin.state.packages.get(name), packageFile = at.objective ? packageFileOf(file) : known.blobs(begin.branch).target, changed = changesOf(begin.state.journals, name, packageFile), facts = await packet.gather(at, name, begin.start, begin.state, { files: branches.leftIn(begin.tree ?? undefined).files });
   if (last.next === 'session') { register.tried(choice.adapter); bans.forSession(choice.adapter, REFUSED); } // Asked again when the session starts.
@@ -167,8 +189,8 @@ async function planOf(at, name) {
   if (begin.taken && past.some(f => f.code === TAKEN)) throw new WzError(EXIT.notReady, 'LIMITS_USED_UP', `${name} was taken out of ${at.objective} again after a diagnosis: ${begin.why}`, 'A person decides, or the plan changes');
   // What the last holding saved, if the worktree does not show it.
   const holding = { project: profile.project, package: name, claimId: begin.claim?.claimId ?? known.last?.claimId }, saved = last.next === 'session' && holding.claimId ? await checkpoints.offered(root, holding, begin.tree?.path ?? null, begin.start, lastKnown(begin.state.journals)) : null;
-  return { ...begin, ...last, name, objective: at.objective ?? null, file, packageFile, changed, since, due: last.next === 'session' && (begin.taken || failure.due(past)), saved, level, choice, facts, needs: needed(begin.state, name, begin.start).map(n => n.id), known: known.known,
-    packet: last.next === 'session' ? await packet.build(at, facts, { task: taskOf(name), stop: last.stop, saved, more: told(past) }) : null };
+  return { ...begin, ...last, news, name, objective: at.objective ?? null, file, packageFile, changed, since, due: last.next === 'session' && (begin.taken || failure.due(past)), saved, level, choice, facts, needs: needed(begin.state, name, begin.start).map(n => n.id), known: known.known,
+    packet: last.next === 'session' ? await packet.build(at, facts, { task: taskOf(name), stop: last.stop, saved, more: [...told(past), ...news] }) : null };
 }
 
 const minutes = () => watching.LIMITS.session / 60_000;
@@ -321,25 +343,33 @@ const halted = () => stopOf(EXIT.refused, 'STOPPED', 'The owner asked to stop', 
 const LINES = 15;
 const tail = file => { try { return packet.oneLine(fs.readFileSync(file, 'utf8').trimEnd().split(/\r?\n/).slice(-LINES).join(' | '), 700); } catch { return 'its output is gone'; } };
 
+const PLACE = new RegExp(PLAN_FORMAT.$defs.pathPattern.pattern);
 // The commits of a session can end the run by what they say: the package cannot work as it is (F5), or only the owner can decide (F6).
 function wordOf(commits) {
   const line = word => commits.flatMap(c => [...`${c.subject}\n${c.body}`.matchAll(new RegExp(`^${word}(?:[ \\t]*\\([^)\\n]+\\))?:[ \\t]*(\\S.*)$`, 'gim'))].map(m => packet.oneLine(m[1], 600)))[0];
-  const deviation = line('Deviation'), owner = line('Needs the owner');
+  const deviation = line('Deviation'), owner = line('Needs the owner'), said = commits.map(c => `${c.subject}\n${c.body}`).join('\n');
+  const [, places, wish] = /^Request(?:[ \t]*\(([^)\n]+)\))?:[ \t]*(\S.*)$/im.exec(said) ?? [], [, reason] = /^Needs the owner[ \t]*\(([^)\n]+)\):/im.exec(said) ?? [];
   if (deviation) return stopOf(EXIT.refused, 'PLAN_FAULT', `The session says that the package cannot work as it is: ${deviation}`, 'Correct the package, then start again');
-  return owner ? stopOf(EXIT.refused, 'NEEDS_OWNER', `Only the owner can decide this: ${owner}`) : null;
+  // A change in another part (AR-02). Without a path that can be used, only a session can say what it means for the plan.
+  if (wish) {
+    const paths = (places ?? '').split(/[\s,]+/).filter(Boolean), usable = paths.length > 0 && paths.every(p => PLACE.test(p));
+    return stopOf(EXIT.refused, 'REQUEST', `The session needs a change in another part${usable ? ` (${paths.join(', ')})` : ''}: ${packet.oneLine(wish, 600)}`, 'wz run --objective makes a package of it. Without an objective the owner does', { about: { paths: usable ? paths : null, text: packet.oneLine(wish, 600) } });
+  }
+  return owner ? stopOf(EXIT.refused, 'NEEDS_OWNER', `Only the owner can decide this: ${owner}`, null, { about: { reason: reason?.trim().toLowerCase() ?? null } }) : null;
 }
 
 // A new dependency or toolchain needs a yes: the package names the file itself, not only a pattern that happens to fit it.
-async function unnamed(root, { base, paths }, commit, file) {
+async function unnamed({ root, mandate, grants }, { base, paths }, commit, file) {
+  const given = filesFor(grants, file), free = p => given.includes(p) || (mandate?.newDependencies === 'allow' && p !== 'wizzed.json'); // What the owner allowed: with a card, or in the mandate.
   const named = file.touches.filter(t => !/[*?]/.test(path.posix.basename(t))), unasked = [];
-  for (const p of paths.filter(f => !named.some(t => matches(t, f)))) {
+  for (const p of paths.filter(f => !free(f) && !named.some(t => matches(t, f)))) {
     const manifest = MANIFESTS.find(m => matches(m.path, p));
     // Such a file holds other things too. Only the fields that name parts and tools count, if it can be read.
     const fields = async at => { try { const all = JSON.parse(await fileAt(root, at, p) ?? '{}'); return JSON.stringify(manifest.fields.map(f => all[f] ?? null)); } catch { return null; } };
     const changed = manifest?.fields ? await Promise.all([base, commit].map(fields)) : null;
     if (p === 'wizzed.json' || LISTS.some(l => matches(l, p)) || (manifest && !(changed && changed[0] !== null && changed[0] === changed[1]))) unasked.push(p);
   }
-  return unasked.length ? stopOf(EXIT.refused, 'NEW_DEPENDENCY', `Changed without a yes: ${unasked.join(', ')}`, 'The owner names the file under "touches", or the next session takes it back') : null;
+  return unasked.length ? stopOf(EXIT.refused, 'NEW_DEPENDENCY', `Changed without a yes: ${unasked.join(', ')}`, 'The owner names the file under "touches", or the next session takes it back', { about: { files: unasked } }) : null;
 }
 
 // One round: a session if one is due, then its commits, the push and the final check. Returns null, or why it stopped, with `failure` if section 4.1 answers it.
@@ -372,7 +402,7 @@ async function round(at, plan, claim, run, { place, now, signal }) {
     if (faults.every(f => f.code === 'GIT_SETTINGS_CHANGED')) run.collected = true; else run.next = 'session';
     return stopOf(EXIT.refused, faults[0].code, faults.map(f => f.message).join('; '), faults[0].hint);
   }
-  const against = at.against ?? target, change = await changes(root, against, commit), { paths } = at.ownBase ? await changes(root, { ...against, commit: at.ownBase }, commit) : change, strange = branches.outside(paths, plan.file), word = wordOf(commits) ?? await unnamed(root, change, commit, plan.file);
+  const against = at.against ?? target, change = await changes(root, against, commit), { paths } = at.ownBase ? await changes(root, { ...against, commit: at.ownBase }, commit) : change, strange = branches.outside(paths, plan.file), word = wordOf(commits) ?? await unnamed(at, change, commit, plan.file);
   const unknown = unknownIn(classify(profile, paths)); // A file that did not exist when the run was planned.
   if (strange.length || word || unknown || !paths.length) {
     run.next = 'session';
@@ -443,7 +473,7 @@ async function fresh(at, plan, claim, run, { place, stop, past, before }) {
   await handoff.write(claim, facts, { next: run.next, collected: run.collected, stop: stop && { code: stop.code, message: stop.message } }, left);
   if (run.next !== 'session') return { from: commit, packet: null, before: null };
   await recovery.ensure({ ...at, commit, branch: claim.branch }, claim);
-  return { from: commit, packet: await packet.build(at, facts, { task: taskOf(name), stop, more: told(past) }), before: before ?? await usage.required(choice.adapter) };
+  return { from: commit, packet: await packet.build(at, facts, { task: taskOf(name), stop, more: [...told(past), ...plan.news] }), before: before ?? await usage.required(choice.adapter) };
 }
 
 // What section 4.1 says about a failure: { stop } or { now }, with which the next round begins. Something that fails on the way is a failure like the
@@ -457,9 +487,13 @@ async function respond(at, plan, claim, run, first, { place, signal }) {
     let next = { do: 'diagnose' }, before = null;
     if (stop?.failure) {
       next = failure.answer(await past(), stop.failure, claim.claimId);
+      // Two others failed like this: their common cause comes before any repair (AR-05).
+      const alike = at.objective && stop.failure.class === 'F3' && ['repair', 'diagnose'].includes(next.do) ? same.due(await journal.readAll(project), at.objective, at.mates, { package: name, prints: stop.failure.prints, message: stop.message }) : null;
+      if (alike) next = { do: 'pattern' };
       const used = next.do === 'stop' && stop.failure.class !== 'F1' && next.why;
       await note({ ...stop.failure, code: stop.code, next: next.do, message: packet.oneLine(stop.message, 600), ...(used && { used }) });
       if (next.do === 'stop') return { stop: used ? { ...stop, also: also(used) } : { ...stop, message: next.why ? `${stop.message}. ${next.why}` : stop.message } };
+      if (alike) return { stop: { ...stop, code: 'SAME_FAILURE', message: `${alike.packages.join(', ')} failed in the same way, so the approach is in question: ${stop.message}`, hint: 'wz run --objective looks for the cause once, for all of them' } };
       if (stop.stops) return { stop };
       terminal.tell(next.do === 'wait' ? `${stop.message}. Waiting ${Math.round(next.pause / 60_000)} minutes, then it goes on. Ctrl+C ends the run.`
         : `${stop.message}. Next: ${next.do === 'diagnose' ? `a diagnose session, because ${next.why}` : next.do === 'repair' ? 'a repair session' : 'a new session'}.`);
@@ -559,7 +593,7 @@ async function watched(at, plan, { asked = false } = {}) {
     }
     removeOldLogs();
     // What happened in the run is recorded, also why it ended (R4-10).
-    const record = () => stop && journal.append({ project: claim.project, claim }, { action: 'stop', key: stop.code, phase: 'note', result: { message: packet.oneLine(stop.message, 600) }, exitCode: stop.exitCode });
+    const record = () => stop && journal.append({ project: claim.project, claim }, { action: 'stop', key: stop.code, phase: 'note', result: { message: packet.oneLine(stop.message, 600), ...(stop.about && { about: stop.about }) }, exitCode: stop.exitCode });
     try { await checkpoints.removeOld(at, plan.state); stop = await shared.whileHeld(at, claim, () => steps(at, plan, claim, run, { before, signal })); } catch (e) {
       fault = e;
       stop = { exitCode: e.exitCode ?? EXIT.outside, code: e.code ?? 'INTERNAL', message: e.message, hint: e.errors?.[0].hint ?? null };

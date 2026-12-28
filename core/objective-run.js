@@ -12,6 +12,12 @@ const branch = require('./objective-branch.js');
 const objectives = require('./objectives.js');
 const { oneLine } = require('./packet.js');
 const { load } = require('./profile.js');
+const { classify } = require('./class.js');
+const { git } = require('./git.js');
+const cards = require('./cards.js');
+const { diagnose } = require('./diagnose.js');
+const replan = require('./replan.js');
+const same = require('./same-failure.js');
 const { see } = require('./scheduler.js');
 const { short } = require('./state.js');
 const terminal = require('./terminal.js');
@@ -19,7 +25,9 @@ const terminal = require('./terminal.js');
 // What stops one package and says nothing about the others. Every other stop ends the loop, also one that nobody thought of here.
 const ONLY_THIS = new Set(['NOT_READY', 'FINDINGS', 'LIMITS_USED_UP', 'PLAN_FAULT', 'NEEDS_OWNER', 'NEW_DEPENDENCY', 'PACKAGE_TOO_LARGE', 'OUTSIDE_PACKAGE', 'NO_CHANGE', 'DIAGNOSIS_UNPROVEN', 'SESSION_NOT_FINISHED', 'SESSION_TOO_LONG',
   'UNKNOWN_FACT', 'REASON_MISSING', 'HELD', 'BRANCH_OPEN', 'BRANCH_LEFT', 'HISTORY_CHANGED', 'NEED_NOT_VERIFIED', 'NEED_NOT_INTEGRATED', 'WAITS', 'REJECTED', 'DIFF_TOO_LARGE', 'UNKNOWN_CHECK',
-  'REVIEW_FAILED', 'REVIEW_MISSING', 'SECURITY_FAILED', 'SECURITY_MISSING', 'OUTSIDE_MANDATE', 'PACKAGE_NOT_APPROVED', 'STARTS_BEFORE_REMOVAL', 'NO_PROGRESS']);
+  'REVIEW_FAILED', 'REVIEW_MISSING', 'SECURITY_FAILED', 'SECURITY_MISSING', 'OUTSIDE_MANDATE', 'PACKAGE_NOT_APPROVED', 'STARTS_BEFORE_REMOVAL', 'NO_PROGRESS', 'REQUEST', 'SAME_FAILURE']);
+// These are answered in a later round: a card, a corrected plan, or one diagnosis for several packages.
+const ANSWERED = ['pattern', 'ask', 'replan'];
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const NOT_YET = 'The last look at a milestone, with all checks together, an acceptance by an independent session and your decision, is not part of this version yet';
 
@@ -28,9 +36,9 @@ const stopFrom = e => stopOf(e.exitCode, e.code, e.message, e.errors[0].hint);
 // The project as it is now. The folder of the person does not matter: only the target branch counts.
 const standOf = async root => { const { profile, target } = await load(root); return { root, profile, target, commit: target.commit, branch: null, claims: [] }; };
 
-// How much of the weekly window the sessions of these packages used in the last seven days, in percent. What was not measured counts with its reserve.
+// How much of the weekly window the sessions of these packages used in the last seven days, in percent. What was not measured counts with its reserve. `names` holds the objective too, for its own sessions.
 function shareOf(journals, names, since = Date.now() - WEEK) {
-  const ended = journals.flatMap(j => j.entries).filter(e => e.action === 'session-start' && e.phase === 'result' && names.has(e.package) && Date.parse(e.at) >= since && e.result?.budget);
+  const ended = journals.flatMap(j => j.entries).filter(e => e.action === 'session-start' && e.phase === 'result' && (names.has(e.package) || names.has(e.objective)) && Date.parse(e.at) >= since && e.result?.budget);
   return ended.reduce((sum, { result: { budget: { used, reserved } } }) => sum + (used ?? reserved).week, 0);
 }
 const percent = n => String(Math.round(n * 10) / 10);
@@ -44,13 +52,19 @@ async function lookAt(at, id) {
   if (objective.state === 'blocked') throw new WzError(EXIT.refused, 'PLAN_REFUSED', `The plan of ${id} has faults: ${objective.why.join('; ')}`, `wz objective --check ${id}`);
   const { contract, plan } = seen.known.objectives.find(o => o.id === id), mine = seen.packages.filter(p => p.objective === id);
   if (!plan) throw new WzError(EXIT.notReady, 'NO_PLAN', `${id} has no plan yet`, objectives.planFile(id));
-  return { seen, objective, contract, mine, offered: seen.offered.filter(o => o.objective === id), share: shareOf(seen.state.journals, new Set(mine.map(p => p.package))) };
+  return { seen, objective, contract, mine, offered: seen.offered.filter(o => o.objective === id), share: shareOf(seen.state.journals, new Set([id, ...mine.map(p => p.package)])) };
 }
-function withinShare({ contract: { id, mandate: { budget } }, share }) {
-  if (budget.weeklySharePercent !== null && share >= budget.weeklySharePercent) throw new WzError(EXIT.limit, 'MANDATE_USED', `The sessions of ${id} used ${percent(share)} % of the weekly limit in the last seven days. Its mandate allows ${percent(budget.weeklySharePercent)} %`, 'It goes on when older sessions no longer count, or with a new mandate');
+// With a card the owner can allow as much again for seven days.
+function withinShare({ contract: { id, mandate: { budget } }, share, seen, mine }, project = null) {
+  if (budget.weeklySharePercent === null) return;
+  const more = seen.known.grants.get(id).share.filter(g => Date.parse(g.at) > Date.now() - WEEK), most = budget.weeklySharePercent + more.reduce((n, g) => n + g.percent, 0);
+  if (share < most) return;
+  const waits = mine.filter(p => !['integrated', 'merged'].includes(p.state)).map(p => p.package);
+  if (project && budget.weeklySharePercent > 0) cards.ask({ project, objective: id, key: [more.length, more.at(-1)?.at ?? new Date().toISOString().slice(0, 10)] }, { about: 'share', reason: 'money', question: `${id} used ${percent(share)} % of the weekly limit in seven days, and its mandate allows ${percent(most)} %. May it go on?`, grants: { share: budget.weeklySharePercent }, blocks: waits, costOfWaiting: `${waits.length} packages wait until older sessions no longer count` });
+  throw new WzError(EXIT.limit, 'MANDATE_USED', `The sessions of ${id} used ${percent(share)} % of the weekly limit in the last seven days. Its mandate allows ${percent(most)} %`, 'It goes on when older sessions no longer count, with a yes to its card (wz objective --cards), or with a new mandate');
 }
 
-const OFFER = { 'go-on': 'goes on', repair: 'is repaired', integrate: 'is merged', new: 'begins' };
+const OFFER = { pattern: 'has the same failure as others, and the cause is looked for', ask: 'needs an answer from you', replan: 'needs another plan', 'go-on': 'goes on', repair: 'is repaired', integrate: 'is merged', new: 'begins' };
 const waitingLines = mine => mine.filter(p => !p.kind && !['integrated', 'merged'].includes(p.state)).map(p => `${p.package}: ${p.state}${p.why.length ? `, ${oneLine(p.why.join('; '), 400)}` : ''}`);
 function shown({ objective: o, contract: { mandate: m }, offered, mine, share }) {
   const waits = waitingLines(mine);
@@ -87,7 +101,7 @@ async function round({ root, id, run, signal, one }) {
   const push = () => pushed(at, id, run, signal), note = warnings => run.warnings.push(...warnings.filter(w => !run.warnings.some(x => x.code === w.code && x.message === w.message)));
   if (!run.begun) { await lookAt(at, id); await branch.start(at, id); await push(); run.begun = true; }
   const now = await lookAt(at, id), { objective, offered } = now, valueOf = name => now.seen.known.packages.find(p => p.package === name && p.objective === id).value;
-  const next = offered.find(o => !run.stopped.some(s => s.package === o.package));
+  const next = offered.find(o => ANSWERED.includes(o.kind) || !run.stopped.some(s => s.package === o.package));
 
   // The target branch comes in once a day, at the end of a milestone, and before a package that needs something from there.
   const fresh = await branch.freshness(at, now.seen.stands.get(id)), ended = objective.milestones.filter(m => m.detail === 'full' && m.of && m.done === m.of && !run.joined.has(m.id));
@@ -107,16 +121,17 @@ async function round({ root, id, run, signal, one }) {
   // The same step at the same commit would only be the same once more.
   if (run.tried.has(key)) return stop(stopOf(EXIT.notReady, 'NO_PROGRESS', `${name} ${OFFER[next.kind]} for the second time without a change`, 'wz next'));
   run.tried.add(key);
-  if (next.kind !== 'integrate') withinShare(now);
+  if (!['integrate', 'ask'].includes(next.kind)) withinShare(now, project);
+  if (ANSWERED.includes(next.kind)) { if (await answered(at, id, next, now, { run, signal, valueOf })) await push(); return true; }
   const build = async more => { const r = await one({ root, profile: at.profile, target }, name, { asked: true, ...more }); note(r.warnings); if (r.text) terminal.tell(r.text); return r.exitCode ? { exitCode: r.exitCode, ...r.errors.find(e => e.code === 'LIMITS_USED_UP') ?? r.errors[0] } : null; };
   let end;
   try {
-    if (next.kind !== 'integrate') end = await build();
+    if (next.kind !== 'integrate') end = await build(next.kind === 'go-on' && commit && await lacksNeed(at, now, name, valueOf(name), commit) ? { refit: commit } : {});
     else {
       const r = await branch.integrate(at, id, name, commit);
       note(r.warnings);
       if (r.state === 'conflict') {
-        withinShare(now);
+        withinShare(now, project);
         terminal.tell(`${name} does not fit to ${objectives.branchOf(id)} any more: ${r.files.join(', ')}. A session joins both`);
         end = await build({ refit: commit });
       } else {
@@ -131,6 +146,36 @@ async function round({ root, id, run, signal, one }) {
   throw new WzError(end.exitCode, end.code, end.message, end.hint);
 }
 
+// What a package needs can have come in after its own work began. Then both are joined before it goes on.
+async function lacksNeed({ root, target }, { seen, objective }, name, { needs }, commit) {
+  if (seen.state.packages.get(name).at.ref === target.branch) return false;
+  const there = seen.stands.get(objective.objective).packages;
+  for (const n of needs) if (there.get(n)?.state === 'in' && (await git(['merge-base', '--is-ancestor', there.get(n).merge, commit], { cwd: root, accept: [0, 1] })).exitCode) return true;
+  return false;
+}
+
+// A step that builds nothing: one diagnosis for several packages, a card, or a corrected plan. Returns whether the branch of the objective moved.
+async function answered(at, id, { package: name, kind }, now, { run, signal, valueOf }) {
+  const { profile, profile: { project } } = at, { seen, contract } = now, plan = seen.known.objectives.find(o => o.id === id).plan, p = now.mine.find(x => x.package === name);
+  const card = c => { run.cards.push(c.id); terminal.tell(cards.text(c)); return false; };
+  if (kind === 'ask') return card(replan.askFor(project, id, p, plan, valueOf(name)));
+  if (kind === 'pattern') {
+    const found = seen.patterns.get(id), known = seen.state.packages.get(name).at.commit;
+    terminal.tell(`${found.packages.join(', ')} failed in the same way. One session looks for the cause, before anything else begins.`);
+    const diagnosis = await diagnose(at, { names: found.packages, commit: known, level: classify(profile, valueOf(name).touches.filter(t => !/[*?]/.test(t))).class, objective: id, signal, packet: `\n## What failed [verified]\n${found.messages.map(m => `- ${oneLine(m, 700)}\n`).join('')}` });
+    await journal.append({ project, objective: id }, { action: same.SAME, key: found.print, phase: 'note', commit: known, result: { ...found, diagnosis } });
+    run.stopped = run.stopped.filter(s => s.code !== 'SAME_FAILURE'); run.tried.clear();
+    terminal.tell(`Cause: ${oneLine(diagnosis.cause, 500)}`);
+    return false;
+  }
+  terminal.tell(`The plan of ${id} is corrected, because ${name} stopped: ${oneLine(p.stop.message, 500)}`);
+  const r = await replan.correct(at, id, p, { contract, plan, grants: seen.known.grants.get(id), packages: now.mine, stand: seen.stands.get(id), journals: seen.state.journals }, { signal });
+  if (r.state === 'card') return card(r.card);
+  terminal.tell(`The plan changed: ${r.what}`);
+  run.replanned.push(...r.changed); run.stopped = run.stopped.filter(s => !r.changed.includes(s.package)); run.tried.clear();
+  return true;
+}
+
 // The whole loop. `one`: builds one package, see core/run.js. The person said yes once, to all of it.
 async function runObjective(root, id, one) {
   const at = await standOf(root), { project } = at.profile, first = await lookAt(at, id);
@@ -138,7 +183,7 @@ async function runObjective(root, id, one) {
   terminal.tell(shown(first));
   if (!await terminal.agrees('Start?')) throw new WzError(EXIT.refused, 'NOT_AGREED', 'Not started, and nothing was changed');
   return interruptible(signal => halt.obeying(project, async () => {
-    const run = { begun: false, stopped: [], integrated: [], tried: new Set(), joined: new Set(), joinedAt: null, warnings: [] };
+    const run = { cards: [], replanned: [], begun: false, stopped: [], integrated: [], tried: new Set(), joined: new Set(), joinedAt: null, warnings: [] };
     let end = null;
     try { while (await round({ root, id, run, signal, one })); } catch (e) {
       if (!(e instanceof WzError)) throw e;
@@ -151,10 +196,11 @@ async function runObjective(root, id, one) {
     const errors = [...(end ? [end] : []), ...run.stopped, ...(open ? [open] : [])];
     return {
       exitCode: errors[0]?.exitCode ?? EXIT.done, errors: errors.map(({ code, message, hint = null }) => ({ code, message, hint })), warnings: run.warnings,
-      data: { objective: id, state: objective?.state ?? null, done: objective?.done ?? null, of: objective?.of ?? null, milestones: objective?.milestones ?? [], integrated: run.integrated, stopped: run.stopped.map(({ package: name, code, message }) => ({ package: name, code, message })), endedBy: end?.code ?? null },
+      data: { objective: id, state: objective?.state ?? null, done: objective?.done ?? null, of: objective?.of ?? null, milestones: objective?.milestones ?? [], integrated: run.integrated, cards: run.cards, replanned: [...new Set(run.replanned)], stopped: run.stopped.map(({ package: name, code, message }) => ({ package: name, code, message })), endedBy: end?.code ?? null },
       text: [
         ...(objective ? [`${id}: ${objective.state}, ${objective.done} of ${objective.of} packages finished`] : []), ...(run.integrated.length ? [`Merged in this run: ${run.integrated.join(', ')}`] : []),
-        ...waitingLines(mine), ...(all ? [`Every package that is planned in full is on ${objectives.branchOf(id)}. ${NOT_YET}.`] : []),
+        ...(run.replanned.length ? [`The plan changed for: ${[...new Set(run.replanned)].join(', ')}`] : []), ...waitingLines(mine),
+        ...(last?.cards.some(c => c.objective === id && !c.answer) ? ['Your answer is needed: wz objective --cards'] : []), ...(all ? [`Every package that is planned in full is on ${objectives.branchOf(id)}. ${NOT_YET}.`] : []),
       ].join('\n'),
     };
   }));

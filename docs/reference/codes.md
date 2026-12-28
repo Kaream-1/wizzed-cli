@@ -182,8 +182,9 @@ These come from `wz run`.
 | `FINDINGS` | The review found something serious, or a criterion is not met |
 | `NO_DIAGNOSIS` | The diagnose session did not finish |
 | `DIAGNOSIS_UNPROVEN` | Two diagnose sessions named no cause that they could show. Nothing is repaired on a guess |
-| `PLAN_FAULT` | A session says that the package cannot work as it is. Correct the package |
-| `NEEDS_OWNER` | A session says that only you can decide something |
+| `PLAN_FAULT` | A session says that the package cannot work as it is. In an objective `wz` corrects the plan; otherwise correct the package |
+| `REQUEST` | A session needs a change in another part, which its package may not touch. In an objective `wz` makes a package of it |
+| `NEEDS_OWNER` | A session says that only you can decide something. In an objective a card asks you |
 | `NEW_DEPENDENCY` | A list of dependencies or `wizzed.json` changed, and the package does not name this file under `touches`. Nothing was pushed |
 | `UNKNOWN_FACT` | The package touches files about which a fact in the profile is `unknown`. Answer it in `wizzed.json` |
 | `TARGET_BROKEN` | A check fails on the target branch too, so no repair of this package would help |
@@ -266,6 +267,10 @@ These come from `wz run`.
 | `MANDATE_USED` | The sessions of this objective used the share of the weekly limit that its mandate allows, counted over the last seven days. No further session starts |
 | `CONFLICT_UNPLANNED` | The target branch does not fit to the objective any more, and the plan cannot take a package that solves it, for example because the files lie outside the mandate |
 | `DOES_NOT_FIT` | In the handoff and the packet: the package does not fit to the branch of its objective any more, and a session joins both |
+| `SAME_FAILURE` | Three packages of the objective failed in the same way. One session looks for the common cause before anything else begins |
+| `NO_PLAN_PROPOSED` | The session that corrects the plan did not finish |
+| `NO_CARD` | There is no card with this name in the project. `wz objective --cards` shows them |
+| `ANSWERED` | This card has an answer already. An answer is given once |
 | `NO_PROGRESS` | The same step of a package came a second time without any change, so the package stops |
 | `NOTHING_OFFERED` | The objective is not finished, and none of its packages can start. `wz next` says why |
 | `PUSH_LATER` | Warning: the branch of the objective is not in the remote repository yet. The next run pushes it |
