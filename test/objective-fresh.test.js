@@ -28,9 +28,10 @@ test('objective: the target branch is merged in, and is due after a day', async 
 });
 
 test('objective: a conflict with the target branch becomes a package at the front of the plan, which solves it', async t => {
-  const p = await branchProject(t);
+  // What came from the target branch is careful and touches sign-in. The package that solves the conflict needs no security pass for it.
+  const p = await branchProject(t, { profile: x => { x.classes.careful = ['src/export/theirs.txt']; } });
   await p.integrated(1, { 'src/export/base.txt': 'first\nsecond, ours\nthird\n' });
-  p.commit({ 'src/export/base.txt': 'first\nsecond, theirs\nthird\n' }, 'Other work');
+  p.commit({ 'src/export/base.txt': 'first\nsecond, theirs\nthird\n', 'src/export/theirs.txt': 'password\n' }, 'Other work');
   const merges = p.head(), r = await p.refresh();
   assert.deepEqual([r.state, r.package, r.files, r.faults], ['conflict', FRESH, ['src/export/base.txt'], []]);
   assert.deepEqual(p.parents(p.head()), [merges], 'only the plan changed');

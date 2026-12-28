@@ -1,0 +1,7 @@
+[
+ { "name": "Ana", "joined": "2025-06-12", "fee": 1200 },
+ { "name": "Ben", "joined": "2025-10-01", "fee": 1200 },
+ { "name": "Cleo", "joined": "2025-11-24", "fee": 800 },
+ { "name": "Dora", "joined": "2026-01-31", "fee": 1200 },
+ { "name": "Emil", "joined": "2025-08-28", "fee": 800 }
+]

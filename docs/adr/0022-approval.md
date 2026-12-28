@@ -53,5 +53,4 @@
 - **A "rebase and merge" with several commits is named as not accepted.** With one commit it is a squash.
 - **A squash is named as not accepted if others changed lines within three lines of it** in the meantime, or if a conflict was solved by hand. Then somebody has to look, which is the safe side.
 - **`wz run` does not show the page by itself** and does not start the review. That comes with the repair loop (WP2.06).
-- **Known findings** are only counted from `.wizzed/known-findings.json` on the target branch. The list itself comes with WP2.09.
 - **Decisions are files on this device** until Phase 4.

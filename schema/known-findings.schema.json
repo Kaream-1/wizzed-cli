@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "source", "key", "severity", "reason", "until", "secretReplacedAt"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/name" },
+          "source": { "enum": ["dependencies", "secrets", "security"] },
+          "key": { "$ref": "#/$defs/text" },
+          "severity": { "enum": ["critical", "major", "minor"] },
+          "reason": { "$ref": "#/$defs/text" },
+          "until": { "$ref": "#/$defs/date" },
+          "secretReplacedAt": { "type": ["string", "null"], "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+          "falseAlarm": { "type": "boolean" },
+          "claim": { "$ref": "#/$defs/text" },
+          "entry": { "$ref": "#/$defs/text" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
+    "text": { "type": "string", "pattern": "\\S" },
+    "date": { "type": "string", "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" }
+  }
+}

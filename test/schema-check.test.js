@@ -68,7 +68,7 @@ test('schema check: the schemas have the fields of the specification', () => {
   for (const [section, name] of [['4.1', 'envelope'], ['5.1', 'profile'], ['5.2', 'package'], ['5.4', 'claim'], ['5.5', 'evidence'], ['5.7', 'intake'], ['5.12', 'journal']]) {
     const { required, properties } = load(name), fields = Object.keys(example(section)).sort();
     assert.deepEqual([...required].sort(), fields, name);
-    const optional = { evidence: ['dataAt', 'fingerprint', 'parts', 'pictures', 'ranIn', 'repeated'], claim: ['process', 'renewedAt'], journal: ['process'] }[name] ?? [];
+    const optional = { evidence: ['dataAt', 'fingerprint', 'knownEnded', 'knownFindings', 'parts', 'pictures', 'ranIn', 'repeated'], claim: ['process', 'renewedAt'], journal: ['process'] }[name] ?? [];
     if (name !== 'profile') assert.deepEqual(Object.keys(properties).sort(), [...fields, ...optional].sort(), name);
   }
   const optional = Object.keys(load('profile').properties).filter(f => !load('profile').required.includes(f));
@@ -85,6 +85,12 @@ test('schema check: a pack and a finding have the fields of the specification', 
     assert.deepEqual([...schema.required].sort(), keys(shown));
     assert.deepEqual(keys(schema.properties), [...keys(shown), ...more ?? []].sort());
   }
+});
+
+test('schema check: the known findings have the fields of the specification', () => {
+  const keys = o => Object.keys(o).sort(), list = load('known-findings'), shown = example('3.5'), item = list.properties.entries.items;
+  assert.deepEqual([keys(list.properties), [...list.required].sort()], [keys(shown), keys(shown)]);
+  assert.deepEqual([[...item.required].sort(), keys(item.properties)], [keys(shown.entries[0]), [...keys(shown.entries[0]), 'claim', 'entry', 'falseAlarm'].sort()]);
 });
 
 test('schema check: the formats of the objective layer have the fields of the specification', () => {

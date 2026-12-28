@@ -36,6 +36,7 @@
           "entry": { "type": ["string", "null"] },
           "effect": { "type": ["string", "null"] },
           "status": { "enum": ["confirmed", "hypothesis", "refuted", "known"] },
+          "known": { "$ref": "#/$defs/name" },
           "test": {
             "type": "object",
             "required": ["result", "why", "path", "line"],

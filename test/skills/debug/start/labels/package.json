@@ -1,0 +1,1 @@
+{ "name": "labels", "version": "2.2.0", "bin": { "labels": "src/cli.js" }, "scripts": { "test": "node --test" } }

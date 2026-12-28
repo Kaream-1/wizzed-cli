@@ -43,6 +43,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `third-party` | Which code was copied into the project | `third-party.json` | You | `wz check --final` |
 | `pack` | What `wz` and an agent should know about a technology, a product, an industry or a practice | `.agents/skills/<pack>/pack.json` | You | `wz profile --gaps` |
 | `finding` | A fact that somebody found out, with its evidence | `.wizzed/findings/<id>.json` | You | `wz check` |
+| `known-findings` | Which old findings the owner leaves for now, and until when | `.wizzed/known-findings.json` | You, with the owner's yes for each entry | `wz review --page` |
 | `config` | Settings of this device: its name, a shared repository, the model for a step | `~/.wizzed/config.json` | You, with the owner's yes | `wz doctor` |
 | `claim` | Who holds a package | `~/.wizzed/state/claims/` | `wz` | `wz claim <package> --status` |
 | `journal` | What was begun and ended, in order | `~/.wizzed/state/journal/` | `wz` | `wz state` |
@@ -64,6 +65,8 @@ They come with the release. `wz` gives a session what it needs. You do not copy 
 | Skill | For | Lies in |
 |---|---|---|
 | `wizzed` | Finding this guide | `<release>/skills/wizzed/` |
+| `build` | The session that builds one package. `wz run` puts it behind the packet | `<release>/skills/build/` |
+| `debug` | Finding and proving the cause of a failure, then repairing it. `wz` does not hand it out by itself yet: read it when something fails | `<release>/skills/debug/` |
 | `review` | The session that reviews one commit | `<release>/skills/review/` |
 | `security` | The security pass: one session looks for faults, another tries to refute them | `<release>/skills/security/` |
 

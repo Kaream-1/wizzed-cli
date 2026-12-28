@@ -28,6 +28,7 @@ const proof = require('./proof.js');
 const ci = require('./ci.js');
 const recovery = require('./recovery.js');
 const scan = require('./scan.js');
+const knownFindings = require('./known-findings.js');
 const weakened = require('./weakened.js');
 const reasons = require('./reasons.js');
 const { impactOf } = require('./impact.js');
@@ -128,7 +129,7 @@ function outcome(results) {
 const lastLines = file => fs.readFileSync(file, 'utf8').trimEnd().split(/\r?\n/).slice(-LAST_LINES).map(l => `    ${l}`).join('\n');
 
 const line = (state, name, more = '') => `${state.padEnd(9)}${name}${more}`;
-const resultLines = results => results.map(r => line(r.result, r.check, `  ${(r.durationMs / 1000).toFixed(1)} s`) + (r.result === 'failed' && fs.existsSync(r.log) ? `\n${lastLines(r.log)}` : '') + (r.notes ?? []).map(n => `\n    ${n}`).join(''));
+const resultLines = results => results.map(r => line(r.result, r.check, `  ${(r.durationMs / 1000).toFixed(1)} s`) + (r.result === 'failed' && fs.existsSync(r.log) ? `\n${lastLines(r.log)}` : '') + (r.known?.length ? `\n    known: ${r.known.map(k => `${k.id} until ${k.until}`).join(', ')}` : '') + (r.notes ?? []).map(n => `\n    ${n}`).join(''));
 const classLines = found => [`Class: ${found.class}`, ...found.reasons.map(r => `    ${r.class}: ${r.rule} (${r.paths[0]}${r.paths.length > 1 ? ` and ${r.paths.length - 1} more` : ''})`)];
 const noCheck = paths => ({ code: 'NO_CHECK', message: `No check of the profile matches the changed files (${paths.length}), so nothing is proven` });
 
@@ -184,7 +185,7 @@ function noted(at, claim, kind, run) {
 
 // Runs checks in a clean copy of a commit, and before them Wizzed's own scans: { base, scans }. `record(result)` is waited for after
 // each one; with `old`, from triesOldCode, its second value says what the new tests do on the old code. { results, warnings }, the scans first
-async function inCleanCopy({ root, profile }, commit, checks, record, { base, scans, old } = { scans: [] }) {
+async function inCleanCopy({ root, profile, target }, commit, checks, record, { base, scans, old } = { scans: [] }) {
   if (!checks.length && !scans.length) return { results: [], warnings: [] };
   return interruptible(async signal => {
     // Both take a second, so they are prepared side by side.
@@ -192,7 +193,7 @@ async function inCleanCopy({ root, profile }, commit, checks, record, { base, sc
     const warnings = [], logs = home('logs', profile.project);
     try {
       for (const p of [copying, opening]) if (p.status === 'rejected') throw p.reason;
-      const own = await scan.runScans({ root, base, commit }, scans, { copy: copy.root, logs, control: held, signal, after: record });
+      const own = await scan.runScans({ root, base, commit, target }, scans, { copy: copy.root, logs, control: held, signal, after: record });
       warnings.push(...own.warnings);
       const done = await runChecks(profile, checks, { root: copy.root, env: copy.env, logs, signal, held,
         async after(result) {
@@ -216,7 +217,7 @@ async function whileWorking(at) {
   const matching = select(profile, paths), now = [...matching.filter(c => c.stage === 'fast'), ...findings.here(profile, root, base)];
   const level = classify(profile, paths, weaker);
   const takes = await intake.needed(root, target, paths, { base });
-  const later = [...required(profile, paths, level.class).filter(c => !now.includes(c)), ...(paths.length ? builtIn(profile, { base }) : []), ...takes.checks].map(c => c.id);
+  const later = [...required(profile, paths, level.class).filter(c => !now.includes(c)), ...(paths.length ? builtIn(profile, { base }) : []), ...takes.checks, ...knownFindings.checks(paths, { root })].map(c => c.id);
   const { results, warnings } = await recorded(at, claim, 'worktree', () => interruptible(signal => runChecks(profile, now,
     { root, logs: home('logs', profile.project), signal, after: claim ? recorder(claim, at, paths, 'worktree') : undefined })));
   if (paths.length && !matching.length) warnings.push(noCheck(paths));
@@ -252,17 +253,21 @@ async function commitNeeds({ root, profile, target, commit, branch, against = ta
   if (!checks.length) warnings.push(noCheck(paths));
   const tests = oldCode.testsIn(profile, tree, paths), untested = oldCode.untested(profile, paths, tests), gaps = proof.missingFor(profile, [...tree.keys()], paths);
   warnings.push(...takes.warnings, ...reasons.notes(weaker.filter(w => w.reason)), ...oldCode.untestedNotes(untested), ...proof.report(gaps).warnings);
-  return { base, changed: paths, tests, untested, gaps, level, weaker, scans, checks: [...checks, ...builtIn(profile, { commit, base }), ...behaviour.checks(profile, { commit }, files, tree.keys()), ...findings.checks(profile, { commit, base }, [...tree.keys()]), ...takes.checks], warnings };
+  return { base, changed: paths, tests, untested, gaps, level, weaker, scans, checks: [...checks, ...builtIn(profile, { commit, base }), ...behaviour.checks(profile, { commit }, files, tree.keys()), ...findings.checks(profile, { commit, base }, [...tree.keys()]), ...takes.checks, ...knownFindings.checks(paths, { root, commit })], warnings };
 }
 
 // What the evidence says about the present commit.
 async function standing({ root, profile, target, commit }, checks, records) {
-  const same = new Map([[target.commit, true]]);
-  for (const { profileCommit: c } of records) {
+  const same = new Map([[target.commit, true]]), sameList = new Map([[target.commit, true]]), equal = async (c, ...places) => (await git(['diff', '--quiet', c, target.commit, '--', ...places], { cwd: root, accept: [0, 1, 128] })).exitCode === 0;
+  // Another list of known findings can only change a scan that failed or that used it, and no other check.
+  const onList = r => [scan.SECRETS, scan.WEAKNESSES].includes(r.check) && (r.result === 'failed' || r.known > 0);
+  for (const r of records) {
+    const c = r.profileCommit;
     // 1: the profile differs, a pack that it names, or the rules for what comes in. 128: the commit is not known here.
-    if (!same.has(c)) same.set(c, (await git(['diff', '--quiet', c, target.commit, '--', FILE, intake.FILE, ...packs.placesOf(profile)], { cwd: root, accept: [0, 1, 128] })).exitCode === 0);
+    if (!same.has(c)) same.set(c, await equal(c, FILE, intake.FILE, ...packs.placesOf(profile)));
+    if (onList(r) && !sameList.has(c)) sameList.set(c, await equal(c, knownFindings.FILE));
   }
-  return evidence.verdict(checks, records, c => same.get(c));
+  return evidence.verdict(checks, records, (c, r) => same.get(c) && (!onList(r) || sameList.get(c)));
 }
 
 // Runs the new tests on the old code, for inCleanCopy (R2-37).
@@ -337,7 +342,7 @@ async function status(at) {
   return {
     exitCode: exitCode || (open.length ? EXIT.notReady : EXIT.done), errors: [...errors, ...open], warnings,
     data: { target, base, commit, packages: names, changed, class: level, weakened: weaker, scans: own, checks: states.slice(scans.length), passOnOldCode: tried.reports, untested, missingProof, ci: said, ready },
-    text: [...classLines(level), ...states.map(c => line(c.state, c.check, c.here ? `  in the CI, here ${c.here}` : '')), ...ciLine(said), readyLine(ready, commit)].join('\n'),
+    text: [...classLines(level), ...states.map(c => line(c.state, c.check, `${c.here ? `  in the CI, here ${c.here}` : ''}${c.known ? `  known: ${c.known.map(k => `${k.id} until ${k.until}`).join(', ')}` : ''}`)), ...ciLine(said), readyLine(ready, commit)].join('\n'),
   };
 }
 

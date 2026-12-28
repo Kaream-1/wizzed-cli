@@ -1,0 +1,1 @@
+{ "name": "till", "version": "1.8.2", "bin": { "till": "src/cli.js" }, "scripts": { "test": "node --test" } }

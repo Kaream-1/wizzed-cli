@@ -172,11 +172,14 @@ async function integrate(at, id, name, wanted) {
   const { paths } = own ? { paths: list((await git(['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', own, commit, '--'], { cwd: root })).stdout) } : await changes(root, { commit: now.head, branch: objectives.branchOf(id) }, commit);
   const gate = await status({ ...at, commit, branch: null, claims: [{ package: name }], against: { commit: now.head, branch: objectives.branchOf(id) }, planned: new Map([[name, p.value]]) });
   if (!gate.data.ready) throw no('NOT_READY', `the final check of ${short(commit)} has not passed: ${gate.errors.map(e => e.message).join('; ')}`, 'wz check --final', { errors: gate.errors });
-  const seen = await review.standing({ ...at, commit }, name);
+  // The class and the difference are those of what the package itself changed.
+  const level = own ? classify(at.profile, paths).class : gate.data.class.class, seen = await review.whole({ ...at, commit }, name, { base: own ?? gate.data.base, class: { class: level } });
   if (seen?.verdict !== 'pass') throw no(seen ? 'REVIEW_FAILED' : 'REVIEW_MISSING', seen ? `the review of ${short(commit)} says ${seen.verdict}` : `nobody has reviewed ${short(commit)}`, 'wz review');
-  const strange = notOf(paths, p.value), level = own ? classify(at.profile, paths).class : gate.data.class.class, over = planCheck.outside(contract.mandate, { touches: paths, class: level }, at.profile);
+  const strange = notOf(paths, p.value), over = planCheck.outside(contract.mandate, { touches: paths, class: level }, at.profile);
   if (strange.length) throw no('OUTSIDE_PACKAGE', `these files do not belong to it: ${strange.join(', ')}`);
   if (over.length) throw no('OUTSIDE_MANDATE', over.join('; '));
+  const { reasons, record } = seen.security;
+  if (reasons.length && record?.verdict !== 'pass') throw no(record ? 'SECURITY_FAILED' : 'SECURITY_MISSING', record ? `the security pass of ${short(commit)} says ${record.verdict}` : `${short(commit)} needs a security pass, and there is none that counts: ${reasons.map(r => r.rule).join(', ')}`, 'wz review');
 
   const merged = await join(at, now.head, commit);
   if (merged.files.length) return { state: 'conflict', files: merged.files, warnings };

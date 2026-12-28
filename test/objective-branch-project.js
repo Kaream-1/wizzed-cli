@@ -49,7 +49,7 @@ async function branchProject(t, { planned, agreed = () => {}, profile = () => {}
 
   // A package as its session leaves it: own branch, commit, final check, review. → the commit
   let number = 0;
-  async function finished(n, texts, { from = BRANCH, final = true, verdict = 'pass', ready = true, after, name = P(n) } = {}) {
+  async function finished(n, texts, { from = BRANCH, final = true, verdict = 'pass', security = null, ready = true, after, name = P(n) } = {}) {
     const branch = `wz/${name}/${++number}`, session = `s-${number}`;
     p.git('checkout', '-q', '-b', branch, from);
     p.ok(await p.wz(session, 'claim', name));
@@ -64,16 +64,19 @@ async function branchProject(t, { planned, agreed = () => {}, profile = () => {}
       if (r.data.ready !== ready) throw new Error(JSON.stringify([r.errors, r.warnings], null, 2));
     }
     if (verdict) await reviewed(claim, commit, verdict);
+    if (security) await reviewed(claim, commit, security, 'security');
     await after?.({ claim, commit, branch });
     p.ok(await p.wz(session, 'claim', name, '--release'));
     p.git('checkout', '-q', 'main');
     return commit;
   }
-  async function reviewed(claim, commit, verdict) {
-    const text = JSON.stringify({ schemaVersion: 1, project: NAME, package: claim.package, commit, rulesCommit: p.git('rev-parse', 'main'), basedOn: null, claimId: claim.claimId, at: new Date().toISOString(), kind: 'general', class: 'ordinary', verdict,
-      reviewer: { session: 'r-1', agent: 'any', model: null, sameVendor: true }, findings: [], acceptance: [], answers: { asOrdered: 'Yes.', wellBuilt: 'Yes.' }, notChecked: [] });
+  async function reviewed(claim, commit, verdict, kind = 'general') {
+    const open = { severity: 'major', path: 'src/export/one.txt', line: 1, claim: 'Anybody gets in', why: 'Nothing asks who it is', suggestion: null, entry: 'Anybody', effect: 'All reports', status: 'confirmed' };
+    const text = JSON.stringify({ schemaVersion: 1, project: NAME, package: claim.package, commit, rulesCommit: p.git('rev-parse', 'main'), basedOn: null, claimId: claim.claimId, at: new Date().toISOString(), kind, class: 'ordinary', verdict,
+      reviewer: { session: 'r-1', agent: 'any', model: null, sameVendor: true }, findings: kind === 'security' && verdict === 'fail' ? [open] : [], acceptance: [], answers: { asOrdered: 'Yes.', wellBuilt: 'Yes.' }, notChecked: [],
+      ...(kind === 'security' && { security: { reasons: [{ rule: 'a reason', paths: ['src/export/one.txt'] }], looked: 'The one way in.', refuter: null } }) });
     schemaCheck.parse('review', text, 'review');
-    await records.add('reviews', claim, { commit, label: 'general', text });
+    await records.add('reviews', claim, { commit, label: kind, text });
   }
   const integrated = async (n, texts, more) => { const commit = await finished(n, texts, more), r = await run.integrate(P(n), commit); if (r.state !== 'in') throw new Error(JSON.stringify(r)); return { tip: commit, merge: r.commit }; };
   const states = async () => Object.fromEntries([...(await run.look()).packages].map(([n, s]) => [n, s.state]));

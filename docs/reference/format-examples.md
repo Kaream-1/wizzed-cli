@@ -143,3 +143,10 @@ One complete example of each file. `test/schema-check.test.js` compares them wit
   "target": { "name": "…", "version": "…", "identity": "<sha or address and date>" },
   "method": "…", "searchComplete": false, "limits": "…", "by": "…", "at": "…" }
 ```
+
+### 3.5 Known findings, `.wizzed/known-findings.json`
+```json
+{ "schemaVersion": 1, "entries": [
+  { "id": "k-001", "source": "dependencies", "key": "<weakness> <part> in <list>",
+    "severity": "major", "reason": "…", "until": "2027-03-31", "secretReplacedAt": null } ] }
+```
