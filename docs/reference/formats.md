@@ -595,7 +595,7 @@ In `state/journal/<project>/`, one line per entry. It says what `wz` did, not wh
 | `journal.phase` | `intent` before the action, `result` after it, `note` for everything else |
 | `journal.session`, `journal.process` | Who did it |
 | `journal.commit` | The commit it concerns, or `null` |
-| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, what comes next after a [handoff](#handoff), or, with a key that begins with `change@`, why a session was changed, or, with a key that begins with `failure@`, what failed: its class from F1 to F4, what followed, the fingerprints of the failure, where the logs lie, and the diagnosis. A key that begins with `settings@` says that the person was told about changed settings of Git. For `checkpoint`: its commit, or which ones were removed. For `session-start`: which step it is, how the session ended, the version of `wz`, in `bans` the version and checksum of the [bans](#the-bans-of-the-owner-bansjson) that held, and in `had` the skills, packs and lessons of its task. For `activity`: see below. For `objective`: how `wz` moved the branch, from which commit, and why |
+| `journal.result`, `journal.exitCode` | How it ended. For `record`: what a session was told, as a list without the words, what comes next after a [handoff](#handoff), or, with a key that begins with `change@`, why a session was changed, or, with a key that begins with `failure@`, what failed: its class from F1 to F4, what followed, the fingerprints of the failure, where the logs lie, and the diagnosis. A key that begins with `settings@` says that the person was told about changed settings of Git. For `checkpoint`: its commit, or which ones were removed. A key that begins with `cannot-go-on@` says that the agent could not go on in that session. For `message`: `written`, `sent` or `arrived`, in which way and to which session, and the checksum of the text, never the text. For `session-start`: which step it is, with whose conversation it goes on (`goesOn`), whether it began, how the session ended, the version of `wz`, in `bans` the version and checksum of the [bans](#the-bans-of-the-owner-bansjson) that held, and in `had` the skills, packs and lessons of its task. For `activity`: see below. For `objective`: how `wz` moved the branch, from which commit, and why |
 | `journal.usage` | After a session: the [usage reading](#usage-reading). Otherwise `null` |
 
 **What a session did** stands in the note `activity`. What the agent does not report is `unavailable`. No conversation, no output and no command line stands there.
@@ -674,7 +674,7 @@ One file under `records/milestones/<project>/<objective>/` for each last look at
 | `outcome.feedback` | `explicit`: the owner answered. `observed`: the owner also changed the accepted work |
 | `outcome.decisions[].at`, `outcome.decisions[].commit`, `outcome.decisions[].decision` | Every decision about this package, the oldest first |
 | `outcome.decisions[].reason`, `outcome.decisions[].words` | The reason from the list, `null` for `accept`, and the owner's own words, or `null` |
-| `outcome.attempts`, `outcome.repairs` | How many sessions built, without planned changes of session and limits of the plan; and how many of these followed a failed final check or a failed review |
+| `outcome.attempts`, `outcome.repairs` | How many sessions built, without planned changes of session, limits of the plan and sessions that never began because the agent could not go on; and how many of these followed a failed final check or a failed review |
 | `outcome.failures[].class` | `F1`: from outside, such as a limit of the plan. `F2`: the session failed or was cut off. `F3`: a check failed, or a critical or major finding, also one that a security pass left as `hypothesis`. `F4` to `F7` are not used yet |
 | `outcome.failures[].what`, `outcome.failures[].fingerprint`, `outcome.failures[].commit` | `session`, `review` or the name of the check; its fingerprint; and the commit |
 | `outcome.findings` | Confirmed findings of all reviews, each once. A `hypothesis` stands only under `failures`. `unavailable` without a review |
@@ -732,7 +732,7 @@ For the maintainers of Wizzed. It says how `wz` starts one agent.
 | `adapter.schemaVersion` | 1 |
 | `adapter.adapterId`, `adapter.adapterVersion` | Its name, the same as that of the folder, and its version |
 | `adapter.vendor` | Optional. The maker of the agent, to tell whether author and reviewer have the same. Without it the name of the adapter counts |
-| `adapter.contractVersion` | The version of the connection to `core/`. 1 |
+| `adapter.contractVersion` | The version of the connection to `core/`. 2 |
 | `adapter.agentVersions.min`, `adapter.agentVersions.maxTested` | The oldest version of the agent that works, and the newest one that was tried |
 | `adapter.trial.version`, `adapter.trial.at` | Optional. The version of the agent with which it passed its trial, and the day. Without it no session starts, except the trial |
 | `adapter.instructionFiles` | Files that this agent reads by itself in a project |
@@ -740,6 +740,8 @@ For the maintainers of Wizzed. It says how `wz` starts one agent.
 | `adapter.program`, `adapter.version` | The words that start it, and those that ask for its version |
 | `adapter.headless` | Words for every session without a person |
 | `adapter.readOnly`, `adapter.editing` | Words for a session that may only read, and for one that may change files |
+| `adapter.goingOn` | Optional. Words for a session that goes on with a copy of an old conversation. `{session}` stands for the number of the old one |
+| `adapter.talking` | Optional. Words for a session whose input stays open for messages of the owner |
 | `adapter.using` | Optional. Words for a session that uses a finished product: it may start programs, but has no tool that writes files. Without it the agent cannot accept a milestone |
 | `adapter.permissionFloor` | What is forbidden to every session on every device, in the words of this agent. Without it no session starts |
 | `adapter.usageReader` | Words for the question about usage |
@@ -747,8 +749,9 @@ For the maintainers of Wizzed. It says how `wz` starts one agent.
 | `adapter.environment.keep`, `adapter.environment.set` | Variables that this agent also needs, and those that it gets |
 | `adapter.models.strongest`, `adapter.models.strong`, `adapter.models.middle` | Its model for each strength |
 | `adapter.contextWindow` | Optional. How many tokens the context of a session holds, for an agent that tells it only at the end |
-| `adapter.capabilities` | What it can do, by name |
+| `adapter.capabilities` | What it can do, by name. `goOn` (going on in a session that was cut off), `message` and `list` (its sessions of a folder) have to be there |
 | `adapter.capabilities.<name>.status`, `adapter.capabilities.<name>.note` | `supported`, `partial`, `unavailable` or `experimental`, and a remark |
+| `adapter.capabilities.message.status`, `adapter.capabilities.message.note` | How a word of the owner arrives: `running` in the turn that runs, `restart` by a stop after which the session goes on, `queued` with the next session. And a remark |
 
 ## The register of agents
 The answer of `wz doctor --agents --json`, in `data.agents`. It is worked out anew each time and stored nowhere. **What an agent does not tell is `unknown`,** never "no" and never zero. It never says who is signed in.

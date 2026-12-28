@@ -50,13 +50,15 @@ function settingsBans(env) {
 }
 
 // What starts one session: { words, files }. The task is given over standard input, so no shell ever reads it.
+// `goesOn`: the number of a session that was cut off. This one begins with a copy of its conversation, under its own number, and the old one stays as it is.
+// `talks`: its input stays open, and each thing said to it is a line from `input`.
 // `folders`: more places that it may read. `rights` is "read", "edit" or "use" (run programs, but no tool that writes a file), `forbidden` a list of rules from `forbid`; `folder` is the session's own and gets `files`.
 const WORDS = { read: manifest.readOnly, edit: manifest.editing, use: manifest.using };
-function session({ rights, forbidden = [], folders = [], model, sessionId, folder, env }) {
+function session({ rights, forbidden = [], folders = [], model, sessionId, goesOn = null, talks = false, folder, env }) {
   const file = path.join(folder, 'settings.json');
   const forbids = [...new Set([...manifest.permissionFloor, ...userRefusals(env), ...forbidden])], settings = { autoMemoryEnabled: false, permissions: { deny: forbids, disableBypassPermissionsMode: 'disable' } };
   return {
-    words: [...manifest.program, ...manifest.headless, ...WORDS[rights], '--model', model, '--session-id', sessionId, '--settings', file, ...folders.flatMap(f => ['--add-dir', f])],
+    words: [...manifest.program, ...manifest.headless, ...WORDS[rights], ...(goesOn ? manifest.goingOn.map(w => w.replace('{session}', goesOn)) : []), ...(talks ? manifest.talking : []), '--model', model, '--session-id', sessionId, '--settings', file, ...folders.flatMap(f => ['--add-dir', f])],
     files: { [file]: JSON.stringify(settings, null, 1) }, forbids,
   };
 }
@@ -98,6 +100,32 @@ function result(text, { rights, sessionId }) {
   return is('failed', [end.subtype, end.api_error_status].filter(x => x && x !== 'success').join(' ') || 'the program reports an error');
 }
 
+// --- Going on, a word of the owner, and the list of sessions (R4-62, R4-63). Tried with version 2.1.356 (docs/adr/0043).
+// `id` comes back in the output as soon as the session has read it.
+const input = (text, id) => `${JSON.stringify({ type: 'user', uuid: id, message: { role: 'user', content: [{ type: 'text', text }] }, parent_tool_use_id: null })}\n`;
+// Whether the session began, and what arrived in it.
+function heard(text) {
+  const all = events(text);
+  return { began: all.some(e => e.type === 'system' && e.subtype === 'init'), ids: all.filter(e => e.type === 'user' && e.isReplay).map(e => e.uuid) };
+}
+
+// What was said and done, [{ who: "agent", "tool" or "owner", text }], the oldest first. Never what the model thought, and nothing of a subagent.
+function conversation(text) {
+  const told = c => [c.content].flat().map(x => typeof x === 'string' ? x : x?.text ?? '').join('');
+  return events(text).filter(e => !e.parent_tool_use_id && ['assistant', 'user'].includes(e.type)).flatMap(e => [e.message?.content ?? []].flat().map(c => typeof c === 'string' ? { type: 'text', text: c } : c).flatMap(c =>
+    c.type === 'text' ? [{ who: e.type === 'assistant' ? 'agent' : 'owner', text: c.text }] : c.type === 'tool_use' ? [{ who: 'agent', text: `${c.name}: ${JSON.stringify(c.input)}` }] : c.type === 'tool_result' ? [{ who: 'tool', text: told(c) }] : []));
+}
+
+// The sessions that the program keeps for a folder, [{ id, at }], the newest first. The name of their place is made from that of the folder, and a long one is cut.
+const LONGEST = 200;
+function sessions({ folder, env }) {
+  const all = path.join(path.dirname(userSettings(env)), 'projects'), names = [...new Set([folder, fs.existsSync(folder) ? fs.realpathSync.native(folder) : folder])].map(f => f.replace(/[^A-Za-z0-9]/g, '-'));
+  const here = n => names.some(w => n === w || (w.length > LONGEST && n.startsWith(w.slice(0, LONGEST))));
+  let places;
+  try { places = fs.readdirSync(all).filter(here); } catch (e) { if (e.code === 'ENOENT') return []; throw e; }
+  return places.flatMap(p => fs.readdirSync(path.join(all, p)).filter(f => f.endsWith('.jsonl')).map(f => ({ id: f.slice(0, -6), at: fs.statSync(path.join(all, p, f)).mtime.toISOString() }))).sort((a, b) => a.at < b.at ? 1 : -1);
+}
+
 // --- Usage. The program asks its maker for the state of the plan; no model is used, and nothing is counted here (AR-09).
 const usageQuery = () => ({ words: [...manifest.program, ...manifest.usageReader], input: '/usage' });
 const WINDOWS = { session: 'five-hour', weekly_all: 'weekly' };
@@ -124,12 +152,14 @@ function signIn(text) {
 //   files     paths that its own tools wrote       programs  [{ text, exitCode }], where null means that no exit code was told
 //   refused   how many actions were refused        contextPercent  of the window, or null       compactions
 // `ran` also gives what each program printed, [{ text, output }]. Nobody writes that down.
+//   turn      "working", or "over" or "failed" since its last result
 //   busy      a tool is at work                     compacting: it announced that it shortens its conversation. That stays true
 const WRITING = { Write: 'file_path', Edit: 'file_path', NotebookEdit: 'notebook_path' }, SHELLS = ['Bash', 'PowerShell'];
 function follower() {
   const files = new Set(), programs = [], outputs = new Map(), open = new Map();
-  let refused = 0, tokens = null, window = manifest.contextWindow, compactions = 0, compacting = false;
+  let refused = 0, tokens = null, window = manifest.contextWindow, compactions = 0, compacting = false, turn = 'working';
   function take(e) {
+    if (['assistant', 'user'].includes(e.type)) turn = 'working'; else if (e.type === 'result') turn = e.is_error ? 'failed' : 'over';
     const content = Array.isArray(e.message?.content) ? e.message.content : [];
     if (e.type === 'assistant') {
       for (const c of content) if (c.type === 'tool_use') {
@@ -158,7 +188,7 @@ function follower() {
   return {
     read: text => { for (const e of events(text)) take(e); },
     ran: () => programs.map(p => ({ text: p.text, output: outputs.get(p) ?? '' })),
-    said: () => ({ files: [...files], programs: programs.map(p => ({ ...p })), refused, contextPercent: tokens === null ? null : Math.min(100, Math.round(tokens / window * 100)), compactions, compacting, busy: open.size > 0 }),
+    said: () => ({ files: [...files], programs: programs.map(p => ({ ...p })), refused, contextPercent: tokens === null ? null : Math.min(100, Math.round(tokens / window * 100)), compactions, compacting, turn, busy: open.size > 0 }),
   };
 }
 
@@ -243,4 +273,4 @@ const guard = {
   successor: 'Start ONE new session with the tool mcp__ccd_session__start_session (ToolSearch loads it): initiation "user_asked", context "fresh", use_worktree false (leave that out if it is refused), a title, and the goal with its limits as background. Never use hand_off_to_session or the context "fork" for this: both copy this whole conversation.',
 };
 
-module.exports = { session, forbid, settingsBans, result, usageQuery, usage, signIn, follower, startSkillFolder, early, guard };
+module.exports = { session, input, heard, conversation, sessions, forbid, settingsBans, result, usageQuery, usage, signIn, follower, startSkillFolder, early, guard };

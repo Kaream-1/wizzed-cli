@@ -92,10 +92,11 @@ async function controller() {
 
   // Runs the words, writes all output to the file `log`, and stops every program they started, whatever the end was.
   // With `errors` the error output goes into a second file. `input` is a file that the program reads as its standard input.
+  // `talk` in its place gives the input while the program runs: { begin(write, close), end() }.
   // `settle` is awaited before everything is stopped: on Windows that also ends programs that wz itself runs beside this one.
   // ended: 'normal', 'timeout' or 'stopped' (by `signal`). exitCode is null if the program did not end by itself.
-  async function run(words, { cwd, env = process.env, input, log, errors = log, seconds, signal, settle }) {
-    const given = input === undefined ? 'ignore' : fs.openSync(input, 'r'), output = fs.openSync(log, 'a'), other = errors === log ? output : fs.openSync(errors, 'a'), began = performance.now();
+  async function run(words, { cwd, env = process.env, input, talk, log, errors = log, seconds, signal, settle }) {
+    const given = talk ? 'pipe' : input === undefined ? 'ignore' : fs.openSync(input, 'r'), output = fs.openSync(log, 'a'), other = errors === log ? output : fs.openSync(errors, 'a'), began = performance.now();
     try {
       if (signal?.aborted) return { ended: 'stopped', exitCode: null, durationMs: 0 };
       const child = start(words, { cwd, env: { ...env, ...holder.env }, ...holder.options, stdio: [given, output, other] });
@@ -103,6 +104,8 @@ async function controller() {
         child.on('exit', code => resolve({ ended: 'normal', exitCode: code }));
         child.on('error', e => reject(new WzError(EXIT.outside, 'CANNOT_START', `"${words[0]}" could not be started in ${cwd}: ${e.message}`)));
       });
+      // A program that ended does not read any more. Its end says why.
+      if (talk) { child.stdin.on('error', () => {}); talk.begin(text => { if (child.stdin.writable) child.stdin.write(text); }, () => child.stdin.end()); }
       let timer, abort;
       const cut = new Promise(resolve => {
         timer = setTimeout(resolve, seconds * 1000, { ended: 'timeout', exitCode: null });
@@ -116,7 +119,7 @@ async function controller() {
         if (fault && !warnings.length) warnings.push(notHeld(fault));
         return { ...end, durationMs };
       } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
-    } finally { fs.closeSync(output); if (other !== output) fs.closeSync(other); if (input !== undefined) fs.closeSync(given); }
+    } finally { fs.closeSync(output); if (other !== output) fs.closeSync(other); if (typeof given === 'number') fs.closeSync(given); }
   }
   return { run, close: () => holder.close(), warnings };
 }

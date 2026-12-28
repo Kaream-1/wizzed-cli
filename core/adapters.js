@@ -4,6 +4,9 @@
 //   session({ rights, forbidden, folders, model, sessionId, folder, env }) → { words, files, forbids }   result(text, { rights, sessionId }) → what happened
 //   forbid({ kind, words or path }) → the rules of the agent for one ban, or a text: why it cannot enforce it. `forbidden` is a list of such rules, and `forbids` what the session really holds
 //   settingsBans(env) → { bans, other }: what the settings of the agent forbid already (core/bans.js); `partly` of a ban: they hold less of it. An adapter may leave it out
+//   Going on, a word of the owner, the list (R4-62, R4-63), each only if the manifest names it: `session` then also takes { goesOn, talks }
+//     input(text, id) → what is written to a session that talks      heard(text) → { began, ids }: whether it began, and which ids arrived
+//     conversation(text) → [{ who, text }] without what the model thought      sessions({ folder, env }) → [{ id, at }], the newest first
 //   follower() → { read(text), said() }: what a session does while it runs
 //   usageQuery() → { words, input }                                                  usage(text) → { windows } or { reason }
 //   signIn(text) → { signedIn: true, false or "unknown", endsAt }: the answer to the words `signInReader` of the manifest. Never who is signed in. An adapter may leave it out
@@ -22,7 +25,9 @@ const { capture } = require('./process.js');
 const schemaCheck = require('./schema-check.js');
 const translators = require('../adapters/index.js');
 
-const CONTRACT = 1, LIMIT = 30_000;
+// The three additions of version 2 (Spec 04, section 5.1). An adapter says each of them, so that nobody has to guess whether the reserve works.
+const ADDITIONS = { goOn: ['supported', 'unavailable'], message: ['running', 'restart', 'queued'], list: ['supported', 'unavailable'] };
+const CONTRACT = 2, LIMIT = 30_000;
 
 function get(id) {
   if (!Object.hasOwn(translators, id)) throw new WzError(EXIT.notReady, 'UNKNOWN_AGENT', `wz has no adapter for the agent "${id}"`, `There is one for: ${Object.keys(translators).join(', ')}`);
@@ -30,6 +35,7 @@ function get(id) {
   const manifest = schemaCheck.parse('adapter', fs.readFileSync(file, 'utf8'), file, m => [
     ...(m.adapterId === id ? [] : [{ path: 'adapterId', message: `must be "${id}", like the folder` }]),
     ...(m.contractVersion === CONTRACT ? [] : [{ path: 'contractVersion', message: `must be ${CONTRACT}` }]),
+    ...Object.entries(ADDITIONS).filter(([name, values]) => !values.includes(m.capabilities[name]?.status)).map(([name, values]) => ({ path: `capabilities.${name}`, message: `must be one of: ${values.join(', ')}` })),
   ]);
   return { id, manifest, ...translators[id] };
 }
@@ -49,4 +55,13 @@ async function versionOf({ manifest }, { cwd, env = process.env }) {
   return { version, state: !version ? 'unknown' : compare(version, min) < 0 ? 'older' : compare(version, maxTested) > 0 ? 'newer' : 'tested' };
 }
 
-module.exports = { list, get, versionOf };
+// The value of an addition: what the adapter names, if it brings what that needs.
+const NEEDED = { goOn: () => true, message: a => a.manifest.capabilities.message?.status !== 'running' || (a.input && a.heard && a.follower), list: a => a.sessions };
+const RESERVE = { goOn: 'unavailable', message: 'queued', list: 'unavailable' };
+function addition(adapter, name) {
+  const value = adapter.manifest.capabilities[name]?.status;
+  if (name === 'message' && value === 'restart' && addition(adapter, 'goOn') !== 'supported') return RESERVE.message; // A stop without going on would lose the thread.
+  return ADDITIONS[name].includes(value) && NEEDED[name](adapter) ? value : RESERVE[name];
+}
+
+module.exports = { ADDITIONS, addition, list, get, versionOf };

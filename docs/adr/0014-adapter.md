@@ -51,3 +51,4 @@ All other cases run against a stand-in (`test/fake-agent.js`), because real sess
 - **Linux and macOS:** the tests with the stand-in run on Windows and Linux. The real program was tried only on Windows.
 - **Only version 2.1.356 was tried.** The oldest accepted version, 2.1.273, was not.
 - One session at a time in one `wz`: when it ends, everything that this `wz` started is ended.
+- **Contract version 2** came with WP4.14: going on, a message of the owner, and the list of sessions ([0043](0043-go-on-and-message.md)).

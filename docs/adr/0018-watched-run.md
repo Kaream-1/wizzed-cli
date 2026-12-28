@@ -53,3 +53,4 @@ In that trial `test/person.js` said yes in place of a person, and stand-ins took
 - **On macOS** `wz` cannot end programs that a dead run left. It says so.
 - **Commit messages** reach the handoff and the packet as they are. The scan before the push looks at them, but the handoff is written also if it finds something.
 - **The tokens are estimated:** four bytes count as one.
+- **A session that was cut off** is gone on with since WP4.14, and the owner can speak to one that works ([0043](0043-go-on-and-message.md)).

@@ -31,9 +31,10 @@ function readAll(adapter, log) {
 // `save` makes a checkpoint and returns { tree, … }. { signal, end }: the session runs with this signal, and `settle` is awaited before its programs are
 // stopped, so that a save which runs is not cut off, and `end` is called when it has ended.
 // → { said, tree, change, silent, faults }. `change`: why the step ended early, or null; `silent`: after how long without output it was ended, or null
-function watch({ adapter, log, signal, save }) {
+// `called`: whether something waits for which the session has to end and go on, such as a word of the owner. Then `called` is true in the answer.
+function watch({ adapter, log, signal, save, called = async () => false }) {
   const own = new AbortController(), follower = adapter.follower?.() ?? null, faults = [], read = follower ? reader(log, follower.read) : () => {};
-  let ended = false, silent = false, change = null, tree = null, wake = () => {}, chain = Promise.resolve();
+  let ended = false, silent = false, change = null, asked = false, tree = null, wake = () => {}, chain = Promise.resolve();
   const said = () => { read(); return follower?.said() ?? null; };
   const keep = () => chain = chain.then(async () => {
     try { const r = await save(); tree = r.tree; if (!r.whole) faults.push('some files could not be read'); } catch (e) { tree = null; faults.push(e.message); }
@@ -47,9 +48,9 @@ function watch({ adapter, log, signal, save }) {
       if (ended) return;
       const written = fs.existsSync(log) ? fs.statSync(log).size : 0;
       if (written !== size) { size = written; grew = Date.now(); } else if (Date.now() - grew >= LIMITS.silent) { await keep(); silent = true; own.abort(); return; }
-      const now = said(), why = reason(now);
+      const now = said(), full = reason(now), why = full ?? (now && await called() ? 'a word of the owner waits' : null);
       // The command that runs now may end first. Saving takes a moment, and another one can have begun since.
-      if (why && !now.busy) { await keep(); if (!ended && !said().busy) { change = why; own.abort(); } } else if (Date.now() - last >= LIMITS.every) { await keep(); last = Date.now(); }
+      if (why && !now.busy) { await keep(); if (!ended && !said().busy) { change = why; asked = !full; own.abort(); } } else if (Date.now() - last >= LIMITS.every) { await keep(); last = Date.now(); }
     }
   }
   // Before every stop. Who presses Ctrl+C does not wait long for it.
@@ -62,7 +63,7 @@ function watch({ adapter, log, signal, save }) {
     async end() {
       ended = true; wake(); signal?.removeEventListener('abort', stop);
       await running; await keep();
-      return { said: said(), tree, change, silent: silent ? LIMITS.silent : null, faults: [...new Set(faults)] };
+      return { said: said(), tree, change, called: asked, silent: silent ? LIMITS.silent : null, faults: [...new Set(faults)] };
     },
   };
 }
