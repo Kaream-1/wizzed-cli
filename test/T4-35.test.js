@@ -20,7 +20,11 @@ function call(event, { home, cwd = event.cwd, env = {}, words = [process.execPat
   return { exitCode: r.status, stderr: r.stderr, said: r.stdout.trim() ? JSON.parse(r.stdout).hookSpecificOutput : null };
 }
 // The shell with which the agent starts such a line: on Windows the one that comes with Git.
-const bash = !windows ? 'sh' : path.join(git(process.cwd(), '--exec-path').replace(/[\\/]mingw64[\\/].*$/, ''), 'bin', 'bash.exe');
+function shell() {
+  for (let at = path.resolve(git(process.cwd(), '--exec-path')); path.dirname(at) !== at; at = path.dirname(at)) if (fs.existsSync(path.join(at, 'bin', 'bash.exe'))) return path.join(at, 'bin', 'bash.exe');
+  throw new Error('no shell beside Git');
+}
+const bash = windows ? shell() : 'sh';
 const byLine = home => ({ home, words: [bash, '-c', line] });
 
 test('T4-35 a session gets the state at its start and after a compaction', async t => {
@@ -94,6 +98,7 @@ test('T4-35 each tool that writes is refused in the words of the agent, and only
     assert.deepEqual([exitCode, said.hookEventName, said.permissionDecision], [0, 'PreToolUse', 'deny'], tool); assert.match(said.permissionDecisionReason, /no package is held/);
   }
   assert.deepEqual(call({ ...editOf(p.cwd, 'x'), tool_name: 'Read' }, p).said, null);
+  for (const wrong of ['', '{', 'null']) assert.equal(spawnSync(process.execPath, [cli, 'early', 'claude'], { cwd: p.cwd, env: environment(p.home), input: wrong }).status, 2, 'no event');
   // A session that wz started has its own packet.
   const id = '12345678-1234-1234-1234-123456789abc'; fs.mkdirSync(placeOf(id).folder, { recursive: true });
   for (const event of [startOf(p.cwd), editOf(p.cwd, path.join(p.cwd, 'x'))]) assert.deepEqual(call(event, { ...p, env: { WZ_SESSION: id } }), { exitCode: 0, stderr: '', said: null });

@@ -124,8 +124,10 @@ const earlyCommand = {
       const { file, text } = early.settings();
       return { data: { file, settings: JSON.parse(text) }, text: `Add this to ${file} of the project, beside what stands there already, and merge it into the target branch:\n${text}` };
     }
-    if (process.stdin.isTTY) throw new WzError(EXIT.wrongUse, 'WRONG_USE', 'The agent calls this and gives the event over standard input', this.usage);
-    const event = early.read(await whole(process.stdin)), nothing = { data: { event: event?.kind ?? null, answer: null }, text: '' };
+    const wrong = () => new WzError(EXIT.wrongUse, 'WRONG_USE', 'The agent calls this and gives the event over standard input', this.usage);
+    if (process.stdin.isTTY) throw wrong();
+    let event; try { event = early.read(await whole(process.stdin)); } catch { throw wrong(); }
+    const nothing = { data: { event: event?.kind ?? null, answer: null }, text: '' };
     // A session that wz started has its packet already, and holds its package.
     if (!event || startedByWz(process.env.WZ_SESSION)) return nothing;
     const answer = event.kind === 'start' ? await start(event.folder) : await edit(event.files);
