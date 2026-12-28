@@ -42,8 +42,9 @@ test('TE2-06 ten packages: each packet is under the limit, and each entry names 
   // The session gets exactly this text, and the journal lists its entries without their words.
   p.does({ files: { 'p-small/a.txt': 'one\n' } });
   const done = p.ok(await p.run('p-small')).data, [s] = p.agent.seen('session'), note = (await p.entries('p-small')).find(e => e.action === 'record' && e.phase === 'note');
-  // Behind the packet stands the skill, which does not count for the limit.
-  const [packet, skill] = s.input.split('\n# Build a change\n');
+  // Behind the packet stand one paragraph about a word of the owner and the skill, which do not count for the limit.
+  const [task, skill] = s.input.split('\n# Build a change\n'), [packet, word] = task.split('\nA word of the owner can reach you. ');
+  assert.match(word, /^It begins with "Word of the owner [0-9a-f]{12}"\. [^\n]+\n$/, 'nothing else stands between the packet and the skill');
   assert.equal(tokens(packet), done.packet.tokens); assert.match(skill, /Deviation:/);
   assert.deepEqual([note.result.tokens, note.result.leftOut, note.result.entries], [done.packet.tokens, done.packet.leftOut, done.packet.entries]);
   assert.ok(note.seq < (await p.entries('p-small')).find(e => e.action === 'session-start').seq);
