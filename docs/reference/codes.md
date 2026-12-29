@@ -310,6 +310,10 @@ These come from `wz run`.
 | `USAGE_UNREADABLE` | The usage of the agent cannot be read. The reason follows. No session starts |
 | `BUDGET_USED` | Exit code 6. The next session does not fit under a limit of the plan or of your [budget](../use.md#say-how-much-of-your-plan-wz-may-use), or a session that ran was ended at one. The message names the limit, the hint when it starts again |
 | `NO_BUDGET` | Something was to run without a person, and the device settings name no budget |
+| `NOT_IN_FOCUS` | Something was to start by itself for a project that is not the [core focus](../use.md#say-how-much-of-your-plan-wz-may-use), or none is named. Start it by hand, or name the focus |
+| `UNKNOWN_PROJECT` | `wz profile --budget` got a name that is neither the project of this folder nor one under `projects` in the device settings |
+| `NO_WEEKLY_RESET` | The agent does not say when its week ends, so your word to go on would have no end. Give it again after the first session of the week |
+| `SETTINGS_CHANGED` | The budget in the device settings was changed while `wz` waited for your answer. Nothing was written. Type the command again |
 | `BUDGET_UNREADABLE` | The file in which `wz` keeps what it used of the plan is damaged. No session starts |
 | `BUDGET_NOT_CORRECTED` | Warning: what a session used could not be written down. What was reserved for it stays reserved until this `wz` has ended |
 | `SESSION_NOT_READY` | The rights of a session could not be set, for example because the settings of the agent cannot be read. No session starts |

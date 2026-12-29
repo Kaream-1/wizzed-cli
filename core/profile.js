@@ -7,6 +7,7 @@ const { repositoryRoot, targetBranch, fileAt } = require('./git.js');
 const { probe } = require('./needs.js');
 const adapters = require('./adapters.js');
 const bans = require('./bans.js');
+const focus = require('./focus.js');
 const { controller } = require('./process-tree.js');
 const documents = require('./documents.js');
 const gapsOf = require('./gaps.js');
@@ -79,16 +80,25 @@ function requireDocuments(profile, files, label) {
 
 const unknownFacts = profile => Object.keys(profile.facts).filter(f => profile.facts[f] === 'unknown');
 
+// The project in this folder, or null if there is none that can be read.
+async function nameHere(cwd) {
+  try { return (await read(await repositoryRoot(cwd))).profile.project; } catch (e) { if (e instanceof WzError) return null; throw e; }
+}
+
 const profileCommand = {
-  usage: 'wz profile [--check] [--gaps] | --bans | --level <0-3> --pack <pack> | --component <component> --reason <text>',
-  summary: 'Shows the profile of the target branch; with --check it also tries every need, names missing kinds of proof and of documentation, and reads the files in the worktree; --gaps names missing packs, traits and tools and shows the levels; --level records a level that the owner decides; --bans shows what no agent may do on this device, and takes the yes of the owner to a new version',
+  usage: 'wz profile [--check] [--gaps] | --bans | --budget [--focus <project> | --until-consumed <project> | --withdraw <focus|until-consumed>] | --level <0-3> --pack <pack> | --component <component> --reason <text>',
+  summary: 'Shows the profile of the target branch; with --check it also tries every need, names missing kinds of proof and of documentation, and reads the files in the worktree; --gaps names missing packs, traits and tools and shows the levels; --level records a level that the owner decides; --bans shows what no agent may do on this device, and takes the yes of the owner to a new version; --budget shows what may start by itself on this device, and takes the core focus of the week and the word to go on until the limit is consumed',
   words: [0, 0],
-  options: { check: { type: 'boolean' }, gaps: { type: 'boolean' }, bans: { type: 'boolean' }, level: { type: 'string' }, pack: { type: 'string' }, component: { type: 'string' }, reason: { type: 'string' } },
+  options: { check: { type: 'boolean' }, gaps: { type: 'boolean' }, bans: { type: 'boolean' }, budget: { type: 'boolean' }, focus: { type: 'string' }, 'until-consumed': { type: 'string' }, withdraw: { type: 'string' }, level: { type: 'string' }, pack: { type: 'string' }, component: { type: 'string' }, reason: { type: 'string' } },
   async run({ options, cwd }) {
     const { check, gaps, level, pack, component, reason } = options, stray = ['pack', 'component', 'reason'].find(o => options[o] !== undefined);
     const wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
     if (options.bans && Object.keys(options).some(o => o !== 'bans' && o !== 'json')) throw wrong('--bans stands alone');
     if (options.bans) return bans.command(adapters.list()); // It belongs to the device, so it needs no project.
+    const ofBudget = ['focus', 'until-consumed', 'withdraw'], loose = ofBudget.find(o => options[o] !== undefined);
+    if (loose && !options.budget) throw wrong(`--${loose} belongs to --budget`);
+    if (options.budget && Object.keys(options).some(o => !['budget', 'json', ...ofBudget].includes(o))) throw wrong('--budget stands alone');
+    if (options.budget) return focus.command(options, await nameHere(cwd)); // It belongs to the device too.
     if (level !== undefined && (check || gaps)) throw wrong('--level stands alone');
     if (level === undefined && stray) throw wrong(`--${stray} belongs to --level`);
     const root = await repositoryRoot(cwd), here = draft(root);

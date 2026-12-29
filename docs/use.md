@@ -194,6 +194,27 @@ These limits hold for every session, also for one that you start. For sessions t
 
 What is left is for what you start yourself, such as `wz run <package> --watch`. That counts for the share too.
 
+**Name the core focus of the week.** Only the sessions of this one project start by themselves. Without a name none do. Type it in a terminal, in the folder of the project or with a name that stands under `projects` in the device settings:
+
+```
+wz profile --budget --focus my-project
+```
+
+It stays the focus until you name another one. A session that runs already is not ended by that. Sessions of every other project start only when you start them.
+
+**Go on until the limit is consumed.** For one project you can lift the budget until the end of the week of your plan:
+
+```
+wz profile --budget --until-consumed my-project
+```
+
+- Its sessions then go on by themselves up to the fixed limits, 90 % of the 5-hour window and 95 % of the week. Nothing stays free for you.
+- It also works for a project that is not the focus.
+- It ends by itself at the weekly reset, and counts only for the agent that builds by the first choice on this device. The question names both.
+- `--withdraw until-consumed` takes it back at once, and `--withdraw focus` takes back the focus.
+
+`wz profile --budget` shows what holds now. `wz run` and `wz doctor --agents` show it beside the limits. A session can change none of it. Each device has its own focus and its own word.
+
 **All use counts.** The numbers come from the maker of the agent and hold what you and other programs used. What others use while a session of `wz` runs also counts for its share, because nobody can tell the two apart. `wz run` shows every limit before it asks you.
 
 **It can end a little above a limit,** by what is used within five minutes.

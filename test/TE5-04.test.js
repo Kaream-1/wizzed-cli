@@ -3,13 +3,13 @@
 const test = require('node:test'), assert = require('assert');
 const fs = require('fs'), path = require('path');
 const { spawnSync } = require('child_process');
-const { AGENT, reading, device, ledgerOf } = require('./budget-ledger.js');
+const { AGENT, PROJECT, reading, device, ledgerOf } = require('./budget-ledger.js');
 const { fakeAgent, REPORT } = require('./fake-agent.js');
 const budget = require('../core/budget.js');
 const { run } = require('../core/session.js');
 const journal = require('../core/journal.js');
 
-const BUILD = { step: 'build', model: 'm' }, ALONE = { ...BUILD, unattended: true }, zero = reading(0, 0);
+const BUILD = { step: 'build', model: 'm' }, ALONE = { ...BUILD, unattended: true, project: PROJECT }, zero = reading(0, 0);
 const report = (five, week) => { const r = REPORT(five); r.rate_limits.limits[1].percent = week; return { report: r }; };
 
 test('TE5-04 what is reserved is not free for another session, and after the end only what was used counts', async t => {

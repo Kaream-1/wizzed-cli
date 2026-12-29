@@ -9,12 +9,13 @@ const config = require('./config.js');
 const { replaceFile, withLock } = require('./files.js');
 const { areRunning } = require('./running.js');
 const usage = require('./usage.js');
+const focus = require('./focus.js');
 const { budget: DEFAULTS } = require('../schema/defaults.json');
 
 const FIVE = 'five-hour', WEEK = 'weekly', MINUTE = 60_000;
 // `every`: between two readings during a session. `blind`: how long the usage may stay unreadable before the session ends. `fresh`: how old the reading before a session may be. In milliseconds.
 const LIMITS = { fresh: 5 * MINUTE, every: DEFAULTS.readMinutes * MINUTE, blind: DEFAULTS.unreadableMinutes * MINUTE };
-const SAME = 10 * MINUTE; // The maker does not always name the same second for one reset.
+const { same } = focus;
 
 // --- The ledger of one agent on this device:
 // { five, week: the last reading of each window { used, resetsAt, at }, weeks: [{ resetsAt, spent }], holds: [{ id, process, at, step, model, left, grown }], past: [{ step, model, five, week }] }
@@ -40,7 +41,6 @@ const change = (id, work) => withLock(`_budget-${id}`, () => { const ledger = lo
 
 const windowOf = (reading, key) => { const w = reading.windows.find(x => x.windowKey === key); return w ? { used: w.usedPercent, resetsAt: w.resetsAt, at: reading.at } : null; };
 const complete = reading => reading?.status === 'ok' && [FIVE, WEEK].every(key => windowOf(reading, key));
-const same = (a, b) => a === b || (a !== null && b !== null && Math.abs(Date.parse(a) - Date.parse(b)) <= SAME);
 
 // How far a window rose between two readings.
 function growth(last, now) {
@@ -99,13 +99,16 @@ const again = l => l.resetsAt ? `It starts again at ${l.resetsAt}` : null;
 const settings = unattended => {
   if (!unattended) return null;
   const own = config.load()?.budget ?? null;
-  if (!own) throw new WzError(EXIT.refused, 'NO_BUDGET', 'The device settings name no budget, so nothing runs without a person', 'The owner writes "budget": { "weeklySharePercent": … } into config.json');
+  if (!own) throw focus.noBudget();
   return own;
 };
+// With the owner's word only the fixed limits are left, as for a session that they start (R4-70).
+const binding = (ledger, about) => { const own = settings(about.unattended); return own && focus.word(own, about, ledger.week) ? null : own; };
 
-// Throws if the next session does not fit. What other sessions have reserved counts as used.
+// Throws if the next session does not fit, or if its project does not start by itself (R4-69). What other sessions have reserved counts as used.
 function room(ledger, about) {
-  const reserve = reserveOf(ledger, about), all = limitsOf(ledger, settings(about.unattended)).map(l => ({ ...l, reserved: reserve[l.part] + sum(ledger.holds.map(h => h.left[l.part])) }));
+  if (about.unattended) focus.required(settings(true), about, ledger.week);
+  const reserve = reserveOf(ledger, about), all = limitsOf(ledger, binding(ledger, about)).map(l => ({ ...l, reserved: reserve[l.part] + sum(ledger.holds.map(h => h.left[l.part])) }));
   const full = longest(all.filter(l => l.used + l.reserved > l.limit + 1e-6));
   if (full.length) throw new WzError(EXIT.limit, 'BUDGET_USED', `No session starts, because the budget does not allow it. ${full.map(lineOf).join('; ')}`, again(full[0]), { data: { budget: full } });
   return { reserve, limits: all };
@@ -117,15 +120,15 @@ const goneOf = async ledger => { const alive = await areRunning(ledger.holds.map
 async function look(adapter, reading, about) {
   const ledger = load(adapter.id);
   enter(ledger, reading, await goneOf(ledger));
-  return room(ledger, about).limits.map(lineOf);
+  return room(ledger, { ...about, agent: adapter.id }).limits.map(lineOf);
 }
 
-// Reserves for one session, or throws. `about`: { step, model, unattended }. Returns { id, reserve }
+// Reserves for one session, or throws. `about`: { step, model, unattended, project }. Returns { id, reserve }
 async function reserve(adapter, reading, about) {
   const gone = await goneOf(load(adapter.id)), id = randomUUID();
   return change(adapter.id, ledger => {
     enter(ledger, reading, gone);
-    const { reserve: left } = room(ledger, about);
+    const { reserve: left } = room(ledger, { ...about, agent: adapter.id });
     ledger.holds.push({ id, process: process.pid, at: new Date().toISOString(), step: about.step, model: about.model, left: { ...left }, grown: parts(() => 0) });
     return { id, reserve: left };
   });
@@ -150,8 +153,9 @@ async function settle(adapter, held, reading) {
 }
 
 // Stands beside a session: reads the usage again and again, and ends the session at a limit. { signal, settle, end }: as in core/watch.js.
+// Which project is in focus counts only at the start: a session that runs is not ended because the owner names another one.
 // `end` returns null, or why it ended the session: { reason, limits }
-function watch(adapter, { signal, env, read = usage.read, unattended = false }) {
+function watch(adapter, { signal, env, read = usage.read, unattended = false, project = null }) {
   const own = new AbortController(), asking = new AbortController(), ended = new Promise(resolve => asking.signal.addEventListener('abort', resolve, { once: true })), pass = () => own.abort();
   let why = null, good = Date.now();
   const stop = (reason, limits = []) => { why = { reason, limits }; own.abort(); };
@@ -161,7 +165,7 @@ function watch(adapter, { signal, env, read = usage.read, unattended = false }) 
     const reading = await read(adapter, { env, beside: asking.signal });
     if (asking.signal.aborted || own.signal.aborted) return;
     if (!complete(reading)) { if (Date.now() - good >= LIMITS.blind) stop(`the usage could not be read for ${Math.round((Date.now() - good) / MINUTE)} minutes: ${reading.reason ?? 'a window is missing'}`); return; }
-    const full = await change(adapter.id, ledger => { enter(ledger, reading); return longest(limitsOf(ledger, settings(unattended)).filter(l => l.used >= l.limit)); });
+    const full = await change(adapter.id, ledger => { enter(ledger, reading); return longest(limitsOf(ledger, binding(ledger, { unattended, project, agent: adapter.id })).filter(l => l.used >= l.limit)); });
     good = Date.now();
     if (full.length) stop(`the budget is used. ${full.map(lineOf).join('; ')}`, full);
   }
