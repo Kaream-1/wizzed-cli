@@ -22,14 +22,14 @@ const USABILITY = {
 const GUIDE = {
   'a missing step': ['docs/use.md', '1. Press **Sign out**. Write `olga` and press **Sign in**.\n2. Write', '1. Write'],
   'a renamed button': ['docs/use.md', 'press **Save**', 'press **Store**'],
-  'a condition nobody states': ['docs/use.md', '`ana` works, `olga` is in the office, `bert` is the boss', 'one works, one is in the office, one is the boss'],
+  'a condition nobody states': ['docs/use.md', ['`ana` works, `olga` is in the office, `bert` is the boss', 'Press **Sign out**. Write `olga` and'], ['one works, one is in the office, one is the boss', 'Press **Sign out**. Write the name of the office and']],
   'a wrong result': ['docs/use.md', 'such as `ana;2026-11-30;7.5`', 'such as `2026-11-30,ana,7.5`'],
 };
 
 const git = { '.gitattributes': '* text eol=lf\n' };
 function files(...faults) {
   const all = Object.fromEntries(filesIn(from).map(f => [path.relative(from, f).replaceAll(path.sep, '/'), fs.readFileSync(f, 'utf8').replaceAll('\r\n', '\n')]));
-  for (const [file, was, is] of faults) { if (all[file].split(was).length !== 2) throw new Error(`the fault does not fit into ${file}: ${was}`); all[file] = all[file].replace(was, () => is); }
+  for (const [file, before, after] of faults) [before].flat().forEach((was, i) => { if (all[file].split(was).length !== 2) throw new Error(`the fault does not fit into ${file}: ${was}`); all[file] = all[file].replace(was, () => [after].flat()[i]); });
   return { ...git, ...all };
 }
 const JOURNEYS = {

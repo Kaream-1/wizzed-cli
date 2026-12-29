@@ -52,7 +52,7 @@ const server = http.createServer(async (ask, answer) => {
   const send = (code, text, more = {}) => answer.writeHead(code, { 'content-type': 'text/html; charset=utf-8', ...more }).end(text), more = {};
   try {
     if (!routes[name]) return send(404, page('Not there', home));
-    if (!me && !OPEN.includes(name)) return send(303, '', { location: '/' });
+    if (!me && !OPEN.includes(name)) return ask.method === 'GET' || first === 'sign-out' ? send(303, '', { location: '/' }) : send(200, page('You are signed out', '<p>Nothing was saved or changed. Sign in, then do it again.</p>', '<p><a href="/">Sign in</a></p>'));
     const r = routes[name]({ me, key, rest, given, set: k => { more['set-cookie'] = `key=${k}; Path=/; HttpOnly`; } });
     if (r.text !== undefined) return send(200, r.text, { 'content-type': 'text/csv', 'content-disposition': `attachment; filename="${r.name}"` });
     return r.startsWith('/') ? send(303, '', { ...more, location: r }) : send(200, r, more);
