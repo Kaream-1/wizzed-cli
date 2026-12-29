@@ -198,18 +198,20 @@ const startSkillFolder = env => env.CLAUDE_CONFIG_DIR ? path.join(env.CLAUDE_CON
 // --- Early warning (R4-35), for sessions that a person starts by hand. A session of wz loads no settings, so there nothing of this runs.
 // Read in the maker's documentation (code.claude.com/docs: hooks). A command that ends with 2 stops the tool; every other number only gives
 // a notice. So the line never ends with 2: a fault in wz, or an older wz without this command, must not stop anybody. Without wz it is silent.
+// What follows an edit runs beside the session, which is told the answer when it is there; the program sets no time limit for that, wz has its own.
 const EDITS = Object.keys(WRITING).join('|');
 const settings = () => {
-  const command = 'w="$HOME/.wizzed/bin/wz"; [ -f "$w" ] || w="$w.cmd"; [ ! -f "$w" ] || "$w" early claude || exit 1', hook = timeout => [{ type: 'command', shell: 'bash', command, timeout }];
-  return { file: '.claude/settings.json', text: JSON.stringify({ hooks: { SessionStart: [{ hooks: hook(120) }], PreToolUse: [{ matcher: EDITS, hooks: hook(30) }] } }, null, 2) };
+  const command = 'w="$HOME/.wizzed/bin/wz"; [ -f "$w" ] || w="$w.cmd"; [ ! -f "$w" ] || "$w" early claude || exit 1', hook = more => [{ type: 'command', shell: 'bash', command, ...more }];
+  return { file: '.claude/settings.json', text: JSON.stringify({ hooks: { SessionStart: [{ hooks: hook({ timeout: 120 }) }], PreToolUse: [{ matcher: EDITS, hooks: hook({ timeout: 30 }) }], PostToolUse: [{ matcher: EDITS, hooks: hook({ async: true }) }] } }, null, 2) };
 };
 function read(text) {
   const e = JSON.parse(text.replace(/^\uFEFF/, ''));
   if (e.hook_event_name === 'SessionStart') return { kind: 'start', folder: e.cwd };
-  const file = e.hook_event_name === 'PreToolUse' && e.tool_input?.[WRITING[e.tool_name]];
-  return file ? { kind: 'edit', files: [path.resolve(e.cwd, file)] } : null;
+  const kind = { PreToolUse: 'edit', PostToolUse: 'changed' }[e.hook_event_name], file = kind && e.tool_input?.[WRITING[e.tool_name]];
+  return file ? { kind, files: [path.resolve(e.cwd, file)] } : null;
 }
-const answer = (kind, text) => JSON.stringify({ hookSpecificOutput: kind === 'start' ? { hookEventName: 'SessionStart', additionalContext: text } : { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: text } });
+const answer = (kind, text) => JSON.stringify({ hookSpecificOutput: kind === 'edit' ? { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: text }
+  : { hookEventName: kind === 'start' ? 'SessionStart' : 'PostToolUse', additionalContext: text } });
 const early = { settings, read, answer };
 
 // --- Usage guard (R4-59), for sessions that a person starts. A session of wz loads no settings. Read in the maker's documentation

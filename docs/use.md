@@ -9,7 +9,7 @@ From then on the agent finds out where the project stands, writes drafts, starts
 
 - **In a project with a `wizzed.json`** you need not name Wizzed. Add the text of [agents-block.md](../templates/agents-block.md) to the `AGENTS.md` of the project. Then an agent without the skill finds the way too, for example on a computer in the cloud.
 - **An agent that you installed after Wizzed** has no start skill yet. `wz doctor` says so; run the installer again.
-- **Early warning.** `wz early <agent> --settings` prints an entry for the settings of the project, for example `wz early claude --settings`. With it a session that you start by hand gets the true state at its start and again after its conversation was shortened, and an edit without a claim is refused. Drafts, ignored files and files outside of the project stay free. `wz` never writes into the settings of an agent: you or your agent add the entry and merge it. It is help and no lock: a command in the shell can still change a file. Without a claim nothing becomes ready, with or without this entry.
+- **Early warning.** `wz early <agent> --settings` prints an entry for the settings of the project, for example `wz early claude --settings`. With it a session that you start by hand gets the true state at its start and again after its conversation was shortened, and an edit without a claim is refused. After an edit of a TypeScript or JavaScript file it is told the errors in that file, as soon as they are known; it does not wait for them. Drafts, ignored files and files outside of the project stay free. `wz` never writes into the settings of an agent: you or your agent add the entry and merge it. It is help and no lock: a command in the shell can still change a file. Without a claim nothing becomes ready, with or without this entry.
 - **Usage guard.** The installer places it, and you do nothing for it. In every session that you start, in any folder, it looks how much of your plan is used. At 90 % of the 5-hour window or 95 % of the week the session saves the state of its work, and after the reset it goes on by itself. For that it has to stay open, and the computer awake. A session that has grown very long hands its work over to a new one. [More about it](operate.md#the-usage-guard).
 - **If the agent does not begin with the guide,** tell it to run `wz --guide start`, with the full path of `wz`.
 
@@ -148,6 +148,21 @@ The profile must name an engine. Wizzed brings one for many languages:
 - **"No user seen" is not "no user".** If the engine is missing or fails, there is no list at all, but a reason.
 - **It changes no result.** `wz check --final` runs the same checks with it and without it.
 - It brings its data up to date before every answer. In a large project that takes time, the first time most.
+
+## See errors and the lines of a name
+For TypeScript and JavaScript, while you write:
+
+`wz check --errors` names the errors in the changed files, each with file and line. Name files behind it to look only at those.
+
+`wz check --where save` names the line where `save` is defined and the lines that use it. If several things have this name, it lists them: say which one with `--file src/store.ts`.
+
+The profile needs nothing for this, and the project does not need its libraries for the places of its own names.
+- **It is a help, not a proof.** `wz check --final` runs the same checks as before.
+- **Only the named files are looked at.** If you change what a function takes, the errors arise in the files that call it. Ask `--where` for them, and run the type check of the project.
+- **A use through a string is not found,** nor one in a template or in another language. Each answer says what it did not see.
+- **No answer is not "no error".** If the program for this is missing, fails or needs more than 60 seconds, you get a reason and the exit code 4. Go on without it.
+- It takes some seconds, because the program starts anew for each question.
+- Nothing is fetched from the internet: without the libraries of the project, imports of them count as errors.
 
 ## Choose the agent for a step
 `wz` has a first choice of model for each step. To change it, write a row under `agents` in the [device settings](reference/formats.md#device-settings-configjson):

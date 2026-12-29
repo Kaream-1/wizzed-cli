@@ -35,7 +35,7 @@ async function tryOut(entry, cases, folder) {
     return r.stdout;
   };
   run(entry.test);
-  const before = await engines.sumOf(place), found = cases.find(run, work);
+  const before = await engines.sumOf(place), found = await cases.find(run, work);
   // wz starts an engine only while its files are those of the release. One that writes beside its own program would work once.
   return { found, changed: await engines.sumOf(place) !== before };
 }

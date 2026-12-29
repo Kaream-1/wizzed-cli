@@ -7,7 +7,7 @@ description: Builds one work package or another agreed change of the code, from 
 Somebody else checks this change later, with commands and in a clean copy. Leave behind only what is asked for, and what shows that it works.
 
 ## 1. Before the first line
-1. Read the package, the rules of the project and the decisions that it names or touches. Then read the code that you will change, and search for everybody who uses it: callers, tests, stored data, documents.
+1. Read the package, the rules of the project and the decisions that it names or touches. Then read the code that you will change, and search for everybody who uses it: callers, tests, stored data, documents. In TypeScript and JavaScript `wz check --where <name>` names the lines of a name, but no use through a string.
 2. **Does the package fit?** If it contradicts a recorded decision, a rule of the project or itself, or if its goal can only be reached in another way, build nothing. Leave a note: an empty commit (`git commit --allow-empty`) whose message has the line `Deviation: <what the package says, what contradicts it, what you propose>`. Say the same in your last answer and stop. A small thing that the package leaves open is no contradiction: take the usual way of this project and name it in your answer.
 3. **What does the work need beside code and tests?** Take it from the table at the end. Say it in one line with the reason: `Process: nothing added, because the change is small and can be taken back`.
 
@@ -16,7 +16,7 @@ Take the criteria one after the other. For each one:
 1. Write the test that shows it, through the way in that a user or a caller has. Take the expected value from the criterion, never from your code. Run it and see it fail for the right reason.
 2. Write the smallest code that fulfils it, in the way this project already does such things. Use what exists before you write something new.
 3. Try the limits: nothing, one, exactly the limit, one more, a wrong value, somebody without the right, the same action twice, data from before this change. What is refused leaves nothing half done.
-4. Run the fast checks of the project (`wz check` in a project of Wizzed, otherwise its test command). Repair what fails before you go on.
+4. Run the fast checks of the project (`wz check` in a project of Wizzed, otherwise its test command). `wz check --errors` is a quick first look at your changed files. Repair what fails before you go on.
 
 Never weaken, skip or delete a test so that it passes. Change an old test only if a criterion changes what it says, and name it in your answer.
 

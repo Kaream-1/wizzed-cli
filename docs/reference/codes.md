@@ -83,6 +83,10 @@ These come from `wz profile --gaps` and `--level`. A pack that is missing or has
 | `TREE_NOT_HELD` | Warning: programs that a check started may still run |
 | `IMPACT_NOT_RUN` | Nobody knows what uses these files, because there is no engine for it or it gave no answer. This does not mean that nothing uses them. Search yourself |
 | `IMPACT_UNKNOWN` | Warning: the engine cannot read one of the files, so nobody knows what uses it |
+| `PLACES_ERRORS` | `wz check --errors` found errors. They stand in `data.errors`, each with file and line |
+| `PLACES_NOT_RUN` | There is no answer about errors or places. The reason stands behind it, for example a missing engine, or no answer after 60 seconds. Go on without it: use the checks of the project, and search the text |
+| `PLACES_SEVERAL` | A warning: the name also stands for something else. Name the file of the one you mean with `--file` |
+| `PLACES_UNREAD` | A warning: no engine reads some of the files, so nobody looked for errors there |
 | `STOPPED` | Stopped by a person before the first check |
 | `UNKNOWN_CHECK` | A package names a check that the profile does not have |
 | `DAMAGED_RECORD` | A record was changed after it was written, or a line of an older approval record cannot be read |

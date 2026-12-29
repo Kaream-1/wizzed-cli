@@ -34,6 +34,7 @@ const knownFindings = require('./known-findings.js');
 const weakened = require('./weakened.js');
 const reasons = require('./reasons.js');
 const { impactOf } = require('./impact.js');
+const places = require('./places.js');
 const pictures = require('./pictures.js');
 
 const LAST_LINES = 20, LOG_DAYS = 30;
@@ -366,21 +367,25 @@ async function giveReason(at, key, text) {
 }
 
 const checkCommand = {
-  usage: 'wz check [--final | --ci [--records <file>] | --status | --reason <key> <text> | --impact <file> …]',
-  summary: 'Runs the fast checks that match the changed files, in the worktree. --final runs all required checks in a clean copy of the commit; --ci does the same in a CI and writes the evidence into a file; --status says whether the commit is ready; --reason notes why a test was weakened, or why a new test rightly passes on the old code; --impact names the files and tests that use the given files, as a help and never as a proof',
+  usage: 'wz check [--final | --ci [--records <file>] | --status | --reason <key> <text> | --impact <file> … | --errors [<file> …] | --where <name> [--file <file>]]',
+  summary: 'Runs the fast checks that match the changed files, in the worktree. --final runs all required checks in a clean copy of the commit; --ci does the same in a CI and writes the evidence into a file; --status says whether the commit is ready; --reason notes why a test was weakened, or why a new test rightly passes on the old code; --impact names the files and tests that use the given files; --errors names the errors in the given files, or in all changed ones; --where names the lines where a name is defined and used. These three are a help and never a proof',
   words: [0, Infinity],
-  options: { final: { type: 'boolean' }, ci: { type: 'boolean' }, records: { type: 'string' }, status: { type: 'boolean' }, reason: { type: 'string' }, impact: { type: 'boolean' } },
+  options: { final: { type: 'boolean' }, ci: { type: 'boolean' }, records: { type: 'string' }, status: { type: 'boolean' }, reason: { type: 'string' }, impact: { type: 'boolean' }, errors: { type: 'boolean' }, where: { type: 'string' }, file: { type: 'string' } },
   async run({ words, options, cwd }) {
-    const { final, status: asked, reason, records, impact } = options, wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
-    if ([final, options.ci, asked, reason !== undefined, impact].filter(Boolean).length > 1) throw wrong('Use one of --final, --ci, --status, --reason and --impact');
+    const { final, status: asked, reason, records, impact, errors, where, file } = options, wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
+    if ([final, options.ci, asked, reason !== undefined, impact, errors, where !== undefined].filter(Boolean).length > 1) throw wrong('Use one of --final, --ci, --status, --reason, --impact, --errors and --where');
     if (records !== undefined && !options.ci) throw wrong('--records belongs to --ci');
+    if (file !== undefined && where === undefined) throw wrong('--file belongs to --where');
     if (impact && !words.length) throw wrong('Name at least one file');
-    if (!impact && words.length !== (reason === undefined ? 0 : 1)) throw wrong(reason === undefined ? `"${words[0]}" is not expected here` : 'Give the reason as one text');
+    if (!impact && !errors && words.length !== (reason === undefined ? 0 : 1)) throw wrong(reason === undefined ? `"${words[0]}" is not expected here` : 'Give the reason as one text');
     const at = await present(cwd);
     if (reason !== undefined) return giveReason(at, reason, words[0]);
     if (impact) return interruptible(signal => impactOf(at, words, { cwd, env: neutral(process.env), signal }));
+    const changed = async () => (await changes(at.root, at.against ?? at.target, null, await known(at.profile.project))).paths;
+    if (errors) return interruptible(signal => places.errorsOf(at, words, { cwd, env: neutral(process.env), signal, changed }));
+    if (where !== undefined) return interruptible(signal => places.whereOf(at, where, { file, cwd, env: neutral(process.env), signal }));
     return options.final ? finalCheck(at) : options.ci ? inCi(at, records === undefined ? undefined : path.resolve(cwd, records)) : options.status ? status(at) : whileWorking(at);
   },
 };
 
-module.exports = { status, finalCheck, commitNeeds, ownClaim, changes, select, required, runChecks, outcome, lastLines, present, recorder, inCleanCopy, interruptible, checkCommand };
+module.exports = { neutral, status, finalCheck, commitNeeds, ownClaim, changes, select, required, runChecks, outcome, lastLines, present, recorder, inCleanCopy, interruptible, checkCommand };

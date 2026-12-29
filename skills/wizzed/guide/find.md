@@ -10,7 +10,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | Which package comes next, and why do the others wait? | `wz next` |
 | What is known about one package? | `wz state <package>` |
 | What does the usage guard write into the settings of the agent? The installer places it; you add nothing | `wz guard <agent> --settings` |
-| What belongs into the settings of the project, so that each session you start by hand gets the state and a warning before an edit without a claim? | `wz early <agent> --settings` |
+| What belongs into the settings of the project, so that each session you start by hand gets the state, a warning before an edit without a claim, and the errors in a file after its edit? | `wz early <agent> --settings` |
 | Do the finished packages still hold after other files changed? | `wz state --verify` |
 | Which rules does the project have? | `wz profile` |
 | Is the profile right, and is everything there that it needs? | `wz profile --check` |
@@ -18,6 +18,8 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | Do my changes pass so far? | `wz check` |
 | Is this commit ready, and what is missing? | `wz check --status` |
 | What uses this file? | `wz check --impact <file>` |
+| In which lines is this name defined and used? For TypeScript and JavaScript | `wz check --where <name>`. If several things have it: `wz check --where <name> --file <file>` |
+| Which errors do my changed files have? A help while you write, for TypeScript and JavaScript | `wz check --errors` |
 | Who holds this package? | `wz claim <package> --status` |
 | What would a run do and tell its session? | `wz run <package> --dry` |
 | What has the owner to decide, and on what ground? | `wz review --page` |

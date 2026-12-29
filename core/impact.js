@@ -147,4 +147,4 @@ async function impactOf({ root, profile }, words, { cwd, env, signal }) {
   };
 }
 
-module.exports = { impactOf };
+module.exports = { NotRun, filesHere, named, impactOf };

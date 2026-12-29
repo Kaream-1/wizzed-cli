@@ -1,6 +1,6 @@
 'use strict';
 // "wz early": the early warning for a session that a person started by hand (R4-35). The agent calls it at the start of a session, after
-// each compaction and before an edit; the entry for that stands in the settings of the project. It only warns: a program of the agent can
+// each compaction, before an edit and after it (R4-66); the entry for that stands in the settings of the project. It only warns: a program of the agent can
 // fail or be missing. What holds always is the recovery gate, because nothing is proven without a claim (R4-29).
 const fs = require('fs'), path = require('path');
 const { text: whole } = require('stream/consumers');
@@ -8,17 +8,20 @@ const { EXIT, WzError } = require('./envelope.js');
 const adapters = require('./adapters.js');
 const behaviour = require('./behaviour.js');
 const { leftIn } = require('./branch.js');
-const { present } = require('./check.js');
+const { neutral, present } = require('./check.js');
 const { claimsOn } = require('./claim.js');
+const { withLock } = require('./files.js');
+const { filesHere } = require('./impact.js');
 const { git, repositoryRoot, presentBranch } = require('./git.js');
 const { words, startedByWz } = require('./guide.js');
 const packet = require('./packet.js');
+const places = require('./places.js');
 const profile = require('./profile.js');
 const { rebuild } = require('./state.js');
 const { shownState } = require('./resume.js');
 
 // Agents take only so many characters of such a text into the conversation; one puts everything above 10,000 into a file that nobody opens.
-const ROOM = 9500, SHOWN = 12;
+const ROOM = 9500, SHOWN = 12, TURN = 5 * 60_000;
 const line = (s, most) => packet.oneLine(s, most);
 const unless = (codes, work) => work.catch(e => { if (e instanceof WzError && codes.includes(e.code)) return null; throw e; });
 // The project of a folder: { root, profile, target }, or null where nothing has joined. There a session notices nothing (R1-26).
@@ -116,9 +119,31 @@ async function edit(files) {
   return null;
 }
 
+// The errors in files that were just changed, or null: also if there is no answer. That one stands in the journal, and the session goes on.
+// The session does not wait for it and may edit on. So one question at a time is asked in a project, and a file that changed since is left to the
+// call that its newer edit brought.
+async function changed(files) {
+  const said = [];
+  for (const file of files) {
+    if (!places.reads(file) || !fs.existsSync(file)) continue;
+    const real = fs.realpathSync.native(file), found = await joined(path.dirname(real));
+    if (!found) continue;
+    const inside = path.relative(fs.realpathSync.native(found.root), real).split(path.sep).join('/');
+    if (!(await filesHere(found.root)).has(inside)) continue;
+    const written = () => fs.statSync(real, { throwIfNoEntry: false })?.mtimeMs, before = written(), fresh = () => written() === before;
+    const answer = await withLock(`${found.profile.project}.early`, async () => fresh() ? places.errorsIn(await present(found.root), [inside], { env: neutral(process.env) }) : null, TURN);
+    if (!answer || !fresh()) continue;
+    const { data } = answer;
+    said.push(...(data.errors ?? []).map(e => `- ${line(`${e.file}:${e.line}`, 200)}  ${line(e.message, 300)}`));
+  }
+  if (!said.length) return null;
+  return [`Wizzed: after this edit the file has ${said.length === 1 ? 'an error' : `${said.length} errors`}. Is the change not finished yet? Then finish it first. Other files were not looked at, and this is no proof.`,
+    ...said.slice(0, SHOWN), ...(said.length > SHOWN ? [`- and ${said.length - SHOWN} more: ${words()} check --errors`] : [])].join('\n');
+}
+
 const earlyCommand = {
   usage: 'wz early <agent> [--settings]',
-  summary: 'Early warning for a session that you start by hand: the agent calls it, gives the event over standard input and gets the state at its start, or a refusal of an edit without a claim. --settings prints what belongs into the settings of the project, and writes nothing',
+  summary: 'Early warning for a session that you start by hand: the agent calls it, gives the event over standard input and gets the state at its start, a refusal of an edit without a claim, or the errors in a file after its edit. --settings prints what belongs into the settings of the project, and writes nothing',
   words: [1, 1],
   options: { settings: { type: 'boolean' } },
   async run({ words: [name], options: { settings } }) {
@@ -134,9 +159,9 @@ const earlyCommand = {
     const nothing = { data: { event: event?.kind ?? null, answer: null }, text: '' };
     // A session that wz started has its packet already, and holds its package.
     if (!event || startedByWz(process.env.WZ_SESSION)) return nothing;
-    const answer = event.kind === 'start' ? await start(event.folder) : await edit(event.files);
+    const answer = await { start: () => start(event.folder), edit: () => edit(event.files), changed: () => changed(event.files) }[event.kind]();
     return answer === null ? nothing : { data: { event: event.kind, answer }, text: early.answer(event.kind, answer) };
   },
 };
 
-module.exports = { ROOM, start, edit, earlyCommand };
+module.exports = { ROOM, start, edit, changed, earlyCommand };
