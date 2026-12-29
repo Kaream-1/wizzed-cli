@@ -12,6 +12,8 @@ Somebody who has never seen this product has only its documents. Find out whethe
 
 Use invented data, and send nothing to anybody outside. A step that would do that, or that would change something outside this folder, you leave out and name under `notChecked`.
 
+**The computer belongs to somebody.** Read, search and write only in the folder of the product. Let downloads, the data of a browser and your own helper files go into it too. Never look into the folders of the person, such as Downloads, Documents or the desktop, also not to find a file that the product made. If a file does not arrive in the folder of the product, name that under `notChecked`.
+
 ## What is a finding
 `defect`, if one of these is so:
 - a step fails, or leads to something else than the text says

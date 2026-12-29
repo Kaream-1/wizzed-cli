@@ -7,6 +7,8 @@ You get who you are, where you begin and what you want. You do not get the steps
 ## Start it
 Its own documents say how it is started. Read only that part. How the product is used you find out by using it, through what the person has: the screen, the command, or for a library a small program. Use invented data, and send nothing to anybody outside.
 
+**The computer belongs to somebody.** Read, search and write only in the folder of the product. Let downloads, the data of a browser and your own helper files go into it too. Never look into the folders of the person, such as Downloads, Documents or the desktop, also not to find a file that the product made. If a file does not arrive in the folder of the product, name that under `notChecked`.
+
 ## Go to the goal
 Take each goal by itself, from its beginning. At each point, also after a mistake, look at what the product offers there: a way on, and a way back. The back button of a browser and an address typed by hand do not belong to the product. Then ask what this person would try next with what they see. Then look at the result itself and not only at the message: open the file, look at the list, count again.
 
