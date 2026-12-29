@@ -315,6 +315,32 @@ These come from `wz run`.
 | `STAND_IN_LEFT` | The commit of the milestone still holds a stand-in, so it cannot be accepted. The message names the files. Answer its card, or return the milestone |
 | `PUSH_LATER` | Warning: the branch of the objective is not in the remote repository yet. The next run pushes it |
 
+## The exam of a product
+These come from `wz release --exam`.
+
+| Code | Meaning |
+|---|---|
+| `EXAM_INVALID` | The file about the exam, the measured values or an option has a fault. The message names it. Nothing was recorded |
+| `EXAM_IN_PRODUCT` | The file about the exam lies in a repository, where a session that builds could read it. Lay it elsewhere |
+| `EXAM_EXISTS` | There is an exam of this name already. Take another name |
+| `EXAM_NOT_PREPARED` | The hidden tests are not written yet, or not on this device. Several projects can also have an exam of this name: then type the command in the folder of the project |
+| `EXAM_NOT_STARTED` | `--start` is missing. It belongs before the build |
+| `EXAM_NOT_ENDED` | The product is not delivered yet: first `--run` |
+| `EXAM_OTHER_COMMIT` | The exam is about another commit. A repaired product needs a new exam with a new brief |
+| `EXAM_DONE` | The hidden tests ran already, and they run once |
+| `EXAM_DECIDED` | The exam is void, somebody judged already, or the interventions are recorded already. None of that changes |
+| `EXAM_CHANGED` | Severe: the hidden tests or the planted trouble are not those that were fixed before the build. Find out who changed them |
+| `EXAM_FAILED` | Exit code 1. At least one line does not hold. The answer shows which |
+| `EXAM_VOID` | Exit code 1. The hidden tests were seen before the exam. The answer shows where |
+| `EXAM_FROM_INSIDE` | A session that `wz` started called it. A person types it |
+| `EXAM_NOT_RECORDED` | Nobody knows whether the record arrived in the coordination repository. Look with `wz release --exam` once there is a network |
+| `NO_EXAM_TESTS` | The session that writes the hidden tests did not finish, or gave no valid answer twice. Type the command again |
+| `CANNOT_EXAMINE` | The chosen agent keeps a memory of its own that cannot be switched off, so the tests could reach the sessions that build. Choose another one for the step `exam` |
+| `LEAK_UNKNOWN` | A place could not be searched, so nobody can say whether the hidden tests were seen. No test ran, and the exam stays open. Repair what the message names |
+| `ADDRESS_MISSING` | A hidden test needs the address of the product: `--address` |
+| `JUDGE_INVOLVED` | This person planned, built, reviewed or decided a part of the product. Somebody else judges |
+| `NO_JUDGE` | No agent can judge: none of another maker is allowed and ready, or no record says which agent built the product. A person judges |
+
 ## Agents
 | Code | Meaning |
 |---|---|

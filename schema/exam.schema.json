@@ -1,0 +1,381 @@
+{
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "project",
+    "runs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "project": {
+      "$ref": "#/$defs/name"
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "step",
+          "brief",
+          "marks",
+          "leftOut",
+          "tests",
+          "trouble",
+          "startedAt",
+          "base",
+          "endedAt",
+          "commit",
+          "address",
+          "leaks",
+          "hidden",
+          "interventions",
+          "usage",
+          "results",
+          "judge",
+          "state",
+          "decidedAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/name"
+          },
+          "step": {
+            "$ref": "#/$defs/id"
+          },
+          "brief": {
+            "type": "object",
+            "required": [
+              "text",
+              "sha256",
+              "author"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "$ref": "#/$defs/text"
+              },
+              "sha256": {
+                "$ref": "#/$defs/sum"
+              },
+              "author": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "line",
+                "value",
+                "usual"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "line": {
+                  "$ref": "#/$defs/id"
+                },
+                "value": {
+                  "type": [
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "usual": {
+                  "type": [
+                    "number",
+                    "boolean"
+                  ]
+                }
+              }
+            }
+          },
+          "leftOut": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "line",
+                "reason"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "line": {
+                  "$ref": "#/$defs/id"
+                },
+                "reason": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          },
+          "tests": {
+            "type": "object",
+            "required": [
+              "sha256",
+              "count",
+              "must"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "sha256": {
+                "$ref": "#/$defs/sum"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "must": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "trouble": {
+            "type": "object",
+            "required": [
+              "sha256",
+              "opened"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "sha256": {
+                "$ref": "#/$defs/sum"
+              },
+              "opened": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "salt",
+                  "texts"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "salt": {
+                    "$ref": "#/$defs/text"
+                  },
+                  "texts": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/text"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "startedAt": {
+            "$ref": "#/$defs/text"
+          },
+          "base": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "\\S"
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "\\S"
+          },
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "\\S"
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "\\S"
+          },
+          "leaks": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "hidden": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "must",
+                "result"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "must": {
+                  "type": "boolean"
+                },
+                "result": {
+                  "enum": [
+                    "passed",
+                    "failed",
+                    "not_run"
+                  ]
+                }
+              }
+            }
+          },
+          "interventions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "required": [
+                "what",
+                "avoidable"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/text"
+                },
+                "avoidable": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "usage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "\\S"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "line",
+                "holds",
+                "value",
+                "source",
+                "at"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "line": {
+                  "$ref": "#/$defs/id"
+                },
+                "holds": {
+                  "enum": [
+                    "yes",
+                    "no"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "number",
+                    "boolean",
+                    "string"
+                  ]
+                },
+                "source": {
+                  "$ref": "#/$defs/text"
+                },
+                "at": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          },
+          "judge": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "name",
+              "kind",
+              "accepts",
+              "reasons",
+              "at"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/text"
+              },
+              "kind": {
+                "enum": [
+                  "person",
+                  "agent"
+                ]
+              },
+              "accepts": {
+                "type": "boolean"
+              },
+              "reasons": {
+                "$ref": "#/$defs/text"
+              },
+              "at": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          },
+          "state": {
+            "enum": [
+              "running",
+              "open",
+              "passed",
+              "failed",
+              "void"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "\\S"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "sum": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

@@ -48,7 +48,7 @@
             "required": ["step", "agent", "model"],
             "additionalProperties": false,
             "properties": {
-              "step": { "enum": ["plan", "understand", "build", "review", "diagnose", "accept"] },
+              "step": { "enum": ["plan", "understand", "build", "review", "diagnose", "accept", "exam"] },
               "class": { "enum": ["ordinary", "careful", "protected"] },
               "agent": { "$ref": "#/$defs/name" },
               "model": { "$ref": "#/$defs/model" }

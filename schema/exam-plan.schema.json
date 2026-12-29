@@ -1,0 +1,92 @@
+{
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "project",
+    "step",
+    "brief",
+    "author"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "project": {
+      "$ref": "#/$defs/name"
+    },
+    "step": {
+      "$ref": "#/$defs/id"
+    },
+    "brief": {
+      "$ref": "#/$defs/text"
+    },
+    "author": {
+      "$ref": "#/$defs/text"
+    },
+    "marks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "boolean"
+        ]
+      }
+    },
+    "leftOut": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "line",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "line": {
+            "$ref": "#/$defs/id"
+          },
+          "reason": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "trouble": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "builders": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "search": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "sum": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

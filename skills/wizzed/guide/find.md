@@ -33,6 +33,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | Is the product plan without a fault? | `wz plan --check` |
 | Which product plan waits for the owner, and what do they have to know? | `wz plan --page` |
 | Can a later phase of the product plan be misunderstood, before it starts? | `wz plan --understand <phase>` |
+| How does the exam of the whole product stand? | `wz release --exam` |
 | What may no agent do on this device? | `wz profile --bans` |
 | Which project may start sessions by itself, and how far? | `wz profile --budget` |
 | Is Wizzed healthy? | `wz doctor` |
@@ -52,6 +53,10 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `journeys` | What users do with the product, and which document explains it | `journeys.json` | You | `wz objective --page <id>` |
 | `plan-review` | What others found in a product plan before the owner sees it | `~/.wizzed/records/product-plans/<project>/` | `wz` | `wz plan --page` |
 | `hidden-checks` | Checks of the owner that nobody who builds may know | `~/.wizzed/records/hidden/<id>/` | The owner. Never read them and never ask what they do | Only the result: `wz objective --page <id>` |
+| `exam-plan` | What an exam about the whole product asks, fixed before the build | Outside of every repository | The person who holds the exam. If you build, never look for it | `wz release --exam` |
+| `exam-tests` | The hidden tests of an exam | `~/.wizzed/records/exams/` | A session that builds nothing. Never read them and never ask what they do | Only the result: `wz release --exam` |
+| `exam-measured` | What a person measured after the delivery | Beside `exam-plan` | The person who holds the exam | `wz release --exam` |
+| `exam` | The record of all exams of a project | Branch `exams/<project>` of the coordination repository, or `~/.wizzed/records/exam-records/` | `wz` | `wz release --exam` |
 | `goals` | What the owner wants to reach with the project | `.wizzed/goals.json` | You, in the owner's words | `wz objective --status` |
 | `interface` | What two components rely on | `contracts/<name>.json` | You | `wz objective --check` |
 | `intake` | Which new parts from outside may come in | `.wizzed/intake.json` | You | `wz doctor` |
