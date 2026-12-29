@@ -64,16 +64,18 @@ So the two looks find different things. That speaks for keeping the understandin
 
 The trial showed a fault: the task named the form of `journeys.json` without its required fields and allowed to leave the file out, so it was left out. Now the whole form stands in the task, and the first phase is not accepted without the file. The answer `open` repeated decisions of the plan and spoke about the work, 41 points in all; the instructions now say what belongs there.
 
-**Drafting the plan of a data pipeline** (`test/plans/pipeline`), up to its architecture, with the repaired instructions:
+**Drafting the plan of a data pipeline** (`test/plans/pipeline`), up to its first phase, with the repaired instructions:
 
 | Point | Result |
 |---|---|
 | The contradiction that nobody pointed out: raw files stay for ever, but a correction overwrites them | named, asked, and the owner is told to copy the files until the product runs |
 | Questions | 10, the most that is allowed; two of them ask for sample files and for the form of the ministry |
 | Two answers that the owner put off | stay decisions of the owner, each with what waits for it |
-| `open` | 5 points, each something to do or to know, and none about the work of the session |
+| `open` | 9 points, each something to do or to know, and none about the work of the session |
+| `journeys.json` | written at the first try in the right form: 3 users and 12 journeys, those of the second phase too |
+| Size of the first phase | 32 requirements in 22 packages |
 
-The file `journeys.json` with the repaired task was not tried with a real session yet.
+So both repairs hold with real sessions. The review and the understanding test were not run on this plan, and the third sample, `desktop`, was not drafted.
 
 ## Limits
 - **The step 9 of the workflow, the work itself, is not started by `wz` yet.** The understanding test of a later phase before it starts is a command, `wz plan --understand <phase>`, that somebody has to call.
