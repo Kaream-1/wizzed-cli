@@ -12,6 +12,7 @@ const profile = require('./profile.js');
 const agentsInCi = require('./ci-agents.js');
 const adapters = require('./adapters.js');
 const bans = require('./bans.js');
+const focus = require('./focus.js');
 const register = require('./register.js');
 const startSkill = require('./start-skill.js');
 const guard = require('./guard-place.js');
@@ -101,7 +102,7 @@ function agentText(f) {
 async function registerOf({ cwd }, all = adapters.list()) {
   const rows = await register.read(all, { cwd }), { warnings } = await agentStates(cwd, all, rows.map(f => ({ version: f.version === register.UNKNOWN ? null : f.version, state: f.installed ? f.versionState : 'absent' })));
   for (const f of rows.filter(r => r.installed)) for (const [code, holds, says, hint] of PARTS) if (holds(f)) warnings.push({ code, message: `The agent "${f.agent}" ${says(f)}`, hint });
-  return { data: { agents: rows }, warnings, text: rows.flatMap(agentText).join('\n') };
+  return { data: { agents: rows }, warnings, text: [...rows.flatMap(agentText), ...focus.lines()].join('\n') };
 }
 
 // Whether each agent here finds Wizzed by its name (R3-57). Only an installation places that skill, so a source has nothing to miss.

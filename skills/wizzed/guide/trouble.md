@@ -44,6 +44,7 @@ A stop is an answer, not an obstacle. Read the message and its hint first: the h
 | `WAITS` | Something outside has to happen first. The package names it. Tell the owner |
 | `NO_PERSON` | Only the owner can do this, at a terminal. Name the line to type |
 | `BUDGET_USED` | The limit of the plan or of the budget is reached. The hint names when it starts again. The work is saved. Only the owner changes the budget |
+| `NOT_IN_FOCUS` | This project does not start by itself. Only the owner names the core focus, or starts the session |
 | `BUDGET_UNREADABLE`, `NO_BUDGET` | Tell the owner. The message names the file |
 | `USAGE_UNREADABLE` | No session starts while nobody knows how much of the plan is used. Is the agent signed in? `wz doctor --agents` says so |
 | `BANS_MISSING`, `BANS_NOT_ACCEPTED`, `BANS_CHANGED`, `BANS_BROKEN` | What the owner forbids does not hold, so no session starts. Do not touch the file. Tell the owner what the message says, and name the line to type: `wz profile --bans` |

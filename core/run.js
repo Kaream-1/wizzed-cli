@@ -46,6 +46,7 @@ const usage = require('./usage.js');
 const bans = require('./bans.js');
 const register = require('./register.js');
 const budget = require('./budget.js');
+const focus = require('./focus.js');
 const accepted = require('./accepted.js');
 const activity = require('./activity.js');
 const checkpoints = require('./checkpoint.js');
@@ -228,7 +229,7 @@ function told(past) {
 }
 
 const STEP = { session: 'a session, then the final check and the review', check: 'the final check and the review, without a session that builds: the last one had ended', nothing: 'nothing but giving the package back' };
-function shown(plan, reading = null, limits = []) {
+function shown(plan, reading = null, limits = [], own = []) {
   const { name, file, level, choice, claim, branch, start, next, stop, needs, adopt } = plan;
   return [
     `Package:  ${name}, ${packet.oneLine(file.title)}${file.approved || plan.objective ? '' : ' (its file does not say "approved")'}`,
@@ -236,7 +237,7 @@ function shown(plan, reading = null, limits = []) {
     `Next:     ${plan.due ? 'a diagnose session, then ' : ''}${STEP[next]}`,
     ...(next === 'session' ? [`Session:  ${choice.adapter.id}, model ${choice.model}, class ${level}, at most ${minutes()} minutes`, `Packet:   ${plan.packet.tokens} tokens, ${plan.packet.entries.length} entries${plan.packet.leftOut ? `, left out: ${plan.packet.leftOut}` : ''}`] : []),
     ...(next === 'session' && plan.prepare.length ? [`Prepare:  ${plan.prepare.map(c => packet.oneLine(c.run.join(' '), 200)).join('; ')}, once in a new worktree`] : []),
-    ...(reading ? [`Usage:    ${reading.windows.map(w => `${w.windowKey} ${w.usedPercent} %`).join(', ')}`, ...limits.map(l => `Limit:    ${l}`)] : []),
+    ...(reading ? [`Usage:    ${reading.windows.map(w => `${w.windowKey} ${w.usedPercent} %`).join(', ')}`, ...limits.map(l => `Limit:    ${l}`), ...own.map(l => `Focus:    ${l}`)] : []),
     ...(plan.cut ? [`Goes on:  with what session ${plan.cut.id} did, which was cut off`] : []),
     ...(plan.words ? [`Owner:    ${plan.words} ${plan.words === 1 ? 'message waits' : 'messages wait'} for the session`] : []),
     ...(needs.length ? [`Needs:    ${needs.join(', ')}: not proven here, checked with the claim`] : []),
@@ -645,8 +646,8 @@ async function named(plan, work) {
 // `asked`: the person agreed to a whole objective already, and its loop begins the next package without another question.
 async function watched(at, plan, { asked = false } = {}) {
   const before = plan.next === 'session' ? await usage.required(plan.choice.adapter) : null;
-  const limits = before ? await budget.look(plan.choice.adapter, before, { step: 'build', model: plan.choice.model }) : [];
-  terminal.tell(`${shown(plan, before, limits)}\n\nThe session changes files and runs programs with your rights, and nothing locks it in. Stay here while it works.`);
+  const limits = before ? await budget.look(plan.choice.adapter, before, { step: 'build', model: plan.choice.model }) : [], own = before ? focus.lines() : [];
+  terminal.tell(`${shown(plan, before, limits, own)}\n\nThe session changes files and runs programs with your rights, and nothing locks it in. Stay here while it works.`);
   if (!asked && !await terminal.agrees('Start?')) throw refused('NOT_AGREED', 'Not started, and nothing was changed');
 
   return interruptible(signal => halt.obeying(at.profile.project, () => named(plan, async () => {

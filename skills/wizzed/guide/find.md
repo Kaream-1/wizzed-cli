@@ -32,6 +32,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | What of the product plan is proven, and which packages can start? | `wz plan --status` |
 | Is the product plan without a fault? | `wz plan --check` |
 | What may no agent do on this device? | `wz profile --bans` |
+| Which project may start sessions by itself, and how far? | `wz profile --budget` |
 | Is Wizzed healthy? | `wz doctor` |
 | Which agents are on this device, is one signed in, and what can it do? | `wz doctor --agents` |
 | Which release is this, and which words does a command take? | `wz --version`, `wz --help <command>` |

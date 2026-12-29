@@ -556,6 +556,10 @@ In `.wizzed` in the user profile. It holds no secret. Without the file the name 
 | `config.coordination.repository` | Address of the repository that several devices share. Without it claims hold only on this device. No password in it |
 | `config.budget.weeklySharePercent` | How much of the weekly limit of your plan the sessions of `wz` may use before none starts by itself any more, in percent of the whole limit. There is no default: without it only runs that you start are possible. It does not limit those, but they count for it |
 | `config.budget.ownerSharePercent` | Optional. How much of the weekly limit stays free for what you start yourself. Without it 20 |
+| `config.budget.coreFocus` | Optional. The one project whose sessions start by themselves. Without it none do. `wz profile --budget --focus` writes it |
+| `config.budget.untilConsumed` | Optional. Your word that one project goes on up to the fixed limits. `wz profile --budget --until-consumed` writes it |
+| `config.budget.untilConsumed.project`, `config.budget.untilConsumed.agent` | For which project, and for the plan of which agent |
+| `config.budget.untilConsumed.until` | The weekly reset at which it ends. It holds only while the maker of the agent names this reset |
 | `config.agents.order` | Which agent is taken first |
 | `config.agents.table` | Rows that replace the first choice of model |
 | `config.agents.table[].step`, `config.agents.table[].class` | The step: `plan`, `understand`, `build`, `review`, `diagnose` or `accept`. With a class only for changes of this class |

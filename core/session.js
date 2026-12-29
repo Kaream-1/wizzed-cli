@@ -38,7 +38,7 @@ function planOf(adapter, { rights, forbidden, folders, model, sessionId, goesOn,
 // folders         more folders that it may read
 // seconds, signal how long at most; ends it early                                 where    { project, claim } for the journal
 // before, set     a usage reading that was just taken; more variables for the session
-// unattended      it starts by itself, without a person: then the device settings must name a budget, and its share holds (core/budget.js)
+// unattended      it starts by itself, without a person: then the device settings must name a budget and this project, and the share holds (core/budget.js)
 // had             { skills, packs, lessons } that its task holds, each a list of { name, version or sha256 }, for the outcome (R12-01)
 // trial           this session is the trial of the agent itself: the only one that starts without a passed trial (R4-61)
 // id, goesOn      its number, if the caller chose one; the number of the session that was cut off, with whose conversation it goes on (core/go-on.js)
@@ -65,7 +65,7 @@ async function held({ step, kind = null, task, cwd, rights, folders = [], second
 
   const about = { session: sessionId, agent: adapter.id, model, step, class: kind, rights, chosenBy: by, removed, wizzed: WIZZED, had, ...(goesOn && { goesOn }), bans: { version: banned.version, sha256: banned.sha256 } };
   if (adapter.manifest.capabilities.memoryOff?.status !== 'supported') control.warnings.push({ code: 'AGENT_MEMORY', message: `The agent "${adapter.id}" keeps its own memory, and wz cannot switch that off. It may bring something into the session that nobody sees`, hint: null });
-  const reserved = await budget.reserve(adapter, before, { step, model, unattended });
+  const reserved = await budget.reserve(adapter, before, { step, model, unattended, project: where?.project ?? null });
   let after = null, counted = false;
   // A fault here must not hide how the session ended. The reserve then stays until this wz has ended.
   const correct = async reading => {
@@ -73,7 +73,7 @@ async function held({ step, kind = null, task, cwd, rights, folders = [], second
     try { return await budget.settle(adapter, reserved, reading); } catch (e) { control.warnings.push({ code: 'BUDGET_NOT_CORRECTED', message: `What the session used was not written down: ${e.message}`, hint: null }); return null; }
   };
   try { return await journal.around(where, { action: 'session-start', key: sessionId, commit, about: { step, ...(goesOn && { goesOn }) } }, async () => {
-    const guard = budget.watch(adapter, { signal, env, unattended });
+    const guard = budget.watch(adapter, { signal, env, unattended, project: where?.project ?? null });
     let end, over, other, seen = null;
     const talks = talk?.({ id: sessionId, log: place.log });
     try {

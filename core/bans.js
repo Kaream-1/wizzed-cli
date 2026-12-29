@@ -78,10 +78,10 @@ function translated(adapter, bans) {
 }
 const notEnforced = (adapter, missing) => ({ code: 'BAN_NOT_ENFORCED', message: `The agent "${adapter.id}" cannot keep to ${missing.length === 1 ? 'a ban' : `${missing.length} bans`} of the owner: ${missing.slice(0, 5).map(m => `${m.id} (${m.reason})`).join('; ')}`, hint: 'It gets no session. The owner words the ban in another way, or another agent does the step' });
 
-// A session must not lift the bans itself. It has no work in these places.
-const OWN = [['~/.wizzed/bans.json', 'the bans'], ['~/.wizzed/records/**', 'what the owner decided and what was proven']].map(([p, why], i) => ({ id: `wz-own-${i + 1}`, kind: 'change', paths: [p], why }))
+// A session must not lift the bans or its limits itself. It has no work in these places.
+const OWN = [['~/.wizzed/bans.json', 'the bans'], ['~/.wizzed/records/**', 'what the owner decided and what was proven'], ['~/.wizzed/config.json', 'the budget, the core focus and the word of the owner']].map(([p, why], i) => ({ id: `wz-own-${i + 1}`, kind: 'change', paths: [p], why }))
   // Whoever builds must not learn what it is tested with (E3-08). wz gives an accept session what it needs.
-  .concat({ id: 'wz-own-3', kind: 'read', paths: ['~/.wizzed/records/hidden/**', '~/.wizzed/records/milestones/**', '~/.wizzed/state/sessions/**'], why: 'the hidden checks, and what an accept session said about them' });
+  .concat({ id: 'wz-own-4', kind: 'read', paths: ['~/.wizzed/records/hidden/**', '~/.wizzed/records/milestones/**', '~/.wizzed/state/sessions/**'], why: 'the hidden checks, and what an accept session said about them' });
 
 // For one session: { version, sha256, rules }. `refuse`: commands that this step forbids as well, as word lists.
 function forSession(adapter, refuse = []) {
