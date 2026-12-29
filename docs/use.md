@@ -391,13 +391,22 @@ Each question is asked several times, and the result shows the lowest, middle an
 **For answers in free wording let a model judge.** Name under `judge` a command of yours that sends its input to a model and prints the reply, and under `means` what the right answer says. In a trial with 48 such answers a judge was right about all of them, and the comparison of words about 27 ([numbers](adr/0036-design.md)). Each answer then costs one more call at each run, and goes to the maker of that model together with `means`. If the judge gives no clear verdict, the check fails. Sources and forbidden words are still compared by code. What your own programs send, and what that costs, is up to them.
 
 ## Plan a whole product
-The plan of a product is plain Markdown with a few fixed tables: a scope and a specification for each phase. Start from the texts in `templates/product-plan/`; for one or two phases take those in `small/`. The plan lies in `docs/plan/`, or where `productPlan` in the profile says.
+The plan of a product is plain Markdown with a few fixed tables: a scope and a specification for each phase. The plan lies in `docs/plan/`, or where `productPlan` in the profile says.
 
-1. Write it, then sort the packages with `wz plan --order` and write the index with `wz plan --index`.
-2. `wz plan --check` names every fault with its file and line.
-3. The owner accepts one exact commit. The page for this comes later; until then `--status` says that no decision accepts the plan.
-4. After that, a changed requirement, test or limit of a phase must stand under "Proposed changes" with what, why and effect.
-5. `wz plan --status` shows what is proven and which packages can start now. Nobody types that in: it comes from the contracts, the evidence and the owner's decisions.
+**Let sessions write it:**
+1. Put what you have said and written into files: conversations, notes, documents, as text or Markdown. Then `wz plan --draft <files or folder>`. The files stay on your device; only their names and what the plan took from them go into the repository. Hidden folders are left out. Text that a session reads goes to the maker of the agent, as in every session.
+2. If the wish is only one objective or one small task, `wz` says so and writes no plan. With `--whole` it writes one all the same.
+3. At most ten questions come back, each with a recommendation. Write your answers into a file in your own words, then `wz plan --draft --answers <file>`. What you do not answer stays open as your decision.
+4. Sessions write the architecture and each phase. Code checks the plan, another session compares it with your sources, and two more say what they would build from the first phase. This takes at least ten sessions of your agent's plan. After an interruption or a limit the same command, `wz plan --draft`, goes on with the next step.
+5. `wz plan --page` shows on one page what you have to know. Answer at a terminal: `wz plan --decide accept`, or `return` or `reject` with `--reason "<reason>: <your words>"`. After a return, `wz plan --draft` works your words in.
+6. The draft lies on the branch `wz/plan-draft`. Merge it after your yes; then the plan counts.
+
+**Or write it yourself:** start from the texts in `templates/product-plan/`; for one or two phases take those in `small/`. Sort the packages with `wz plan --order`, write the index with `wz plan --index`, and look for faults with `wz plan --check`. The page and the answer are the same, and the page says that nobody else has looked at the plan.
+
+**Later:**
+1. After that, a changed requirement, test or limit of a phase must stand under "Proposed changes" with what, why and effect.
+2. Before a later phase starts: `wz plan --understand <phase>`. Three sessions look for places that builders could understand differently. In a plan with your yes each correction is a proposed change.
+3. `wz plan --status` shows what is proven and which packages can start now. Nobody types that in: it comes from the contracts, the evidence and the owner's decisions.
 
 A plan that exists already is taken over with `wz plan --adopt <path>`. It keeps its IDs and its words.
 

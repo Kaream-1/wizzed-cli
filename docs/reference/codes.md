@@ -91,7 +91,7 @@ These come from `wz profile --gaps` and `--level`. A pack that is missing or has
 | `CANNOT_REVIEW` | The agent chosen for the review cannot be started without write access and without its own memory |
 | `VENDOR_NOT_ALLOWED` | The change would go to an agent of another maker, and the settings of this device do not allow it for this project |
 | `NO_REVIEW` | The session of the reviewer did not come to its end. Nothing is recorded |
-| `SAME_SESSION` | The review ran in the session of the author, or the attempt to refute in the session that made the findings, so it does not count |
+| `SAME_SESSION` | The review ran in the session of the author, both readings of a product plan came from one session, or the attempt to refute in the session that made the findings, so it does not count |
 | `SECURITY_PASS` | Warning of `--packet`: the change also needs a security pass, and this packet is only for the general review. `wz review` makes both |
 | `NO_LIMITS_NAMED` | The text of the security pass does not list what it leaves out, so no pass was made |
 | `NO_VALID_ANSWER` | Two sessions in a row gave an answer that cannot be used. This is never a pass |
@@ -150,7 +150,7 @@ These come from `wz review --page` and `--decide`, and the last one from `wz sta
 | `NOT_REVIEWED` | Nobody has reviewed this commit, so it cannot be accepted. It can be returned or rejected |
 | `SECURITY_MISSING` | The commit needs a security pass and has none, so it cannot be accepted. `wz review` makes only what is missing |
 | `REVIEWER_MISSING` | A protected change was accepted without the name of the qualified person who looked at it |
-| `REASON_NEEDED` | The review asks for repairs. Accept it all the same only with `--reason` |
+| `REASON_NEEDED` | The review asks for repairs, or nobody else has looked at the product plan. Accept it all the same only with `--reason` |
 | `OUTCOME_OPEN` | Warning: your decision is stored, but what became of the package could not be worked out. The message says why. Later: `wz review --outcomes` |
 | `OF_OBJECTIVE` | The package belongs to an objective. You decide about its milestone, not about each package |
 | `NOT_ACCEPTED` | Warning: commits reached the target branch without your yes. `wz` only names them |
@@ -206,7 +206,7 @@ These come from `wz run`.
 | Code | Meaning |
 |---|---|
 | `NO_OBJECTIVE` | There is no objective of this name, neither here nor on the target branch, and no package file here |
-| `PLAN_REFUSED` | The plan has a fault, or a package lies outside the mandate. The message names the place |
+| `PLAN_REFUSED` | The plan has a fault, so it is not stored or accepted, or a package lies outside the mandate. The message names the place |
 | `PLAN_OUTDATED` | Warning: the plan was made for another text of its contract. It was checked against the present one |
 | `QUESTION_OPEN` | Warning: an assumption that would change the outcome is not confirmed, so the contract cannot be approved before. Or a sentence of a specification has the label `open` |
 | `SPECIFICATION_REFUSED` | The specification that a package names has a fault: a sentence without a source, a number without one, words that the description does not say, or a description that the package may not touch. The message names file and line |
@@ -233,9 +233,20 @@ These come from `wz run`.
 | `NOT_OUR_INDEX` | The file at the place of the index was not written by `wz plan --index` |
 | `APPROVED_COMMIT_GONE` | The commit that the owner accepted cannot be compared any more. The plan needs a new yes |
 | `NO_PLAN_FOUND` | `--adopt`: there is no requirement with an ID at this place |
-| `NOT_FOUND` | `--adopt`: the present commit has nothing at this place |
+| `NOT_FOUND` | `--adopt`: the present commit has nothing at this place. `--draft`: there is no such file, or it cannot be read |
 | `NO_GIT_IDENTITY` | `--adopt`, and the branch of an objective: Git has no name and address for the commit. The hint says how to set them |
-| `BRANCH_EXISTS` | `--adopt`: an earlier proposal is there already |
+| `BRANCH_EXISTS` | `--adopt`: an earlier proposal is there already. `--draft`: `wz` did not begin the branch of that name |
+| `NO_SOURCES` | `--draft` needs files or folders with text that say what the owner wants |
+| `TOO_MANY_SOURCES` | `--draft`: too many files. Name only those that say what is wanted |
+| `SOURCE_NOT_READ` | Warning: this source could not be read, for example because it is no text. It does not count as read |
+| `TESTED_BEFORE` | Warning of `wz plan --understand`: the words of this phase were corrected after its test, and nobody looked again |
+| `OTHER_SOURCES` | `--draft`: a draft from other sources is there already |
+| `SOURCES_ELSEWHERE` | `--draft`: the draft was begun on another device, and the sources lie only there. Name them again |
+| `NO_QUESTIONS` | `--answers`: no question waits for an answer |
+| `DRAFT_STOPPED` | A session that writes the plan did not finish. The steps before it are kept, and the same command goes on |
+| `DRAFT_CHECKED_OUT` | The branch of the draft is checked out here, so `wz` does not write to it |
+| `DRAFT_REJECTED` | The owner said no to this draft, so it rests |
+| `NO_PLAN_REVIEW` | A session that looks at the product plan did not finish. The same command tries again |
 | `UNKNOWN_PHASE`, `UNKNOWN_REQUIREMENT` | A contract or a package names a phase or a requirement that the product plan does not have |
 | `ITEM_WITHOUT_REQUIREMENT` | Warning: an acceptance item names no requirement of the product plan |
 | `NO_PHASE` | Warning: a contract names no phase of the product plan |

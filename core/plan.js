@@ -1,19 +1,23 @@
 'use strict';
-// The command wz plan (Spec 03, section 9): the product plan as code. Drafting, the page and the owner's answer come with WP3.12.
+// The command wz plan (Spec 03, section 9): the product plan as code. The page and the owner's answer are in core/product-plan-page.js.
 const fs = require('fs'), path = require('path');
 const { isDeepStrictEqual } = require('util');
 const { EXIT, WzError } = require('./envelope.js');
-const { present } = require('./check.js');
+const { interruptible, present } = require('./check.js');
 const objectives = require('./objectives.js');
 const { adopt } = require('./product-plan-adopt.js');
 const approval = require('./product-plan-approval.js');
 const planCheck = require('./product-plan-check.js');
 const { arrange } = require('./product-plan-order.js');
+const drafting = require('./product-plan-draft.js');
+const planPage = require('./product-plan-page.js');
+const looks = require('./product-plan-review.js');
 const { MARK, placesOf, read, writeIndex } = require('./product-plan.js');
 const { status } = require('./product-plan-status.js');
 const profiles = require('./profile.js');
+const terminal = require('./terminal.js');
 
-const WAYS = ['check', 'index', 'order', 'status', 'adopt'], some = (list, most = 12) => `${list.slice(0, most).join(', ')}${list.length > most ? ` and ${list.length - most} more` : ''}`;
+const WAYS = ['check', 'index', 'order', 'status', 'adopt', 'page'], some = (list, most = 12) => `${list.slice(0, most).join(', ')}${list.length > most ? ` and ${list.length - most} more` : ''}`;
 
 // The plan as it lies in the worktree. The place may come from the profile there, because a draft of a plan can bring its place along.
 async function here(at) {
@@ -77,16 +81,42 @@ async function takeOver(at, place) {
   return { data, warnings, text: [`${r.requirements.length} requirements in ${[...new Set([r.places.scope, r.places.specification])].join(' and ')}, with their IDs as they are`, r.branch ? `Proposed on the branch ${r.branch} at ${r.commit.slice(0, 12)}: ${r.files.join(', ')}` : 'Nothing to add', ...(r.missing.length ? [`Still missing: ${r.missing.length}`, ...r.missing.map(m => `  ${m}`)] : ['Nothing is missing'])].join('\n') };
 }
 
+// The draft goes on until it needs the owner: the size, the questions, or the page.
+async function write(at, words, options, cwd) {
+  const { state, commit, draft: d } = await interruptible(signal => drafting.draft(at, words, { answers: options.answers, whole: options.whole, signal, cwd, tell: step => terminal.tell(`Done: ${step}`) }));
+  const unread = d.sources.filter(s => s.unread), data = { state, branch: planPage.DRAFT, commit, size: d.size, why: d.why, steps: d.done, unread, contradictions: d.contradictions, questions: d.questions, assumptions: d.assumptions, open: d.open };
+  const warnings = unread.map(s => ({ code: 'SOURCE_NOT_READ', message: `${s.name} was not read: ${s.unread}`, hint: 'Save it as text or Markdown' }));
+  if (state === 'too-small') return { data, warnings, text: `This is ${d.size === 'package' ? 'one small task' : 'one objective'}, so it needs no plan of a whole product: ${d.why}\n${d.size === 'package' ? 'Write a work package: wz --guide create' : 'Next: wz objective --draft <file with the request>'}\nIf you want a plan all the same: wz plan --draft --whole` };
+  if (state === 'questions') return { data, warnings, text: ['Before the plan is written, these answers change what is built:', ...d.questions.flatMap((q, i) => ['', `${i + 1}. ${q.question}`, `   Why: ${q.why}`, `   Recommended: ${q.recommendation}`]), ...(d.contradictions.length ? ['', 'What does not fit together in your sources:', ...d.contradictions.map(c => `  ${c.what}. Proposed: ${c.proposal}`)] : []), '', 'Write your answers into a file, in your own words, then: wz plan --draft --answers <file>', 'A question without an answer stays open as your decision, with the recommendation. With an empty file all of them do'].join('\n') };
+  if (state === 'accepted') return { data, warnings, text: `You accepted this plan already. It counts as soon as ${planPage.DRAFT} is in ${at.target.branch}` };
+  const page = await planPage.page(at);
+  return { data: { ...data, page: page.data }, warnings, text: page.text };
+}
+
+// A later phase before it starts (R3-49). The same words are tested once. What it finds in a plan with a yes becomes a proposal, so nothing is changed here.
+async function understand(at, given, run) {
+  const phase = /^[1-9]\d*$/.test(given) ? +given : null;
+  if (!phase) throw new WzError(EXIT.wrongUse, 'WRONG_USE', '--understand needs the number of a phase', planCommand.usage);
+  const { commit, branch } = await planPage.which(at), plan = await read(await objectives.atCommit(at.root, commit, commit.slice(0, 12)), at.profile);
+  if (!plan) throw new WzError(EXIT.wrongUse, 'NO_PRODUCT_PLAN', `${branch ?? commit.slice(0, 12)} has no product plan`, 'wz plan --draft <files or folder> begins one');
+  const known = looks.newest(at.profile.project, plan, looks.UNDERSTANDING, phase), record = known ?? await interruptible(signal => looks.understand(at, { commit, plan, phase, signal, ...(run && { run }) })), { findings } = record;
+  return { data: { phase, commit, branch, tested: record.at, again: !known, findings }, warnings: record.since ? [{ code: 'TESTED_BEFORE', message: `The words of phase ${phase} were corrected after this test, and nobody looked again`, hint: null }] : [],
+    text: [`Phase ${phase} at ${commit.slice(0, 12)}: ${findings.length ? `${findings.length} unclear ${findings.length === 1 ? 'place' : 'places'}` : 'no unclear place'}${known ? ` (tested on ${record.at.slice(0, 10)})` : ''}`, ...findings.flatMap(f => [`  ${f.place}: ${f.claim}`, `     It can be read as: ${f.why}`, `     Proposed: ${f.suggestion}`]), ...(findings.length ? ['In a plan with a yes each correction is a change under "Proposed changes", and the owner decides'] : [])].join('\n') };
+}
+
 const planCommand = {
-  usage: 'wz plan --check | --index | --order | --status | --adopt <path>',
-  summary: 'The product plan. --check looks for faults, --index writes the index of requirements, --order sorts the work packages, --status shows what is proven and what can start, --adopt takes over a plan that exists',
-  words: [0, 1],
-  options: Object.fromEntries(WAYS.map(w => [w, { type: 'boolean' }])),
-  async run({ words: [place], options, cwd }) {
-    const at = await present(cwd), chosen = WAYS.filter(w => options[w]);
-    if (chosen.length !== 1 || (chosen[0] === 'adopt') !== (place !== undefined)) throw new WzError(EXIT.wrongUse, 'WRONG_USE', chosen.length === 1 ? (place === undefined ? 'Name the path of the plan' : 'Only --adopt takes a path') : 'Choose one of the options', this.usage);
-    return { check, index, order, status: show, adopt: a => takeOver(a, place) }[chosen[0]](at);
+  usage: 'wz plan --draft [<files or folder>] [--answers <file>] [--whole] | --check | --index | --order | --status | --adopt <path> | --understand <phase> | --page | --decide accept | return | reject [--reason <text>]',
+  summary: 'The product plan. --draft writes it from what you said, step by step on a branch, asks what only you can answer and goes on where it stopped; --check looks for faults, --index writes the index of requirements, --order sorts the work packages, --status shows what is proven and what can start, --adopt takes over a plan that exists, --understand lets two sessions read one phase and names what they understand differently, --page prints the page for the owner, and --decide records what the owner decides about exactly this plan, at a terminal only',
+  words: [0, 200],
+  options: { ...Object.fromEntries(WAYS.map(w => [w, { type: 'boolean' }])), draft: { type: 'boolean' }, answers: { type: 'string' }, whole: { type: 'boolean' }, understand: { type: 'string' }, decide: { type: 'string' }, reason: { type: 'string' } },
+  async run({ words, options, cwd }) {
+    const [place] = words;
+    const at = await present(cwd), chosen = [...WAYS, 'draft', 'understand', 'decide'].filter(w => options[w] !== undefined && options[w] !== false);
+    if (chosen.length !== 1 || (chosen[0] === 'adopt' ? words.length !== 1 : chosen[0] !== 'draft' && words.length)) throw new WzError(EXIT.wrongUse, 'WRONG_USE', chosen.length === 1 ? (chosen[0] === 'adopt' ? 'Name one path, that of the plan' : 'Only --draft and --adopt take a path') : 'Choose one of the options', this.usage);
+    if (options.reason !== undefined && chosen[0] !== 'decide') throw new WzError(EXIT.wrongUse, 'WRONG_USE', '--reason belongs to --decide', this.usage);
+    for (const o of ['answers', 'whole']) if (options[o] !== undefined && chosen[0] !== 'draft') throw new WzError(EXIT.wrongUse, 'WRONG_USE', `--${o} belongs to --draft`, this.usage);
+    return { draft: a => write(a, words, options, cwd), understand: a => understand(a, options.understand), page: planPage.page, decide: a => planPage.answer(a, options), check, index, order, status: show, adopt: a => takeOver(a, place) }[chosen[0]](at);
   },
 };
 
-module.exports = { planCommand };
+module.exports = { planCommand, understand };
