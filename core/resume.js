@@ -269,12 +269,14 @@ function shownState(at, state, name = null) {
 }
 
 const stateCommand = {
-  usage: 'wz state [<package>] [--verify | --answer <key> adopt | set-aside | repair | owner]',
-  summary: 'Shows what is finished, how that is known, and where reports and reality differ. --verify runs the checks of what is out of date again; --answer answers a difference',
+  usage: 'wz state [<package>] [--verify | --answer <key> adopt | set-aside | repair | owner] | --all',
+  summary: 'Shows what is finished, how that is known, and where reports and reality differ. --verify runs the checks of what is out of date again; --answer answers a difference; --all looks over all projects of this device, and changes nothing',
   words: [0, 2],
-  options: { verify: { type: 'boolean' }, answer: { type: 'string' } },
-  async run({ words, options: { verify, answer: key }, cwd }) {
+  options: { verify: { type: 'boolean' }, answer: { type: 'string' }, all: { type: 'boolean' } },
+  async run({ words, options: { verify, answer: key, all }, cwd }) {
     const wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage), given = key === undefined ? null : words.at(-1), rest = key === undefined ? words : words.slice(0, -1);
+    if (all && (verify || key !== undefined || words.length)) throw wrong('--all stands alone');
+    if (all) return require('./overview.js').command(); // Only here: it needs most of wz, and no project in this folder.
     if (key !== undefined && (verify || !ANSWERS.includes(given))) throw wrong(verify ? 'Use --verify or --answer, not both' : `An answer is one of: ${ANSWERS.join(', ')}`);
     if (rest.length > 1) throw wrong('Name one package');
     const name = rest.length ? packageId(rest[0], this.usage) : null, at = await present(cwd);

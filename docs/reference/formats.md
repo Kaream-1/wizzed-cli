@@ -664,7 +664,7 @@ In `.wizzed` in the user profile. It holds no secret. Without the file the name 
 |---|---|
 | `config.schemaVersion` | 1 |
 | `config.device` | Name of this device |
-| `config.projects[].project`, `config.projects[].path` | A project on this device, and its folder |
+| `config.projects[].project`, `config.projects[].path` | A project on this device, and the whole path of its folder. `wz state --all` shows these projects |
 | `config.projects[].secondVendor` | Optional. `true`: a change of this project may go to an agent of another maker for review, and such an agent may judge its [exam](#an-exam-examjson). Without it: no |
 | `config.coordination.repository` | Address of the repository that several devices share. Without it claims hold only on this device. No password in it |
 | `config.budget.weeklySharePercent` | How much of the weekly limit of your plan the sessions of `wz` may use before none starts by itself any more, in percent of the whole limit. There is no default: without it only runs that you start are possible. It does not limit those, but they count for it |

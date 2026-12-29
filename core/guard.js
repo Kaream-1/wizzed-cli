@@ -228,4 +228,7 @@ const guardCommand = {
   },
 };
 
-module.exports = { guard, guardCommand };
+// The last reading that a guard of this agent made, or null. Nobody is asked.
+const lastReading = agent => readJson(placeOf(agent, 'reading.json'))?.reading ?? null;
+
+module.exports = { guard, guardCommand, lastReading };
