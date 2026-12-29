@@ -65,6 +65,7 @@ test('T3-42 what is allowed', async () => {
   const quiet = async (edit, why, change) => assert.deepEqual(await faults(change, edit), [], why);
   await quiet(in_(P(1), 'A note is plain text (section 2).', 'A search ends after 300 ms (proposal).'), 'a number that is marked');
   await quiet(in_(P(1), 'A note is plain text (section 2).', 'All numbers are proposals. A search ends after 300 ms.'), 'a file that marks all its numbers');
+  await quiet(in_(P(1), 'A note is plain text (section 2).', '**1. One file or many**'), 'a numbered heading in bold');
   await quiet(in_(P(1), 'A note is plain text (section 2).', '```\nR9-99, section 77, 300 ms\n```'), 'a block of code');
   await quiet(in_(P(1), 'See the scope.', 'The numbers R1-08 and S1-7 are not used again.'), 'IDs that are named because they ended');
   await quiet(in_(P(1), '(section 2)', '(sections 2 and 3 in Spec 02)'), 'sections of another file, named behind them');
