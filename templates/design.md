@@ -7,6 +7,11 @@
 | A. <the simplest way> | <quality, in the words of the project> | <quality> |
 | B. <a really different way> | <quality> | <quality> |
 
+Topic: <short-name of the subject, for example data-access; the same name in every record about it>
+Status: <proposed, active or replaced>
+Paths: <the files it concerns, for example src/data/**>
+Replaces: <nothing, or the file of the record that no longer holds>
+
 Simplest: A
 Chosen: <A or B>
 Given up: <what the other one would have brought>

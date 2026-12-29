@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "required": ["schemaVersion", "objective", "deviations"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "objective": { "$ref": "#/$defs/name" },
+    "deviations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "package", "from", "what", "why", "effect", "allowedBy", "at"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/name" },
+          "package": { "$ref": "#/$defs/name" },
+          "from": {
+            "type": "object",
+            "required": ["kind", "ref"],
+            "additionalProperties": false,
+            "properties": { "kind": { "enum": ["contract", "decision", "interface", "goal"] }, "ref": { "$ref": "#/$defs/text" } }
+          },
+          "what": { "$ref": "#/$defs/text" },
+          "why": { "$ref": "#/$defs/text" },
+          "effect": { "$ref": "#/$defs/text" },
+          "allowedBy": { "$ref": "#/$defs/text" },
+          "at": { "$ref": "#/$defs/text" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" }
+  }
+}

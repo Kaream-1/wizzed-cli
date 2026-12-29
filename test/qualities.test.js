@@ -65,7 +65,7 @@ test('drafts: a contract for a new component names its qualities, and a record i
   const p = await objectiveProject(t), profile = JSON.parse(p.git('show', 'main:wizzed.json'));
   p.git('checkout', '-q', '-b', 'draft');
   profile.components.push({ ...profile.components[0], id: 'till', path: 'till' });
-  const rest = 'Simplest: A file on the till\nGiven up: one report of all tills\nReversibility: hard\nWay back: read all files once\nExpected: no sale is missing, seen in check:unit\nLook again: with the second shop\nKept by: check:unit\nBrings: nothing\n';
+  const rest = 'Topic: sales\nPaths: till/**\nSimplest: A file on the till\nGiven up: one report of all tills\nReversibility: hard\nWay back: read all files once\nExpected: no sale is missing, seen in check:unit\nLook again: with the second shop\nKept by: check:unit\nBrings: nothing\n';
   const draft = (qualities, record = RECORD) => p.write({ 'wizzed.json': json(profile), 'docs/decisions/store.md': record + rest,
     [CONTRACT]: json(contract(c => { c.approved = false; c.mandate.paths.push('till/**'); if (qualities) c.qualities = qualities; })) });
   const codes = r => [r.errors.map(e => e.code), r.warnings.map(w => w.code).filter(c => /QUALIT/.test(c))], bad = RECORD.replace('Chosen: A file on the till', 'Chosen: Only on the server');

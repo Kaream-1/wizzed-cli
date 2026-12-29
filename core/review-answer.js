@@ -15,12 +15,15 @@ const FORM = {
     asOrdered: text, wellBuilt: text, notChecked: { type: 'array', items: text },
     findings: list(['severity', 'claim'], { severity: SEVERITY, claim: text }),
     acceptance: list(['id', 'visible', 'met', 'why'], { id: text, visible: { type: 'boolean' }, met: { enum: ['yes', 'no', 'unproven'] }, why: text, pictures: { type: 'array', items: text } }),
+    beyondScope: list(['what'], { what: text }), deviations: list(['kind', 'what'], { kind: { enum: ['contract', 'decision', 'interface', 'goal'] }, what: text }),
   },
 };
 const EXAMPLE = {
   asOrdered: 'one or two sentences: does the change do what the package asks?', wellBuilt: 'one or two sentences: is it well built?',
   findings: [{ severity: 'critical | major | minor', path: 'src/file', line: 12, claim: 'what is wrong', why: 'the reason, so that somebody else can check it', suggestion: 'what to do' }],
   acceptance: [{ id: 'the id of the criterion', visible: true, met: 'yes | no | unproven', why: 'what shows it', pictures: ['the name of a picture that shows it'] }],
+  beyondScope: [{ what: 'what the change does that its package did not ask for and does not need; a refactoring that the package needs is none. Often empty', path: 'src/file' }],
+  deviations: [{ kind: 'contract | decision | interface | goal', ref: 'the acceptance item, the topic of the decision or the name of the interface contract that the change leaves', what: 'what is different. Often empty' }],
   notChecked: ['what you did not look at, and why'],
 };
 
@@ -74,7 +77,13 @@ function evidenceFor(criterion, { visible, pictures = [] }, { profile, passed })
 
 const counts = f => ['confirmed', 'hypothesis'].includes(f.status) && f.severity !== 'minor';
 
-// The parts of the record that follow from the answer: { verdict, findings, acceptance, answers, notChecked }
+// What the change does beyond its package, and what it leaves (R4-39, R4-40). Neither changes the verdict: core/objective-branch.js asks for a record.
+function beside({ beyondScope = [], deviations = [] }) {
+  const beyond = beyondScope.map(b => ({ what: b.what, path: isText(b.path) ? b.path : null })), left = deviations.filter(d => d.kind === 'goal' || isText(d.ref)).map(d => ({ kind: d.kind, ref: isText(d.ref) ? d.ref : d.kind, what: d.what }));
+  return { ...(beyond.length && { beyondScope: beyond }), ...(left.length && { deviations: left }) };
+}
+
+// The parts of the record that follow from the answer: { verdict, findings, acceptance, answers, notChecked }, and what stands beside them
 function judge({ value, homeless }, { criteria, profile, passed, unseen }) {
   const acceptance = criteria.map(c => {
     const said = value.acceptance.find(a => a.id === c.id), journey = profile.checks.some(k => `check:${k.id}` === c.proof && k.stage === 'journey');
@@ -84,7 +93,7 @@ function judge({ value, homeless }, { criteria, profile, passed, unseen }) {
   return {
     verdict: value.findings.some(counts) || acceptance.some(a => a.met === 'no') ? 'fail' : 'pass', findings: value.findings, acceptance,
     answers: { asOrdered: value.asOrdered, wellBuilt: value.wellBuilt },
-    notChecked: [...unseen, ...homeless.map(h => `A finding (${h.severity}) does not count, because ${h.why}: ${h.claim}`), ...value.notChecked],
+    notChecked: [...unseen, ...homeless.map(h => `A finding (${h.severity}) does not count, because ${h.why}: ${h.claim}`), ...value.notChecked], ...beside(value),
   };
 }
 

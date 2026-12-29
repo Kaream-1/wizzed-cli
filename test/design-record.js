@@ -7,6 +7,11 @@ const RECORD = `# How pictures of the guests are stored
 | A folder on the server | Simple to change | – |
 | A store of its own | Pictures survive a broken server | Simple to change |
 
+Topic: pictures
+Status: active
+Paths: src/pictures/**
+Replaces: nothing
+
 Simplest: A folder on the server
 Chosen: A folder on the server
 Given up: pictures that are there while the server is not

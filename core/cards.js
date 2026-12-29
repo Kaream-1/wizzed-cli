@@ -27,7 +27,7 @@ function unfit({ reason, fact }, contract = null) {
   return null;
 }
 // What each option means for the decision record. "words": the owner has to say something, because the next session needs it.
-const MEANS = { allow: { decision: 'accept' }, 'go-on': { decision: 'accept', words: true }, 'once-more': { decision: 'accept' }, 'another-way': { decision: 'return', words: true }, answer: { decision: 'accept', words: true }, stop: { decision: 'reject' } };
+const MEANS = { allow: { decision: 'accept' }, 'go-on': { decision: 'accept', words: true }, 'once-more': { decision: 'accept' }, 'another-way': { decision: 'return', words: true }, answer: { decision: 'accept', words: true }, first: { decision: 'accept' }, second: { decision: 'accept' }, stop: { decision: 'reject' } };
 const STOP = { id: 'stop', text: 'Leave it', effect: 'Nothing is widened. This work stays where it is, and what needs it waits' };
 const OPTIONS = {
   plan: [{ id: 'allow', text: 'Allow exactly this', effect: 'The plan changes as shown. The mandate is widened once, for these packages as they stand here' }, { id: 'another-way', text: 'Look for another way', effect: 'A session plans again with your words' }, STOP],
@@ -37,6 +37,9 @@ const OPTIONS = {
   assumption: [{ id: 'answer', text: 'This is the answer', effect: 'Your words take the place of what stands there for now, and the work that waits goes on' }, STOP],
   replans: [{ id: 'once-more', text: 'Plan once more', effect: 'One more session may correct the plan. Your words go with it' }, STOP],
   share: [{ id: 'once-more', text: 'Go on for seven days', effect: 'In the next seven days the objective may use as much again as its mandate allows' }, STOP],
+  decisions: [{ id: 'first', text: 'The first one holds', effect: 'The other one counts as replaced, and the work on these files goes on' }, { id: 'second', text: 'The second one holds', effect: 'The other one counts as replaced, and the work on these files goes on' }, { id: 'stop', text: 'Leave it', effect: 'Both stay as they are, and work on these files waits' }],
+  deviation: [{ id: 'allow', text: 'Allow exactly this', effect: 'It is recorded with your yes, and the package is merged. No other package may do the same' }, { id: 'another-way', text: 'Look for another way', effect: 'The next session takes it back and gets your words' }, STOP],
+  growth: [{ id: 'allow', text: 'It is right', effect: 'The work goes on. You are asked again only if something more is added' }, { id: 'stop', text: 'Stop here', effect: 'What has begun is finished, and nothing new of this objective begins' }],
 };
 
 const folder = () => home('state', 'cards'), fileOf = id => path.join(folder(), `${id}.json`);
