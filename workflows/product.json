@@ -1,0 +1,13 @@
+{ "schemaVersion": 1, "id": "product", "trigger": { "type": "product" },
+  "steps": [
+    { "id": "sources", "kind": "session", "session": "plan", "skill": "spec", "task": "product-sources" },
+    { "id": "outline", "kind": "session", "session": "plan", "skill": "spec", "task": "product-outline" },
+    { "id": "questions", "kind": "decide", "question": "product-questions" },
+    { "id": "architecture", "kind": "session", "session": "plan", "skill": "design", "task": "product-architecture" },
+    { "id": "phases", "kind": "session", "session": "plan", "skill": "spec", "task": "product-phases" },
+    { "id": "check", "kind": "session", "session": "plan", "skill": "spec", "task": "product-repair" },
+    { "id": "review", "kind": "session", "session": "review", "skill": "review", "task": "product-plan" },
+    { "id": "understand", "kind": "session", "session": "review", "skill": "review", "task": "understand" },
+    { "id": "yours", "kind": "decide", "question": "product-plan" },
+    { "id": "work", "kind": "each", "of": "phases", "run": "feature" } ],
+  "onFailure": "classes" }

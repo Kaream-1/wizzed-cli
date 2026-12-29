@@ -87,7 +87,7 @@ function commissionOf([text, ...before], given, { profile, files, day }) {
 // Whether the owner accepted the product plan personally, for a commission that wants that first: a list of sentences, empty if so.
 async function planFirst(root, profile, view) {
   const plans = require('./product-plan-approval.js'), plan = await require('./product-plan.js').read(view, profile); // Here, because both ask this file for the decisions.
-  return plan ? plans.open(plan, await plans.answers(root, profile)) : ['there is no product plan yet'];
+  return plan ? plans.open(plan, (await plans.answers(root, profile)).filter(a => !a.allowedBy)) : ['there is no product plan yet'];
 }
 
 // Everything that waits for a yes or has one. A package counts as approved

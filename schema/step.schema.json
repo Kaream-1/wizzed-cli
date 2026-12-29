@@ -4,14 +4,14 @@
   "additionalProperties": false,
   "properties": {
     "schemaVersion": { "const": 1 },
-    "kind": { "enum": ["contract", "milestone"] },
+    "kind": { "enum": ["contract", "plan", "milestone"] },
     "project": { "$ref": "#/$defs/name" },
     "allowedBy": { "$ref": "#/$defs/name" },
     "signature": { "$ref": "#/$defs/commit" },
     "commit": { "$ref": "#/$defs/commit" },
     "class": { "enum": ["ordinary", "careful", "protected"] },
     "at": { "type": "string", "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]T[0-9:.]+Z$" },
-    "details": { "type": "object", "required": ["objective"], "additionalProperties": true, "properties": { "objective": { "$ref": "#/$defs/name" } } }
+    "details": { "type": "object", "additionalProperties": true, "properties": { "objective": { "$ref": "#/$defs/name" } } }
   },
   "$defs": {
     "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },

@@ -11,7 +11,10 @@ const { sha256, unchanged } = require('./records.js');
 const schemaCheck = require('./schema-check.js');
 
 const place = project => home('records', 'steps', project);
-const parse = (text, label) => schemaCheck.parse('step', text, label, s => Number.isNaN(Date.parse(s.at)) ? [{ path: 'at', message: `"${s.at}" is not a time` }] : []);
+const parse = (text, label) => schemaCheck.parse('step', text, label, s => [
+  ...(Number.isNaN(Date.parse(s.at)) ? [{ path: 'at', message: `"${s.at}" is not a time` }] : []),
+  ...(s.kind !== 'plan' && s.details.objective === undefined ? [{ path: 'details.objective', message: 'is missing: a step about a contract or a milestone names its objective' }] : []),
+]);
 
 // A session knows these variables from the wz that started it. Only that wz itself may go on here.
 function controllerOnly(what, hint = null) {
@@ -27,10 +30,13 @@ async function all(project) {
   return (await readFiles(files)).map((data, i) => parse(unchanged(files[i], data.toString('utf8')), files[i])).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
-// `step`: { kind, project, allowedBy, signature, commit, details }, and the class of a milestone.
+// `step`: { kind, project, allowedBy, signature, commit, details }, and the class of a milestone. The kind is "contract", "plan" or "milestone".
 function write(step) {
   controllerOnly('record a step under a commission');
-  const at = new Date().toISOString(), record = { schemaVersion: 1, ...step, at }, text = JSON.stringify(record);
+  // The order of the steps decides which contract gives way, so no two of them have the same time.
+  let last = 0;
+  try { last = Math.max(0, ...fs.readdirSync(place(step.project)).map(n => Date.parse(n.slice(0, 24).replace(/T(\d\d)-(\d\d)-/, 'T$1:$2:')) || 0)); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  const at = new Date(Math.max(Date.now(), last + 1)).toISOString(), record = { schemaVersion: 1, ...step, at }, text = JSON.stringify(record);
   const file = path.join(place(step.project), `${at.replaceAll(':', '-')}-${step.kind}-${step.commit.slice(0, 12)}-${randomBytes(4).toString('hex')}-${sha256(text).slice(0, 16)}.json`);
   parse(text, 'step');
   createFile(file, text);

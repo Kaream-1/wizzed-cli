@@ -37,6 +37,12 @@ for (const [name, change, expected] of [
   ['a package that waits, which the decision does not name', m => { m.decisions[0][3] = 'R2-02'; }, ['WP2.02 waits for O1, but the decision does not name WP2.02']],
 ]) test(`T3-51 ${name}`, async () => assert.deepEqual(bare((await build(change)).plan), expected));
 
+test('T3-51 one sentence can name several decisions, each with a word about it', async () => {
+  const two = said => build(m => { m.decisions.push(['O2', 'Which price?', 'None', 'R2-02']); m.phases[2].requirements[1][2] = said; });
+  for (const said of ['It waits for O1 (who may) and O2 (the price)', 'It waits for O1, O2', 'It waits for the decisions O1 and O2']) assert.deepEqual(bare((await two(said)).plan), [], said);
+  assert.deepEqual(bare((await two('It waits for O1 (not for O2)')).plan), ['O2 names R2-02, but the row of R2-02 does not say that it waits for O2']);
+});
+
 test('T3-51 one that says it only in words gets a warning', async () => {
   const { plan } = await build(m => m.decisions.push(['O2', 'What colour?', 'Any', 'The first window']));
   assert.deepEqual([check(plan).errors, check(plan).warnings.map(w => w.code)], [[], ['DECISION_VAGUE']]);

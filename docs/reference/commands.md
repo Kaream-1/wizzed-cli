@@ -82,6 +82,13 @@
 | `wz plan --order` | Works out the earliest step of each work package and sorts the rows. A plan that is still new also gets its package IDs in this order |
 | `wz plan --status` | For each phase what is proven, in work, open and without an objective; the open decisions, first the one that most requirements wait for; which packages can start now, and what the others wait for. Reads the target branch. Changes nothing |
 | `wz plan --adopt` | Takes the path of a plan that exists already. Names what is missing and proposes the additions on the branch `wz/plan-adopt`. No file of the worktree changes |
+| `wz plan --draft` | Takes files and folders with what the owner said, and writes the plan of the whole product on the branch `wz/plan-draft`: one session and one commit for each step. Stops for the owner's answers and at the page. Without names it goes on where it stopped. After `--decide return` it works the owner's words in |
+| `wz plan --answers <file>` | With `--draft`: the owner's answers to the questions. An empty file leaves all of them open as the owner's decisions |
+| `wz plan --whole` | With `--draft`: a plan of the whole product, although the wish is smaller |
+| `wz plan --understand <phase>` | Two sessions read this phase and nothing else, and a third one compares what they would build. Names each place that they understand differently. Changes nothing in the plan; the same words are tested only once |
+| `wz plan --page` | The page for the owner: the draft that waits, otherwise the plan of the present commit. Changes nothing |
+| `wz plan --decide accept`, `return` or `reject` | Records what the owner decides about exactly this commit. Only at a terminal. A plan with a fault cannot be accepted |
+| `wz plan --reason` | With `--decide`: the reason. `return` and `reject` always need it, `accept` if findings remain or nobody else looked at the plan |
 | `wz plan` | Needs exactly one of these options |
 | `wz release` | Needs `--exam`. More of it comes later |
 | `wz release --exam` | Shows the exams of this project, or the one that you name: each line with its mark, its value and where that comes from. Before the delivery it says neither what the hidden tests are about nor that trouble is planted. Changes nothing. [How to](../use.md#hold-an-exam-about-a-whole-product) |

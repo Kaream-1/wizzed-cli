@@ -15,6 +15,7 @@ const objectives = require('./objectives.js');
 const { oneLine } = require('./packet.js');
 const { commitOn } = require('./product-plan-adopt.js');
 const productPlan = require('./product-plan.js');
+const planPage = require('./product-plan-page.js');
 const { linked } = require('./product-plan-status.js');
 const { short } = require('./state.js');
 const steps = require('./steps.js');
@@ -51,9 +52,9 @@ function pageOf(c, { gaps, why, signature, branch, commit }) {
     ...list('6  What wz may do alone', [`Work of the class ${a.maxClass ?? 'missing'} at most; protected parts with invented data: ${yes(a.protectedWithInventedData)}`, ...(a.paths ? [`Only in ${a.paths.join(', ')}`] : ['In all components of the profile']), `Merge into ${branch}: ${yes(a.merge)}; first release: ${yes(a.firstRelease)}. Not part of this version yet: a person does both`, `You want to see the product plan first: ${yes(c.showPlanFirst)}`]),
     ...list('7  Accounts', (c.accounts ?? []).map(x => `${x.for}: ${x.notNeeded ? `not needed, ${oneLine(x.notNeeded, 400)}` : `${x.name ?? 'missing'}; key in: ${x.keyIn ?? 'missing'}`}`)), ...list('8  Who judges', (c.judges ?? []).map(j => `${j.for}: ${j.who ?? 'missing'}`)),
     ...list('9  How to reach you', [`Messages: ${c.reach?.messages ?? 'missing'}`, `Answers: ${c.reach?.answersOn ?? 'missing'}`]),
-    ...list('10 What stays yours, also with this yes', [...ALWAYS, 'The product plan: this version cannot accept it under a commission yet, so it waits for you']),
+    ...list('10 What stays yours, also with this yes', [...ALWAYS, ...(c.showPlanFirst ? ['The product plan: you want to see it first'] : [])]),
     ...list(`11 Missing: ${gaps.length}`, gaps.length ? gaps.map(g => `${g.part}: ${g.message}`) : ['Nothing. The kit is complete']),
-    ...list('12 Sign it?', [why.length ? `It does not count now: ${why.join('; ')}` : `It counts, with your yes to ${short(signature)}`, 'Your yes is the yes to each contract that wz makes from it and to each finished milestone without a grave warning. You can end or lower it at any time, from the next step on',
+    ...list('12 Sign it?', [why.length ? `It does not count now: ${why.join('; ')}` : `It counts, with your yes to ${short(signature)}`, 'Your yes is the yes to the product plan if its two looks find nothing, to each contract that wz makes from it, and to each finished milestone without a grave warning. You can end or lower it at any time, from the next step on',
       ...(gaps.length ? ['Advice: first answer what is missing'] : why.length ? ['Advice: accept it if every line above is what you want'] : []), 'Answer: wz commission --decide accept, or return or reject with --reason "<reason>: <your words>"']),
   ].join('\n');
 }
@@ -80,13 +81,13 @@ async function status(at) {
   const mine = known.objectives.filter(o => o.contract?.commission !== undefined), done = (await steps.all(at.profile.project)).filter(s => s.allowedBy === com.value.id), gaps = kitOf(at, com.value, known.view.files), day = s => s.at.slice(0, 10);
   const contracts = mine.map(o => ({ objective: o.id, title: o.contract.title, counts: o.approved, why: o.why, allowedBy: o.allowedBy, budget: o.contract.mandate.budget })), round = n => Math.round(n * 10) / 10;
   return {
-    data: { commission: com.value.id, counts: !com.why.length, why: com.why, signature: com.signature, missing: gaps, until: com.value.until ?? null, budget: com.value.budget ?? null, given: com.used, left: com.left, usedThisWeek: round(used), planFirst: com.planFirst, contracts, steps: done.map(({ details, ...s }) => ({ kind: s.kind, objective: details.objective, milestone: details.milestone ?? null, commit: s.commit, at: s.at })) },
+    data: { commission: com.value.id, counts: !com.why.length, why: com.why, signature: com.signature, missing: gaps, until: com.value.until ?? null, budget: com.value.budget ?? null, given: com.used, left: com.left, usedThisWeek: round(used), planFirst: com.planFirst, contracts, steps: done.map(({ details, ...s }) => ({ kind: s.kind, objective: details.objective ?? null, milestone: details.milestone ?? null, commit: s.commit, at: s.at })) },
     warnings: known.faults,
     text: [
       `Commission ${com.value.id}: ${com.why.length ? `does not count: ${com.why.join('; ')}` : `counts until ${com.value.until}, with the yes to ${short(com.signature)}`}`, ...gaps.map(g => `  missing: ${g.part}: ${g.message}`),
       ...(com.used ? [`Given to contracts: ${com.used.week} of ${com.value.budget.weeklySharePercent} % of the weekly limit, ${com.used.usd} of ${com.value.budget.usd} USD. Used in seven days: ${round(used)} %`] : []), ...(com.planFirst.length ? [`The product plan is wanted first: ${com.planFirst.join('; ')}`] : []),
       `Contracts: ${contracts.length}`, ...contracts.map(o => `  ${o.objective}: ${oneLine(o.title, 200)}; ${o.counts ? 'counts' : `does not count: ${o.why.join('; ')}`}`),
-      `Steps that wz took: ${done.length}`, ...done.map(s => `  ${day(s)} ${s.kind} ${s.details.objective}${s.details.milestone ? ` ${s.details.milestone}` : ''} at ${short(s.commit)}`),
+      `Steps that wz took: ${done.length}`, ...done.map(s => `  ${day(s)} ${s.kind}${s.details.objective ? ` ${s.details.objective}` : ''}${s.details.milestone ? ` ${s.details.milestone}` : ''} at ${short(s.commit)}`),
     ].join('\n'),
   };
 }
@@ -135,6 +136,20 @@ async function acceptMilestone(at, id) {
   return { taken: true, milestone: p.milestone, commission: com.value.id, branch: p.branch, why: null, unseen };
 }
 
+// The yes to the product plan that waits, by the same rule: { taken, why }. `why` is null if there is no commission.
+async function acceptPlan(at) {
+  steps.controllerOnly('accept a product plan');
+  const { commission: com } = await approvals(at), no = why => ({ taken: false, why });
+  if (!com?.value) return no(null);
+  if (com.why.length) return no(`the commission does not count: ${com.why.join('; ')}`);
+  if (com.value.showPlanFirst) return no('the commission says that you want to see it first');
+  const p = await planPage.collect(at), { decision, text } = planPage.advice(p);
+  if (p.decided) return no('it has an answer already');
+  if (decision !== 'accept') return no(text);
+  steps.write({ kind: 'plan', project: p.project, allowedBy: com.value.id, signature: com.signature, commit: p.commit, details: { plan: p.plan, branch: p.branch, target: p.target.commit, warnings: p.warnings.length, openDecisions: p.decisions.map(d => d.id), page: planPage.textOf(p) } });
+  return { taken: true, why: null, commission: com.value.id, commit: p.commit, branch: p.branch };
+}
+
 const MODES = ['check', 'page', 'status', 'decide', 'contract'];
 const commissionCommand = {
   usage: 'wz commission --check | --page | --status | --decide accept | return | reject [--reason <text>] | --contract <draft>',
@@ -150,4 +165,4 @@ const commissionCommand = {
   },
 };
 
-module.exports = { commissionCommand, acceptMilestone, usedBy };
+module.exports = { commissionCommand, acceptMilestone, acceptPlan, usedBy };

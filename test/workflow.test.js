@@ -9,7 +9,7 @@ const refused = (steps, more) => { try { parse(file(steps, more), 'x', 'x'); } c
 
 test('workflow: every file of this release is valid, and what it repeats exists', () => {
   const all = list();
-  assert.deepEqual(all, ['feature', 'package', 'repair']);
+  assert.deepEqual(all, ['feature', 'package', 'product', 'repair']);
   for (const w of all.map(load)) for (const s of w.steps) if (s.kind === 'each') assert.ok(all.includes(s.run), s.run);
 });
 

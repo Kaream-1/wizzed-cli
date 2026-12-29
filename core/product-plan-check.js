@@ -32,8 +32,9 @@ function waitingFor(plan, arranged = order.arrange(stepped(plan))) {
   }).sort((a, b) => b.requirements.length - a.requirements.length);
 }
 const stepped = plan => plan.packages.filter(p => p.phase !== null && p.stepped);
-// "waits for O3" in the row of a requirement.
-const decisionsIn = (plan, r) => [...`${r.text} ${r.source ?? ''} ${r.test}`.matchAll(/\bwaits? for (?:the decision )?([A-Z]{1,3}\d+)\b/gi)].map(m => m[1]);
+// "waits for O3" in the row of a requirement, also "waits for O3 (the price) and O4".
+const ONE = String.raw`[A-Z]{1,3}\d+\b(?![-.]\d)(?: \([^()]*\))?`, WAITS = new RegExp(String.raw`\bwaits? for (?:the decisions? )?(${ONE}(?:(?:,| and|, and) ${ONE})*)`, 'gi');
+const decisionsIn = (plan, r) => [...`${r.text} ${r.source ?? ''} ${r.test}`.matchAll(WAITS)].flatMap(m => m[1].replace(/\([^()]*\)/g, '').match(/[A-Z]{1,3}\d+/gi));
 
 function tableFaults(plan, fault) {
   const { requirements, items, packages, decisions } = plan;
@@ -139,7 +140,7 @@ function nameFaults(plan, fault) {
 // The first number of a line that has no source there and is not marked as a proposal or open (R3-10), or null. Names, dates and links do not count.
 function unsourced(line) {
   if (/https?:|\b(?:sources?|propos(?:al|ed)|open|stated|agreed|implied|measured)\b/i.test(line)) return null;
-  const text = line.replace(/`[^`]*`/g, ' ').replace(/\]\([^)]*\)/g, ']').replace(/^\s*\d+[.)] /, '').replace(/\b[A-Z][A-Z\d]*[-.]?\d+\b/g, ' ').replace(/\b(?:phases|sections|steps|versions) \d+(?:\.\d+)*(?:(?:,| and|, and| to) \d+(?:\.\d+)*)*/gi, ' ').replace(/\b(?:phases?|sections?|steps?|versions?|spec|scope) \d+(?:\.\d+)*(?: to \d+)?/gi, ' ').replace(/\b\d{1,2} [A-Z][a-z]+ 20\d\d\b|\b20\d\d-\d\d-\d\d\b/g, ' ');
+  const text = line.replace(/`[^`]*`/g, ' ').replace(/\]\([^)]*\)/g, ']').replace(/^\s*(?:\*\*|__)?\d+[.)] /, '').replace(/\b[A-Z][A-Z\d]*[-.]?\d+\b/g, ' ').replace(/\b(?:phases|sections|steps|versions) \d+(?:\.\d+)*(?:(?:,| and|, and| to) \d+(?:\.\d+)*)*/gi, ' ').replace(/\b(?:phases?|sections?|steps?|versions?|spec|scope) \d+(?:\.\d+)*(?: to \d+)?/gi, ' ').replace(/\b\d{1,2} [A-Z][a-z]+ 20\d\d\b|\b20\d\d-\d\d-\d\d\b/g, ' ');
   return /(?<![\w.])\d+(?:[.,]\d+)*/.exec(text)?.[0] ?? null;
 }
 // A file can say it for all its numbers at once. A row of a requirement has its label, and in the table of packages the numbers are steps.

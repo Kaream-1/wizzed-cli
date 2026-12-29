@@ -9,7 +9,7 @@
       "type": "object",
       "required": ["type"],
       "additionalProperties": false,
-      "properties": { "type": { "enum": ["controller", "objective", "failure"] } }
+      "properties": { "type": { "enum": ["controller", "objective", "failure", "product"] } }
     },
     "steps": {
       "type": "array",
@@ -26,7 +26,7 @@
           "skill": { "$ref": "#/$defs/stepId" },
           "task": { "$ref": "#/$defs/stepId" },
           "stage": { "enum": ["fast", "all", "journey"] },
-          "question": { "enum": ["contract-and-plan", "milestone"] },
+          "question": { "enum": ["contract-and-plan", "milestone", "product-questions", "product-plan"] },
           "of": { "enum": ["packages", "phases"] },
           "run": { "$ref": "#/$defs/stepId" },
           "then": { "enum": ["integrate"] }
