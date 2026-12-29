@@ -425,6 +425,7 @@ In `records/product-plans/<project>/`, one file for each look, written only by `
 | `plan-review.unread` | Sources that nobody read to their end |
 | `plan-review.notChecked` | What the session could not judge, and why |
 | `plan-review.reviewed` | Optional, of an understanding test: whether a review was there to compare with |
+| `plan-review.setAside[].place`, `plan-review.setAside[].what`, `plan-review.setAside[].why` | Optional, of an understanding test: `plan-review.setAside` lists the choices and questions that the comparing session did not count, each with its reason |
 | `plan-review.since.commit`, `plan-review.since.plan` | Optional: the findings were worked in after the look, and these are the commit and the checksum that were really looked at |
 | `plan-review.since.changed` | The requirements and limits of phases that changed since then |
 | `plan-review.findings[].id` | Its number in this record. `plan-review.findings` lists what is still open |

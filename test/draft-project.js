@@ -25,7 +25,7 @@ function sessions(say = {}) {
     if (/^repair/.test(name)) { const list = asked.task.split('# What has to be looked at')[1].split('\nThe sources of the owner')[0]; return { answers: [...list.matchAll(/^(\d+)\. /gm)].map(m => ({ id: +m[1], done: 'repaired', why: 'Done' })) }; }
     if (name === 'review') return { read: everyFile(path.join(asked.cwd, 'sources')), findings: [], notChecked: [] };
     if (name === 'understand') return { builds: [...new Set(/^Requirements: (.*)$/m.exec(asked.task)[1].split(', '))].map(r => ({ requirement: r, what: 'What it says' })), choices: [], questions: [] };
-    if (name === 'compare') return { unclear: [] };
+    if (name === 'compare') return { unclear: [], setAside: [] };
     throw new Error(`no answer for ${name} ${points}`);
   };
   const run = async asked => {

@@ -22,6 +22,7 @@
     "unread": { "type": "array", "items": { "$ref": "#/$defs/text" } },
     "notChecked": { "type": "array", "items": { "$ref": "#/$defs/text" } },
     "reviewed": { "type": "boolean" },
+    "setAside": { "type": "array", "items": { "type": "object", "required": ["place", "what", "why"], "additionalProperties": false, "properties": { "place": { "$ref": "#/$defs/text" }, "what": { "$ref": "#/$defs/text" }, "why": { "$ref": "#/$defs/text" } } } },
     "since": {
       "type": "object", "required": ["commit", "plan", "changed"], "additionalProperties": false,
       "properties": { "commit": { "$ref": "#/$defs/text" }, "plan": { "$ref": "#/$defs/text" }, "changed": { "type": "array", "items": { "$ref": "#/$defs/text" } } }

@@ -23,15 +23,15 @@ const text = { type: 'string', pattern: '\\S' }, flag = { type: 'boolean' }, lis
 const FORMS = {
   review: { type: 'object', required: ['read', 'findings', 'notChecked'], properties: { read: { type: 'array', items: text }, notChecked: { type: 'array', items: text }, findings: list(['kind', 'file', 'line', 'source', 'claim', 'why', 'suggestion'], { kind: { enum: KINDS }, file: text, line: { type: 'integer', minimum: 1 }, source: { type: ['string', 'null'] }, claim: text, why: text, suggestion: text }) } },
   understand: { type: 'object', required: ['builds', 'choices', 'questions'], properties: { builds: list(['requirement', 'what'], { requirement: text, what: text }), choices: list(['place', 'choice', 'takes', 'changesOutcome'], { place: text, choice: text, takes: text, changesOutcome: flag }), questions: list(['place', 'question', 'changesOutcome'], { place: text, question: text, changesOutcome: flag }) } },
-  compare: { type: 'object', required: ['unclear'], properties: { unclear: list(['place', 'what', 'readings', 'points', 'review', 'suggestion'], { place: text, what: text, readings: { type: 'array', items: text }, points: { type: 'array', items: { type: 'integer' } }, review: { type: ['integer', 'null'] }, suggestion: text }) } },
+  compare: { type: 'object', required: ['unclear', 'setAside'], properties: { setAside: list(['point', 'why'], { point: { type: 'integer' }, why: text }), unclear: list(['place', 'what', 'readings', 'points', 'review', 'suggestion'], { place: text, what: text, readings: { type: 'array', items: text }, points: { type: 'array', items: { type: 'integer' } }, review: { type: ['integer', 'null'] }, suggestion: text }) } },
 };
 const EXAMPLES = {
   review: { read: ['the name of each source that you read to its end'], findings: [{ kind: KINDS.join(' | '), file: 'plan/…', line: 12, source: 'the name of the source, or null', claim: 'what is wrong', why: 'what shows it', suggestion: 'the smallest repair' }], notChecked: ['what you could not judge, and why'] },
   understand: { builds: [{ requirement: 'its ID', what: 'what you would build' }], choices: [{ place: 'ID or heading', choice: 'what the text leaves to you', takes: 'what you would take', changesOutcome: true }], questions: [{ place: 'ID or heading', question: 'what you would ask', changesOutcome: true }] },
-  compare: { unclear: [{ place: 'ID or heading', what: 'what is unclear', readings: ['one way to understand it', 'the other way'], points: [1], review: null, suggestion: 'a sentence that would make it clear' }] },
+  compare: { unclear: [{ place: 'ID or heading', what: 'what is unclear', readings: ['one way to understand it', 'the other way'], points: [1], review: null, suggestion: 'a sentence that would make it clear' }], setAside: [{ point: 2, why: 'why nobody would notice it, or where the text answers it' }] },
 };
 
-const instructions = name => fs.readFileSync(path.join(__dirname, '..', 'skills', 'review', `${name}.md`), 'utf8').trim();
+const instructions = name => fs.readFileSync(path.join(__dirname, '..', 'skills', `plan-${name}.md`), 'utf8').trim();
 // The words of a plan without its index: what a look at it belongs to.
 const sumOf = plan => sha256(JSON.stringify([...new Set(plan.parts.map(p => p.file))].sort().map(f => [f, plan.texts.get(f).replace(/\r\n/g, '\n')])));
 const linesOf = t => t.split(/\r?\n/).length;
@@ -86,7 +86,7 @@ async function review(at, { commit, plan, sources, author = null, signal, run = 
   try {
     lay(place.root, [...files.map(f => [`plan/${f}`, plan.texts.get(f)]), ...readable.map(s => [`sources/${s.name}`, s.text])]);
     const choice = await reviewer({ project: at.profile.project, level: LEVEL, author, cwd: at.root }), names = readable.map(s => s.name), clean = f => f.replaceAll('\\', '/').replace(/^(?:\.\/)?plan\//, '');
-    const { value, by } = await ask(at, { step: 'review', name: 'review', how: 'product-plan', choice, cwd: place.root, signal, commit, run,
+    const { value, by } = await ask(at, { step: 'review', name: 'review', how: 'review', choice, cwd: place.root, signal, commit, run,
       task: `\n# What lies here\n\nSources:\n${names.map(n => `- ${n}\n`).join('')}\nPlan:\n${files.map(f => `- plan/${f}\n`).join('')}`,
       faults: v => [
         ...names.filter(n => !v.read.includes(n) && !v.notChecked.some(x => x.includes(n))).map(n => `the source ${n} stands neither under "read" nor under "notChecked"`),
@@ -126,9 +126,12 @@ async function understand(at, { commit, plan, phase, author = null, signal, run 
     const choice = await reviewer({ project: at.profile.project, level: LEVEL, author, cwd: at.root });
     const { value, by } = await ask(at, { step: 'review', name: 'compare', how: 'compare', choice, cwd: place.root, signal, commit, run,
       task: `\n# What each would build\n${JSON.stringify(builds, null, 1)}\n\n# Choices and questions that change the outcome\n${JSON.stringify(points, null, 1)}\n\n# Findings of the earlier review\n${JSON.stringify(found.map(({ id, claim }) => ({ id, claim })), null, 1)}\n`,
-      faults: v => [...points.filter(p => v.unclear.filter(u => u.points.includes(p.id)).length !== 1).map(p => `the point ${p.id} needs exactly one unclear place`),
+      faults: v => [...points.filter(p => v.unclear.filter(u => u.points.includes(p.id)).length + v.setAside.filter(s => s.point === p.id).length !== 1).map(p => `the point ${p.id} needs exactly one unclear place, or a reason under "setAside"`),
+        ...v.setAside.filter(s => !points.some(p => p.id === s.point)).map(s => `there is no point ${s.point}`),
         ...v.unclear.flatMap(u => [...u.points.filter(n => !points.some(p => p.id === n)).map(n => `there is no point ${n}`), ...(u.review !== null && !found.some(f => f.id === u.review) ? [`the review has no finding ${u.review}`] : [])])] });
-    return store(at, plan, { kind: UNDERSTANDING, commit, phase, by: [...readings.map(r => r.by), by], unread: [], notChecked: [], reviewed: found.length > 0 || newest(at.profile.project, plan, REVIEW) !== null,
+    // What was set aside stays in the record, so that nobody has to believe that it did not matter.
+    const setAside = value.setAside.map(s => { const p = points.find(x => x.id === s.point); return { place: p.place, what: p.what, why: s.why }; });
+    return store(at, plan, { kind: UNDERSTANDING, commit, phase, by: [...readings.map(r => r.by), by], unread: [], notChecked: [], setAside, reviewed: found.length > 0 || newest(at.profile.project, plan, REVIEW) !== null,
       findings: value.unclear.map((u, i) => ({ id: i + 1, kind: 'unclear', place: u.place, claim: u.what, why: u.readings.join(' / ') || u.what, suggestion: u.suggestion, review: u.review })) });
   } finally { place.remove(); }
 }

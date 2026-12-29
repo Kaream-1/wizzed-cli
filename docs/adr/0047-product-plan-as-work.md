@@ -1,4 +1,4 @@
-# 46. The product plan as work
+# 47. The product plan as work
 
 28 and 29 December 2026, work package WP3.12 (R3-39, R3-40, R3-41, R3-43, R3-49). The specification, sections 3.12 and 7.3, stays the source. How it is used: [Plan a whole product](../use.md#plan-a-whole-product). The plan as code: [0020](0020-product-plan.md).
 
@@ -22,11 +22,25 @@
 - **A look belongs to the words of the plan,** not to its commit, so a new index does not end it.
 - **After the last repair the look is carried over** with a list of what changed since, and the page says that nobody looked again. Another look after each repair would never come to an end.
 - **The understanding test has a third session that compares.** Code cannot see whether two texts in free words mean the same. Code numbers each choice and question that changes the outcome, and each one has to land in exactly one unclear place.
+- **The three texts lie beside the skills,** as `skills/plan-review.md`, `skills/plan-understand.md` and `skills/plan-compare.md`, and not in the folder of the skill `review`: the record of real sessions belongs to the exact text of that folder (as in [0040](0040-milestone.md)).
 - **An unclear place is compared with the findings of the review.** That gives the number that decides whether this test stays (section 14 of the specification).
 
 ### The answer
 - **A plan with a fault cannot be accepted.** Without the two looks, or with findings, it needs a reason.
 - **After a return** the owner's words are worked in, the plan is checked and reviewed once more, and there is a new page.
+
+## Measured
+29 December 2026, real sessions with the planted plans of `test/plans/crates`, started by `Tools/try-plan.js`. A session compared the findings with the planted list.
+
+| Trial | Needed | Result |
+|---|---|---|
+| Review of a plan with ten faults, two of each kind | 8 | 10, each with its right kind, and one real fault that nobody had planted. 132 seconds |
+| Understanding test of a phase with ten unclear places, first text | 8 | 10, and 4 more |
+| The same phase without them, first text | at most 2 | 6: rare input such as control characters and Unicode forms |
+| The unclear phase, second text | 8 | 8, and 3 more. Missed: a limit without its number; what happens without the file was set aside |
+| The clear phase, second text | at most 2 | 0 |
+
+So a point that nobody would notice in the use that the plan describes no longer counts. The comparing session can set it aside, and the record keeps it with its reason. The second text finds less than the first one and only just enough.
 
 ## Limits
 - **The step 9 of the workflow, the work itself, is not started by `wz` yet.** The understanding test of a later phase before it starts is a command, `wz plan --understand <phase>`, that somebody has to call.

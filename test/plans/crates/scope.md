@@ -102,7 +102,7 @@ Shops do not know how many crates they have.
 Sending letters. Reminders for a letter without an answer.
 
 ### Entry
-WP1.03 is built.
+WP1.02 and WP1.03 are built.
 
 ### Finished when
 Ines prints the letters of one day.

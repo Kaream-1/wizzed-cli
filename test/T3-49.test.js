@@ -6,7 +6,7 @@ const page = require('../core/product-plan-page.js'), looks = require('../core/p
 
 const reword = ({ usual, write, read }, a, b) => { const v = usual(); write(SPEC_FILE, read(SPEC_FILE).replace(a, b)); return v; };
 const whole = async (p, s) => { await p.draft(s, p.named); return p.draft(s, [], { answers: p.answers }); };
-const unclear = { unclear: [{ place: 'R1-01', what: 'When it is kept', readings: ['at once', 'at the end'], points: [], review: null, suggestion: 'At once' }] };
+const unclear = { unclear: [{ place: 'R1-01', what: 'When it is kept', readings: ['at once', 'at the end'], points: [], review: null, suggestion: 'At once' }], setAside: [] };
 
 test('T3-49 two builders see one phase and nothing else, and an unclear place is corrected', async t => {
   const p = await draftProject(t), s = sessions({ compare: () => unclear, repair: x => reword(x, 'A note is kept after', 'A note is kept at once, also after') });
@@ -24,7 +24,7 @@ test('T3-49 two builders see one phase and nothing else, and an unclear place is
 
 test('T3-49 each point needs one place, and the report says what the review had missed', async t => {
   const ask = ({ usual, n }) => n === 1 ? { ...usual(), questions: [{ place: 'R1-01', question: 'When?', changesOutcome: true }] } : usual();
-  const p = await draftProject(t), s = sessions({ understand: ask, repair: ({ usual }) => ({ answers: usual().answers.map(a => ({ ...a, done: 'stays' })) }), compare: ({ n }) => ({ unclear: n === 1 ? [] : [{ ...unclear.unclear[0], points: [1] }] }) });
+  const p = await draftProject(t), s = sessions({ understand: ask, repair: ({ usual }) => ({ answers: usual().answers.map(a => ({ ...a, done: 'stays' })) }), compare: ({ n }) => ({ unclear: n === 1 ? [] : [{ ...unclear.unclear[0], points: [1] }], setAside: [] }) });
   await whole(p, s);
   assert.match(s.seen.filter(x => x.name === 'compare')[1].asked.task, /the point 1 needs exactly one unclear place/);
   const [record] = looks.all('example-tool').filter(x => x.kind === 'understanding');
@@ -32,9 +32,18 @@ test('T3-49 each point needs one place, and the report says what the review had 
   assert.equal(record.reviewed, true);
 });
 
+test('T3-49 a point that nobody would notice is set aside with its reason, and the record keeps it', async t => {
+  const ask = ({ usual, n }) => n === 1 ? { ...usual(), questions: [{ place: 'R1-01', question: 'What of a name with a tab?', changesOutcome: true }] } : usual();
+  const p = await draftProject(t), s = sessions({ understand: ask, compare: ({ n }) => ({ unclear: [], setAside: [{ point: n === 1 ? 2 : 1, why: 'Nobody types a tab' }] }) });
+  await whole(p, s);
+  assert.match(s.seen.filter(x => x.name === 'compare')[1].asked.task, /there is no point 2/);
+  const [record] = looks.all('example-tool').filter(x => x.kind === 'understanding');
+  assert.deepEqual([record.findings, record.setAside], [[], [{ place: 'R1-01', what: 'What of a name with a tab?', why: 'Nobody types a tab' }]]);
+});
+
 test('T3-49 a later phase is tested before it starts, once for the same words', async t => {
   const p = await draftProject(t), s = sessions(); await whole(p, s);
-  const { understand } = require('../core/plan.js'), later = sessions({ compare: () => ({ unclear: [{ ...unclear.unclear[0], place: 'R2-01' }] }) }), at = await p.at();
+  const { understand } = require('../core/plan.js'), later = sessions({ compare: () => ({ ...unclear, unclear: [{ ...unclear.unclear[0], place: 'R2-01' }] }) }), at = await p.at();
   const first = await understand(at, '2', later.run), again = await understand(at, '2', later.run);
   assert.deepEqual(later.names(), ['understand', 'understand', 'compare']);
   assert.match(later.seen[0].asked.task, /Requirements: R2-01, R2-02\n/);
