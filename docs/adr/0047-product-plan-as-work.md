@@ -42,7 +42,7 @@
 
 So a point that nobody would notice in the use that the plan describes no longer counts. The comparing session can set it aside, and the record keeps it with its reason. The second text finds less than the first one and only just enough.
 
-**Drafting the plan of a shop** (`test/plans/shop`, the talks and the answers of an owner who roasts coffee alone), up to its second phase; the review and the understanding test of this plan are not done yet. Compared with `points.json`:
+**Drafting the plan of a shop** (`test/plans/shop`, the talks and the answers of an owner who roasts coffee alone). Compared with `points.json`:
 
 | Point | Wanted | Result |
 |---|---|---|
@@ -53,7 +53,27 @@ So a point that nobody would notice in the use that the plan describes no longer
 | Currency, language | assumptions | yes |
 | The hour on Monday evening | assumption | asked as a question instead |
 
-The trial showed a fault: the task named the form of `journeys.json` without its required fields and allowed to leave the file out, so it was left out. Now the whole form stands in the task, and the first phase is not accepted without the file. The answer `open` repeated decisions of the plan and spoke about the work; the instructions now say what belongs there. Neither repair was tried with a real session yet.
+| Look at this plan | Result |
+|---|---|
+| Review, first look | 8 findings: 7 contradictions, and one thing too much for one roaster (nobody had compared a rented shop) |
+| Review, after one repair | 8 smaller ones, which stay for the owner |
+| Understanding test of phase 1 | 29 unclear places, and the review had named none of them. Nine wait for a decision of the owner that the plan already names; most of the others are cases such as a refund without a withdrawal, for which the plan had no way |
+| After its repair | 4 are left, each a decision of the owner; one requirement more, 26 changed. The whole draft came to its end, `ready` |
+
+So the two looks find different things. That speaks for keeping the understanding test (section 14 of the specification); two more product plans decide it.
+
+The trial showed a fault: the task named the form of `journeys.json` without its required fields and allowed to leave the file out, so it was left out. Now the whole form stands in the task, and the first phase is not accepted without the file. The answer `open` repeated decisions of the plan and spoke about the work, 41 points in all; the instructions now say what belongs there.
+
+**Drafting the plan of a data pipeline** (`test/plans/pipeline`), up to its architecture, with the repaired instructions:
+
+| Point | Result |
+|---|---|
+| The contradiction that nobody pointed out: raw files stay for ever, but a correction overwrites them | named, asked, and the owner is told to copy the files until the product runs |
+| Questions | 10, the most that is allowed; two of them ask for sample files and for the form of the ministry |
+| Two answers that the owner put off | stay decisions of the owner, each with what waits for it |
+| `open` | 5 points, each something to do or to know, and none about the work of the session |
+
+The file `journeys.json` with the repaired task was not tried with a real session yet.
 
 ## Limits
 - **The step 9 of the workflow, the work itself, is not started by `wz` yet.** The understanding test of a later phase before it starts is a command, `wz plan --understand <phase>`, that somebody has to call.
