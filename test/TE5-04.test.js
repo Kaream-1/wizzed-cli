@@ -9,22 +9,22 @@ const budget = require('../core/budget.js');
 const { run } = require('../core/session.js');
 const journal = require('../core/journal.js');
 
-const BUILD = { step: 'build', model: 'm' }, zero = reading(0, 0);
+const BUILD = { step: 'build', model: 'm' }, ALONE = { ...BUILD, unattended: true }, zero = reading(0, 0);
 const report = (five, week) => { const r = REPORT(five); r.rate_limits.limits[1].percent = week; return { report: r }; };
 
 test('TE5-04 what is reserved is not free for another session, and after the end only what was used counts', async t => {
   const d = device(t, { weeklySharePercent: 5 });
-  const one = await budget.reserve(AGENT, zero, BUILD), two = await budget.reserve(AGENT, zero, BUILD);
+  const one = await budget.reserve(AGENT, zero, ALONE), two = await budget.reserve(AGENT, zero, ALONE);
   assert.deepEqual([one.reserve, d.ledger().holds.length, d.spent()], [{ five: 10, week: 2 }, 2, 0]);
-  await assert.rejects(budget.reserve(AGENT, zero, BUILD), /share of Wizzed in this week: 0 % used, 6 % reserved, limit 5 %/);
+  await assert.rejects(budget.reserve(AGENT, zero, ALONE), /share of Wizzed in this week: 0 % used, 6 % reserved, limit 5 %/);
   assert.deepEqual(await budget.settle(AGENT, one, reading(1, 0, 1)), { reserved: { five: 10, week: 2 }, used: { five: 0.5, week: 0 } });
   await budget.settle(AGENT, two, reading(1, 1, 2));
   assert.deepEqual([d.ledger().holds, d.spent()], [[], 1]);
-  await budget.reserve(AGENT, reading(1, 1, 2), BUILD);
+  await budget.reserve(AGENT, reading(1, 1, 2), ALONE);
 });
 
 test('TE5-04 twenty at the same time never reserve more than there is', async t => {
-  const d = device(t, { weeklySharePercent: 9 }), all = await Promise.allSettled(Array.from({ length: 20 }, () => budget.reserve(AGENT, zero, BUILD)));
+  const d = device(t, { weeklySharePercent: 9 }), all = await Promise.allSettled(Array.from({ length: 20 }, () => budget.reserve(AGENT, zero, ALONE)));
   assert.deepEqual([all.filter(r => r.status === 'fulfilled').length, d.ledger().holds.length], [4, 4]);
   assert.deepEqual(all.filter(r => r.status === 'rejected').map(r => r.reason.code ?? String(r.reason)), Array(16).fill('BUDGET_USED'));
 });
@@ -42,15 +42,15 @@ test('TE5-04 the reserve follows the last sessions of the same step and model, w
 });
 
 test('TE5-04 usage raised from outside during a session counts for it, in the ledger, the result and the journal', async t => {
-  const agent = fakeAgent(t, { usage: [report(10, 20), report(25, 24)] }), d = ledgerOf(agent.home, { weeklySharePercent: 10 }), r = await run(agent.options());
+  const agent = fakeAgent(t, { usage: [report(10, 20), report(25, 24)] }), d = ledgerOf(agent.home, { weeklySharePercent: 10 }), alone = agent.options({ unattended: true }), r = await run(alone);
   const share = { reserved: { five: 10, week: 2 }, used: { five: 15, week: 4 } };
   assert.deepEqual([r.outcome, r.budget, d.spent(), d.ledger().holds], ['finished', share, 4, []]);
   assert.deepEqual((await journal.readAll('example-tool'))[0].entries[1].result.budget, share);
   // 4 % used and 4 % reserved for the next one fit into 10 %. After it nothing more fits.
   agent.be({ usage: [report(25, 24)] });
-  assert.equal((await run(agent.options())).outcome, 'finished');
+  assert.equal((await run(alone)).outcome, 'finished');
   d.settings({ weeklySharePercent: 7 });
-  await assert.rejects(run(agent.options()), { code: 'BUDGET_USED', exitCode: 6 });
+  await assert.rejects(run(alone), { code: 'BUDGET_USED', exitCode: 6 });
   assert.equal(agent.seen('session').length, 2);
 });
 

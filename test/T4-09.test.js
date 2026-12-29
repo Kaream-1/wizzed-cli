@@ -6,7 +6,7 @@ const { fakeAgent } = require('./fake-agent.js');
 const budget = require('../core/budget.js');
 const { run } = require('../core/session.js');
 
-const BUILD = { step: 'build', model: 'm' };
+const BUILD = { step: 'build', model: 'm', unattended: true };
 
 test('T4-09 the reading is raised from outside during a run: the session ends, although it used nothing itself', async t => {
   const { every } = budget.LIMITS; budget.LIMITS.every = 300; t.after(() => { budget.LIMITS.every = every; });

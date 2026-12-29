@@ -6,7 +6,7 @@ const { fakeAgent, REPORT } = require('./fake-agent.js');
 const budget = require('../core/budget.js');
 const { run } = require('../core/session.js');
 
-const BUILD = { step: 'build', model: 'm' }; // The first reserve is 10 % of the 5-hour window and 2 % of the week.
+const BUILD = { step: 'build', model: 'm' }, ALONE = { ...BUILD, unattended: true }; // The first reserve is 10 % of the 5-hour window and 2 % of the week.
 const refused = (what, hint) => e => { assert.deepEqual([e.exitCode, e.code], [6, 'BUDGET_USED']); assert.match(e.message, what); assert.equal(e.errors[0].hint, hint); return true; };
 const again = hours => `It starts again at ${at(hours)}`;
 const report = (five, week) => { const r = REPORT(five); r.rate_limits.limits[1].percent = week; return { report: r }; };
@@ -25,25 +25,33 @@ test('T4-08 before a session: just below and just above each limit', async t => 
   });
   await t.test('what stays free for the owner lowers the weekly limit, and never raises it', async t => {
     const d = device(t, { weeklySharePercent: 100, ownerSharePercent: 30 });
-    await budget.look(AGENT, reading(10, 68), BUILD);
-    await assert.rejects(budget.look(AGENT, reading(10, 68.1), BUILD), refused(/30 % of it stay free for you: 68\.1 % used, 2 % reserved, limit 70 %/, again(100)));
+    await budget.look(AGENT, reading(10, 68), ALONE);
+    await assert.rejects(budget.look(AGENT, reading(10, 68.1), ALONE), refused(/30 % of it stay free for you: 68\.1 % used, 2 % reserved, limit 70 %/, again(100)));
     d.settings({ weeklySharePercent: 100 });
-    await assert.rejects(budget.look(AGENT, reading(10, 68.1), BUILD), refused(/limit 70 %/, again(100)));
+    await budget.look(AGENT, reading(10, 78), ALONE);
+    await assert.rejects(budget.look(AGENT, reading(10, 78.1), ALONE), refused(/20 % of it stay free for you: 78\.1 % used, 2 % reserved, limit 80 %/, again(100)));
     d.settings({ weeklySharePercent: 100, ownerSharePercent: 0 });
-    await budget.look(AGENT, reading(10, 93), BUILD);
-    await assert.rejects(budget.look(AGENT, reading(10, 93.1), BUILD), refused(/limit 95 %/, again(100)));
+    await budget.look(AGENT, reading(10, 93), ALONE);
+    await assert.rejects(budget.look(AGENT, reading(10, 93.1), ALONE), refused(/limit 95 %/, again(100)));
   });
   await t.test('the share: only what wz used counts, and the week begins it anew', async t => {
     const d = device(t, { weeklySharePercent: 10, ownerSharePercent: 0 });
-    const held = await budget.reserve(AGENT, reading(0, 40), BUILD);
+    const held = await budget.reserve(AGENT, reading(0, 40), ALONE);
     await budget.settle(AGENT, held, reading(1, 48, 1));
     assert.equal(d.spent(), 8);
     // The last session used 8 %, so 6 % are reserved for the next one: the upper end.
-    await assert.rejects(budget.look(AGENT, reading(1, 48, 2), BUILD), refused(/share of Wizzed in this week: 8 % used, 6 % reserved, limit 10 %/, again(100)));
+    await assert.rejects(budget.look(AGENT, reading(1, 48, 2), ALONE), refused(/share of Wizzed in this week: 8 % used, 6 % reserved, limit 10 %/, again(100)));
     d.settings({ weeklySharePercent: 14, ownerSharePercent: 0 });
-    await budget.look(AGENT, reading(1, 48, 2), BUILD);
+    await budget.look(AGENT, reading(1, 48, 2), ALONE);
     d.settings({ weeklySharePercent: 10, ownerSharePercent: 0 });
-    await budget.look(AGENT, reading([1, 106], [3, 268], 101), BUILD);
+    await budget.look(AGENT, reading([1, 106], [3, 268], 101), ALONE);
+  });
+  await t.test('a session that the owner starts may use the rest, up to the fixed limits, and what it uses counts for the others', async t => {
+    const d = device(t, { weeklySharePercent: 10, ownerSharePercent: 20 });
+    await budget.settle(AGENT, await budget.reserve(AGENT, reading(0, 81), BUILD), reading(1, 92, 1));
+    assert.equal(d.spent(), 11);
+    await assert.rejects(budget.look(AGENT, reading(1, 60, 2), ALONE), refused(/share of Wizzed in this week: 11 % used/, again(100)));
+    await assert.rejects(budget.look(AGENT, reading(1, 92, 2), BUILD), refused(/weekly window: 92 % used, 6 % reserved, limit 95 %/, again(100)));
   });
   await t.test('of several limits the one that holds longest is named first, because only then the work can go on', async t => {
     device(t);
@@ -71,11 +79,19 @@ test('T4-08 a session that runs is ended at the limit, not just below it', async
     const agent = fakeAgent(t, { usage: [report(10, 50), report(10, 94), report(10, 95)], session: { hang: true, end: null } }), r = await run(agent.options());
     assert.match(r.reason, /weekly window: 95 % used, limit 95 %/);
   });
-  await t.test('the share', async t => {
-    const agent = fakeAgent(t, { usage: [report(10, 50), report(10, 53), report(10, 54)], session: { hang: true, end: null } });
+  await t.test('the share, for a session that started by itself', async t => {
+    const usage = [report(10, 50), report(10, 53), report(10, 54)], agent = fakeAgent(t, { usage, session: { hang: true, end: null } });
     ledgerOf(agent.home, { weeklySharePercent: 4 });
-    const r = await run(agent.options());
+    const r = await run(agent.options({ unattended: true }));
     assert.match(r.reason, /share of Wizzed in this week: 4 % used, limit 4 %/);
+  });
+  await t.test('80 % of the week ends one that started by itself, and not one that the owner started', async t => {
+    const usage = [report(10, 70), report(10, 79), report(10, 80)], agent = fakeAgent(t, { usage, session: { hang: true, end: null } });
+    ledgerOf(agent.home, { weeklySharePercent: 80 });
+    assert.match((await run(agent.options({ unattended: true }))).reason, /20 % of it stay free for you: 80 % used, limit 80 %/);
+    const byHand = fakeAgent(t, { usage: [report(10, 80), report(10, 94), report(10, 95)], session: { hang: true, end: null } });
+    ledgerOf(byHand.home, { weeklySharePercent: 80 });
+    assert.match((await run(byHand.options())).reason, /^the budget is used\. weekly window: 95 % used, limit 95 %$/);
   });
 });
 

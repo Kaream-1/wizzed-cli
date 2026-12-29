@@ -105,7 +105,7 @@
     "context": { "noteAt": 160000, "handoverAt": 275000, "repeatEvery": 25000 }
   },
   "budget": {
-    "fiveHourPercent": 90, "weeklyPercent": 95, "ownerSharePercent": 30, "readMinutes": 5, "unreadableMinutes": 15,
+    "fiveHourPercent": 90, "weeklyPercent": 95, "ownerSharePercent": 20, "readMinutes": 5, "unreadableMinutes": 15,
     "reserve": { "sessions": 10, "five": { "first": 10, "most": 30 }, "week": { "first": 2, "most": 6 } }
   },
   "finishedWords": ["done", "finished", "finishes", "complete", "completed", "completes"],
