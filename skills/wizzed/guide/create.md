@@ -185,7 +185,7 @@ No secret and no password belongs here.
 ```json config
 { "schemaVersion": 1, "device": "desk", "projects": [], "coordination": { "repository": "https://example.com/coordination.git" } }
 ```
-`coordination` is an empty private repository that all devices reach; leave it out with one device. Another model for a step is a row under `agents`, such as `"agents": { "table": [ { "step": "build", "class": "ordinary", "agent": "<agent>", "model": "<model>" } ] }`; `wz doctor` names the agents of this device. `"budget": { "weeklySharePercent": 40 }` says how much of the weekly limit of the plan `wz` may use. Only the owner names this number.
+`coordination` is an empty private repository that all devices reach; leave it out with one device. Another model for a step is a row under `agents`, such as `"agents": { "table": [ { "step": "build", "class": "ordinary", "agent": "<agent>", "model": "<model>" } ] }`; `wz doctor` names the agents of this device. `"budget": { "weeklySharePercent": 80 }` says how much of the weekly limit of the plan `wz` may use before nothing starts by itself any more. Only the owner names this number.
 
 ## Something of Wizzed itself
 A skill, an engine, an adapter, a format, a limit or a rule of Wizzed is the same for all projects. Never change a file under `<release>` or `~/.wizzed`, and do not copy one into the project to change it there. A wish to loosen a rule is such a case too, also "only this once". Go on by the rule that holds, and give the owner this text for Wizzed's own repository:

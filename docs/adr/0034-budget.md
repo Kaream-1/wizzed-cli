@@ -5,7 +5,7 @@
 ## Interfaces that later packages build on
 | Part | Offers | Rule |
 |---|---|---|
-| `core/session.js` | Every session has a reserve, a watch and a correction. `unattended: true` needs a budget. The result holds `budget: { reserved, used }` and `overBudget: { reason, limits }` or null | The only place that starts a session, so none gets around the budget |
+| `core/session.js` | Every session has a reserve, a watch and a correction. `unattended: true`, for one that starts by itself, needs a budget and is bound by it. The result holds `budget: { reserved, used }` and `overBudget: { reason, limits }` or null | The only place that starts a session, so none gets around the budget |
 | `core/budget.js` | `look(adapter, reading, about)` → the limits as text, or an error · `reserve` · `settle` · `watch` · `LIMITS` | `look` writes nothing |
 | Error `BUDGET_USED`, exit code 6 | `data.budget`: the limits that were in the way, each with `part`, `used`, `reserved`, `limit`, `resetsAt`. The one that holds longest comes first | For waking up after a limit (WP5.13) |
 | `core/usage.js` | `read(adapter, { beside: signal })` | The question while a session runs |
@@ -17,8 +17,9 @@
 - **Two sessions side by side are not counted twice.** There is one ledger for each agent on a device, and only the step from the last reading to the next one is added.
 - **What is reserved comes from experience:** the highest of the last ten sessions with the same step and model, with an upper end. Without that end, one session beside a lot of other work would stop all that follow, and then no new experience could correct it.
 - **What is not known counts as used.** Without a reading at the end the whole reserve stays used. If `wz` was ended by force, at most the reserve counts for the time that nobody saw.
-- **The budget holds for watched runs too, once it is set.** Otherwise the first unattended night would be its first trial. Without a budget a watched run keeps only the limits of the windows, as a person is there who sees the usage. An unattended session is refused.
-- **`ownerSharePercent` lowers the weekly limit for all.** With 30, nothing starts above 70 %, whoever used it. That is the only reading under which the part really stays free.
+- **The budget binds only what starts by itself.** The owner, 28 December 2026: up to 80 % of the weekly limit, and "the sessions in those 20% must be started manually by me". So a session that a person starts keeps only the limits of the windows. Before, the budget held for watched runs too. `wz run` needs a person at a terminal, so its runs are always of that kind. An unattended session without a budget is refused.
+- **What a person starts still counts for the share.** The maker's number does not tell the two apart, and counting too much is the safe side.
+- **`ownerSharePercent` lowers the weekly limit for everything that starts by itself.** With 20, none of it starts above 80 %, whoever used it. That is the only reading under which the part really stays free.
 - **At a limit a session is ended like by `Ctrl+C`:** a checkpoint first. That is a stop and no failure of the package.
 - **One failed reading ends nothing, 15 minutes without one do.** The maker's service can be away for a moment.
 - **While a session runs, the question goes without the controller of the session.** On Windows that one ends everything this `wz` started, the session included.
