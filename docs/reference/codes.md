@@ -206,6 +206,12 @@ These come from `wz run`.
 | Code | Meaning |
 |---|---|
 | `NO_OBJECTIVE` | There is no objective of this name, neither here nor on the target branch, and no package file here |
+| `NO_COMMISSION` | There is no commission at the place that was asked: here, or on the target branch |
+| `KIT_INCOMPLETE` | Something is missing in the commission. All of it is named at once, and nothing starts before it is there |
+| `COMMISSION_NOT_VALID` | The commission does not count: no yes, changed after the yes, ended, taken back or not complete |
+| `EXCEEDS_COMMISSION` | A contract goes beyond the commission. The message names each point |
+| `COMMISSION_USED` | All objectives under the commission together used its share of the weekly limit in the last seven days. A card cannot widen that |
+| `PLAN_MISFIT` | The contract names a phase or a requirement that the product plan does not have |
 | `PLAN_REFUSED` | The plan has a fault, so it is not stored or accepted, or a package lies outside the mandate. The message names the place |
 | `PLAN_OUTDATED` | Warning: the plan was made for another text of its contract. It was checked against the present one |
 | `QUESTION_OPEN` | Warning: an assumption that would change the outcome is not confirmed, so the contract cannot be approved before. Or a sentence of a specification has the label `open` |

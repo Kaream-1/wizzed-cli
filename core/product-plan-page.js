@@ -88,7 +88,7 @@ function textOf(p) {
     ...part(7, `Warnings: ${p.warnings.length}`, [...p.warnings].sort((a, b) => b.grave - a.grave).map(w => `${w.grave ? '!' : '-'} ${w.text}`)),
     ...part(8, 'Size', [...p.phases.map(x => `Phase ${x.phase}: ${x.packages} work packages for ${x.requirements} requirements`), 'This is no promise of time']),
     ...part(9, 'After a yes', ['Nothing starts by itself. Each objective still needs its own contract, and your yes to that', 'No session changes a requirement, its test or the limits of a phase any more. It proposes the change, and you decide']),
-    ...part(10, 'Accept this plan?', [...(p.decided ? [`Decided already: ${p.decided.decision}, ${p.decided.at.slice(0, 10)}`] : []), `Advice: ${advice(p).text}`, 'Without an answer nothing happens. Accepting does not merge',
+    ...part(10, 'Accept this plan?', [...(p.decided ? [`Decided already: ${p.decided.decision}, ${p.decided.at.slice(0, 10)}${p.decided.allowedBy ? `, by wz under the commission ${p.decided.allowedBy}. You can still return it` : ''}`] : []), `Advice: ${advice(p).text}`, 'Without an answer nothing happens. Accepting does not merge',
       'Answer: wz plan --decide accept, or return or reject with --reason "<reason>: <your words>"', `Reasons: ${REASONS.join(', ')}`]),
   ].join('\n');
 }
@@ -113,4 +113,4 @@ async function answer(where, { decide: decision, reason = '' }) {
   return { data: { decision: record, file }, text: `Recorded: ${decision} for the plan at ${short(p.commit)}\n${next}` };
 }
 
-module.exports = { DRAFT, page, answer, textOf, advice, which };
+module.exports = { DRAFT, collect, page, answer, textOf, advice, which };

@@ -25,6 +25,7 @@ const scope = require('./scope.js');
 const { reviewsOf } = require('./trace.js');
 const { see } = require('./scheduler.js');
 const { short } = require('./state.js');
+const { acceptMilestone, usedBy } = require('./commission-work.js');
 const terminal = require('./terminal.js');
 
 // What stops one package and says nothing about the others. Every other stop ends the loop, also one that nobody thought of here.
@@ -59,10 +60,12 @@ async function lookAt(at, id) {
   if (objective.state === 'blocked') throw new WzError(EXIT.refused, 'PLAN_REFUSED', `The plan of ${id} has faults: ${objective.why.join('; ')}`, `wz objective --check ${id}`);
   const { contract, plan } = seen.known.objectives.find(o => o.id === id), mine = seen.packages.filter(p => p.objective === id);
   if (!plan) throw new WzError(EXIT.notReady, 'NO_PLAN', `${id} has no plan yet`, objectives.planFile(id));
-  return { seen, objective, contract, mine, offered: seen.offered.filter(o => o.objective === id), share: shareOf(seen.state.journals, new Set(mine.map(p => p.package)), id) };
+  return { seen, objective, contract, mine, offered: seen.offered.filter(o => o.objective === id), share: shareOf(seen.state.journals, new Set(mine.map(p => p.package)), id), under: seen.known.objectives.find(o => o.id === id).allowedBy === contract.commission && contract.commission !== undefined ? { id: contract.commission, used: usedBy(seen, contract.commission, shareOf), most: seen.known.commission.value.budget.weeklySharePercent } : null };
 }
 // With a card the owner can allow as much again for seven days.
-function withinShare({ contract: { id, mandate: { budget } }, share, seen, mine }, project = null) {
+function withinShare({ contract: { id, mandate: { budget } }, share, seen, mine, under }, project = null) {
+  // A card cannot widen a commission: a higher limit needs a new signature.
+  if (under && under.used >= under.most) throw new WzError(EXIT.limit, 'COMMISSION_USED', `All objectives under the commission ${under.id} together used ${percent(under.used)} % of the weekly limit in the last seven days, and it allows ${percent(under.most)} %`, 'It goes on when older sessions no longer count, or with a new signature under a higher limit');
   if (budget.weeklySharePercent === null) return;
   const more = seen.known.grants.get(id).share.filter(g => Date.parse(g.at) > Date.now() - WEEK), most = budget.weeklySharePercent + more.reduce((n, g) => n + g.percent, 0);
   if (share < most) return;
@@ -116,6 +119,14 @@ async function atEnd(at, id, now, run, { signal, push }) {
     const { package: name, faults } = await milestone.takeReturn(at, id, planned(back), back.offer);
     if (faults.length) throw unplanned(back, 'You returned the result', faults);
     terminal.tell(`You returned ${back.id}. ${name} takes that up`); await push();
+    return true;
+  }
+  // The yes of a signed commission to what waits. Asked once for each commit in a run, because the answer only changes with the work.
+  const waits = all.find(m => m.offer?.state === 'waiting' && !run.asked.has(m.offer.commit));
+  if (waits && now.under) {
+    run.asked.add(waits.offer.commit);
+    const r = await acceptMilestone(at, id);
+    terminal.tell(r.taken ? `${r.milestone} is accepted under the commission ${r.commission}${r.unseen.length ? `. Nobody has judged yet what only a person can: ${r.unseen.join(', ')}` : ''}. Merge ${r.branch} into ${at.target.branch}` : `${waits.id} waits for you, also with the commission: ${r.why}`);
     return true;
   }
   const due = all.find(m => isDue(m, m.offer));
@@ -260,7 +271,7 @@ async function runObjective(root, id, one) {
   terminal.tell(shown(first));
   if (!await terminal.agrees('Start?')) throw new WzError(EXIT.refused, 'NOT_AGREED', 'Not started, and nothing was changed');
   return interruptible(signal => halt.obeying(project, async () => {
-    const run = { cards: [], replanned: [], begun: false, stopped: [], integrated: [], offered: [], tried: new Set(), sentBack: new Map(), joinedAt: null, warnings: [] };
+    const run = { cards: [], replanned: [], begun: false, stopped: [], integrated: [], offered: [], tried: new Set(), sentBack: new Map(), asked: new Set(), joinedAt: null, warnings: [] };
     let end = null;
     try { while (await round({ root, id, run, signal, one })); } catch (e) {
       if (!(e instanceof WzError)) throw e;
@@ -279,7 +290,7 @@ async function runObjective(root, id, one) {
       text: [
         ...(objective ? [`${id}: ${objective.state}, ${objective.done} of ${objective.of} packages finished`] : []), ...(run.integrated.length ? [`Merged in this run: ${run.integrated.join(', ')}`] : []),
         ...(run.replanned.length ? [`The plan changed for: ${[...new Set(run.replanned)].join(', ')}`] : []), ...waitingLines(mine),
-        ...(last?.cards.some(c => c.objective === id && !c.answer) ? ['Your answer is needed: wz objective --cards'] : []), ...(waiting.length ? [`You decide about ${waiting.join(', ')}: wz objective --page ${id}`] : []), ...(accepted ? [`You accepted every milestone of ${id}`] : []),
+        ...(last?.cards.some(c => c.objective === id && !c.answer) ? ['Your answer is needed: wz objective --cards'] : []), ...(waiting.length ? [`You decide about ${waiting.join(', ')}: wz objective --page ${id}`] : []), ...(accepted ? [objective.milestones.some(m => m.offer?.decision?.allowedBy) ? `Every milestone of ${id} is accepted, under the commission` : `You accepted every milestone of ${id}`] : []),
       ].join('\n'),
     };
   }));

@@ -22,6 +22,7 @@ const commands = {
   early: require('./early-warning.js').earlyCommand,
   guard: require('./guard.js').guardCommand,
   objective: require('./objective.js').objectiveCommand,
+  commission: require('./commission-work.js').commissionCommand,
   plan: require('./plan.js').planCommand,
   release: require('./release.js').releaseCommand,
   doctor: require('./doctor.js').doctorCommand,
