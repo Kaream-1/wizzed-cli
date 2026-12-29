@@ -1,12 +1,12 @@
 'use strict';
 // R4-08: the run stops when its share is used, at 90 % of the 5-hour window or at 95 % of the weekly window, whichever is first.
 const test = require('node:test'), assert = require('assert');
-const { AGENT, at, reading, device, ledgerOf } = require('./budget-ledger.js');
+const { AGENT, PROJECT, at, reading, device, ledgerOf } = require('./budget-ledger.js');
 const { fakeAgent, REPORT } = require('./fake-agent.js');
 const budget = require('../core/budget.js');
 const { run } = require('../core/session.js');
 
-const BUILD = { step: 'build', model: 'm' }, ALONE = { ...BUILD, unattended: true }; // The first reserve is 10 % of the 5-hour window and 2 % of the week.
+const BUILD = { step: 'build', model: 'm' }, ALONE = { ...BUILD, unattended: true, project: PROJECT }; // The first reserve is 10 % of the 5-hour window and 2 % of the week.
 const refused = (what, hint) => e => { assert.deepEqual([e.exitCode, e.code], [6, 'BUDGET_USED']); assert.match(e.message, what); assert.equal(e.errors[0].hint, hint); return true; };
 const again = hours => `It starts again at ${at(hours)}`;
 const report = (five, week) => { const r = REPORT(five); r.rate_limits.limits[1].percent = week; return { report: r }; };
@@ -61,10 +61,10 @@ test('T4-08 before a session: just below and just above each limit', async t => 
 
 test('T4-08 without a budget nothing runs unattended, and a share of 0 lets nothing run', async t => {
   const d = device(t);
-  await assert.rejects(budget.reserve(AGENT, reading(0, 0), { ...BUILD, unattended: true }), { exitCode: 3, code: 'NO_BUDGET' });
+  await assert.rejects(budget.reserve(AGENT, reading(0, 0), ALONE), { exitCode: 3, code: 'NO_BUDGET' });
   await budget.look(AGENT, reading(0, 0), BUILD);
   d.settings({ weeklySharePercent: 0 });
-  await assert.rejects(budget.reserve(AGENT, reading(0, 0), { ...BUILD, unattended: true }), { exitCode: 6, code: 'BUDGET_USED' });
+  await assert.rejects(budget.reserve(AGENT, reading(0, 0), ALONE), { exitCode: 6, code: 'BUDGET_USED' });
 });
 
 test('T4-08 a session that runs is ended at the limit, not just below it', async t => {

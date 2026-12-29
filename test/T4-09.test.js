@@ -1,12 +1,12 @@
 'use strict';
 // R4-09: usage by other sessions counts as used, because plan limits are shared.
 const test = require('node:test'), assert = require('assert');
-const { AGENT, reading, device } = require('./budget-ledger.js');
+const { AGENT, PROJECT, reading, device } = require('./budget-ledger.js');
 const { fakeAgent } = require('./fake-agent.js');
 const budget = require('../core/budget.js');
 const { run } = require('../core/session.js');
 
-const BUILD = { step: 'build', model: 'm', unattended: true };
+const BUILD = { step: 'build', model: 'm', unattended: true, project: PROJECT };
 
 test('T4-09 the reading is raised from outside during a run: the session ends, although it used nothing itself', async t => {
   const { every } = budget.LIMITS; budget.LIMITS.every = 300; t.after(() => { budget.LIMITS.every = every; });

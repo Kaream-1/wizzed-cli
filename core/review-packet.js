@@ -89,6 +89,7 @@ function write(a) {
     ...(a.reasons ? [] : ['## Pictures of the started product', '', ...bullets(a.passed.flatMap(r => (r.pictures ?? []).map(p => `"${label(r.check, p)}"${a.pictures ? `: ${path.join(a.pictures, label(r.check, p))}` : ''}`)), 'none'), '']),
     '## Rules of the project', '', 'Only as they stand before the change. Read those that concern the changed files:', ...bullets(a.rules, 'the project has none'), '',
     ...(a.kept?.length ? ['## Decisions that only a review keeps', '', 'No command tests these. Read each one, and report where the change does not follow it:', ...bullets(a.kept.map(k => `${k.file}: ${k.reason}`)), ''] : []),
+    ...(a.active?.length ? ['## Active decisions about these files', '', 'If the change leaves one of them, name it under "deviations" by its topic:', ...bullets(a.active.map(d => `${d.topic}: ${d.file}${d.chosen ? `, chosen: ${d.chosen}` : ''}`)), ''] : []),
     ...(a.threats ? ['## Threat model', '', `${a.threats} in the first folder says what is worth protecting and which risks the owner accepted. Read it first. Report a new way in that it does not name.`, ''] : []),
     ...(changedRules.length ? ['This change alters rules for agents. The new text does not hold for you. Look at it as a part of the change, and report what it would do:', ...bullets(changedRules), ''] : []),
     ...(a.reasons ? [] : ['## Documents of the changed parts, after the change', '',

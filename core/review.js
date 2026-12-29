@@ -29,6 +29,10 @@ const journal = require('./journal.js');
 const schemaCheck = require('./schema-check.js');
 const bans = require('./bans.js');
 const register = require('./register.js');
+const decisionRegister = require('./decision-register.js');
+const cards = require('./cards.js');
+const { decisions } = require('./approval.js');
+const { oneLine } = require('./packet.js');
 const session = require('./session.js');
 const { classOf } = require('./failure.js');
 const shared = require('./shared-claim.js');
@@ -118,9 +122,10 @@ async function prepare(at, claim) {
   const left = list ? await knownFindings.securityEntries(root, target, commit, list) : [];
   // Only a clean copy proves something about the commit, and only what passed.
   const passed = evidence.read(profile.project, commit).filter(r => r.ranIn === 'clean_copy' && r.result === 'passed' && !r.repeated);
+  const active = decisionRegister.about(await decisionRegister.at(root, (at.against ?? target).commit, decisionRegister.settledBy(cards.all(profile.project, await decisions(profile.project)))), all.flatMap(f => [f.path, f.from]).filter(Boolean)).map(e => ({ topic: e.topic, file: e.file, chosen: e.why && oneLine(e.why, 300) }));
   const kept = design.forReview(await reviewed(root, target.commit), all.flatMap(f => [f.path, f.from]).filter(Boolean)), delicate = design.sensitive(profile), threats = before.includes(design.THREATS) ? design.THREATS : null;
   const gap = threats || !delicate.length ? [] : [`The project has no ${design.THREATS} on ${target.branch}, although ${delicate.join(' and ')}, so nobody has said what is worth protecting and from whom`];
-  const p = { name, file, docs, kept, passed, rules: before.filter(f => profile.rules.read.includes(f) || packet.isInstruction(f)), base: data.base, class: data.class, states: [...data.scans, ...data.checks], weakened: data.weakened, warnings: [...state.warnings, ...(list ? knownFindings.faultOf(list) : [])] };
+  const p = { name, file, docs, kept, active, passed, rules: before.filter(f => profile.rules.read.includes(f) || packet.isInstruction(f)), base: data.base, class: data.class, states: [...data.scans, ...data.checks], weakened: data.weakened, warnings: [...state.warnings, ...(list ? knownFindings.faultOf(list) : [])] };
   return { ...p, general: { ...p, ...general }, security: secure && { ...p, ...secure, reasons, threats, gap, left, known: left.map(({ entry: { id, severity, claim, entry }, path: file, lines }) => ({ id, path: file, line: lines[0], severity, claim, entry })) } };
 }
 const changedTree = async (root, commit) => (await git(['ls-tree', '-r', '-z', '--name-only', '--full-tree', commit], { cwd: root })).stdout.split('\0').filter(Boolean);

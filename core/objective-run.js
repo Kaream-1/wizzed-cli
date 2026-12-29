@@ -21,6 +21,8 @@ const { diagnose } = require('./diagnose.js');
 const missing = require('./missing.js');
 const replan = require('./replan.js');
 const same = require('./same-failure.js');
+const scope = require('./scope.js');
+const { reviewsOf } = require('./trace.js');
 const { see } = require('./scheduler.js');
 const { short } = require('./state.js');
 const terminal = require('./terminal.js');
@@ -28,9 +30,11 @@ const terminal = require('./terminal.js');
 // What stops one package and says nothing about the others. Every other stop ends the loop, also one that nobody thought of here.
 const ONLY_THIS = new Set(['NOT_READY', 'FINDINGS', 'LIMITS_USED_UP', 'PLAN_FAULT', 'NEEDS_OWNER', 'NEW_DEPENDENCY', 'PACKAGE_TOO_LARGE', 'OUTSIDE_PACKAGE', 'NO_CHANGE', 'DIAGNOSIS_UNPROVEN', 'SESSION_NOT_FINISHED', 'SESSION_TOO_LONG',
   'UNKNOWN_FACT', 'REASON_MISSING', 'HELD', 'BRANCH_OPEN', 'BRANCH_LEFT', 'HISTORY_CHANGED', 'NEED_NOT_VERIFIED', 'NEED_NOT_INTEGRATED', 'WAITS', 'REJECTED', 'DIFF_TOO_LARGE', 'UNKNOWN_CHECK',
-  'REVIEW_FAILED', 'REVIEW_MISSING', 'SECURITY_FAILED', 'SECURITY_MISSING', 'OUTSIDE_MANDATE', 'PACKAGE_NOT_APPROVED', 'STARTS_BEFORE_REMOVAL', 'NO_PROGRESS', 'REQUEST', 'SAME_FAILURE']);
+  'DEVIATION_UNRECORDED', 'DEVIATION_WAITS', 'DEVIATION_REFUSED', 'REVIEW_FAILED', 'REVIEW_MISSING', 'SECURITY_FAILED', 'SECURITY_MISSING', 'OUTSIDE_MANDATE', 'PACKAGE_NOT_APPROVED', 'STARTS_BEFORE_REMOVAL', 'NO_PROGRESS', 'REQUEST', 'SAME_FAILURE']);
 // These are answered in a later round: a card, a corrected plan, or one diagnosis for several packages.
 const ANSWERED = ['pattern', 'ask', 'replan'];
+// A new session can answer these: it records what the package leaves, or takes it back. At most so often for one package in a run.
+const SENT_BACK = ['DEVIATION_UNRECORDED', 'DEVIATION_REFUSED'], TIMES = 2;
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 const stopOf = (exitCode, code, message, hint = null) => ({ exitCode, code, message, hint });
@@ -126,6 +130,22 @@ async function atEnd(at, id, now, run, { signal, push }) {
   return true;
 }
 
+const tell = (run, card) => { if (!run.cards.includes(card.id)) { run.cards.push(card.id); terminal.tell(cards.text(card)); } };
+
+// What the work has become, compared with the contract and the first plan (section 3.11). It is told and stored, and a comparison that fails stops nothing.
+async function compared(at, id, run, signal) {
+  try {
+    const { seen, contract } = await lookAt(at, id), { plan } = seen.known.objectives.find(o => o.id === id), stand = seen.stands.get(id), { project } = at.profile;
+    const reviews = [...stand.packages.values()].filter(p => p.state === 'in').flatMap(p => reviewsOf(project, p.tip)), found = await scope.compare(at, id, { contract, plan, stand }, { reviews, signal });
+    await scope.store(at, id, found);
+    for (const l of scope.lines(found)) terminal.tell(l);
+    for (const c of scope.cardsFor(project, id, found)) if (!c.answer && !seen.cards.some(x => x.id === c.id)) tell(run, c);
+  } catch (e) {
+    if (!(e instanceof WzError) || signal.aborted) throw e;
+    if (!run.warnings.some(w => w.code === 'SCOPE_UNKNOWN')) run.warnings.push({ code: 'SCOPE_UNKNOWN', message: `The work on ${id} could not be compared with its contract: ${e.message}`, hint: null });
+  }
+}
+
 // One round: one step of one package. Returns false when nothing is left to do.
 async function round({ root, id, run, signal, one }) {
   const at = await standOf(root), { profile: { project }, target } = at, request = halt.requested(project), errors = await halt.open(project);
@@ -136,9 +156,13 @@ async function round({ root, id, run, signal, one }) {
   let now = await lookAt(at, id);
   const about = await missing.settle(at, id, now);
   for (const line of about.told) terminal.tell(line);
-  for (const c of about.cards) { run.cards.push(c.id); terminal.tell(cards.text(c)); }
+  for (const c of about.cards) tell(run, c);
   note(about.warnings);
   if (about.moved) { await push(); now = await lookAt(at, id); }
+  // Two decisions that contradict each other are the owner's question, as soon as work waits for the answer.
+  for (const c of now.seen.conflicts.get(id) ?? []) if (now.mine.some(p => p.conflict === c) && !now.seen.cards.some(x => x.about === 'decisions' && c.files.every(f => x.files.includes(f)))) tell(run, cards.ask({ project, objective: id, key: c.files }, {
+    about: 'decisions', reason: 'outside-mandate', fact: `two decisions about ${c.topic}`, files: c.files, question: `Two decisions about "${c.topic}" contradict each other. Which one holds?`, proof: c.decisions.map((d, i) => `${i ? 'Second' : 'First'}: ${d.file}, ${oneLine(d.title, 200)}${d.why ? `: ${oneLine(d.why, 300)}` : ''}`),
+    blocks: now.mine.filter(p => p.conflict === c).map(p => p.package), costOfWaiting: `work on ${c.paths.join(', ')} waits` }));
   const { objective, offered } = now, valueOf = name => now.seen.known.packages.find(p => p.package === name && p.objective === id).value;
   const next = offered.find(o => ANSWERED.includes(o.kind) || !run.stopped.some(s => s.package === o.package));
 
@@ -163,15 +187,24 @@ async function round({ root, id, run, signal, one }) {
   if (run.tried.has(key)) return stop(stopOf(EXIT.notReady, 'NO_PROGRESS', `${name} ${OFFER[next.kind]} for the second time without a change`, 'wz next'));
   run.tried.add(key);
   if (!['integrate', 'ask'].includes(next.kind)) withinShare(now, project);
-  if (ANSWERED.includes(next.kind)) { if (await answered(at, id, next, now, { run, signal, valueOf })) await push(); return true; }
+  if (ANSWERED.includes(next.kind)) { if (await answered(at, id, next, now, { run, signal, valueOf })) { await push(); await compared(at, id, run, signal); } return true; }
   const build = async more => { const r = await one({ root, profile: at.profile, target }, name, { asked: true, ...more }); note(r.warnings); if (r.text) terminal.tell(r.text); return r.exitCode ? { exitCode: r.exitCode, ...r.errors.find(e => e.code === 'LIMITS_USED_UP') ?? r.errors[0] } : null; };
   let end;
   try {
     if (next.kind !== 'integrate') end = await build(next.kind === 'go-on' && commit && await lacksNeed(at, now, name, valueOf(name), commit) ? { refit: commit } : {});
     else {
-      const r = await branch.integrate(at, id, name, commit);
+      const r = await branch.integrate(at, id, name, commit).catch(e => {
+        const times = run.sentBack.get(name) ?? 0;
+        if (signal.aborted || !SENT_BACK.includes(e.code) || e.data.leave || times >= TIMES) throw e;
+        run.sentBack.set(name, times + 1);
+        return { state: 'back', why: e, warnings: [] };
+      });
       note(r.warnings);
-      if (r.state === 'conflict') {
+      if (r.state === 'back') {
+        withinShare(now, project);
+        terminal.tell(`${r.why.message}. A session looks at it`);
+        end = await build({ refit: commit, because: `${r.why.message}. ${r.why.errors[0].hint}` });
+      } else if (r.state === 'conflict') {
         withinShare(now, project);
         terminal.tell(`${name} does not fit to ${objectives.branchOf(id)} any more: ${r.files.join(', ')}. A session joins both`);
         end = await build({ refit: commit });
@@ -179,9 +212,10 @@ async function round({ root, id, run, signal, one }) {
         terminal.tell(r.state === 'in' ? `${name} is on ${objectives.branchOf(id)} with ${short(r.commit)}` : `${name} was taken out again: ${r.failed.map(f => `${f.check} ${f.message}`).join('; ')}`);
         if (r.state === 'in') run.integrated.push(name);
         await push();
+        await compared(at, id, run, signal);
       }
     }
-  } catch (e) { if (!(e instanceof WzError) || signal.aborted) throw e; end = stopFrom(e); }
+  } catch (e) { if (!(e instanceof WzError) || signal.aborted) throw e; for (const c of e.data.cards ?? []) tell(run, c); end = stopFrom(e); }
   if (!end) return true;
   // A question that the owner need not answer: the next session decides, and records what it assumed.
   if (end.code === 'NEEDS_OWNER' && (await lookAt(at, id)).offered.some(o => o.package === name && o.kind === 'go-on')) { terminal.tell(`${name} asked something that has none of the six reasons for a question. The next session decides it and records that`); return true; }
@@ -226,7 +260,7 @@ async function runObjective(root, id, one) {
   terminal.tell(shown(first));
   if (!await terminal.agrees('Start?')) throw new WzError(EXIT.refused, 'NOT_AGREED', 'Not started, and nothing was changed');
   return interruptible(signal => halt.obeying(project, async () => {
-    const run = { cards: [], replanned: [], begun: false, stopped: [], integrated: [], offered: [], tried: new Set(), joinedAt: null, warnings: [] };
+    const run = { cards: [], replanned: [], begun: false, stopped: [], integrated: [], offered: [], tried: new Set(), sentBack: new Map(), joinedAt: null, warnings: [] };
     let end = null;
     try { while (await round({ root, id, run, signal, one })); } catch (e) {
       if (!(e instanceof WzError)) throw e;

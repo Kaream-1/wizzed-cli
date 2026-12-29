@@ -66,4 +66,20 @@ function compare(outer, inner) {
   return true;
 }
 
-module.exports = { covers, steps, rest, next };
+// True if at least one path fits both patterns. If that would take too long, the answer is true: a contradiction is not overlooked by mistake.
+function overlap(one, other) {
+  const [a, b] = [one, other].map(steps), letters = new Set([...a, ...b].filter(s => typeof s === 'string')).add('/').add('\uE000'), open = [[rest(a, [0]), rest(b, [0])]], seen = new Set();
+  for (const [here, there] of open) {
+    if (here.has(a.length) && there.has(b.length)) return true;
+    if (open.length > LIMIT) return true;
+    for (const letter of letters) {
+      const now = next(a, here, letter), then = next(b, there, letter);
+      if (!now.size || !then.size) continue;
+      const name = [now, then].map(s => [...s].sort((x, y) => x - y).join()).join(';');
+      if (!seen.has(name)) { seen.add(name); open.push([now, then]); }
+    }
+  }
+  return false;
+}
+
+module.exports = { covers, overlap, steps, rest, next };

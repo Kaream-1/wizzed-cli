@@ -213,6 +213,8 @@ These come from `wz run`.
 | `DESCRIPTION_REFUSED` | A sentence of the current description has no source label |
 | `CHOICE_UNEXPLAINED` | A record compares options and does not say which one is chosen, or the chosen one harms a named quality and no reason is given |
 | `DESIGN_REFUSED` | A design leaves something open: fewer than two options, no way back, nothing that keeps it, or a question that follows from what it brings. The message names file and line |
+| `DECISION_REFUSED` | A new or changed decision record has no topic, names no files, has an unknown status, or replaces a record that does not exist. The message names file and line |
+| `TOPIC_NEW` | Warning: the topic of a decision is new, and a similar one exists already. One subject needs one name, or two contradicting decisions are not seen |
 | `RULE_NOT_PROTECTED` | Warning: a check keeps a decision or scores examples, and its file is not under `classes.protected` |
 | `THREAT_MODEL_REFUSED` | `THREAT-MODEL.md` has no such heading, says nothing under one, or is longer than 60 lines |
 | `THREAT_MODEL_UNCHANGED` | A design lets somebody new in, the project has a sensitive fact, and `THREAT-MODEL.md` does not change with it |
@@ -268,6 +270,9 @@ These come from `wz run`.
 | `NO_PACKAGE`, `NO_COMMIT` | The plan has no package of this name, or there is no such commit |
 | `REVIEW_MISSING`, `REVIEW_FAILED` | Nobody has reviewed exactly this commit, or the review did not pass |
 | `SECURITY_MISSING`, `SECURITY_FAILED` | The commit needs a security pass and has none that counts, or the pass did not pass |
+| `DEVIATION_UNRECORDED` | The package leaves the contract, an active decision, an interface contract or its own goal, and no commit message records it, or the record lacks a part. The hint shows the form. The next session records it or takes it back |
+| `DEVIATION_WAITS` | The package leaves something that only you can allow. `wz objective --cards` shows the question |
+| `DEVIATION_REFUSED` | You refused what the package leaves. With "look for another way" the next session takes it back; with "leave it" the package stays where it is |
 | `NEED_NOT_INTEGRATED` | The package needs another one that is not on the branch |
 | `OUTSIDE_MANDATE` | The change is outside what the owner agreed to: its files, or its class |
 | `ALREADY_INTEGRATED`, `NOT_INTEGRATED` | The package is on the branch already, or it is not there |
@@ -301,6 +306,8 @@ These come from `wz run`.
 | `JOURNEY_NOT_RUN` | Warning, first on the page: a journey has no check, or the profile does not have the check that it names. A check that could not run is `NOT_RUN` |
 | `JOURNEY_MISSING` | Warning: a kind of user, an area, a component or an item of the contract is on no journey, and no gap says why |
 | `WALK_UNPROVEN` | Warning: a session that used the whole product could not try a goal or a document. The message says why |
+| `CRITERION_NOT_PROVEN` | Warning: no command proved these criteria at the commit of the milestone, because only a session or a person can see them, or because their check did not run |
+| `SCOPE_UNKNOWN` | Warning: the work could not be compared with its contract and the first plan. The message says why, and the work goes on |
 | `TARGET_BEHIND` | Warning: the target branch has commits that the milestone does not hold, so nobody tried both together |
 | `NO_MILESTONE` | `--page` or `--decide`, and no milestone of this objective is finished yet |
 | `NO_MILESTONE_RECORD` | What `wz` found out about the milestone is not on this device. Look on the device where the run was |
@@ -314,6 +321,10 @@ These come from `wz run`.
 | `USAGE_UNREADABLE` | The usage of the agent cannot be read. The reason follows. No session starts |
 | `BUDGET_USED` | Exit code 6. The next session does not fit under a limit of the plan or of your [budget](../use.md#say-how-much-of-your-plan-wz-may-use), or a session that ran was ended at one. The message names the limit, the hint when it starts again |
 | `NO_BUDGET` | Something was to run without a person, and the device settings name no budget |
+| `NOT_IN_FOCUS` | Something was to start by itself for a project that is not the [core focus](../use.md#say-how-much-of-your-plan-wz-may-use), or none is named. Start it by hand, or name the focus |
+| `UNKNOWN_PROJECT` | `wz profile --budget` got a name that is neither the project of this folder nor one under `projects` in the device settings |
+| `NO_WEEKLY_RESET` | The agent does not say when its week ends, so your word to go on would have no end. Give it again after the first session of the week |
+| `SETTINGS_CHANGED` | The budget in the device settings was changed while `wz` waited for your answer. Nothing was written. Type the command again |
 | `BUDGET_UNREADABLE` | The file in which `wz` keeps what it used of the plan is damaged. No session starts |
 | `BUDGET_NOT_CORRECTED` | Warning: what a session used could not be written down. What was reserved for it stays reserved until this `wz` has ended |
 | `SESSION_NOT_READY` | The rights of a session could not be set, for example because the settings of the agent cannot be read. No session starts |

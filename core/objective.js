@@ -14,6 +14,7 @@ const productPlan = require('./product-plan.js');
 const { linked } = require('./product-plan-status.js');
 const { see } = require('./scheduler.js');
 const cards = require('./cards.js');
+const trace = require('./trace.js');
 const { decide } = require('./decide.js');
 const terminal = require('./terminal.js');
 
@@ -122,6 +123,15 @@ async function wrongOne(at, id, name, { reason = '', reviewer = null }) {
   return { data: { objective: id, assumption: name, dependsOnIt: a.dependsOnIt }, text: `Recorded: ${name} is wrong. It depends on it: ${a.dependsOnIt.join(', ')}. The next run changes that: wz run --objective ${id} --watch` };
 }
 
+// From each acceptance item to its proof, from each commit to its item, and the gaps (R4-38).
+async function traced(at, id) {
+  const seen = await see(at), o = seen.known.objectives.find(x => x.id === id);
+  if (!o) throw unknown(id);
+  if (!o.contract || !o.plan) throw new WzError(EXIT.notReady, 'NO_PLAN', `${id} has no ${o.contract ? 'plan' : 'valid contract'} yet`, o.contract ? objectives.planFile(id) : objectives.contractFile(id));
+  const found = await trace.trace(at, id, seen);
+  return { data: found, text: trace.text(found) };
+}
+
 // The questions that wait for the owner, and what was answered three times in the same way.
 async function show({ profile: { project } }, only) {
   const all = cards.all(project, await decisions(project)).filter(c => only === undefined || c.objective === only), open = all.filter(c => !c.answer), habits = cards.habits(all);
@@ -143,23 +153,24 @@ async function answer({ profile: { project }, target }, id, option, { reason = '
 }
 
 const objectiveCommand = {
-  usage: 'wz objective --check [<id>] | --status [<id>] | --cards [<id>] | --answer <card> <option> | --assumptions [<id>] | --wrong <id> <assumption> --reason <text> | --page <id> | --decide <id> accept | return | reject [--reason <text>] [--reviewer <name>]',
-  summary: 'Contracts, plans and goals of larger work. --check looks for faults in drafts, also of a single package and of the specification that it names, --status shows what the owner approved, what stands on the branch of an objective, and which work has no goal, --cards shows the questions that only the owner can answer, --page prints the page of the milestone that waits for the owner. These change nothing. --answer records the answer to a card, and --decide what the owner decides about that milestone, both at a terminal only',
+  usage: 'wz objective --check [<id>] | --status [<id>] | --cards [<id>] | --answer <card> <option> | --assumptions [<id>] | --wrong <id> <assumption> --reason <text> | --trace <id> | --page <id> | --decide <id> accept | return | reject [--reason <text>] [--reviewer <name>]',
+  summary: 'Contracts, plans and goals of larger work. --check looks for faults in drafts, also of a single package and of the specification that it names, --status shows what the owner approved, what stands on the branch of an objective, and which work has no goal, --cards shows the questions that only the owner can answer, --trace follows each acceptance item to its packages, sessions, commits, evidence and reviews, and each commit back to an item, --page prints the page of the milestone that waits for the owner. These change nothing. --answer records the answer to a card, and --decide what the owner decides about that milestone, both at a terminal only',
   words: [0, 2],
-  options: { check: { type: 'boolean' }, status: { type: 'boolean' }, cards: { type: 'boolean' }, answer: { type: 'boolean' }, assumptions: { type: 'boolean' }, wrong: { type: 'boolean' }, page: { type: 'boolean' }, decide: { type: 'boolean' }, reason: { type: 'string' }, reviewer: { type: 'string' } },
+  options: { check: { type: 'boolean' }, status: { type: 'boolean' }, cards: { type: 'boolean' }, answer: { type: 'boolean' }, assumptions: { type: 'boolean' }, wrong: { type: 'boolean' }, trace: { type: 'boolean' }, page: { type: 'boolean' }, decide: { type: 'boolean' }, reason: { type: 'string' }, reviewer: { type: 'string' } },
   async run({ words: [id, choice], options, cwd }) {
     // First the project, as with every command: without a profile nothing else is said about it (R1-26).
     const at = await present(cwd), answers = options.answer || options.decide || options.wrong;
     const wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
-    if (['check', 'status', 'cards', 'answer', 'assumptions', 'wrong', 'page', 'decide'].filter(o => options[o]).length !== 1) throw wrong('Use one of --check, --status, --cards, --answer, --assumptions, --wrong, --page and --decide');
+    if (['check', 'status', 'cards', 'answer', 'assumptions', 'wrong', 'trace', 'page', 'decide'].filter(o => options[o]).length !== 1) throw wrong('Use one of --check, --status, --cards, --answer, --assumptions, --wrong, --trace, --page and --decide');
     if (!answers && (options.reason !== undefined || options.reviewer !== undefined)) throw wrong('--reason and --reviewer belong to --answer, --wrong and --decide');
     if (options.decide && choice === undefined) throw wrong('Name the objective and your answer: accept, return or reject');
     if (!answers && choice !== undefined) throw wrong('Name one objective at most');
-    if (options.page && id === undefined) throw wrong('Name the objective');
+    if ((options.page || options.trace) && id === undefined) throw wrong('Name the objective');
     if (options.answer) return answer(at, id, choice, options);
     if (options.cards) return show(at, id);
     if (options.assumptions) return assumed(at, id);
     if (options.wrong) return wrongOne(at, id, choice, options);
+    if (options.trace) return traced(at, id);
     if (options.page) return milestonePage.page(at, id);
     if (options.decide) return milestonePage.answer(at, id, { decide: choice, reason: options.reason, reviewer: options.reviewer });
     return options.check ? check(at, id) : status(at, id);

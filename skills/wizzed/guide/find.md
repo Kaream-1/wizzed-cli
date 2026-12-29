@@ -25,6 +25,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | What did the owner approve, how far is an objective, what stands on its branch, and which work has no goal? | `wz objective --status` |
 | Which questions of a running objective wait for the owner? | `wz objective --cards` |
 | What was assumed because nobody said it, and how is it changed? | `wz objective --assumptions` |
+| Which packages, commits and proofs belong to each point of the contract, and what has no place? | `wz objective --trace <id>` |
 | Which milestone waits for the owner, and what is proven of it? | `wz objective --page <id>` |
 | Are contract, plan, goals, draft packages and the specification of a change without a fault? | `wz objective --check` |
 | What does the product do now? | None: read `docs/behaviour/`, or the folder that the profile names under `behaviour` |
@@ -33,6 +34,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | Which product plan waits for the owner, and what do they have to know? | `wz plan --page` |
 | Can a later phase of the product plan be misunderstood, before it starts? | `wz plan --understand <phase>` |
 | What may no agent do on this device? | `wz profile --bans` |
+| Which project may start sessions by itself, and how far? | `wz profile --budget` |
 | Is Wizzed healthy? | `wz doctor` |
 | Which agents are on this device, is one signed in, and what can it do? | `wz doctor --agents` |
 | Which release is this, and which words does a command take? | `wz --version`, `wz --help <command>` |
@@ -62,6 +64,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `bans-yes` | The owner's yes to one version of the bans | `~/.wizzed/records/bans/` | `wz` | `wz profile --bans` |
 | `card` | A question that only the owner can answer, from a running objective | `~/.wizzed/state/cards/` | `wz` | `wz objective --cards` |
 | `assumptions` | What the sessions of an objective took as given, each with its way back | `.wizzed/objectives/<id>/`, on the branch of the objective | `wz` | `wz objective --assumptions` |
+| `deviations` | Where packages left the contract, a decision, an interface contract or their goal, and who allowed it | `.wizzed/objectives/<id>/`, on the branch of the objective | `wz` | `wz objective --page <id>` |
 | `claim` | Who holds a package | `~/.wizzed/state/claims/` | `wz` | `wz claim <package> --status` |
 | `journal` | What was begun and ended, in order | `~/.wizzed/state/journal/` | `wz` | `wz state` |
 | `evidence` | The result of each check for one commit | `~/.wizzed/records/evidence/` | `wz` | `wz check --status` |

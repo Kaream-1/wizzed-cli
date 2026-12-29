@@ -194,6 +194,27 @@ These limits hold for every session, also for one that you start. For sessions t
 
 What is left is for what you start yourself, such as `wz run <package> --watch`. That counts for the share too.
 
+**Name the core focus of the week.** Only the sessions of this one project start by themselves. Without a name none do. Type it in a terminal, in the folder of the project or with a name that stands under `projects` in the device settings:
+
+```
+wz profile --budget --focus my-project
+```
+
+It stays the focus until you name another one. A session that runs already is not ended by that. Sessions of every other project start only when you start them.
+
+**Go on until the limit is consumed.** For one project you can lift the budget until the end of the week of your plan:
+
+```
+wz profile --budget --until-consumed my-project
+```
+
+- Its sessions then go on by themselves up to the fixed limits, 90 % of the 5-hour window and 95 % of the week. Nothing stays free for you.
+- It also works for a project that is not the focus.
+- It ends by itself at the weekly reset, and counts only for the agent that builds by the first choice on this device. The question names both.
+- `--withdraw until-consumed` takes it back at once, and `--withdraw focus` takes back the focus.
+
+`wz profile --budget` shows what holds now. `wz run` and `wz doctor --agents` show it beside the limits. A session can change none of it. Each device has its own focus and its own word.
+
 **All use counts.** The numbers come from the maker of the agent and hold what you and other programs used. What others use while a session of `wz` runs also counts for its share, because nobody can tell the two apart. `wz run` shows every limit before it asks you.
 
 **It can end a little above a limit,** by what is used within five minutes.
@@ -314,6 +335,13 @@ Only you raise a level: `wz profile --level 2 --pack <pack> --reason "<what prov
    Accepting does not merge. Merge the branch of the milestone yourself; `wz state` then shows whether exactly this arrived.
 10. `wz objective --cards` shows the questions that only you can answer: a step outside the mandate, a new part from elsewhere, an account, or a goal that no plan reaches. Each says what every answer does and what waits for it. Nothing happens until you answer: `wz objective --answer <card> <option> --reason "<your words>"`. Then start step 7 again.
 11. `wz objective --assumptions <id>` shows what the sessions took as given because nobody said it, and how each one is changed. The page of a milestone begins with the five that you would most likely change. If one is wrong, say what is right: `wz objective --wrong <id> <assumption> --reason "Prices are in dollars"`. The next run changes what rested on it. If the milestone waits for you already, return it too.
+12. `wz objective --trace <id>` follows each point of the contract to the packages, commits, checks and reviews that prove it, and each commit back. What cannot be followed stands under the gaps, and on the page of the milestone.
+
+**When the work leaves what was agreed,** it is written down. A package that departs from the contract, a decision, an interface contract or its own goal says so with its reason and its effect. Inside the mandate that is enough. Outside it, and always for the contract, a card asks you, and the package is not merged before your yes. The page of the milestone lists every such step and who allowed it.
+
+**When the work grows,** you hear of it. After each merge `wz` compares it with the contract and the first plan: packages that serve no point of the contract, new parts, components and entry points that no design names, and the size. More than a third above the first plan becomes a card. It stops nothing by itself; your answer "stop here" does.
+
+**When two decisions contradict each other,** because two records name the same topic and the same files, work on these files waits, and a card asks which one holds. Everything else goes on.
 
 **When something is missing,** the work does not stop. A session looks for the answer, then takes the most usual choice that is easy to change, and records it with its way back. What cannot be undone, such as a message to customers or a payment, is built up to that line. A marked stand-in holds the place, a card asks you, and everything else goes on. No milestone is offered or accepted while a stand-in is left. You are asked for six reasons only: a requirement, money, an account, a publication, something that cannot be undone, or something outside the mandate.
 

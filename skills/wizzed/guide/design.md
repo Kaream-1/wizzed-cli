@@ -10,6 +10,11 @@ Weigh at least two options, one of them the simplest, in the words of the qualit
 | A. A text file | Simple to change | Several houses |
 | B. A table in the database | Several houses | Simple to change |
 
+Topic: opening-hours
+Status: active
+Paths: content/hours/**
+Replaces: nothing
+
 Simplest: A
 Chosen: A
 Given up: hours for each house
@@ -20,6 +25,8 @@ Look again: with the second house
 Kept by: check:unit
 Brings: nothing
 ```
+`Topic` is the short name of the subject. Look into the other records first and take the name that is there: only then somebody sees that two decisions contradict each other. If yours takes the place of an older one, name its file under `Replaces`.
+
 A rule about the form of the code: write it for ast-grep into `rules/<name>.yml`, with a `message` that says what is right, and call it with `"run": ["wz:decision-rules", "rules/<name>.yml"]`. The folder belongs under `classes.protected`.
 
 What it brings asks for tables, each row with `criterion <id>` or `risk: …` under `Becomes`, or for the last two `does not apply: <why>`. `For: <package>` names whose criteria they are. Write all columns and all rows, also those that do not apply.

@@ -12,7 +12,8 @@ const { tempFolder } = require('./helpers.js');
 const { readRecord } = require('../core/qualities.js');
 const { objectiveProject, json } = require('./objective-project.js');
 const { reviewable } = require('./review-project.js');
-const { SMALL } = require('./design-record.js');
+const record = require('./design-record.js');
+const SMALL = record.SMALL.replace(/^Paths: .*\n/m, ''); // These tests say themselves which files it is about.
 
 const profile = { checks: [{ id: 'layers', run: ['node', 'rules/layers.js'], cwd: '.' }], classes: { protected: ['rules/**'] }, facts: {} };
 const judged = (kept, p = profile) => { const text = SMALL.replace('Kept by: check:unit', () => kept), r = design.judge(design.read(text), readRecord(text), { profile: p, works: new Map() }, 'd.md'); return [r.faults.map(f => f.message), r.notes.map(n => n.message)]; };
@@ -52,6 +53,11 @@ test('T3-31: a change against the decision fails, and the message names the righ
   const [result, log] = await run("require('../data/store.js');\n");
   assert.equal(result, 'failed');
   assert.match(log, /new\.js: a page never talks to the database directly\. It asks src\/service\//);
+});
+
+test('T3-31: the files of a record are patterns, as they are written', () => {
+  const kept = 'by review only, because no command sees whether a text is kind', about = (text, file) => design.forReview([['d.md', SMALL.replace('Kept by: check:unit', () => text)]], [file]).length;
+  for (const text of [`Kept by: ${kept}\nPaths: src/texts/**`, `Kept by: ${kept}. Paths: src/texts/**`, `**Kept by:** ${kept}\n**Paths:** other/*, \`src/texts/**\``, `Kept by: ${kept}\nPaths:\n- src/texts/**`]) assert.deepEqual([about(text, 'src/texts/a/b.md'), about(text, 'src/a.md')], [1, 0], text);
 });
 
 test('T3-31: the reviewer gets the records that no command keeps, if they concern a changed file', async t => {

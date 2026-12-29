@@ -19,6 +19,10 @@
 | `wz profile --component` | With `--level`: the component |
 | `wz profile --reason` | With `--level`: what proves the level, or why it falls |
 | `wz profile --bans` | Shows what no agent may do on this device, what each agent makes of it, and what is new or no longer forbidden. At a terminal it asks you for your yes to a new version. Without you it only shows, and ends with 4 while a yes is missing. Needs no project. [How to](../use.md#say-what-no-agent-may-do) |
+| `wz profile --budget` | Shows what may start by itself on this device: the budget, the core focus, and the word to go on until the limit is consumed. Needs no project. [How to](../use.md#say-how-much-of-your-plan-wz-may-use) |
+| `wz profile --focus` | With `--budget`: names the one project whose sessions start by themselves. Asks you at a terminal |
+| `wz profile --until-consumed` | With `--budget`: this project goes on by itself up to 95 % of the week, until the weekly reset. Asks the agent for its usage, and you at a terminal |
+| `wz profile --withdraw` | With `--budget`: `focus` or `until-consumed` is taken back. Asks you at a terminal |
 | `wz check` | Runs the fast checks that match the changed files, in the worktree. For use while working |
 | `wz check --final` | Runs all required checks in a clean copy of the commit, tries new tests on the old code, looks at the documents, looks for secrets and known weaknesses, and stores evidence. Needs a claim |
 | `wz check --status` | Says whether the latest commit is ready and what is missing. Runs no check. If the profile names a command for the CI, it asks that |
@@ -60,11 +64,12 @@
 | `wz objective --answer <card> <option>` | Records the owner's answer to a card, once, after a question at the terminal. Changes no contract and no plan; the next `wz run --objective` goes on with it |
 | `wz objective --assumptions` | Shows what was assumed because nobody said it, the one that you would most likely change first: what happens if it is wrong, the way back, and what depends on it. Also what the next commission has to ask. With the name of an objective, only that one. Changes nothing |
 | `wz objective --wrong <objective> <assumption>` | Records that an assumption is wrong. `--reason` says what is right. The next `wz run --objective` makes a package of your words. Needs a person at the terminal |
+| `wz objective --trace <id>` | Follows each acceptance item to its packages, sessions, commits, evidence and reviews, and each commit on the branch of the objective back to an item. Ends with the gaps: a commit without a package, an item that is built and has no evidence or that no package works on, and a package that serves no item. Changes nothing |
 | `wz objective --page` | Shows the milestone of this objective that waits for you, or the last one that was offered: what users can do now, each item with its proof, protected changes first, warnings, packages, open points, cost, and how to undo it. Changes nothing |
 | `wz objective --decide` | Records your answer about this milestone: `accept`, `return` or `reject` after the ID. It does not merge. Needs a person at the terminal. [How to](../use.md#agree-on-a-larger-piece-of-work) |
 | `wz objective --reason` | With `--answer`: your words for the next session. The options `another-way`, `go-on` and `answer` need them. With `--wrong`: what is right instead. With `--decide`: for `return` and `reject` a reason from the list on the page and your words, `"<reason>: <your words>"`. For `accept` needed only if an item is not proven |
 | `wz objective --reviewer` | The name of the qualified person who looked at it. With `--answer`: a yes to a protected step needs one. With `--wrong` it can be left out. With `--decide accept`: needed if something protected changed |
-| `wz objective` | Needs one of `--check`, `--status`, `--cards`, `--answer`, `--assumptions`, `--wrong`, `--page` and `--decide` |
+| `wz objective` | Needs one of `--check`, `--status`, `--cards`, `--answer`, `--assumptions`, `--wrong`, `--trace`, `--page` and `--decide` |
 | `wz plan --check` | Looks for faults in the product plan as it lies in the worktree, and compares it with what the owner accepted. Changes nothing |
 | `wz plan --index` | Writes the index of all requirements. Refuses to overwrite a file that something else wrote |
 | `wz plan --order` | Works out the earliest step of each work package and sorts the rows. A plan that is still new also gets its package IDs in this order |

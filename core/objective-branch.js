@@ -12,6 +12,9 @@ const { approvals } = require('./approval.js');
 const { outside: notOf } = require('./branch.js');
 const { status, changes, select, inCleanCopy, outcome } = require('./check.js');
 const assumptions = require('./assumptions.js');
+const cards = require('./cards.js');
+const register = require('./decision-register.js');
+const deviations = require('./deviations.js');
 const history = require('./history.js');
 const journal = require('./journal.js');
 const objectives = require('./objectives.js');
@@ -182,12 +185,26 @@ async function integrate(at, id, name, wanted) {
   const { reasons, record } = seen.security;
   if (reasons.length && record?.verdict !== 'pass') throw no(record ? 'SECURITY_FAILED' : 'SECURITY_MISSING', record ? `the security pass of ${short(commit)} says ${record.verdict}` : `${short(commit)} needs a security pass, and there is none that counts: ${reasons.map(r => r.rule).join(', ')}`, 'wz review');
 
-  const merged = await join(at, now.head, commit);
+  let merged = await join(at, now.head, commit);
   if (merged.files.length) return { state: 'conflict', files: merged.files, warnings };
-  const made = await commitOf(root, merged.tree, [now.head, commit], `Merge ${name} into ${id}\n\nAfter the final check and the review of ${commit}`);
-  await move(at, id, { kind: 'integrate', before: now.head, commit: made, package: name, tip: commit, target: target.commit });
+  const head = await recorded(at, id, now, { pack: p.value, contract, known, commit, base: own ?? now.head, paths, seen, no });
+  if (head !== now.head) merged = await join(at, head, commit);
+  const made = await commitOf(root, merged.tree, [head, commit], `Merge ${name} into ${id}\n\nAfter the final check and the review of ${commit}`);
+  await move(at, id, { kind: 'integrate', before: head, commit: made, package: name, tip: commit, target: target.commit });
   const end = await tried(at, id, { package: name, commit: made });
   return { ...end, warnings: [...warnings, ...end.warnings] };
+}
+
+// What a package leaves needs a record that somebody allowed (section 3.10; R4-40). Returns the head after new records were stored: they get a commit of their own
+// before the merge, so they stay if the package is taken out and comes back. Without such a record it refuses, and nothing moves.
+async function recorded(at, id, now, { pack, contract, known, commit, base, paths, seen, no }) {
+  const { root, profile: { project } } = at, { id: name } = pack, { decisions } = known;
+  const [told, list, decided, before] = await Promise.all([deviations.said(root, base, commit, name), deviations.at(root, now.head, id), register.at(root, now.head, register.settledBy(cards.all(project, decisions))), objectives.atCommit(root, now.head, objectives.branchOf(id))]);
+  const needs = [...(seen.deviations ?? []), ...deviations.seen(pack, paths, before.files, decided)], found = deviations.weigh({ project, id, name, contract, decided, needs, told, list, decisions, blocks: { blocks: [name], costOfWaiting: `${name} waits, and what needs it` } });
+  if (found.faults.length || found.missing.length) throw no('DEVIATION_UNRECORDED', [...found.faults, ...found.missing.map(d => `it leaves ${deviations.label(d)}, and no record says so (${d.what})`)].join('; '), `A commit message with "${deviations.HOW}", and below it "Why:" and "Effect:"`);
+  if (found.refused.length) throw no('DEVIATION_REFUSED', found.refused.map(d => `you refused that it leaves ${deviations.label(d)}${d.words ? `: ${d.words}` : ''}`).join('; '), `Take it back, and say so in a commit message: "${deviations.BACK}"`, { data: { leave: found.refused.some(d => d.option === 'stop') } });
+  if (found.cards.length) throw no('DEVIATION_WAITS', `it leaves ${found.cards.map(c => deviations.label(c.deviation)).join(' and ')}, and only you can allow that`, 'wz objective --cards', { data: { cards: found.cards.map(c => c.card) } });
+  return found.records.length ? store(at, id, now, 'deviations', deviations.fileOf(id), { schemaVersion: 1, objective: id, deviations: deviations.added(list, found.records, id) }, deviations.parse, `Deviations of ${name}: ${found.records.length}`) : now.head;
 }
 
 // The fast checks after an integration. A failure takes the package out again.
@@ -321,10 +338,16 @@ async function withFile(root, tree, [name, ...rest], blob) {
 
 // Stores the register of assumptions (section 3.14). It grants nothing, so nothing is asked.
 async function saveAssumptions(at, id, list) {
-  const { root } = at, { now } = await settled(at, id), file = assumptions.fileOf(id), text = `${JSON.stringify({ schemaVersion: 1, objective: id, assumptions: list }, null, 2)}\n`;
-  assumptions.parse(text, file, id);
-  const { stdout: blob } = await git(['hash-object', '-w', '--stdin'], { cwd: root, input: text });
-  await move(at, id, { kind: 'assumptions', before: now.head, commit: await commitOf(root, await withFile(root, `${now.head}^{tree}`, file.split('/'), blob), [now.head], `Assumptions of ${id}: ${list.length}`) });
+  const { now } = await settled(at, id);
+  await store(at, id, now, 'assumptions', assumptions.fileOf(id), { schemaVersion: 1, objective: id, assumptions: list }, assumptions.parse, `Assumptions of ${id}: ${list.length}`);
+}
+// One file of the objective in a commit of its own. Returns the commit.
+async function store({ root, ...at }, id, now, kind, file, value, parse, message) {
+  const text = `${JSON.stringify(value, null, 2)}\n`;
+  parse(text, file, id);
+  const { stdout: blob } = await git(['hash-object', '-w', '--stdin'], { cwd: root, input: text }), commit = await commitOf(root, await withFile(root, `${now.head}^{tree}`, file.split('/'), blob), [now.head], message);
+  await move({ root, ...at }, id, { kind, before: now.head, commit });
+  return commit;
 }
 
 // Stores the next revision of the plan. Only the controller does, and only a plan that the check accepts: { commit } or { faults }
@@ -376,8 +399,8 @@ async function fix(at, name, commit) {
 //   new                        the branch as it is, so what the package needs is there
 //   taken out                  its own work, joined with the branch, and the removal taken back
 //   from a conflict            the target branch joined with the branch
-//   `tip`: did not fit         its own work, joined with the branch
-async function beginning(at, id, name, tip = null) {
+//   `tip`: did not fit         its own work, joined with the branch, also for another reason (`because`)
+async function beginning(at, id, name, tip = null, because = null) {
   const { root, profile, target } = at, { now } = await settled(at, id), known = now.packages.get(name), conflict = conflictOf(now, name);
   if (known?.state === 'in') throw refused('ALREADY_INTEGRATED', `${name} is on ${objectives.branchOf(id)} with ${short(known.tip)}`);
   const make = async ({ tree, files }, parents, message, why) => {
@@ -386,7 +409,7 @@ async function beginning(at, id, name, tip = null) {
     return { commit, files, why };
   };
   if (known) return make(await undo(at, now.head, known.removal), [known.tip, now.head], `Begin the repair of ${name}\n\nThis reverts commit ${known.removal}.`, known.why);
-  if (tip) return make(await join(at, tip, now.head), [tip, now.head], `Merge ${id} into ${name}`, 'it did not fit to the present state');
+  if (tip) return make(await join(at, tip, now.head), [tip, now.head], `Merge ${id} into ${name}`, because ?? 'it did not fit to the present state');
   if (conflict) return make(await join(at, now.head, target.commit), [now.head, target.commit], `Merge ${target.branch} into ${name}`, conflict.failed.length ? saidOf(conflict.failed) : `both sides changed ${conflict.files.join(', ')}`);
   return { commit: now.head, files: [], why: null };
 }
