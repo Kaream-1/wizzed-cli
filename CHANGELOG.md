@@ -7,7 +7,7 @@ What each version changes for its users. The newest is on top.
 - `wz check` runs the checks of the project; with `--final` in a clean copy, with stored evidence and the class of the change.
 - `wz claim` and `wz state`: who works on what, what is proven, and where reports and reality differ.
 - Claims for several devices: with `coordination.repository` in the device settings `wz claim` holds a package for all of them, in a branch and worktree of its own. `--takeover` replaces a holder that is gone, `--resolve` clears a claim whose network failed. Tried on one computer so far, not over GitHub.
-- `wz plan`: the plan of a whole product as code. It checks the plan, writes its index, sorts its packages, shows what is proven and what can start, and takes over a plan that exists.
+- `wz plan`: the plan of a whole product as code. It checks the plan, writes its index, sorts its packages, shows what is proven and what can start, and takes over a plan that exists. `wz plan --draft` lets sessions write it from the owner's own files, with questions, a review against these files and a test whether two builders understand it the same; `--page` and `--decide` are for the owner's answer.
 - `wz doctor` and the installer, with outside programs in fixed versions.
 - New parts and copied components are compared with the rules in `.wizzed/intake.json`: waiting time, install scripts, licence, care. `wz doctor` reports package managers without these settings.
 - `deno.lock` is read too. Parts of JSR and code from an address cannot be compared with known weaknesses: a warning says so, and each new one needs the owner's yes.

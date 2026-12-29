@@ -56,12 +56,12 @@ function withPlaces(text, productPlan) {
   return text.replace(/\s*\}\s*$/, () => `,${end}  "productPlan": ${line}${end}}${end}`);
 }
 
-// One commit on a new branch, without an index and without a file on the disk.
+// One commit on a branch, without an index and without a file on the disk. A text of null takes the file away.
 async function commitOn(root, branch, parent, message, files) {
   const known = await git(['var', 'GIT_COMMITTER_IDENT'], { cwd: root, accept: [0, 128] }), who = known.stdout;
   if (known.exitCode) throw new WzError(EXIT.notReady, 'NO_GIT_IDENTITY', 'Git does not know whose name belongs under the commit with the proposal', 'git config user.name "<name>" and git config user.email "<address>"');
   const bytes = t => Buffer.byteLength(t, 'utf8'), quoted = f => `"${f.replace(/["\\]/g, '\\$&').replace(/\n/g, '\\n')}"`;
-  const input = [`commit refs/heads/${branch}\ncommitter ${who}\ndata ${bytes(message)}\n${message}\nfrom ${parent}\n`, ...[...files].map(([f, t]) => `M 100644 inline ${quoted(f)}\ndata ${bytes(t)}\n${t}\n`), 'done\n'].join('');
+  const input = [`commit refs/heads/${branch}\ncommitter ${who}\ndata ${bytes(message)}\n${message}\nfrom ${parent}\n`, ...[...files].map(([f, t]) => t === null ? `D ${quoted(f)}\n` : `M 100644 inline ${quoted(f)}\ndata ${bytes(t)}\n${t}\n`), 'done\n'].join('');
   await git(['fast-import', '--quiet', '--done', '--date-format=raw'], { cwd: root, input });
   return (await git(['rev-parse', `refs/heads/${branch}`], { cwd: root })).stdout;
 }
@@ -93,4 +93,4 @@ async function adopt({ root, profile, commit }, given) {
   return { places: productPlan, requirements: next.requirements.map(r => r.id), fromLines: elsewhereIn(plan).map(r => r.id), missing: found.errors.map(e => e.message), warnings: found.warnings, branch: sha && BRANCH, commit: sha, files: [...texts.keys()] };
 }
 
-module.exports = { BRANCH, OPEN, adopt };
+module.exports = { BRANCH, OPEN, adopt, commitOn };

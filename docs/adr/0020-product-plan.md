@@ -41,7 +41,7 @@ Windows, 26 December 2026, with other builders at work on the same computer: Wiz
 
 ## Limits
 - **Code sees the form and not the sense.** Whether the plan is right is for the independent review (R3-43) and for the owner.
-- **Nobody can enter the yes yet.** The page and `--decide` come with WP3.12, and a record is a file on this device.
+- **The yes is a file on this device.** It is entered with `wz plan --decide` ([0046](0046-product-plan-as-work.md)).
 - **A source of a number is recognised by a word or a link in its line.** Whether it is true is not seen.
 - **Wizzed's own requirements show as "without an objective",** because its packages were not built under contracts.
 - **An older `wz` refuses a profile with `productPlan`,** because it does not know the field.

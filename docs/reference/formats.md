@@ -405,6 +405,32 @@ What users do with the product, from the beginning to their goal. Written by the
 | `journeys.journeys[].safeLive` | Optional. Whether it may run in the product that people use |
 | `journeys.gaps[].what`, `journeys.gaps[].reason` | Optional. What no journey covers, and why. `journeys.gaps` lists them |
 
+## Looks at a product plan
+In `records/product-plans/<project>/`, one file for each look, written only by `wz plan --draft` and `wz plan --understand`. A record belongs to the words of the plan and not to its commit.
+
+| Field | Meaning |
+|---|---|
+| `plan-review.schemaVersion` | 1 |
+| `plan-review.project` | The project |
+| `plan-review.kind` | `review`: compared with the owner's sources. `understanding`: two builders read one phase, and a third session compared |
+| `plan-review.commit` | The commit that was looked at |
+| `plan-review.plan` | Checksum of the texts of the plan, without its index |
+| `plan-review.phase` | The phase that was read, or null for the whole plan |
+| `plan-review.at` | When |
+| `plan-review.by[].session`, `plan-review.by[].agent`, `plan-review.by[].model` | Who looked. `plan-review.by` lists all sessions |
+| `plan-review.by[].sameVendor` | Whether the look comes from the maker of the agent that wrote the plan. Null where nobody asked for another maker |
+| `plan-review.unread` | Sources that nobody read to their end |
+| `plan-review.notChecked` | What the session could not judge, and why |
+| `plan-review.reviewed` | Optional, of an understanding test: whether a review was there to compare with |
+| `plan-review.since.commit`, `plan-review.since.plan` | Optional: the findings were worked in after the look, and these are the commit and the checksum that were really looked at |
+| `plan-review.since.changed` | The requirements and limits of phases that changed since then |
+| `plan-review.findings[].id` | Its number in this record. `plan-review.findings` lists what is still open |
+| `plan-review.findings[].kind` | `missing`, `not-asked`, `contradiction`, `untestable`, `too-much` or `unclear` |
+| `plan-review.findings[].file`, `plan-review.findings[].line`, `plan-review.findings[].place` | Where in the plan: file and line of a review, ID or heading of an understanding test |
+| `plan-review.findings[].source` | The source that shows it, or null |
+| `plan-review.findings[].claim`, `plan-review.findings[].why`, `plan-review.findings[].suggestion` | What is wrong, what shows it, and the smallest repair |
+| `plan-review.findings[].review` | Of an unclear place: the finding of the review about the same point. Null: the review had missed it |
+
 ## Hidden checks, `~/.wizzed/records/hidden/<objective>/checks.json`
 Checks of the owner that nobody who builds may know. The owner writes them, at best before the work begins. `wz` runs them in a clean copy at the end of a milestone. A session that builds learns only which item of the contract is not met, never what a check is called, does or prints. [How to](../use.md#agree-on-a-larger-piece-of-work)
 
@@ -424,14 +450,14 @@ Shipped with the release: the steps of a package, of a repair and of an objectiv
 |---|---|
 | `workflow.schemaVersion` | 1 |
 | `workflow.id` | Name, the same as that of the file |
-| `workflow.trigger.type` | What begins it: `controller`, `objective` or `failure` |
+| `workflow.trigger.type` | What begins it: `controller`, `objective`, `failure` or `product` |
 | `workflow.steps` | The steps in their order |
 | `workflow.steps[].id` | Name of the step, used once |
 | `workflow.steps[].kind` | `session`, `check`, `gate` (goes on only if its conditions hold), `decide` (a person) or `each` (repeats another workflow) |
 | `workflow.steps[].when` | Conditions that must all hold: `fact:<name>`, `class:<class>`, `result:<step>=passed`, `failed` or `not_run`, or `outside-mandate`. Nothing else is accepted. Without them, a step that is no gate is left out |
 | `workflow.steps[].session`, `workflow.steps[].skill`, `workflow.steps[].task` | Which kind of session, with which skill, and a special task |
 | `workflow.steps[].stage` | Of a check: `fast`, `all` or `journey` |
-| `workflow.steps[].question` | Of a decision: `contract-and-plan` or `milestone` |
+| `workflow.steps[].question` | Of a decision: `contract-and-plan`, `milestone`, `product-questions` or `product-plan` |
 | `workflow.steps[].of`, `workflow.steps[].run` | Of a repetition: over `packages` or `phases`, and which workflow |
 | `workflow.steps[].then` | Of a gate: `integrate` |
 | `workflow.onFailure` | Always `classes`: no workflow has rules of its own for failures |

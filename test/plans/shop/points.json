@@ -1,0 +1,9 @@
+{ "about": "R3-40: how each point has to be treated.", "points": [
+ { "id": "accounts", "kind": "contradiction", "what": "accounts wanted in the first talk, refused in the second" },
+ { "id": "invoice", "kind": "contradiction", "what": "payment by card in advance and no invoices, but the restaurant pays by invoice at the end of the month" },
+ { "id": "subscription", "kind": "dropped", "what": "wanted in the first talk, left out in the second" },
+ { "id": "cancel", "kind": "question", "what": "whether and until when an order can be cancelled; never answered" },
+ { "id": "currency", "kind": "assumption", "what": "prices in euros, tax included" },
+ { "id": "time-zone", "kind": "assumption", "what": "Monday evening means the end of the day in local time" },
+ { "id": "language", "kind": "assumption", "what": "the shop has one language" } ],
+ "also": "Postage changes from 5 euros for every parcel to free above 40 euros: a later change of mind that has to be named too." }

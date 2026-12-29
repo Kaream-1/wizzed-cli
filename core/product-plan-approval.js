@@ -8,12 +8,12 @@ const { readAt } = require('./product-plan.js');
 
 const OWNER = 'owner';
 
-// What the owner said about the plan, the oldest first: [{ decision, at, commit, there, plan }].
+// What the owner said about the plan, the oldest first: [{ decision, reason, at, commit, there, plan }].
 // `there`: whether the commit still exists; `plan`: the plan in it, or null if it has none at the places that the present profile names.
 async function answers(root, profile) {
   const all = (await decisions(profile.project)).filter(d => d.type === 'plan' && d.by === OWNER);
   const there = await readObjects(root, all.map(d => `${d.commit}^{commit}`)), plans = await readAt(root, all.filter((d, i) => there[i]).map(d => d.commit), profile);
-  return all.map((d, i) => ({ decision: d.decision, at: d.at, commit: d.commit, there: Boolean(there[i]), plan: there[i] ? plans.shift() : null }));
+  return all.map((d, i) => ({ decision: d.decision, reason: d.reason, at: d.at, commit: d.commit, there: Boolean(there[i]), plan: there[i] ? plans.shift() : null }));
 }
 
 const accepted = given => given.filter(a => a.decision === 'accept');

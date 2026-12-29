@@ -30,6 +30,8 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | What does the product do now? | None: read `docs/behaviour/`, or the folder that the profile names under `behaviour` |
 | What of the product plan is proven, and which packages can start? | `wz plan --status` |
 | Is the product plan without a fault? | `wz plan --check` |
+| Which product plan waits for the owner, and what do they have to know? | `wz plan --page` |
+| Can a later phase of the product plan be misunderstood, before it starts? | `wz plan --understand <phase>` |
 | What may no agent do on this device? | `wz profile --bans` |
 | Is Wizzed healthy? | `wz doctor` |
 | Which agents are on this device, is one signed in, and what can it do? | `wz doctor --agents` |
@@ -46,6 +48,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `plan` | The packages of an objective | `.wizzed/objectives/<id>/plan.json`; once `wz` has started the objective, on its branch `wz/obj/<id>` | You | `wz objective --check` |
 | `scored-examples` | Questions with right answers for a product that shows answers of an AI model | Where its check names it | You, with the pass mark from the owner | `wz check` |
 | `journeys` | What users do with the product, and which document explains it | `journeys.json` | You | `wz objective --page <id>` |
+| `plan-review` | What others found in a product plan before the owner sees it | `~/.wizzed/records/product-plans/<project>/` | `wz` | `wz plan --page` |
 | `hidden-checks` | Checks of the owner that nobody who builds may know | `~/.wizzed/records/hidden/<id>/` | The owner. Never read them and never ask what they do | Only the result: `wz objective --page <id>` |
 | `goals` | What the owner wants to reach with the project | `.wizzed/goals.json` | You, in the owner's words | `wz objective --status` |
 | `interface` | What two components rely on | `contracts/<name>.json` | You | `wz objective --check` |
