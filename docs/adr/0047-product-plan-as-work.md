@@ -42,6 +42,19 @@
 
 So a point that nobody would notice in the use that the plan describes no longer counts. The comparing session can set it aside, and the record keeps it with its reason. The second text finds less than the first one and only just enough.
 
+**Drafting the plan of a shop** (`test/plans/shop`, the talks and the answers of an owner who roasts coffee alone), up to its second phase; the review and the understanding test of this plan are not done yet. Compared with `points.json`:
+
+| Point | Wanted | Result |
+|---|---|---|
+| Accounts; card in advance against the invoice of one restaurant | named as contradictions | both, with the words of both places |
+| Subscription | stays out | under "Never", with the reason |
+| Postage | the later change of mind is named | yes |
+| Cancelling, which the owner left open again in the answers | a decision of the owner | yes, with a recommendation; no button is planned |
+| Currency, language | assumptions | yes |
+| The hour on Monday evening | assumption | asked as a question instead |
+
+The trial showed a fault: the task named the form of `journeys.json` without its required fields and allowed to leave the file out, so it was left out. Now the whole form stands in the task, and the first phase is not accepted without the file. The answer `open` repeated decisions of the plan and spoke about the work; the instructions now say what belongs there. Neither repair was tried with a real session yet.
+
 ## Limits
 - **The step 9 of the workflow, the work itself, is not started by `wz` yet.** The understanding test of a later phase before it starts is a command, `wz plan --understand <phase>`, that somebody has to call.
 - **Sources have to be text.** A document in another format is named as not read.

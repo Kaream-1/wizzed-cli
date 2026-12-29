@@ -13,6 +13,9 @@ const [sample, what] = process.argv.slice(2), option = n => { const i = process.
 const folder = path.join(__dirname, '..', 'test', 'plans', sample ?? ''), read = f => fs.readFileSync(path.join(folder, f), 'utf8').replace(/\r\n/g, '\n');
 const PLACES = { scope: 'docs/plan/scope', specification: 'docs/plan/specification', index: 'docs/plan/requirements.md', old: [] }, FILES = [['scope', 'docs/plan/scope.md', 'scope.md'], ['specification', 'docs/plan/specification.md', 'specification.md']];
 
+// What the trial project says about itself, so that its settings do not speak against the talks.
+const PROJECTS = { shop: { kind: 'web shop', runsOn: ['linux'], money: 'yes', personalData: 'yes' }, pipeline: { kind: 'data pipeline', runsOn: ['linux'] }, desktop: { kind: 'desktop tool', runsOn: ['windows'], irreversible: 'yes' } };
+
 // The sample plan with every planted edit. An edit that fits nowhere, or in two places, is a fault of the sample.
 function planOf(edits = []) {
   const texts = new Map(FILES.map(([, f, own]) => [f, read(own)]));
@@ -36,6 +39,8 @@ async function drafting() {
     fs.mkdirSync(root, { recursive: true });
     const profile = { ...require('../test/sample-profile.js')(), project: `try-plan-${sample}` };
     for (const key of ['impact', 'documents', 'entryPoints']) delete profile[key];
+    const { kind, runsOn, ...facts } = PROJECTS[sample] ?? {};
+    if (kind) { Object.assign(profile.components[0], { kind, runsOn }); Object.assign(profile.facts, facts); }
     fs.writeFileSync(path.join(root, 'wizzed.json'), JSON.stringify(profile, null, 2)); fs.writeFileSync(path.join(root, 'README.md'), `# ${sample}\n`);
     git('init', '-q', '-b', 'main'); git('config', 'user.name', 'trial'); git('config', 'user.email', 'trial@example.invalid'); git('add', '-A'); git('commit', '-qm', 'start'); git('checkout', '-q', '-b', 'work');
   }

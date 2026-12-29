@@ -54,6 +54,16 @@ test('T3-39 a faulty plan is repaired before anybody looks at it', async t => {
   assert.deepEqual(s.names().slice(5, 8), ['phase 2', 'repair faults of the check', 'review']);
 });
 
+test('T3-39 the first phase brings the journeys, in a form that the session is shown whole', async t => {
+  const p = await draftProject(t), { readFileSync, rmSync } = require('fs'), file = asked => require('path').join(asked.cwd, 'journeys.json');
+  let kept;
+  const s = sessions({ 'phase 1': ({ usual, asked, write, n }) => { if (n === 2) { write('journeys.json', kept); return { done: true, open: [] }; } const v = usual(); kept = readFileSync(file(asked), 'utf8'); rmSync(file(asked)); return v; } });
+  await p.draft(s, p.named); await p.draft(s, [], { answers: p.answers });
+  const [first, second] = s.seen.filter(x => x.name === 'phase 1').map(x => x.asked.task);
+  require('../core/schema-check.js').parse('journeys', /^\{ ?"schemaVersion".*$/m.exec(first)[0], 'the example');
+  assert.match(second, /journeys\.json was not written/); assert.match(p.show('journeys.json'), /Keep a note/);
+});
+
 test('T3-39 what is refused', async t => {
   const p = await draftProject(t), s = sessions();
   await assert.rejects(p.draft(s), code('NO_SOURCES'));

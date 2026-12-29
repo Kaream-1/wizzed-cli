@@ -159,16 +159,16 @@ const WORK = {
     return files;
   },
   async phase(ctx, d, n) {
-    const f = filesFor(d, placesOf(ctx.profile)), [scope, specification] = f.phase(n), journeys = ctx.profile.journeys ?? 'journeys.json';
+    const f = filesFor(d, placesOf(ctx.profile)), [scope, specification] = f.phase(n), journeys = ctx.profile.journeys ?? 'journeys.json', was = await fileAt(ctx.at.root, ctx.head, journeys);
     const { value, files } = await ask(ctx, { step: `phase ${n}`, form: 'write',
-      words: `${known(d)}\n${outlineOf(d)}\n\nWrite phase ${n}, "${d.phases[n - 1].name}": its scope into ${scope} and its specification into ${specification}${small(d) ? ', each as a part "## Phase' + ` ${n}: ${d.phases[n - 1].name}" at the end of the file` : ''}. Requirements are called R${n}-01, R${n}-02 and so on, packages WP${n}.01 and so on. Change nothing in other phases.${n === 1 ? ` Write the journeys of the users into ${journeys} too, in the form of docs/reference/formats.md of the release: ${JOURNEY}` : ''}\n\n${small(d) ? `${formOf(d, 'scope')}\n\n${formOf(d, 'specification')}` : ['scope', 'specification'].map(s => `\`\`\`markdown\n${template(`${s}/phase-NN-name.md`)}\n\`\`\``).join('\n\n')}`,
+      words: `${known(d)}\n${outlineOf(d)}\n\nWrite phase ${n}, "${d.phases[n - 1].name}": its scope into ${scope} and its specification into ${specification}${small(d) ? ', each as a part "## Phase' + ` ${n}: ${d.phases[n - 1].name}" at the end of the file` : ''}. Requirements are called R${n}-01, R${n}-02 and so on, packages WP${n}.01 and so on. Change nothing in other phases.${n === 1 ? ` Write the journeys of the users into ${journeys} too: ${JOURNEY}` : ''}\n\n${small(d) ? `${formOf(d, 'scope')}\n\n${formOf(d, 'specification')}` : ['scope', 'specification'].map(s => `\`\`\`markdown\n${template(`${s}/phase-NN-name.md`)}\n\`\`\``).join('\n\n')}`,
       faults: (v, plan, w) => { const own = plan?.phases.get(n); return [...has(w, scope), ...has(w, specification), ...(own?.scope.length === 1 && own?.specification.length === 1 ? [] : [`the plan has no phase ${n} with one scope and one specification`]), ...(plan?.requirements.some(r => r.phase === n) ? [] : [`phase ${n} has no table of requirements`]), ...(plan?.packages.some(p => p.phase === n) ? [] : [`phase ${n} has no table of work packages`]),
-        ...d.phases[n - 1].items.filter(i => plan && !plan.items.some(x => x.id === i.id)).map(i => `the scope item ${i.id} of the outline is missing`), ...journeyFaults(w.get(journeys))]; } });
+        ...d.phases[n - 1].items.filter(i => plan && !plan.items.some(x => x.id === i.id)).map(i => `the scope item ${i.id} of the outline is missing`), ...(n > 1 || w.get(journeys) || was ? [] : [`the file ${journeys} was not written`]), ...journeyFaults(w.get(journeys))]; } });
     d.open.push(...value.open);
     return files;
   },
 };
-const JOURNEY = '{ "schemaVersion": 1, "users": [{ "id": "clerk", "who": "…", "wants": "…" }], "journeys": [{ "id": "j-1", "title": "…", "user": "clerk", "start": "…", "goal": "…" }] }. Leave the file out if you are not sure of its form';
+const JOURNEY = `every way that a user goes through the whole product, also in later phases. Its whole form:\n${JSON.stringify({ schemaVersion: 1, users: [{ id: 'clerk', who: 'who it is', wants: 'what they want' }], journeys: [{ id: 'j-1', title: 'its title', user: 'clerk', start: 'where it begins', goal: 'what is reached at the end', steps: ['what the user does, in order'], parts: [], covers: [] }] })}\n"parts" holds the IDs of those components in wizzed.json that the journey passes through, or nothing as long as they are not there. "covers" stays empty: the objectives fill it. No other field is allowed`;
 const journeyFaults = t => { if (!t) return []; try { schemaCheck.parse('journeys', t, 'journeys.json'); return []; } catch (e) { if (!(e instanceof WzError)) throw e; return e.errors.map(x => x.message); } };
 const outlineOf = d => shown('The outline: these phases and scope items are fixed', d.phases.flatMap((p, i) => [`Phase ${i + 1}: ${p.name}`, ...p.items.map(x => `  ${x.id}: ${x.text}`)])).join('\n');
 

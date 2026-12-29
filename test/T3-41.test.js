@@ -1,7 +1,7 @@
 'use strict';
 // R3-41: every phase has its parts in both files; every requirement an ID, a scope item, a source and a test. The outline fixes the scope items. And the command.
 const test = require('node:test'), assert = require('assert');
-const { sessions, draftProject, SCOPE_FILE, SPEC_FILE } = require('./draft-project.js');
+const { sessions, draftProject, JOURNEYS, SCOPE_FILE, SPEC_FILE } = require('./draft-project.js');
 const { planCommand } = require('../core/plan.js');
 
 test('T3-41 a phase without a scope item of the outline, or without its tables, is written again', async t => {
@@ -20,7 +20,7 @@ test('T3-41 more than two phases: a file for each, and code sorts packages and g
   const s = sessions({
     outline: ({ write }) => { write('docs/plan/scope/index.md', filled(forms('scope/index.md').replace(/^\| O<n>.*\n/m, ''), 1)); return { phases }; },
     architecture: ({ write }) => { write('docs/plan/specification/architecture.md', filled(forms('specification/architecture.md').replace(/^\| A<n>.*\n/m, ''), 1)); return { done: true, open: [] }; },
-    phase: ({ asked, write }) => { const n = +/phase (\d)/.exec(asked.task)[1], [, scope, spec] = /its scope into (\S+) and its specification into (\S+)\. /.exec(asked.task); seen.push(scope, spec);
+    phase: ({ asked, write }) => { const n = +/phase (\d)/.exec(asked.task)[1], [, scope, spec] = /its scope into (\S+) and its specification into (\S+)\. /.exec(asked.task); seen.push(scope, spec); if (n === 1) write('journeys.json', JSON.stringify(JOURNEYS));
       write(scope, filled(forms('scope/phase-NN-name.md'), n)); write(spec, filled(forms('specification/phase-NN-name.md'), n).replace(/^\| R\d-02 .*\n/m, '').replace(/^\| WP(\d)\.02.*\n/m, '').replace(/WP(\d)\.01/, 'WP$1.07')); return { done: true, open: [] }; },
   });
   const p = await draftProject(t); await p.draft(s, p.named);

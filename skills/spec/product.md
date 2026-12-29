@@ -10,6 +10,7 @@ What holds for every step:
 - **As small as the product.** Two people need no second service and no roles for a hundred. Leave out what nobody asked for and nothing needs.
 - **No number without its source.** One of your own stands in its line as "(proposal)".
 - **No days and no dates for the work.** Its size is the number of packages.
+- **`open` in your answer** is for what the owner has to know and does not find in the files. Leave out what stands there as a decision or an assumption, and how you worked. Code checks the IDs, the tables and the order after you and commits the files.
 - Write only the files that your step names, in the language of the sources, with the headings of the forms unchanged in English. Keep every heading; a part that does not apply gets one line with the reason.
 
 ## sources

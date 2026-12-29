@@ -9,6 +9,7 @@ const { tempFolder } = require('./helpers.js');
 const SCOPE_FILE = 'docs/plan/scope.md', SPEC_FILE = 'docs/plan/specification.md';
 const deeper = s => s.replace(/^# (.*)$/m, '').replace(/^## (?:\d+\. )?/gm, '### ').replace(' (section 2)', '').trim(), top = s => s.replace(/^# .*$/m, '').trim();
 const OUTLINE = { phases: [{ name: 'Keeping', items: ['Keeping notes', 'Finding notes'] }, { name: 'Sharing', items: ['Sharing notes'] }] };
+const JOURNEYS = { schemaVersion: 1, users: [{ id: 'writer', who: 'Who writes notes', wants: 'To lose none' }], journeys: [{ id: 'j-1', title: 'Keep a note', user: 'writer', start: 'An empty list', goal: 'The note is there tomorrow', steps: ['Write it', 'Close the program', 'Open it again'], parts: [], covers: [] }] };
 const step = task => /^Write the plan of a whole product: (.+)$/m.exec(task)?.[1] ?? (task.startsWith('# Review the plan') ? 'review' : task.startsWith('# Say what you would build') ? 'understand' : task.startsWith('# Compare two readings') ? 'compare' : '?');
 const everyFile = folder => fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => path.relative(folder, path.join(e.parentPath, e.name)).replaceAll('\\', '/')).filter(f => !f.startsWith('.git/')).sort();
 
@@ -21,7 +22,7 @@ function sessions(say = {}) {
     if (name === 'outline') { write(SCOPE_FILE, `# Notes: scope\n\n${top(t[`${SCOPE}/index.md`])}\n`); return OUTLINE; }
     if (name === 'questions') return { questions: [{ question: 'Who may take a share back?', why: 'It changes the rights', recommendation: 'Only its owner' }], assumptions: [{ text: 'One file is fast enough', why: 'Nobody has many notes' }] };
     if (name === 'architecture') { write(SPEC_FILE, `# Notes: architecture\n\n${top(t[`${SPEC}/architecture.md`])}\n`); return { done: true, open: [] }; }
-    if (/^phase/.test(name)) { const n = name.at(-1); for (const [f, from] of [[SCOPE_FILE, SCOPE], [SPEC_FILE, SPEC]]) write(f, `${read(f)}\n## Phase ${n}: ${OUTLINE.phases[n - 1].name}\n\n${deeper(t[`${from}/phase-0${n}-sample.md`])}\n`); return { done: true, open: [] }; }
+    if (/^phase/.test(name)) { const n = name.at(-1); for (const [f, from] of [[SCOPE_FILE, SCOPE], [SPEC_FILE, SPEC]]) write(f, `${read(f)}\n## Phase ${n}: ${OUTLINE.phases[n - 1].name}\n\n${deeper(t[`${from}/phase-0${n}-sample.md`])}\n`); if (n === '1') write('journeys.json', JSON.stringify(JOURNEYS)); return { done: true, open: [] }; }
     if (/^repair/.test(name)) { const list = asked.task.split('# What has to be looked at')[1].split('\nThe sources of the owner')[0]; return { answers: [...list.matchAll(/^(\d+)\. /gm)].map(m => ({ id: +m[1], done: 'repaired', why: 'Done' })) }; }
     if (name === 'review') return { read: everyFile(path.join(asked.cwd, 'sources')), findings: [], notChecked: [] };
     if (name === 'understand') return { builds: [...new Set(/^Requirements: (.*)$/m.exec(asked.task)[1].split(', '))].map(r => ({ requirement: r, what: 'What it says' })), choices: [], questions: [] };
@@ -48,4 +49,4 @@ async function draftProject(t, sources = { 'talk.md': 'Owner: no note may be los
   return { ...p, folder, answers, named: Object.keys(sources).map(f => path.join(folder, f)), draft: async (s, words = [], more = {}) => draft(await present(p.cwd), words, { run: s.run, ...more }), at: () => present(p.cwd), show: f => p.git('show', `wz/plan-draft:${f}`) };
 }
 
-module.exports = { sessions, draftProject, SCOPE_FILE, SPEC_FILE };
+module.exports = { sessions, draftProject, JOURNEYS, SCOPE_FILE, SPEC_FILE };
