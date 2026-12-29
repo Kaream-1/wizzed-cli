@@ -46,7 +46,9 @@ Sessions on 28 and 29 December 2026, on Windows, with the small product of `test
 
 In each of these cases the planted fault was the only defect named. One session took between 4 and 21 minutes.
 
-**What went wrong.** Five sessions ended without a result, because the computer slept or the network broke off. Both texts tell the session to stay in the folder of the product.
+**What went wrong.** Five sessions ended without a result, because the computer slept or the network broke off. Both texts tell the session to stay in the folder of the product. Two sessions that ran at the same moment on one computer met once in the same browser, and both noticed it. At a milestone the two run one after the other.
+
+**With this sentence in both texts** three more sessions ran: a dead end and a wrong result were found, each as the only defect, and the sound product had none. All three kept their downloads and helper files in the folder of the product. One more was started by mistake and stopped at once. With it 28 sessions were begun.
 
 ## Limits
 - **Whether the list is complete in meaning,** code cannot know. A journey can cover an item by name and not show it.
