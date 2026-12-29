@@ -30,6 +30,8 @@ test('T1-26 no command changes a project without a profile, not even inside .git
     if (words.includes('--budget')) return assert.deepEqual([r.exitCode, codes], [0, []], label);
     // So do the agents, and what is wrong with one of them is only a warning.
     if (words.includes('--agents')) return assert.deepEqual([r.exitCode, codes], [0, []], label);
+    // So does the look over all projects. This device names none.
+    if (words[0] === 'state' && words.includes('--all')) return assert.deepEqual([r.exitCode, codes], [0, []], label);
     // An exam is held from outside, also without a profile, and none is prepared here. A session would be refused before that (T8-26).
     if (words[0] === 'release') return assert.deepEqual([r.exitCode, codes], [3, ['EXAM_NOT_PREPARED']], label);
     // The doctor does not stop at the profile: it names this fault after those of the installation, here engines that are not there.
