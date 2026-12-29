@@ -6,6 +6,7 @@ const { hash } = require('crypto');
 const { WzError } = require('./envelope.js');
 const { atCommit, cleanCopy } = require('./copy.js');
 const { matches } = require('./paths.js');
+const journeys = require('./journeys.js');
 
 const { prepares: PREPARES } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'schema', 'defaults.json'), 'utf8')).proof;
 const PURPOSE = 'behaves', KIND = 'passes_on_old_code';
@@ -13,10 +14,10 @@ const some = (patterns, file) => (patterns ?? []).some(p => matches(p, file));
 const shown = list => list.length > 3 ? `${list.slice(0, 3).join(', ')} and ${list.length - 3} more` : list.join(', ');
 
 // The new and changed tests among the paths of a change: [{ path, blob }]. `files` is the tree of the commit, so a deleted test does not count.
-const testsIn = (profile, files, paths) => paths.filter(p => some(profile.tests?.paths, p) && files.has(p)).map(p => ({ path: p, blob: files.get(p).blob }));
+const testsIn = (profile, files, paths) => paths.filter(p => (some(profile.tests?.paths, p) || journeys.isList(profile, p)) && files.has(p)).map(p => ({ path: p, blob: files.get(p).blob }));
 
 // Tested code that changed although no test did: the changed files outside the tests that start a check of behaviour.
-const untested = (profile, paths, tests) => tests.length ? [] : paths.filter(p => !some(profile.tests?.paths, p) && profile.checks.some(c => c.purpose === PURPOSE && some(c.when, p)));
+const untested = (profile, paths, tests) => tests.some(t => !journeys.isList(profile, t.path)) ? [] : paths.filter(p => !some(profile.tests?.paths, p) && !journeys.isList(profile, p) && profile.checks.some(c => c.purpose === PURPOSE && some(c.when, p)));
 
 // Tries the new tests on the old code, one check at a time, in a clean copy of `base` that gets only these tests.
 //   run(checks, options)   runs checks as runChecks does      failedBefore(check)   whether evidence says that the old code failed it already

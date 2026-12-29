@@ -22,6 +22,7 @@ const { classify } = require('./class.js');
 const evidence = require('./evidence.js');
 const behaviour = require('./behaviour.js');
 const documents = require('./documents.js');
+const journeys = require('./journeys.js');
 const intake = require('./intake.js');
 const journal = require('./journal.js');
 const oldCode = require('./old-code.js');
@@ -56,10 +57,11 @@ async function changes(root, target, commit = null, before = null) {
 const select = (profile, paths) => profile.checks.filter(c => c.when.some(pattern => paths.some(p => matches(pattern, p))));
 
 // The checks that a change needs to be ready: those that match, above the class ordinary all of the project (section 6),
-// and always those that prove a criterion of its package.
-const required = (profile, paths, level, proving = []) => {
-  const matching = level === 'ordinary' ? select(profile, paths) : profile.checks;
-  return profile.checks.filter(c => proving.includes(c.id) || (matching.includes(c) && c.stage !== 'journey'));
+// and always those that prove a criterion of its package. Of the user journeys only those that match, and only for work that stands `alone`: between two
+// packages of an objective the product may be unfinished, so there they run at the milestone (Spec 03, section 7.2).
+const required = (profile, paths, level, proving = [], alone = false) => {
+  const touched = select(profile, paths), matching = level === 'ordinary' ? touched : profile.checks;
+  return profile.checks.filter(c => proving.includes(c.id) || (c.stage === 'journey' ? alone && touched.includes(c) : matching.includes(c)));
 };
 
 // The checks that wz itself brings to every final check. They have `work` in place of `run`, and their names begin with "wz.".
@@ -219,7 +221,7 @@ async function whileWorking(at) {
   const matching = select(profile, paths), now = [...matching.filter(c => c.stage === 'fast'), ...findings.here(profile, root, base)];
   const level = classify(profile, paths, weaker);
   const takes = await intake.needed(root, target, paths, { base });
-  const later = [...required(profile, paths, level.class).filter(c => !now.includes(c)), ...(paths.length ? builtIn(profile, { base }) : []), ...takes.checks, ...knownFindings.checks(paths, { root })].map(c => c.id);
+  const later = [...required(profile, paths, level.class, [], !at.objective).filter(c => !now.includes(c)), ...(paths.length ? builtIn(profile, { base }) : []), ...takes.checks, ...knownFindings.checks(paths, { root })].map(c => c.id);
   const { results, warnings } = await recorded(at, claim, 'worktree', () => interruptible(signal => runChecks(profile, now,
     { root, logs: home('logs', profile.project), signal, after: claim ? recorder(claim, at, paths, 'worktree') : undefined })));
   if (paths.length && !matching.length) warnings.push(noCheck(paths));
@@ -239,7 +241,7 @@ async function whileWorking(at) {
 
 // What the present commit needs, and what it brings: { base, changed, tests, gaps, level, weaker, scans, checks, warnings }
 // A package of an objective is compared with the branch of that objective, `against`: { branch, commit }. It has no file: `planned` holds it, id → package.
-async function commitNeeds({ root, profile, target, commit, branch, against = target, planned }, names) {
+async function commitNeeds({ root, profile, target, commit, branch, against = target, planned, alone = against === target }, names) {
   const [{ base, paths }, files, open] = await Promise.all([
     changes(root, against, commit),
     Promise.all(names.map(async name => [name, planned?.get(name) ?? await packages.read(root, commit, name)])),
@@ -251,11 +253,11 @@ async function commitNeeds({ root, profile, target, commit, branch, against = ta
   for (const [name, file] of files) if (!file) warnings.push({ code: 'NO_PACKAGE_FILE', message: `${name} has no file in this commit, so its criteria are not known`, hint: `.wizzed/packages/${name}.json` });
   const [found, scans, tree, takes] = await Promise.all([weakened.inChange(root, profile, { base, paths }, commit), scan.scansFor(root, commit, paths), documents.tree(root, commit), intake.needed(root, target, paths, { commit, base })]);
   const weaker = await reasons.answered(profile.project, names, found);
-  const level = classify(profile, paths, weaker), checks = required(profile, paths, level.class, files.flatMap(([, file]) => file ? packages.provingChecks(file, profile) : []));
+  const level = classify(profile, paths, weaker), checks = required(profile, paths, level.class, files.flatMap(([, file]) => file ? packages.provingChecks(file, profile) : []), alone);
   if (!checks.length) warnings.push(noCheck(paths));
   const tests = oldCode.testsIn(profile, tree, paths), untested = oldCode.untested(profile, paths, tests), gaps = proof.missingFor(profile, [...tree.keys()], paths);
   warnings.push(...takes.warnings, ...reasons.notes(weaker.filter(w => w.reason)), ...oldCode.untestedNotes(untested), ...proof.report(gaps).warnings);
-  return { base, changed: paths, tests, untested, gaps, level, weaker, scans, checks: [...checks, ...builtIn(profile, { commit, base }), ...behaviour.checks(profile, { commit }, files, tree.keys()), ...findings.checks(profile, { commit, base }, [...tree.keys()]), ...takes.checks, ...knownFindings.checks(paths, { root, commit })], warnings };
+  return { base, changed: paths, tests, untested, gaps, level, weaker, scans, checks: [...checks, ...builtIn(profile, { commit, base }), ...behaviour.checks(profile, { commit }, files, tree.keys()), ...findings.checks(profile, { commit, base }, [...tree.keys()]), ...journeys.checks(profile, { commit, base }, [...tree.keys()]), ...takes.checks, ...knownFindings.checks(paths, { root, commit })], warnings };
 }
 
 // What the evidence says about the present commit.
@@ -317,7 +319,9 @@ async function finalCheck(at) {
 // Whether the CI or this device counts, the device decides that asks for the status.
 async function inCi(at, wanted) {
   const { root, profile, target, commit } = at, name = ci.packageOf(process.env.WZ_BRANCH || at.branch, (await changes(root, target, commit)).paths);
-  const needs = await commitNeeds(at, name ? [name] : []), { base, changed, tests, untested, gaps: missingProof, level, weaker, scans, checks, warnings } = needs, old = triesOldCode(at, needs);
+  // A package without a file of its own can belong to an objective, and then its journeys wait for the milestone.
+  const alone = !name || Boolean(await packages.read(root, commit, name));
+  const needs = await commitNeeds({ ...at, alone }, name ? [name] : []), { base, changed, tests, untested, gaps: missingProof, level, weaker, scans, checks, warnings } = needs, old = triesOldCode(at, needs);
   if (!name) warnings.push({ code: 'PACKAGE_NOT_NAMED', message: 'Neither the branch nor a package file says which package this is, so its criteria are not known', hint: 'Name the branch wz/<package>' });
   // The reason stands in the journal of the device that did the work, and does not come here.
   warnings.push(...reasons.notes(weaker));

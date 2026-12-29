@@ -34,7 +34,7 @@ Written by the owner of the project, valid on the target branch.
 | `profile.checks[].cwd` | The folder it starts in |
 | `profile.checks[].when` | Patterns of files. The check runs if a changed file matches |
 | `profile.checks[].needs` | Names from `needs` |
-| `profile.checks[].stage` | `fast`: also while working. `full`: only at the end. `journey`: from a later phase on |
+| `profile.checks[].stage` | `fast`: also while working. `full`: only at the end. `journey`: a walk through the started product. For a package of an objective it runs at the milestone, for any other package at the end if `when` fits |
 | `profile.checks[].timeoutSeconds` | After this time the check is stopped and has failed |
 | `profile.checks[].pictures` | Optional. Patterns of the pictures and recordings that this check takes from the started product. Only files that it makes count. Show test data only: they stay on the device for 30 days |
 | `profile.checks[].engines` | Optional. Engines that the script of this check starts itself. It finds them in the variable `WZ_ENGINES`: for each name `words` and `env` |
@@ -416,7 +416,9 @@ In `.wizzed/state/cards/`, one file for each question that only the owner can an
 | `card.proposal.what`, `card.proposal.why` | What changes, and why |
 
 ## User journeys, `journeys.json`
-What users do with the product, from the beginning to their goal. Written by the project. In this version `wz` reads it at the end of a milestone and names each journey that no document explains. It does not run them yet.
+What users do with the product, from the beginning to their goal. Written by the project, together with the contract of a piece of work.
+
+At every final check `wz.journeys` compares the list with the project. What your change breaks fails: a new area of the description, a new component or a new kind of user without a journey, an unknown name, or a place in the documents that is gone. What was missing before is only named. To take a journey away or to shorten it needs a reason, like a weaker test. At a milestone all journeys run, also the old ones.
 
 | Field | Meaning |
 |---|---|
@@ -428,11 +430,12 @@ What users do with the product, from the beginning to their goal. Written by the
 | `journeys.journeys[].start`, `journeys.journeys[].goal` | Where it begins, and what is reached at the end |
 | `journeys.journeys[].steps` | What the user does, in order |
 | `journeys.journeys[].parts` | The components that it passes through |
-| `journeys.journeys[].covers` | What it shows, such as requirements or items of a contract |
-| `journeys.journeys[].check` | Optional. The check that runs it, or `null` |
+| `journeys.journeys[].covers` | What it shows: `area:<area>` of the current description, or `<objective>/<item>` of a contract. The user and the components count by themselves |
+| `journeys.journeys[].check` | Optional. The check that runs it, as `check:<id>`, or `null`. Without one the journey counts as not run |
+| `journeys.journeys[].replaced` | Optional. Outside services that the check replaces by their test version. The page of the milestone names them. Every part of your own has to be real |
 | `journeys.journeys[].explainedIn` | Optional. The document that explains it, with its heading: `docs/use.md#the-heading`. Without it the journey counts as not explained |
 | `journeys.journeys[].safeLive` | Optional. Whether it may run in the product that people use |
-| `journeys.gaps[].what`, `journeys.gaps[].reason` | Optional. What no journey covers, and why. `journeys.gaps` lists them |
+| `journeys.gaps[].what`, `journeys.gaps[].reason` | Optional. What no journey covers, and why: `user:<id>`, `area:<area>`, `component:<id>` or `<objective>/<item>`. Put here also what no user ever sees. `journeys.gaps` lists them |
 
 ## Hidden checks, `~/.wizzed/records/hidden/<objective>/checks.json`
 Checks of the owner that nobody who builds may know. The owner writes them, at best before the work begins. `wz` runs them in a clean copy at the end of a milestone. A session that builds learns only which item of the contract is not met, never what a check is called, does or prints. [How to](../use.md#agree-on-a-larger-piece-of-work)
@@ -724,7 +727,20 @@ One file under `records/milestones/<project>/<objective>/` for each last look at
 | `milestone.documents.untouched[].component`, `milestone.documents.untouched[].kind` | The same for components that it did not change. That stops nothing. `milestone.documents.untouched` lists it |
 | `milestone.documents.leftOut[].component`, `milestone.documents.leftOut[].kind`, `milestone.documents.leftOut[].reason` | What the profile leaves out, and why. `milestone.documents.leftOut` lists it |
 | `milestone.documents.journeys[].journey`, `milestone.documents.journeys[].message` | Journeys that no document explains. `milestone.documents.journeys` lists them |
-| `milestone.problems[].kind`, `milestone.problems[].id`, `milestone.problems[].message` | What had to be repaired: `check`, `criterion` (one of a package does not hold any more), `item`, `stand-in`, `document` or `journey`. `milestone.problems` is empty if it was offered |
+| `milestone.journeys[].id`, `milestone.journeys[].title`, `milestone.journeys[].user`, `milestone.journeys[].check` | A journey of the product, whose it is, and the check that runs it, or `null`. `milestone.journeys` lists all of them, first those that did not run |
+| `milestone.journeys[].result`, `milestone.journeys[].message` | `passed`, `failed` or `not_run`, and what the check said |
+| `milestone.journeys[].fresh`, `milestone.journeys[].replaced` | Whether this milestone brings or changes it, and which outside services had a test version |
+| `milestone.journeys[].pictures[].kind`, `milestone.journeys[].pictures[].name`, `milestone.journeys[].pictures[].sha256` | What its check recorded. `milestone.journeys[].pictures` lists it |
+| `milestone.uncovered[].name`, `milestone.uncovered[].message` | What is on no journey and stands under no gap. That stops nothing. `milestone.uncovered` lists it |
+| `milestone.asUser`, `milestone.following` | What the session said that used the product as a user, and the one that followed the documents. Missing if none was asked |
+| `milestone.asUser.started`, `milestone.following.started` | Whether it could start the product |
+| `milestone.asUser.walks[].id`, `milestone.following.walks[].id`, `milestone.asUser.walks[].reached`, `milestone.following.walks[].reached`, `milestone.asUser.walks[].why`, `milestone.following.walks[].why` | A journey or a document, whether its end was reached (`yes`, `no` or `unproven`), and what was seen there. `milestone.asUser.walks`, `milestone.following.walks` list them |
+| `milestone.asUser.findings[].walk`, `milestone.following.findings[].walk`, `milestone.asUser.findings[].kind`, `milestone.following.findings[].kind` | On which way something was found, and whether it is a `defect`, which becomes a package, or a matter of `taste`, which the page shows. `milestone.asUser.findings`, `milestone.following.findings` list them |
+| `milestone.asUser.findings[].what`, `milestone.following.findings[].what`, `milestone.asUser.findings[].repeat`, `milestone.following.findings[].repeat`, `milestone.asUser.findings[].seen`, `milestone.following.findings[].seen` | What is wrong, every step to see it again, and what came back |
+| `milestone.asUser.findings[].picture.kind`, `milestone.following.findings[].picture.kind`, `milestone.asUser.findings[].picture.name`, `milestone.following.findings[].picture.name`, `milestone.asUser.findings[].picture.sha256`, `milestone.following.findings[].picture.sha256` | Its picture. `milestone.asUser.findings[].picture`, `milestone.following.findings[].picture` can be `null` |
+| `milestone.asUser.notChecked`, `milestone.following.notChecked` | What it left out |
+| `milestone.asUser.by.session`, `milestone.following.by.session`, `milestone.asUser.by.agent`, `milestone.following.by.agent`, `milestone.asUser.by.model`, `milestone.following.by.model`, `milestone.asUser.by.sameVendor`, `milestone.following.by.sameVendor` | Who it was. `milestone.asUser.by`, `milestone.following.by` hold it |
+| `milestone.problems[].kind`, `milestone.problems[].id`, `milestone.problems[].message` | What had to be repaired: `check`, `criterion` (one of a package does not hold any more), `item`, `stand-in`, `document`, `journey` (no document explains it), `use` (a user does not get through) or `guide` (a document is wrong). `milestone.problems` is empty if it was offered |
 | `milestone.warnings[].code`, `milestone.warnings[].message` | What the owner should know. `milestone.warnings` lists it |
 | `milestone.notChecked` | What the accept session left out |
 | `milestone.session.session`, `milestone.session.agent`, `milestone.session.model`, `milestone.session.sameVendor` | Who accepted, and whether the author comes from the same maker. `null` if no session was asked |

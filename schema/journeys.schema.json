@@ -98,6 +98,12 @@
           },
           "safeLive": {
             "type": "boolean"
+          },
+          "replaced": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/text"
+            }
           }
         }
       }
