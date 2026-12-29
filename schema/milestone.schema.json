@@ -168,6 +168,38 @@
         }
       }
     },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "package",
+          "id",
+          "proof",
+          "result"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "package": {
+            "$ref": "#/$defs/id"
+          },
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "proof": {
+            "$ref": "#/$defs/text"
+          },
+          "result": {
+            "enum": [
+              "passed",
+              "failed",
+              "not_run",
+              "not_repeated"
+            ]
+          }
+        }
+      }
+    },
     "documents": {
       "type": "object",
       "required": [
@@ -276,7 +308,9 @@
               "check",
               "item",
               "document",
-              "journey", "stand-in"
+              "journey",
+              "stand-in",
+              "criterion"
             ]
           },
           "id": {

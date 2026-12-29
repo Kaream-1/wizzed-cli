@@ -5,6 +5,9 @@
 const { EXIT, WzError } = require('./envelope.js');
 const accepted = require('./accepted.js');
 const assumptions = require('./assumptions.js');
+const deviations = require('./deviations.js');
+const scope = require('./scope.js');
+const trace = require('./trace.js');
 const { dependents } = require('./missing.js');
 const { ANSWERS, REASONS, chosen, person, allowed, decide } = require('./decide.js');
 const { git } = require('./git.js');
@@ -70,6 +73,9 @@ async function collect(at, id) {
   if (unproven.length) warn(`Not proven: ${some(unproven.map(a => a.id), 5)}`);
   if (offer.state === 'waiting' && seen.known.heads.get(`refs/heads/${offer.branch}`) !== offer.commit) warn(`The branch ${offer.branch} does not stand at the commit that was looked at`);
   for (const w of record.warnings) warn(w.message);
+  // The way from each commit to an item, and back (R4-38). What cannot be followed stands here.
+  const { gaps } = await trace.trace(at, id, seen), left = await deviations.at(at.root, offer.commit, id), drift = scope.last(stand.entries);
+  for (const g of gaps) warn(g.message);
   if (record.session?.sameVendor) warn('The accept session comes from the same maker as the author', record.class === 'protected');
   if (found.others.length) warn(`More milestones wait for you: ${found.others.join(', ')}`, false);
   for (const p of list) { if (p.fault) warn(`${p.package} cannot be shown: ${p.fault}`); for (const w of p.page?.warnings ?? []) warn(/^(No CI|not_run|Known findings|The reviewer comes)/.test(w.text) ? w.text : `${p.package}: ${w.text}`, w.grave); }
@@ -80,7 +86,7 @@ async function collect(at, id) {
     objective: id, project: at.profile.project, title: contract.title, milestone: planned.id, milestoneTitle: planned.title, commit: offer.commit, branch: offer.branch, base: record.base, target: { branch: at.target.branch, commit: record.target }, round: offer.round, state: offer.state,
     class: record.class, started: record.started, items, unproven: unproven.map(a => a.id), hidden: { of: record.hidden.length, passed: record.hidden.filter(h => h.result === 'passed').length }, phase, checks: record.checks, documents: record.documents, warnings,
     packages: list.map(({ page: p, ...x }) => ({ ...x, class: p?.class.class ?? null, verdict: p?.review?.verdict ?? null, reviewer: p?.review?.reviewer ?? null, protectedPaths: p?.class.reasons.filter(r => r.class === 'protected').flatMap(r => r.paths) ?? [], findings: p?.findings.length ?? null, base: p?.base ?? null })),
-    changes: plan.changes.filter(c => c.revision > (first?.revision ?? 1)), size: { first: first ? packagesOf(first).length : null, now: packagesOf(plan).length },
+    changes: plan.changes.filter(c => c.revision > (first?.revision ?? 1)), gaps, deviations: left, scope: drift, criteria: record.criteria ?? null, size: { first: first ? packagesOf(first).length : null, now: packagesOf(plan).length },
     assumed, forNextCommission: assumptions.questions(assumed), exclusions: contract.exclusions, open: contract.assumptions.filter(a => a.status === 'open' && !a.id).map(a => a.text), notChecked: secret ? [] : record.notChecked, withheld: secret && (record.notChecked.length > 0 || items.length > 0), later: plan.milestones.filter(m => m.id !== planned.id && !seen.objectives.find(o => o.objective === id).milestones.find(x => x.id === m.id)?.offer).map(m => `${m.id}, ${m.title}`),
     cost: { sessions: sessions.length, week: Math.round(week * 10) / 10 }, decisions: given.map(d => ({ milestone: d.details.milestone, decision: d.decision, at: d.at, reason: d.reason })), decided: offer.decision && { decision: offer.decision.decision, at: offer.decision.at, reason: offer.decision.reason },
   };
@@ -115,11 +121,13 @@ function textOf(p) {
     ...part(2, `Acceptance: ${met} of ${p.items.length}`, [
       ...p.items.flatMap(a => [`${a.met.padEnd(9)}${a.id}: ${oneLine(a.statement, LONG)} (${evidence(a)}${hiddenOf(a)})`, ...(a.why ? [`         ${oneLine(a.why, LONG)}${a.how ? `. Seen like this: ${oneLine(a.how, LONG)}` : ''}`] : [])]),
       ...(p.withheld ? ['The words of the accept session stay in its record, because they can tell what the independent checks do'] : []),
-      `All checks together: ${passed} of ${p.checks.length} passed`, missing('User journeys, with a recording of each new one'), ...(p.phase ? [`Requirements of phase ${p.phase.phase} that are proven: ${p.phase.proven} of ${p.phase.of}. What this milestone adds counts after your yes and the merge`] : [])]),
+      `All checks together: ${passed} of ${p.checks.length} passed`, ...(p.criteria ? [`Criteria of the packages, proven again at this commit: ${p.criteria.filter(c => c.result === 'passed').length} of ${p.criteria.length}`] : []), missing('User journeys, with a recording of each new one'), ...(p.phase ? [`Requirements of phase ${p.phase.phase} that are proven: ${p.phase.proven} of ${p.phase.of}. What this milestone adds counts after your yes and the merge`] : [])]),
     ...part(3, `Protected changes: ${shielded.length}`, none(shielded.flatMap(x => [`${x.package}: ${some([...new Set(x.protectedPaths)])}; reviewed by ${x.reviewer ? `${x.reviewer.agent}${x.reviewer.model ? ` (${x.reviewer.model})` : ''}` : 'nobody'}`, `   ${diff(x)}`]), p.class === 'protected' && p.packages.every(x => x.class) ? `None in a package. But the plan of ${p.objective} changed, and its file is protected too` : 'None')),
     ...part(4, `Warnings: ${p.warnings.length}`, none([...p.warnings].sort((a, b) => b.grave - a.grave).map(w => `${w.grave ? '!' : '-'} ${w.text}`), 'None')),
     ...part(5, `Packages: ${p.packages.length}`, p.packages.map(x => x.fault ? `${x.package}: cannot be shown` : `${x.package}: ${sentence(x.title)}; ${x.class}, review: ${x.verdict ?? 'none'}, sessions: ${x.sessions}${x.out ? `, taken out ${x.out} ${x.out === 1 ? 'time' : 'times'}` : ''}${x.milestone === p.milestone ? '' : `, of ${x.milestone}`}; ${diff(x)}`)),
-    ...part(6, 'Changes of the plan', [...none(p.changes.map(c => `${oneLine(c.what, LONG)}: ${oneLine(c.why, LONG)}`), 'None'), ...(p.size.first === null ? [] : [`Packages: ${p.size.now}, in the first plan ${p.size.first}`]), missing('Deviations from the scope, and the trend of the code')]),
+    ...part(6, 'Changes of the plan', [...none(p.changes.map(c => `${oneLine(c.what, LONG)}: ${oneLine(c.why, LONG)}`), 'None'), ...(p.size.first === null ? [] : [`Packages: ${p.size.now}, in the first plan ${p.size.first}`]),
+      ...(p.scope ? scope.lines(p.scope).map(l => oneLine(l, LONG)) : ['The work was not compared with the contract yet']), p.deviations.length ? `Deviations: ${p.deviations.length}` : 'Deviations: none',
+      ...p.deviations.flatMap(d => [`   ${d.package} leaves ${deviations.label(d.from)}: ${oneLine(d.what, LONG)}`, `      Why: ${oneLine(d.why, LONG)}. Effect: ${oneLine(d.effect, LONG)}. Allowed by: ${d.allowedBy === 'mandate' ? 'the mandate' : `you, ${d.allowedBy}`}`]), missing('The trend of the code')]),
     ...part(7, 'Open points', [...p.open.map(t => `Not confirmed: ${oneLine(t, LONG)}`), ...p.notChecked.map(t => `Not checked by the accept session: ${oneLine(t, LONG)}`), ...p.documents.leftOut.map(g => `Left out in the profile: ${g.component}, documentation of the kind ${g.kind}: ${oneLine(g.reason, LONG)}`), ...p.later.map(m => `Still to come: ${oneLine(m, LONG)}`), `Not part of the objective: ${p.exclusions.length ? some(p.exclusions.map(e => oneLine(e, LONG)), 5) : 'nothing is named'}`, missing('Decisions and goals whose day has come, and lessons')]),
     ...part(8, 'Cost and decisions so far', [`${p.cost.sessions} sessions, together about ${p.cost.week} % of a weekly limit`, ...p.decisions.map(d => `${day(d.at)} ${d.milestone}: ${d.decision}${d.reason ? `, ${oneLine(d.reason, LONG)}` : ''}`)]),
     ...part(9, 'How to undo it', ['Before the merge there is nothing to undo. After it: git revert -m 1 <merge>', 'That brings back the files, not data that the product has changed in the meantime']),

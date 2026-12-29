@@ -7,6 +7,7 @@ const behaviour = require('./behaviour.js');
 const objectives = require('./objectives.js');
 const packages = require('./packages.js');
 const design = require('./design.js');
+const register = require('./decision-register.js');
 const { covers } = require('./patterns.js');
 const { packagesOf } = require('./plan-check.js');
 const profiles = require('./profile.js');
@@ -87,7 +88,7 @@ async function look({ root, profile, target, here, there, checked, product, only
   // Records that compare options, wherever the project keeps them: they are known by their table.
   const strong = [...new Set([...checked.flatMap(c => c.contract?.qualities?.strong ?? []), ...qualities.ofPlan(product)?.strong ?? []].map(q => q.what))];
   const compared = [...await here.read(here.files.filter(f => /\.md$/i.test(f)))].filter(([, text]) => /\|\s*Harms\s*\|/i.test(text)).map(([f]) => f);
-  const works = await worksIn(here);
+  const works = await worksIn(here), decided = register.build(await here.read(here.files.filter(f => /\.md$/i.test(f))));
   const threats = await fresh(here.files.filter(f => f === design.THREATS)), delicate = design.sensitive(mine);
   for (const [file, text] of threats) refuse('THREAT_MODEL_REFUSED', design.readThreats(text, file).faults);
   for (const [file, text] of await fresh(compared)) {
@@ -95,6 +96,9 @@ async function look({ root, profile, target, here, there, checked, product, only
     if (!record) continue;
     const said = design.read(text), judged = design.judge(said, record, { profile: mine, works }, file);
     refuse('DESIGN_REFUSED', judged.faults);
+    const listed = register.judge(file, text, decided.filter(d => d.file !== file));
+    refuse('DECISION_REFUSED', listed.faults);
+    for (const n of listed.notes) warn('TOPIC_NEW', `${n.path}: ${n.message}`, 'Take the name that is there, if it is the same subject');
     for (const n of judged.notes) warn('RULE_NOT_PROTECTED', `${n.path}: ${n.message}`, 'Whoever may change the rule unseen changes the decision');
     if (delicate.length && design.opens(said) && !threats.size) refuse('THREAT_MODEL_UNCHANGED', [{ path: file, message: `brings ${said.brings.join(', ')} to a project where ${delicate.join(' and ')}, and ${design.THREATS} does not change with it` }]);
     const { faults, notes } = qualities.judge(record, strong, file);

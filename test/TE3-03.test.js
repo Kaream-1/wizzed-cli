@@ -8,11 +8,11 @@ const file = (name, text = `${name}\n`) => ({ files: { [`src/export/${name}.txt`
 const ids = plan => plan.milestones.flatMap(m => m.packages.map(p => p.id));
 
 test('E3-03 a missing step is added while the loop runs, and nobody is asked', async t => {
-  const p = await objectiveRun(t, { work: [{ ...file('one'), message: 'Work\n\nDeviation: nothing counts the total that this needs' }, file('total'), file('one', 'one with total\n'), file('two')] });
+  const p = await objectiveRun(t, { list: [{}, {}, {}], work: [{ ...file('one'), message: 'Work\n\nDeviation: nothing counts the total that this needs' }, file('total'), file('one', 'one with total\n'), file('two'), file('three')] });
   p.be({ plan: [{ answer: p.proposal(list => { list[0].needs = [NEW]; list.unshift(pack(NEW)); }, { what: 'the total comes first', why: 'one.txt needs it' }) }] });
   const r = p.ok(await p.loop());
-  assert.deepEqual([r.data.done, r.data.of, r.data.cards, r.data.replanned.sort()], [3, 3, [], [P(1), NEW].sort()]);
-  assert.deepEqual(r.data.integrated, [NEW, P(1), P(2)], 'the new step comes before the package that waits for it');
+  assert.deepEqual([r.data.done, r.data.of, r.data.cards, r.data.replanned.sort()], [4, 4, [], [P(1), NEW].sort()], 'one step more than three is a third, and no growth to ask about (T4-39)');
+  assert.deepEqual(r.data.integrated, [NEW, P(1), P(2), P(3)], 'the new step comes before the package that waits for it');
   assert.equal(p.show('src/export/one.txt'), 'one with total');
   const { revision, changes } = p.plan();
   assert.equal(revision, 2);

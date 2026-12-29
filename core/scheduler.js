@@ -5,6 +5,7 @@
 const accepted = require('./accepted.js');
 const assumptions = require('./assumptions.js');
 const cards = require('./cards.js');
+const register = require('./decision-register.js');
 const { approvals } = require('./approval.js');
 const failure = require('./failure.js');
 const journal = require('./journal.js');
@@ -62,15 +63,24 @@ async function see(at) {
     const left = new Set(assumptions.open(list).filter(a => a.standIn).map(a => a.id));
     assumed.set(id, { list, held: left.size ? [...new Set((await assumptions.standIns(root, head)).map(m => m.id).filter(n => left.has(n)))] : [] });
   }
+  // Decisions that contradict each other, as they stand on the branch of each objective.
+  const asked = cards.all(profile.project, known.decisions), conflicts = new Map(), settled = register.settledBy(asked);
+  for (const { id, approved } of known.objectives) if (approved) conflicts.set(id, register.conflicts(await register.at(root, stands.get(id).head ?? at.target.commit, settled)));
   const said = accepted.newest(state.given), landed = new Set(state.arrived.landed.map(l => l.package)), milestones = await acceptedMilestones(at), chain = chains(known.packages);
   const offers = new Map(known.objectives.map(({ id, plan }) => [id, new Map((plan?.milestones ?? []).map(m => [m.id, offer(stands.get(id).entries, state.given, id, m.id)]))]));
-  const asked = cards.all(profile.project, known.decisions), seen = { target: at.target, cards: asked, assumed, known, state, stands, faults, said, landed, milestones, offers }, packages = known.packages.map(m => stateOf(seen, m, chain.get(m.package))), byName = new Map(packages.map(p => [p.package, p]));
+  const seen = { target: at.target, cards: asked, assumed, known, state, stands, faults, said, landed, milestones, offers }, packages = known.packages.map(m => stateOf(seen, m, chain.get(m.package))), byName = new Map(packages.map(p => [p.package, p]));
+
+  // The owner said that an objective has grown enough: what has begun is finished, and nothing new begins.
+  const ended = new Map(asked.filter(c => c.about === 'growth' && c.answer?.option === 'stop' && !known.decisions.some(d => d.type === 'contract' && d.by === 'owner' && d.details.objective === c.objective && d.at > c.answer.at)).map(c => [c.objective, c]));
 
   for (const p of packages) {
     const needs = known.packages.find(m => m.package === p.package && m.objective === p.objective).value?.needs ?? [];
     p.waits = needs.filter(n => { const q = byName.get(n); return !q || !(q.state === 'merged' || (q.state === 'integrated' && q.objective === p.objective)); });
     const open = p.kind === 'new' && assumed.has(p.objective) ? assumptions.holding(assumed.get(p.objective).list, known.packages.find(m => m.package === p.package && m.objective === p.objective).value) : [];
     if (open.length) { Object.assign(p, { state: 'waiting', kind: null, why: open.map(a => `it needs your answer about ${a.id}: ${a.text}`) }); continue; }
+    const [conflict] = ['go-on', 'repair', 'new'].includes(p.kind) && p.objective ? register.touching(conflicts.get(p.objective) ?? [], known.packages.find(m => m.package === p.package && m.objective === p.objective).value.touches) : [];
+    if (conflict) { Object.assign(p, { conflict, state: 'waiting', kind: null, why: [`two decisions about "${conflict.topic}" contradict each other: ${conflict.files.join(' and ')}`] }); continue; }
+    if (p.kind === 'new' && ended.has(p.objective)) { Object.assign(p, { state: 'waiting', kind: null, why: [`you said to stop here (${ended.get(p.objective).id}): ${ended.get(p.objective).question}`] }); continue; }
     // A corrected plan can give a new need to a package that was begun already.
     if (p.state !== 'ready' && !(p.objective && ['go-on', 'repair'].includes(p.kind))) continue;
     if (p.waits.length) Object.assign(p, { state: 'waiting', kind: null, why: [`it needs ${p.waits.map(n => `${n} (${byName.get(n)?.state ?? 'unknown'})`).join(', ')}`] });
@@ -90,7 +100,7 @@ async function see(at) {
   const begun = p => offers.get(p.objective)?.get(p.milestone) || packages.some(q => q.objective === p.objective && q.milestone === p.milestone && !['ready', 'waiting'].includes(q.state));
   if (undecided >= limit) for (const p of packages.filter(x => x.kind === 'new' && x.objective && !begun(x))) Object.assign(p, { state: 'waiting', kind: null, why: [`${undecided} ${undecided === 1 ? 'milestone waits' : 'milestones wait'} for your decision, and the profile allows ${limit}`] });
   const offered = packages.filter(p => p.kind).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.priority - a.priority || b.chain - a.chain).map(({ package: name, objective, kind }) => ({ package: name, objective, kind }));
-  return { packages, offered, objectives: known.objectives.map(o => progress(seen, o, packages.filter(p => p.objective === o.id))), known, state, stands, patterns, cards: asked, assumed };
+  return { packages, offered, objectives: known.objectives.map(o => progress(seen, o, packages.filter(p => p.objective === o.id))), known, state, stands, patterns, conflicts, cards: asked, assumed };
 }
 
 // One package, still without its needs. `kind` is null if it is not offered.

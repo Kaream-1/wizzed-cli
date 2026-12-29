@@ -13,7 +13,7 @@ const objective = require('../core/objective-branch.js');
 
 const BRANCH = `wz/obj/${ID}`, REF = `refs/heads/${BRANCH}`, P = n => `obj-1-p${n}`;
 // "unit" fails as soon as one text says LEFT and another says RIGHT, or one says BROKEN. "tool" needs a file outside the project.
-const UNIT = `const fs = require('fs'), d = 'src/export', all = fs.existsSync(d) ? fs.readdirSync(d).map(f => fs.readFileSync(d + '/' + f, 'utf8')).join('') : '';
+const UNIT = `const fs = require('fs'), d = 'src/export', all = fs.existsSync(d) ? fs.readdirSync(d, { recursive: true }).map(f => d + '/' + f).filter(f => fs.statSync(f).isFile()).map(f => fs.readFileSync(f, 'utf8')).join('') : '';
 if ((all.includes('LEFT') && all.includes('RIGHT')) || all.includes('BROKEN')) { console.log('left and right do not fit'); process.exit(1); }`;
 
 const four = change => plan(p => {
@@ -49,13 +49,13 @@ async function branchProject(t, { planned, agreed = () => {}, profile = () => {}
 
   // A package as its session leaves it: own branch, commit, final check, review. → the commit
   let number = 0;
-  async function finished(n, texts, { from = BRANCH, final = true, verdict = 'pass', security = null, ready = true, after, name = P(n) } = {}) {
+  async function finished(n, texts, { from = BRANCH, final = true, verdict = 'pass', security = null, ready = true, after, message = '', review = {}, name = P(n) } = {}) {
     const branch = `wz/${name}/${++number}`, session = `s-${number}`;
     p.git('checkout', '-q', '-b', branch, from);
     p.ok(await p.wz(session, 'claim', name));
     const claim = claims.readClaim(NAME, name);
     // The number, because the same work in the same second would be the same commit, with the check and the review of the earlier one.
-    const commit = p.commit(texts, `Work on ${name}\n\nNumber ${number}`);
+    const commit = p.commit(texts, `Work on ${name}\n\nNumber ${number}${message && `\n\n${message}`}`);
     if (final) {
       const r = await as(session, async now => {
         const value = JSON.parse(p.git('show', `${BRANCH}:${PLAN}`)).milestones.flatMap(m => m.packages).find(x => x.id === name);
@@ -63,18 +63,18 @@ async function branchProject(t, { planned, agreed = () => {}, profile = () => {}
       });
       if (r.data.ready !== ready) throw new Error(JSON.stringify([r.errors, r.warnings], null, 2));
     }
-    if (verdict) await reviewed(claim, commit, verdict);
+    if (verdict) await reviewed(claim, commit, verdict, 'general', review);
     if (security) await reviewed(claim, commit, security, 'security');
     await after?.({ claim, commit, branch });
     p.ok(await p.wz(session, 'claim', name, '--release'));
     p.git('checkout', '-q', 'main');
     return commit;
   }
-  async function reviewed(claim, commit, verdict, kind = 'general') {
+  async function reviewed(claim, commit, verdict, kind = 'general', more = {}) {
     const open = { severity: 'major', path: 'src/export/one.txt', line: 1, claim: 'Anybody gets in', why: 'Nothing asks who it is', suggestion: null, entry: 'Anybody', effect: 'All reports', status: 'confirmed' };
     const text = JSON.stringify({ schemaVersion: 1, project: NAME, package: claim.package, commit, rulesCommit: p.git('rev-parse', 'main'), basedOn: null, claimId: claim.claimId, at: new Date().toISOString(), kind, class: 'ordinary', verdict,
       reviewer: { session: 'r-1', agent: 'any', model: null, sameVendor: true }, findings: kind === 'security' && verdict === 'fail' ? [open] : [], acceptance: [], answers: { asOrdered: 'Yes.', wellBuilt: 'Yes.' }, notChecked: [],
-      ...(kind === 'security' && { security: { reasons: [{ rule: 'a reason', paths: ['src/export/one.txt'] }], looked: 'The one way in.', refuter: null } }) });
+      ...(kind === 'security' && { security: { reasons: [{ rule: 'a reason', paths: ['src/export/one.txt'] }], looked: 'The one way in.', refuter: null } }), ...more });
     schemaCheck.parse('review', text, 'review');
     await records.add('reviews', claim, { commit, label: kind, text });
   }

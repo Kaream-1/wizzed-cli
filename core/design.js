@@ -9,21 +9,23 @@ const { design: { brings: BRINGS, failures: FAILURES, attempts: ATTEMPTS, sensit
 
 const THREATS = 'THREAT-MODEL.md', LONGEST = 60, BACK = ['trivial', 'moderate', 'hard', 'very hard'], NOTHING = 'nothing';
 const PARTS = [['Worth protecting', /^worth protecting$/i], ['Who may attack', /^who may attack$/i], ['Where outside data enters', /^where outside data enters$/i], ['Accepted risks', /^accepted risks$/i]];
-const FIELDS = ['simplest', 'chosen', 'given up', 'reversibility', 'way back', 'expected', 'look again', 'kept by', 'paths', 'brings', 'for', 'scored examples'];
+const FIELDS = ['simplest', 'chosen', 'given up', 'reversibility', 'way back', 'expected', 'look again', 'kept by', 'paths', 'brings', 'for', 'scored examples', 'topic', 'status', 'replaces'];
 const EMPTY = /^(?:[–—-]|<.*>)?$/, key = text => plain(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), words = text => key(text).split(' ').filter(Boolean).length;
 const list = text => text.split(',').map(x => x.replace(/`/g, '').replace(/\.$/, '').trim()).filter(Boolean);
 
 // The lines "Name: text" of a record, outside of code and tables: { name: { line, text } }. The first one of a name counts. If nothing
 // stands behind the name, the list right below it is the text, such as the steps of a way back.
-const fieldAt = l => { const m = l && !l.code && !/^\s*\|/.test(l.text) && /^\W*([\p{L} ]+?)\W*:\s*(.*)$/u.exec(plain(l.text)), name = m && m[1].toLowerCase(); return FIELDS.includes(name) ? { name, text: m[2].replace(/^\*+/, '').trim() } : null; };
+// Names of files are read as they are written: the stars of "src/**" are no bold text, and a link keeps its target.
+const WRITTEN = ['paths', 'replaces'], asWritten = text => text.replace(/^.*?\b(?:paths|replaces)\b\W*?:(?:[*_]+(?=\s|$))?/i, '').replace(/\\([*_])/g, '$1').trim();
+const fieldAt = l => { const m = l && !l.code && !/^\s*\|/.test(l.text) && /^\W*([\p{L} ]+?)\W*:\s*(.*)$/u.exec(plain(l.text)), name = m && m[1].toLowerCase(); return FIELDS.includes(name) ? { name, text: WRITTEN.includes(name) ? asWritten(l.text) : m[2].replace(/^\*+/, '').trim(), written: l.text } : null; };
 function fieldsOf(lines) {
   const found = {}, step = l => l && !l.code && !fieldAt(l) && /^\s*(?:[-*]|\d+[.)])\s+(\S.*)$/.exec(l.text)?.[1];
   lines.forEach((l, i) => {
     const f = fieldAt(l);
     if (!f || found[f.name]) return;
     let { text } = f;
-    if (!text) { const steps = []; for (let n = lines[i + 1]?.text.trim() ? i + 1 : i + 2; step(lines[n]); n++) steps.push(plain(step(lines[n]))); text = steps.join(', '); }
-    if (!EMPTY.test(text)) found[f.name] = { line: l.n, text };
+    if (!text) { const steps = []; for (let n = lines[i + 1]?.text.trim() ? i + 1 : i + 2; step(lines[n]); n++) steps.push(WRITTEN.includes(f.name) ? step(lines[n]) : plain(step(lines[n]))); text = steps.join(', '); }
+    if (!EMPTY.test(text)) found[f.name] = { line: l.n, text, ...(f.name === 'kept by' && { written: f.written }) };
   });
   return found;
 }
@@ -42,7 +44,7 @@ function read(text) {
   const lines = outline(text), fields = fieldsOf(lines), tables = tablesOf(lines);
   // The files may stand behind the reason, on the same line.
   const how = fields['kept by'], [, reason, paths] = /^(by review only\b.*?)[\s.,;(]*\bpaths:\s*(\S.*?)\)?$/i.exec(how?.text ?? '') ?? [];
-  if (paths && !fields.paths) { how.text = reason; fields.paths = { line: how.line, text: paths }; }
+  if (paths && !fields.paths) { how.text = reason; fields.paths = { line: how.line, text: asWritten(how.written.slice(how.written.search(/\bpaths:/i))).replace(/\)$/, '') }; }
   const table = first => { const t = tables.find(x => first.test(x.head[0])); return t && { at: lines[t.at].n, becomes: column(t, /^becomes$/i), notices: column(t, /^who notices$/i), rows: t.rows.map(r => ({ line: r.line, cells: r.cells.map(plain) })).filter(r => !EMPTY.test(r.cells[0] ?? '')) }; };
   return { fields, brings: fields.brings ? list(fields.brings.text).map(b => b.toLowerCase()) : null, kept: keptBy(fields['kept by']?.text), misuse: table(/^misuse/i), attempts: table(/^(?:forbidden )?attempts?$/i), failures: table(/^failures?$/i) };
 }

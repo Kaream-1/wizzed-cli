@@ -198,6 +198,11 @@ A Markdown file anywhere in the project with a table whose columns are named Opt
 | A. A file on the till | No sale is lost | Reports of all tills |
 | B. Only on the server | Reports of all tills | No sale is lost |
 
+Topic: sales-storage
+Status: active
+Paths: tills/storage/**
+Replaces: nothing
+
 Simplest: A
 Chosen: B
 Accepted: No sale is lost, because each till also prints a paper roll
@@ -214,6 +219,10 @@ For: tills
 
 | Line | Meaning |
 |---|---|
+| `Topic` | A short name of the subject, such as `data-access`: the same one in every record about it. Two active records with one topic and files in common contradict each other, and work on these files waits for the owner's answer. A record without this line is no part of the register; a new design needs it |
+| `Status` | `proposed`, `active` or `replaced`. Without the line it counts as `active` |
+| `Paths` | The files that the decision concerns, as patterns separated by commas |
+| `Replaces` | `nothing`, or the files of the records that no longer hold. An active record is enough for that; nobody has to change the old one |
 | `Simplest`, `Chosen` | One of the options: its name, its letter, or the beginning of its name, also with a reason behind it. What fits more than one is refused |
 | `Accepted` | `<quality>, because …`, if the chosen option harms a named quality |
 | `Reversibility` | `trivial`, `moderate`, `hard` or `very hard`, also with a reason behind it |
@@ -359,6 +368,25 @@ What cannot be undone also needs `Stand-in (<reason>: <fact>): <the question for
 | `assumptions.assumptions[].at`, `assumptions.assumptions[].package` | When it was stored, and the package that recorded it. Without a package it comes from the contract |
 | `assumptions.assumptions[].changesOutcome` | As in the contract. Only for those that come from there |
 
+## Register of deviations, `.wizzed/objectives/<id>/deviations.json`
+On the branch of the objective, written by `wz` alone before it merges a package that leaves the contract, an active decision, an interface contract or its own goal. A session says it in the message of a commit:
+```text
+Deviation (decision data-access): the rows lie in a file
+Why: the database loses their order
+Effect: the page reads them once more
+```
+In the brackets stands the kind, `contract`, `decision`, `interface` or `goal`, and behind it what is left: the acceptance item, the topic or file of the decision, or the name of the interface contract. A goal needs no more. `Deviation (<kind> <what>): taken back` takes an earlier line away. Without brackets the line means something else: the package cannot work as it is, and the run stops.
+
+| Field | Meaning |
+|---|---|
+| `deviations.schemaVersion`, `deviations.objective` | 1, and the name of the objective |
+| `deviations.deviations` | All of them, also those of a package that was taken out again |
+| `deviations.deviations[].id`, `deviations.deviations[].package` | Its name in this objective, and the package that leaves something |
+| `deviations.deviations[].from.kind`, `deviations.deviations[].from.ref` | What it leaves |
+| `deviations.deviations[].what`, `deviations.deviations[].why`, `deviations.deviations[].effect` | What is different, why, and what follows from it |
+| `deviations.deviations[].allowedBy` | `mandate`, or the name of the card that the owner answered with yes. The contract is always the owner's. A decision or an interface contract lies inside the mandate if its file does |
+| `deviations.deviations[].at` | When it was recorded |
+
 ## A card, `card-<checksum>.json`
 In `.wizzed/state/cards/`, one file for each question that only the owner can answer. `wz run --objective` writes it, and it never changes. The answer is a [decision](#decision) of the type `mandate` whose `details` name the card and the option.
 
@@ -367,7 +395,8 @@ In `.wizzed/state/cards/`, one file for each question that only the owner can an
 | `card.schemaVersion` | 1 |
 | `card.id` | `card-` and a checksum of what the question is about, so the same question is never asked twice |
 | `card.project`, `card.objective`, `card.package` | Where it comes from. `package` is `null` if it concerns the whole objective |
-| `card.about` | `plan`: a plan outside the mandate. `requirement`: no plan reaches the contract. `dependency`: parts from elsewhere. `owner`: a question of a session. `replans`: planned as often as allowed. `share`: the share of the weekly limit is used. `assumption`: something is missing and cannot be undone |
+| `card.about` | `decisions`: two decisions contradict each other. `deviation`: a package leaves something that only the owner can allow. `growth`: the work grew by more than a third, or holds something that the contract excludes. `plan`: a plan outside the mandate. `requirement`: no plan reaches the contract. `dependency`: parts from elsewhere. `owner`: a question of a session. `replans`: planned as often as allowed. `share`: the share of the weekly limit is used. `assumption`: something is missing and cannot be undone |
+| `card.files[]` | For `decisions`: the two records that contradict each other, in the order of the options `first` and `second` |
 | `card.reason` | Why only the owner can decide: `requirement`, `money`, `account`, `publication`, `not-undoable` or `outside-mandate` |
 | `card.fact` | What the reason rests on: the acceptance item or requirement, the amount with its currency, for what the account is, where it is published, the entry of the list of what cannot be undone, or what lies outside the mandate. Older cards have none |
 | `card.question`, `card.proof[]` | The question, and what it rests on |
@@ -647,7 +676,7 @@ In `state/journal/<project>/`, one line per entry. It says what `wz` did, not wh
 ## Handoff
 `records/handoff/<project>/<package>.md`, for people. `wz run` writes it at the end of every run from Git, evidence and journal, also if the session ended early: goal, done with evidence, remaining, next actions, decisions, traps, then branch, commit, claim and the state. `State: finished` stands there only after a final check that passed.
 
-A session can hand something on with a line in a commit message that begins with `Decision:`, `Trap:` or `Failed:`. `Decision (topic):` takes the place of an earlier one with the same topic. Decisions on the target branch reach a session if their commit changed files of its package. If the package itself is wrong, the session builds nothing and leaves a line that begins with `Deviation:`. The next packet and the handoff show all four. A line that begins with `Needs the owner (<reason>: <fact>):` names what only you can decide, and stops the run. In an objective it becomes a card only if the reason is one of the six and fits its fact. Otherwise the next session decides it and records an assumption.
+A session can hand something on with a line in a commit message that begins with `Decision:`, `Trap:` or `Failed:`. `Decision (topic):` takes the place of an earlier one with the same topic. Decisions on the target branch reach a session if their commit changed files of its package. If the package itself is wrong, the session builds nothing and leaves a line that begins with `Deviation:`. With a kind in brackets this line is a [record](#register-of-deviations-wizzedobjectivesiddeviationsjson) instead, and the work goes on. The next packet and the handoff show all four. A line that begins with `Needs the owner (<reason>: <fact>):` names what only you can decide, and stops the run. In an objective it becomes a card only if the reason is one of the six and fits its fact. Otherwise the next session decides it and records an assumption.
 
 ## Checkpoint
 A commit under `refs/wizzed/checkpoint/<project>/<package>/<claim ID>` with the files of a worktree, without ignored ones. Its first parent is the commit on which they lay, the second one the checkpoint before.
@@ -689,11 +718,13 @@ One file under `records/milestones/<project>/<objective>/` for each last look at
 | `milestone.acceptance[].id`, `milestone.acceptance[].proof` | An item of the contract that this milestone covers, and how the contract wants it proven. `milestone.acceptance` lists them |
 | `milestone.acceptance[].met` | `yes`, `no` or `unproven`: what counts after the session, the checks and the hidden checks |
 | `milestone.acceptance[].why`, `milestone.acceptance[].how` | The reason, and what the session did to see it, or `null` |
+| `milestone.criteria[].package`, `milestone.criteria[].id`, `milestone.criteria[].proof` | Every criterion of every package that is in, also one that was proven before. `milestone.criteria` lists them. Older records have none |
+| `milestone.criteria[].result` | `passed`, `failed` or `not_run`: what its check said at exactly this commit. `not_repeated`: only a session or a person can see it |
 | `milestone.documents.missing[].component`, `milestone.documents.missing[].kind` | Documentation that a component of this milestone does not have. `milestone.documents.missing` lists it |
 | `milestone.documents.untouched[].component`, `milestone.documents.untouched[].kind` | The same for components that it did not change. That stops nothing. `milestone.documents.untouched` lists it |
 | `milestone.documents.leftOut[].component`, `milestone.documents.leftOut[].kind`, `milestone.documents.leftOut[].reason` | What the profile leaves out, and why. `milestone.documents.leftOut` lists it |
 | `milestone.documents.journeys[].journey`, `milestone.documents.journeys[].message` | Journeys that no document explains. `milestone.documents.journeys` lists them |
-| `milestone.problems[].kind`, `milestone.problems[].id`, `milestone.problems[].message` | What had to be repaired: `check`, `item`, `document` or `journey`. `milestone.problems` is empty if it was offered |
+| `milestone.problems[].kind`, `milestone.problems[].id`, `milestone.problems[].message` | What had to be repaired: `check`, `criterion` (one of a package does not hold any more), `item`, `stand-in`, `document` or `journey`. `milestone.problems` is empty if it was offered |
 | `milestone.warnings[].code`, `milestone.warnings[].message` | What the owner should know. `milestone.warnings` lists it |
 | `milestone.notChecked` | What the accept session left out |
 | `milestone.session.session`, `milestone.session.agent`, `milestone.session.model`, `milestone.session.sameVendor` | Who accepted, and whether the author comes from the same maker. `null` if no session was asked |
@@ -886,6 +917,8 @@ One file under `records/reviews/<project>/<package>/`, written by `wz review`. I
 | `review.acceptance[].evidence[].kind`, `review.acceptance[].evidence[].name` | `check`, `screenshot` or `recording`, and its name |
 | `review.acceptance[].evidence[].sha256`, `review.acceptance[].evidence[].place` | The checksum of the record or picture, and where it lies |
 | `review.answers.asOrdered`, `review.answers.wellBuilt` | The two questions: does it do what was asked, and is it well built. The general review answers them; a security pass only points to it, and its `review.acceptance` is empty |
+| `review.beyondScope[].what`, `review.beyondScope[].path` | What the change does that its package did not ask for and does not need, and the file or `null`. `review.beyondScope` is missing if there is nothing. It does not change the verdict |
+| `review.deviations[].kind`, `review.deviations[].ref`, `review.deviations[].what` | What the change leaves, as in the [register](#register-of-deviations-wizzedobjectivesiddeviationsjson). `review.deviations` is missing if there is nothing. The package is merged only with a record of each |
 | `review.notChecked` | What nobody looked at. In a security pass it begins with everything that the used text says it does not look at |
 | `review.security` | Only for the kind `security` |
 | `review.security.reasons` | Why there was a pass |

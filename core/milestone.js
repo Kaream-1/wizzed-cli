@@ -48,6 +48,13 @@ async function documentation(at, commit, paths) {
   return { missing: open.filter(g => touched.has(g.component)).map(plain), untouched: open.filter(g => !touched.has(g.component)).map(plain), leftOut: gaps.filter(g => g.reason !== null), journeys: await unexplained(at, commit, files) };
 }
 
+// --- The criteria ---
+
+// [{ package, id, statement, proof, result }]. What only a session or a person can see is not repeated here, and is not called proven.
+function criteriaAt(list, results) {
+  return list.flatMap(p => p.acceptance.map(({ id, statement, proof }) => ({ package: p.id, id, statement, proof, result: proof.startsWith('check:') ? results.find(r => r.check === proof.slice('check:'.length))?.result ?? 'not_run' : 'not_repeated' })));
+}
+
 // --- The look ---
 
 // `m`: the milestone of the plan. { offered, commit, branch, record } or { offered: false, problems, package, faults }
@@ -73,8 +80,11 @@ async function verify(at, id, m, { signal, author = null, run } = {}) {
     acceptance = accept.judge(mine, { value: said.value, checks: results, hidden });
   }
   const statement = i => contract.acceptance.find(a => a.id === i).statement;
+  // Every criterion of every package that is in, at exactly this commit, whatever was said before (R4-41).
+  const criteria = criteriaAt(inside.map(n => planned.get(n)), results);
   const problems = [
     ...failed.map(r => ({ kind: 'check', id: r.check, message: `"${r.check}" ${r.message}` })),
+    ...criteria.filter(c => c.result === 'failed').map(c => ({ kind: 'criterion', id: `${c.package}/${c.id}`, message: `${c.package} is open again: "${c.statement}" does not hold any more (${c.proof})` })),
     // With hidden checks nothing that the session wrote may reach a session that builds: it saw them.
     ...acceptance.filter(a => a.met === 'no').map(a => ({ kind: 'item', id: a.id, message: `Not met: ${statement(a.id)}${secret.length ? '' : `. ${a.why}${a.how ? `. Seen like this: ${a.how}` : ''}`}` })),
     ...left.map(s => ({ kind: 'stand-in', id: s.id, message: `${s.path} still holds the stand-in ${s.id}` })),
@@ -85,9 +95,11 @@ async function verify(at, id, m, { signal, author = null, run } = {}) {
   const { behind } = await branch.freshness(at, now);
   if (behind) about.push({ code: 'TARGET_BEHIND', message: `${target.branch} has ${behind} ${behind === 1 ? 'commit' : 'commits'} that this milestone does not hold, so nobody tried both together` });
   const notes = [...about, ...needs.warnings.filter(w => w.code !== 'UNCOMMITTED'), ...warnings, ...results.filter(r => r.result === 'not_run').map(r => ({ code: 'NOT_RUN', message: `"${r.check}" did not run: ${r.message}` }))].map(({ code, message }) => ({ code, message }));
+  const without = criteria.filter(c => ['not_run', 'not_repeated'].includes(c.result)).map(c => `${c.package}/${c.id}`);
+  if (without.length) notes.push({ code: 'CRITERION_NOT_PROVEN', message: `No command proved these criteria at this commit: ${without.join(', ')}` });
   const offered = !problems.length, record = {
     schemaVersion: 1, project, objective: id, milestone: m.id, at: new Date().toISOString(), commit, base: needs.base, target: target.commit, class: needs.level.class, packages: inside, offered, branch: offered ? await branch.free(at, id, m.id) : null,
-    checks: results.map(r => ({ check: r.check, result: r.result, message: r.message })), hidden: hidden.map(({ id: name, item, result }) => ({ id: name, item, result })), started: said?.value.started ?? false, acceptance, documents: docs, problems, warnings: notes, notChecked: said?.value.notChecked ?? [], session: said?.by ?? null,
+    checks: results.map(r => ({ check: r.check, result: r.result, message: r.message })), hidden: hidden.map(({ id: name, item, result }) => ({ id: name, item, result })), started: said?.value.started ?? false, acceptance, criteria: criteria.map(({ statement: _, ...c }) => c), documents: docs, problems, warnings: notes, notChecked: said?.value.notChecked ?? [], session: said?.by ?? null,
   };
   const text = JSON.stringify(record), file = path.join(folder(project, id), `${commit.slice(0, 12)}-${m.id}-${randomBytes(4).toString('hex')}-${sha256(text).slice(0, 16)}.json`);
   schemaCheck.parse('milestone', text, 'milestone');
@@ -104,7 +116,7 @@ async function verify(at, id, m, { signal, author = null, run } = {}) {
 async function repair(at, id, m, problems, why, left = []) {
   const { profile } = at;
   const { contract } = await branch.agreed(at, id), fits = c => /^check:/.test(c) && profile.checks.some(k => `check:${k.id}` === c) ? c : null;
-  const acceptance = problems.map((p, i) => p.kind === 'item' ? { id: p.id, statement: contract.acceptance.find(a => a.id === p.id).statement, proof: fits(contract.acceptance.find(a => a.id === p.id).proof) } : { id: `${p.kind}-${i + 1}`, statement: { check: `"${p.id}" passes`, 'stand-in': `Nothing stands in for ${p.id} any more: ${p.message}`, document: `The documents explain it: ${p.message}`, journey: `The documents explain it: ${p.message}` }[p.kind], proof: p.kind === 'check' ? fits(`check:${p.id}`) : null });
+  const acceptance = problems.map((p, i) => p.kind === 'criterion' ? { id: `criterion-${i + 1}`, statement: p.message.replace(/^\S+ is open again: /, `${p.id} holds again: `), proof: fits(/\((check:[^()]+)\)$/.exec(p.message)?.[1] ?? '') } : p.kind === 'item' ? { id: p.id, statement: contract.acceptance.find(a => a.id === p.id).statement, proof: fits(contract.acceptance.find(a => a.id === p.id).proof) } : { id: `${p.kind}-${i + 1}`, statement: { check: `"${p.id}" passes`, 'stand-in': `Nothing stands in for ${p.id} any more: ${p.message}`, document: `The documents explain it: ${p.message}`, journey: `The documents explain it: ${p.message}` }[p.kind], proof: p.kind === 'check' ? fits(`check:${p.id}`) : null });
   const pages = problems.filter(p => p.kind === 'document').flatMap(p => { const [component, kind] = p.id.split('/'); return (profile.documents ?? []).filter(d => d.kinds.includes(kind) && d.components.includes(component)).flatMap(d => d.paths); });
   return branch.addFirst(at, id, m.id, { title: `Repair what the last look at ${m.id} found`, goal: problems.map(p => p.message).join('\n'), acceptance, touches: [...pages, ...left.map(s => s.path)] }, why);
 }
