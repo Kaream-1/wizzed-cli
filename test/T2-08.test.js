@@ -59,12 +59,12 @@ describe('T2-08', { concurrency: 2 }, () => {
   const ran = r => r.data.results.map(x => x.check);
   test('T2-08 an ordinary change needs the checks that match', async t => {
     const p = await claimed(t, checks), r = await p.final();
-    assert.deepEqual([r.exitCode, r.data.class.class, ran(r), r.data.ready], [0, 'ordinary', ['match'], true]);
+    assert.deepEqual([r.exitCode, r.data.class.class, ran(r), r.data.ready], [0, 'ordinary', ['match', 'trip'], true]);
   });
   test('T2-08 a careful or protected change needs all checks of the project', async t => {
     const p = await claimed(t, checks, { files: { 'migrations/1.sql': 'x' } }), working = await p.wz(['check']), r = await p.final(), s = await p.status();
-    assert.deepEqual([working.data.class.class, ran(working), working.data.later], ['protected', ['match'], ['other', 'long']]);
-    assert.deepEqual([r.exitCode, r.data.class.class, ran(r)], [0, 'protected', ['match', 'other', 'long']]);
+    assert.deepEqual([working.data.class.class, ran(working), working.data.later], ['protected', ['match'], ['other', 'long', 'trip']]);
+    assert.deepEqual([r.exitCode, r.data.class.class, ran(r)], [0, 'protected', ['match', 'other', 'long', 'trip']]);
     assert.deepEqual([s.data.class, s.data.checks.map(c => c.check), s.data.ready], [r.data.class, ran(r), true]);
   });
 });

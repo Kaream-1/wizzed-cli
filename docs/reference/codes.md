@@ -292,11 +292,15 @@ These come from `wz run`.
 | `NOTHING_OFFERED` | The objective is not finished, and none of its packages can start. `wz next` says why |
 | `MILESTONE_UNPLANNED` | The last look at a milestone found something, or you returned it, and the plan cannot take a package for that. The message says why, for example that the files lie outside the mandate, or that the milestone already has five packages |
 | `OBJECTIVE_REJECTED` | You rejected a milestone, so the objective rests. Its branches are left as they are |
-| `NO_ACCEPTANCE` | The accept session did not come to its end. Nothing is recorded, and the next run looks at the milestone again |
+| `NO_ACCEPTANCE` | A session that uses the product at a milestone did not come to its end. Nothing is recorded, and the next run looks at the milestone again |
 | `CANNOT_ACCEPT` | The chosen agent cannot use a product without tools that write files and without its own memory. Choose another one for the step `accept` |
 | `HIDDEN_CHECKS_INVALID` | The file with the hidden checks of this objective cannot be read, or does not fit to the contract. The message does not repeat what stands in it |
 | `HIDDEN_CHECKS_ELSEWHERE` | Warning: hidden checks of this name belong to another project, so none ran |
 | `NOT_RUN` | Warning: a check did not run at the last look at a milestone. The message names it |
+| `NO_JOURNEYS` | Warning: the product has no list of its user journeys, so nobody walked through all of it. The fields are in [formats](formats.md#user-journeys-journeysjson) |
+| `JOURNEY_NOT_RUN` | Warning, first on the page: a journey has no check, or the profile does not have the check that it names. A check that could not run is `NOT_RUN` |
+| `JOURNEY_MISSING` | Warning: a kind of user, an area, a component or an item of the contract is on no journey, and no gap says why |
+| `WALK_UNPROVEN` | Warning: a session that used the whole product could not try a goal or a document. The message says why |
 | `TARGET_BEHIND` | Warning: the target branch has commits that the milestone does not hold, so nobody tried both together |
 | `NO_MILESTONE` | `--page` or `--decide`, and no milestone of this objective is finished yet |
 | `NO_MILESTONE_RECORD` | What `wz` found out about the milestone is not on this device. Look on the device where the run was |
