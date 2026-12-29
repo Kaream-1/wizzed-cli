@@ -42,7 +42,7 @@ git config wizzed.targetBranch main
 Nobody attacks the running product; both sessions only read. Without its pass such a change cannot be accepted. If the pass could not finish, start `wz review` again: it makes only what is missing.
 
 ## Several devices
-1. Make an empty private repository that all devices can reach, and write its address into `.wizzed/config.json` of each one: `"coordination": { "repository": "…" }`.
+1. Make a private repository that all devices can reach, and write its address into `.wizzed/config.json` of each one: `"coordination": { "repository": "…" }`. It may be empty: `wz` then gives it a branch `main`, which has to stay its main branch. Each device needs to be signed in to it, so that Git asks for nothing.
 2. `wz claim p-012` now holds the package for all of them. It makes a branch and a worktree and says where to work.
 3. If the holder is gone: `wz claim p-012 --takeover`, and the same again after 30 minutes. The work goes on from the last commit that was pushed.
 

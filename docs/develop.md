@@ -36,6 +36,25 @@ The check `security` in `wizzed.json` runs the tests of the protections once mor
 
 The jobs run on the computers of GitHub. Each set is split into parts that run at the same time: `npm test -- --test-shard=1/4` runs the first of four. The job `all` is green only if every part is.
 
+### Two real devices
+Three test files need a second device and a real Git host: `T1-11`, `two-devices-network` and `two-devices-takeover`. Everywhere else they are skipped, and say so. The second device can be another computer, or a WSL system on this one.
+
+1. **Make a private repository only for these tests** at the Git host. They leave branches there and delete none.
+2. **Join a device.** It needs Git, Node 24, a copy of this repository, and a sign-in to that repository with which Git asks for nothing: try `git ls-remote <address>` there.
+3. **Write a file outside of this repository** that says how each device starts Node. `run` can be any program that passes on input and output, such as `ssh` or `wsl.exe`:
+
+   ```json
+   { "repository": "https://example.com/me/claims-test.git",
+     "devices": [
+       { "name": "here", "run": ["node"], "source": "C:/work/wizzed" },
+       { "name": "there", "run": ["ssh", "there", "node"], "source": "/opt/wizzed" }
+     ] }
+   ```
+4. **Run,** with `WZ_REAL_DEVICES` set to that file: `node --test test/T1-11.test.js`. `WZ_RACES` and `WZ_LANES` set how many races, and how many side by side. `two-devices-takeover` waits 30 real minutes.
+5. **Remove a device:** take it out of the file and delete the copy there. The tests keep nothing else on it.
+
+In WSL: start it with `--cd / --exec`, because Git there cannot read a worktree of Windows. It can use the sign-in of Windows as `credential.helper`. If that ends with "Exec format error", systemd has switched off the programs of Windows for all WSL systems: set `systemd=false` in `/etc/wsl.conf` of the new system.
+
 ## Skills
 A skill is `skills/<name>/SKILL.md`. Its cases lie outside, in `test/skills/<name>/`, so that a session under test does not find the answers. Decisions: [ADR 15](adr/0015-skill-tests.md).
 

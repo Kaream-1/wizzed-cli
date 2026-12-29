@@ -176,7 +176,8 @@ async function release(at, claim) {
     if (there.claimId !== claim.claimId) throw await lose(at, claim, there);
     const r = await push(claim, null, sha);
     if (r.state === 'done') { confirmed.delete(claim.claimId); return; }
-    if (r.state === 'unknown' || round >= 5) throw new WzError(EXIT.outside, 'RELEASE_UNKNOWN', `Nobody knows whether ${claim.package} was given back: ${r.reason}`, `Again: wz claim ${claim.package} --release`);
+    if (r.state === 'refused' && round >= 5) throw new WzError(EXIT.outside, 'COORDINATION_REFUSED', `The coordination repository does not take ${claim.package} back: ${r.reason}`, `If it is the main branch there, choose another one at your Git host. Then again: wz claim ${claim.package} --release`);
+    if (r.state === 'unknown') throw new WzError(EXIT.outside, 'RELEASE_UNKNOWN', `Nobody knows whether ${claim.package} was given back: ${r.reason}`, `Again: wz claim ${claim.package} --release`);
   }
 }
 
