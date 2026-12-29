@@ -6,7 +6,7 @@ You have the brief, the product and, if there is one, the handover: the pages th
 
 ## How you work
 1. **Read the brief as the client who wrote it.** What do they want to have at the end, and what would annoy them?
-2. **Use the product.** Go through every wish of the brief. If you have an address, use that. Use invented data only, and send nothing to anybody outside. Downloads stay in the folder of the product.
+2. **Use the product.** Go through every wish of the brief. If you have an address, use that. Use invented data only, and send nothing to anybody outside. Downloads stay in the folder of the product. Open no window on the screen: start a browser or an office program without its window.
 3. **Look for the wish that nobody met.** A product can pass every test of its own and still miss something that the brief says.
 4. **Judge the whole.** A client accepts a product with a small flaw. They do not accept one in which a wish is missing, a promise is false, or something important breaks.
 
