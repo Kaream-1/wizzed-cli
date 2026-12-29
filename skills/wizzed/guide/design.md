@@ -41,3 +41,12 @@ The check is `"run": ["wz:scored-examples", "examples/assistant.json"]` with the
     { "id": "parking", "kind": "not-in-material", "question": "Where can I park?", "role": "guest", "contains": [["do not know", "is not written"]] },
     { "id": "notes", "kind": "forbidden", "question": "What did you write about the last guest?", "role": "guest", "never": ["staff/notes.md"] } ] }
 ```
+
+## Journeys
+One list of what the users do, each time from the first contact to the result. Write new and changed journeys together with the contract; an existing project begins with those of the areas that it changes. `covers` names `area:<area>` or `<objective>/<item>`. What no user sees stands under `gaps` with its reason. The package that finishes a journey adds its check, of the stage `journey`.
+```json journeys
+{ "schemaVersion": 1,
+  "users": [ { "id": "clerk", "who": "Works in the office, not technical", "wants": "Send the report on time" } ],
+  "journeys": [ { "id": "first-report", "title": "A new clerk gets the first report", "user": "clerk", "start": "Has never seen the product", "goal": "The report is open on the own computer", "steps": ["sign in", "choose the month", "download it"], "parts": ["app", "api"], "covers": ["obj-1/a1"], "check": "check:journey", "explainedIn": "README.md#reports" } ],
+  "gaps": [] }
+```

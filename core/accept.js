@@ -82,41 +82,45 @@ function taskOf(instructions, contract, hidden, folder) {
   ].join('\n');
 }
 
-// The product without what would tell the session how it was made, and without files that steer an agent.
-async function productAt({ root, profile }, commit, signal) {
+// The product without what would tell the session how it was made, and without files that steer an agent. `away(file)`: what this session must not see either.
+async function productAt({ root, profile }, commit, signal, away = () => false) {
   const copy = await cleanCopy(root, commit, signal);
   try {
     const { scope, specification, index, old = [] } = placesOf(profile), all = fs.readdirSync(copy.root, { recursive: true }).map(f => f.replaceAll('\\', '/'));
-    const planned = [scope, specification, index, ...old], away = all.filter(f => isInstruction(f) || planned.includes(f));
-    for (const f of ['.git', '.wizzed', ...away]) fs.rmSync(path.join(copy.root, f), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    const planned = [scope, specification, index, ...old], gone = all.filter(f => isInstruction(f) || planned.includes(f) || (away(f) && !fs.statSync(path.join(copy.root, f), { throwIfNoEntry: false })?.isDirectory()));
+    for (const f of ['.git', '.wizzed', ...gone]) fs.rmSync(path.join(copy.root, f), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     return copy;
   } catch (e) { copy.remove(); throw e; }
 }
 
 const canUse = a => Boolean(a.manifest.using) && a.manifest.capabilities.memoryOff?.status === 'supported';
-async function who(at, level, author) {
-  const found = await reviewer({ project: at.profile.project, level, author, cwd: at.root }, { first: () => choose('accept', level), able: canUse });
-  return found;
-}
+const who = (at, level, author) => reviewer({ project: at.profile.project, level, author, cwd: at.root }, { first: () => choose('accept', level), able: canUse });
 
-// { value, by }: the answer of a session that counts, and who gave it. `author`: the agent that built, so that another maker is only asked with the owner's yes.
-async function ask(at, { commit, contract, level, author, hidden, signal, run = session.run }) {
-  const chosen = await who(at, level, author), instructions = fs.readFileSync(path.join(__dirname, '..', 'skills', 'accept.md'), 'utf8').trim(), copy = await productAt(at, commit, signal);
+// A new session uses the product and gives an answer that counts, or there is an error. `name`: its instructions in skills/. `task(instructions, folder)`,
+// `read(answer, folder)` → { value, faults }. `closed`: its words may not be told, because it saw hidden results. What `after` gives is the result.
+// `author`: the agent that built, so that another maker is only asked with the owner's yes.
+async function converse(at, { name, commit, level, author, objective, signal, task: write, read: understand, away, before = () => {}, after = said => said, set, closed = false, run = session.run }) {
+  const chosen = await who(at, level, author), instructions = fs.readFileSync(path.join(__dirname, '..', 'skills', `${name}.md`), 'utf8').trim(), copy = await productAt(at, commit, signal, away);
   try {
-    const task = taskOf(instructions, contract, hidden, copy.root), had = { skills: [{ name: 'accept', sha256: sha256(instructions) }], packs: [], lessons: [] };
+    before(copy.root);
+    const task = write(instructions, copy.root), had = { skills: [{ name, sha256: sha256(instructions) }], packs: [], lessons: [] };
     let said, s;
     for (let n = 1; n <= TRIES; n++) {
       // Again in a new session: one session, one result (AR-11).
-      s = await run({ step: 'accept', kind: level, choice: chosen, rights: 'use', cwd: copy.root, seconds: SECONDS, signal, commit, had, where: { project: at.profile.project, objective: contract.id },
+      s = await run({ step: 'accept', kind: level, choice: chosen, rights: 'use', cwd: copy.root, seconds: SECONDS, signal, commit, had, ...(set && { set }), where: { project: at.profile.project, objective },
         task: n === 1 ? task : `${task}\n\nAn earlier answer could not be used:\n${said.faults.map(w => `- ${w}`).join('\n')}\nTry the product again, and avoid these faults.\n` });
-      if (s.outcome !== 'finished') throw Object.assign(new WzError(s.exitCode, s.overBudget ? 'BUDGET_USED' : 'NO_ACCEPTANCE', `The accept session did not finish: ${s.reason}`, `Output: ${s.log}`), classOf(s));
-      said = read(s.answer, contract);
+      if (s.outcome !== 'finished') throw Object.assign(new WzError(s.exitCode, s.overBudget ? 'BUDGET_USED' : 'NO_ACCEPTANCE', `The session "${name}" did not finish: ${s.reason}`, `Output: ${s.log}`), classOf(s));
+      said = understand(s.answer, copy.root);
       if (!said.faults.length) break;
     }
-    if (said.faults.length) throw new WzError(EXIT.notReady, 'NO_VALID_ANSWER', `The accept session gave no valid answer in ${TRIES} sessions: ${hidden.length ? `${said.faults.length} faults` : said.faults.join('; ')}`, `Output: ${s.log}`);
-    return { value: said.value, by: { session: s.session, agent: s.agent, model: s.usedModel ?? s.model ?? null, sameVendor: chosen.sameVendor } };
+    if (said.faults.length) throw new WzError(EXIT.notReady, 'NO_VALID_ANSWER', `The session "${name}" gave no valid answer in ${TRIES} sessions: ${closed ? `${said.faults.length} faults` : said.faults.join('; ')}`, `Output: ${s.log}`);
+    return after({ value: said.value, by: { session: s.session, agent: s.agent, model: s.usedModel ?? s.model ?? null, sameVendor: chosen.sameVendor } }, copy.root);
   } finally { copy.remove(); }
 }
+
+// { value, by }: what the accept session says about each item, and who it was.
+const ask = (at, { commit, contract, level, author, hidden, signal, run }) => converse(at, { name: 'accept', commit, level, author, objective: contract.id, signal, closed: hidden.length > 0, ...(run && { run }),
+  task: (instructions, folder) => taskOf(instructions, contract, hidden, folder), read: answer => read(answer, contract) });
 
 // What counts for each item, from the session, the checks that the contract names, and the hidden ones. Nobody can talk a failed check away, and a
 // passed one does not outweigh a session that saw the opposite. [{ id, proof, met, why, how }]
@@ -133,4 +137,4 @@ function judge(contract, { value, checks, hidden }) {
   });
 }
 
-module.exports = { hiddenChecks, runHidden, ask, judge, read, taskOf, productAt };
+module.exports = { hiddenChecks, runHidden, converse, ask, judge, read, taskOf, productAt };

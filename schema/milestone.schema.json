@@ -276,7 +276,10 @@
               "check",
               "item",
               "document",
-              "journey", "stand-in"
+              "journey",
+              "stand-in",
+              "use",
+              "guide"
             ]
           },
           "id": {
@@ -343,6 +346,91 @@
           "type": "boolean"
         }
       }
+    },
+    "journeys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "user",
+          "check",
+          "fresh",
+          "replaced",
+          "pictures",
+          "result",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/text"
+          },
+          "title": {
+            "$ref": "#/$defs/text"
+          },
+          "user": {
+            "$ref": "#/$defs/text"
+          },
+          "check": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fresh": {
+            "type": "boolean"
+          },
+          "replaced": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "pictures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/picture"
+            }
+          },
+          "result": {
+            "enum": [
+              "passed",
+              "failed",
+              "not_run"
+            ]
+          },
+          "message": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "uncovered": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "message": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "asUser": {
+      "$ref": "#/$defs/walk"
+    },
+    "following": {
+      "$ref": "#/$defs/walk"
     }
   },
   "$defs": {
@@ -361,6 +449,170 @@
     "id": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "picture": {
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "sha256"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "screenshot",
+            "recording"
+          ]
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "sha256": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "walk": {
+      "type": "object",
+      "required": [
+        "started",
+        "walks",
+        "findings",
+        "notChecked",
+        "by"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "started": {
+          "type": "boolean"
+        },
+        "walks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "reached",
+              "why"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/text"
+              },
+              "reached": {
+                "enum": [
+                  "yes",
+                  "no",
+                  "unproven"
+                ]
+              },
+              "why": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "walk",
+              "kind",
+              "what",
+              "repeat",
+              "seen",
+              "picture"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "walk": {
+                "$ref": "#/$defs/text"
+              },
+              "kind": {
+                "enum": [
+                  "defect",
+                  "taste"
+                ]
+              },
+              "what": {
+                "$ref": "#/$defs/text"
+              },
+              "repeat": {
+                "$ref": "#/$defs/text"
+              },
+              "seen": {
+                "$ref": "#/$defs/text"
+              },
+              "picture": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "kind",
+                  "name",
+                  "sha256"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "screenshot",
+                      "recording"
+                    ]
+                  },
+                  "name": {
+                    "$ref": "#/$defs/text"
+                  },
+                  "sha256": {
+                    "$ref": "#/$defs/text"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "notChecked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "by": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "session",
+            "agent",
+            "model",
+            "sameVendor"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "session": {
+              "$ref": "#/$defs/text"
+            },
+            "agent": {
+              "$ref": "#/$defs/text"
+            },
+            "model": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "\\S"
+            },
+            "sameVendor": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
     }
   }
 }

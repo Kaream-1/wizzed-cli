@@ -18,12 +18,12 @@ describe('T2-03', { concurrency: 2 }, () => {
     const working = await p.wz(['check']);
     assert.deepEqual([working.exitCode, short(working)], [0, [['unit', 'passed'], ['ignored', 'passed']]]);
     const r = await p.final();
-    assert.deepEqual([r.exitCode, short(r)], [1, [['unit', 'failed'], ['ignored', 'failed'], ['long', 'passed']]], JSON.stringify(r.errors));
+    assert.deepEqual([r.exitCode, short(r)], [1, [['unit', 'failed'], ['ignored', 'failed'], ['long', 'passed'], ['trip', 'passed']]], JSON.stringify(r.errors));
     assert.ok(r.warnings.some(w => w.code === 'UNCOMMITTED'));
     assert.deepEqual(copies(p.home), [], 'the copy is gone');
     assert.equal(git(p.cwd, 'for-each-ref') + git(p.cwd, 'worktree', 'list') + git(p.cwd, 'status', '--porcelain', '--ignored'), before, 'the project is unchanged');
     p.commit({}); // Now both the file and the commit agree, except for the ignored one.
-    assert.deepEqual(short(await p.final()), [['unit', 'passed'], ['ignored', 'failed'], ['long', 'passed']]);
+    assert.deepEqual(short(await p.final()), [['unit', 'passed'], ['ignored', 'failed'], ['long', 'passed'], ['trip', 'passed']]);
   });
 
   test('T2-03 a check sees the commit and not the project: files, line ends, Git and programs', async t => {
