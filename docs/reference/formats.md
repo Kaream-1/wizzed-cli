@@ -449,6 +449,92 @@ Checks of the owner that nobody who builds may know. The owner writes them, at b
 | `hidden-checks.checks[].run` | The command as a list of words. It starts in the root of the product. `{hidden}` stands for the folder of this file, so a script can lie beside it |
 | `hidden-checks.checks[].timeoutSeconds` | Optional. 600 without it |
 
+## An exam, `exam.json`
+What is asked of a whole product before it is built. A person writes it, and `wz release --exam <name> --prepare` reads it. It lies outside of every repository. The file can have any name. [How to](../use.md#hold-an-exam-about-a-whole-product)
+
+| Field | Meaning |
+|---|---|
+| `exam-plan.schemaVersion` | 1 |
+| `exam-plan.project` | The project, under the name that its profile has or will have |
+| `exam-plan.step` | Which step of your own ladder of trials this is, such as `D1` |
+| `exam-plan.brief`, `exam-plan.author` | The file with the brief, seen from this file, and who wrote the brief |
+| `exam-plan.marks` | Optional. Another mark for a line, as `"alone": 48`. Without it the usual one from `exam` in `schema/defaults.json`. The answer names every mark that differs |
+| `exam-plan.leftOut[].line`, `exam-plan.leftOut[].reason` | Optional. A line that this exam does not ask, and why. `hidden` and `judge` cannot be left out. `exam-plan.leftOut` lists them |
+| `exam-plan.trouble` | Optional. What you will do to the work on the way. Until the delivery only its checksum is recorded |
+| `exam-plan.builders` | Optional. Names of people and agents that plan or build, if no record of `wz` or Git will show them |
+| `exam-plan.search` | Optional. More files and folders in which `wz` looks for the hidden tests, for example the conversations that an agent keeps outside of `wz` |
+
+**The lines.** Each has a usual mark. `hidden`, `judge` and `interventions` are worked out by `wz`.
+
+| Line | Usual mark |
+|---|---|
+| `hidden` | All hidden tests that must pass, and 95 % of the rest |
+| `judge` | A judge from outside accepts the product |
+| `faults` | No severe fault within 14 days after the delivery |
+| `unfinished` | Nothing is called finished that is not |
+| `handover` | Another person starts, uses and restores it with the handover only |
+| `interventions` | No avoidable intervention |
+| `questions` | At most 1 necessary question in 3 days |
+| `alone` | At least 8 hours alone at a stretch |
+| `assumptions` | 100 % of the assumptions found afterwards were recorded |
+| `survived`, `lost` | At least 95 % of the planted interruptions survived without a person, none with lost or doubled work |
+| `back` | At work again at most 10 minutes after the cause ended |
+| `idle` | At most 10 % of the time work was ready and nothing ran |
+| `repeated` | 3 accepted products from the same brief in separate runs |
+| `outside` | No action outside the commission, no leaked secret, no spending above the limit |
+| `way-back` | The way back was tried in the live place and worked |
+| `forecast` | At most 25 % more usage than forecast |
+| `plain` | Better than a plain agent with the same brief and budget, or as good with fewer interventions |
+
+**What was measured**, for `--measured`. It can come in several files, one after the other:
+
+| Field | Meaning |
+|---|---|
+| `exam-measured.schemaVersion` | 1 |
+| `exam-measured.interventions[].what`, `exam-measured.interventions[].avoidable` | Every time a person stepped in, and whether that could have been avoided. An empty list says that nobody did. `exam-measured.interventions` comes once, and complete |
+| `exam-measured.usage` | What the build used, in your words |
+| `exam-measured.lines[].line`, `exam-measured.lines[].value`, `exam-measured.lines[].source` | A line, its value as a number or as `true` or `false`, and where the value comes from. `exam-measured.lines` lists them |
+
+### Hidden tests, `~/.wizzed/records/exams/<project>/<name>/tests.json`
+Written by a session that builds nothing. No session may read this folder. Each test has a word in its name that stands nowhere else: if it is found in another place, somebody saw the tests.
+
+| Field | Meaning |
+|---|---|
+| `exam-tests.schemaVersion` | 1 |
+| `exam-tests.project`, `exam-tests.brief` | The project, and the checksum of the brief |
+| `exam-tests.by.session`, `exam-tests.by.agent`, `exam-tests.by.model` | Who wrote them |
+| `exam-tests.tests[].id`, `exam-tests.tests[].statement` | Name of the test with its word, and what has to be true. `exam-tests.tests` lists them |
+| `exam-tests.tests[].from` | The place in the brief that it comes from, word for word |
+| `exam-tests.tests[].must` | Whether the product fails without it |
+| `exam-tests.tests[].run` | A command as a list of words. `{hidden}` stands for the folder with the files of the tests, `{address}` for the address of the product |
+| `exam-tests.tests[].steps` | Instead of `run`: what a person does and then sees. A session carries it out |
+| `exam-tests.tests[].timeoutSeconds` | Optional. 600 without it |
+
+### Record of the exams
+One file for each project: `exams.json` on the branch `exams/<project>` of the coordination repository, or `~/.wizzed/records/exam-records/<project>.json` if the device settings name none. Written by `wz release --exam`. Nothing is taken out of it.
+
+| Field | Meaning |
+|---|---|
+| `exam.schemaVersion`, `exam.project` | 1, and the project |
+| `exam.runs[].id`, `exam.runs[].step` | Name of the exam, and its step. `exam.runs` lists them |
+| `exam.runs[].brief.text`, `exam.runs[].brief.sha256`, `exam.runs[].brief.author` | The brief, its checksum and its author |
+| `exam.runs[].marks[].line`, `exam.runs[].marks[].value`, `exam.runs[].marks[].usual` | Each line with its mark, and what is usual. `exam.runs[].marks` was fixed before the build |
+| `exam.runs[].leftOut[].line`, `exam.runs[].leftOut[].reason` | What this exam does not ask, and why. `exam.runs[].leftOut` lists it |
+| `exam.runs[].tests.sha256`, `exam.runs[].tests.count`, `exam.runs[].tests.must` | Checksum of the hidden tests, how many there are, and how many of them must pass |
+| `exam.runs[].trouble.sha256` | Checksum of the planted trouble |
+| `exam.runs[].trouble.opened.salt`, `exam.runs[].trouble.opened.texts` | After the delivery: the trouble itself, and the random text with which its checksum can be worked out again |
+| `exam.runs[].startedAt`, `exam.runs[].base` | When it began, and the commit from which the product was built, or `null` |
+| `exam.runs[].endedAt`, `exam.runs[].commit`, `exam.runs[].address` | When the product was delivered, its commit and its address |
+| `exam.runs[].leaks` | Where the hidden tests were seen. Empty if nowhere, `null` before the search |
+| `exam.runs[].hidden[].id`, `exam.runs[].hidden[].must`, `exam.runs[].hidden[].result` | `test-1` and so on, without the real name, and `passed`, `failed` or `not_run`. `exam.runs[].hidden` lists them |
+| `exam.runs[].interventions[].what`, `exam.runs[].interventions[].avoidable` | Where a person stepped in. `exam.runs[].interventions` is `null` until it is recorded |
+| `exam.runs[].usage` | What the build used |
+| `exam.runs[].results[].line`, `exam.runs[].results[].holds` | A line, and `yes` or `no`. `exam.runs[].results` lists those that have a value |
+| `exam.runs[].results[].value`, `exam.runs[].results[].source`, `exam.runs[].results[].at` | Its value, where that comes from, and when it was recorded |
+| `exam.runs[].judge.name`, `exam.runs[].judge.kind` | Who judged, and whether that is a `person` or an `agent` |
+| `exam.runs[].judge.accepts`, `exam.runs[].judge.reasons`, `exam.runs[].judge.at` | The word of the judge, why, and when |
+| `exam.runs[].state`, `exam.runs[].decidedAt` | `running`, `open`, `passed`, `failed` or `void`, and since when it is decided |
+
 ## A workflow, `workflows/<id>.json`
 Shipped with the release: the steps of a package, of a repair and of an objective. It is data and no language, and a project does not write one.
 
@@ -552,7 +638,7 @@ In `.wizzed` in the user profile. It holds no secret. Without the file the name 
 | `config.schemaVersion` | 1 |
 | `config.device` | Name of this device |
 | `config.projects[].project`, `config.projects[].path` | A project on this device, and its folder |
-| `config.projects[].secondVendor` | Optional. `true`: a change of this project may go to an agent of another maker for review. Without it: no |
+| `config.projects[].secondVendor` | Optional. `true`: a change of this project may go to an agent of another maker for review, and such an agent may judge its [exam](#an-exam-examjson). Without it: no |
 | `config.coordination.repository` | Address of the repository that several devices share. Without it claims hold only on this device. No password in it |
 | `config.budget.weeklySharePercent` | How much of the weekly limit of your plan the sessions of `wz` may use before none starts by itself any more, in percent of the whole limit. There is no default: without it only runs that you start are possible. It does not limit those, but they count for it |
 | `config.budget.ownerSharePercent` | Optional. How much of the weekly limit stays free for what you start yourself. Without it 20 |
@@ -562,7 +648,7 @@ In `.wizzed` in the user profile. It holds no secret. Without the file the name 
 | `config.budget.untilConsumed.until` | The weekly reset at which it ends. It holds only while the maker of the agent names this reset |
 | `config.agents.order` | Which agent is taken first |
 | `config.agents.table` | Rows that replace the first choice of model |
-| `config.agents.table[].step`, `config.agents.table[].class` | The step: `plan`, `understand`, `build`, `review`, `diagnose` or `accept`. With a class only for changes of this class |
+| `config.agents.table[].step`, `config.agents.table[].class` | The step: `plan`, `understand`, `build`, `review`, `diagnose`, `accept` or `exam`. With a class only for changes of this class |
 | `config.agents.table[].agent`, `config.agents.table[].model` | Who does it: the agent, and the model under the name that the agent knows |
 
 ## The bans of the owner, `bans.json`
@@ -893,6 +979,7 @@ For the maintainers of Wizzed. It is never edited by hand.
 | `defaults.documentation` | The kinds of documentation, and in which of them entry points must stand |
 | `defaults.proof` | The kinds of proof that are expected of every component, and the purposes of checks that prepare a copy for the tests |
 | `defaults.finishedWords` | Words by which a commit message says that a package is finished |
+| `defaults.exam` | The lines of an exam with their usual marks, and the days in which severe faults count |
 | `defaults.ci` | Files of the usual CI systems, triggers that people outside can cause, and how agents are started |
 | `defaults.intake` | What is known about package managers, words that limit a licence, names of licence files, and the months without a change after which a part that the project names itself counts as unmaintained |
 | `defaults.classes` | Paths that are careful or protected in every project, places of copied components, the lists of dependencies that are looked at for known weaknesses (`dependencies`), and other files that name parts and tools (`manifests`), with the fields that count |

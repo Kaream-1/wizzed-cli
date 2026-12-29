@@ -23,6 +23,7 @@ const commands = {
   guard: require('./guard.js').guardCommand,
   objective: require('./objective.js').objectiveCommand,
   plan: require('./plan.js').planCommand,
+  release: require('./release.js').releaseCommand,
   doctor: require('./doctor.js').doctorCommand,
 };
 

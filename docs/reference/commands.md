@@ -76,6 +76,18 @@
 | `wz plan --status` | For each phase what is proven, in work, open and without an objective; the open decisions, first the one that most requirements wait for; which packages can start now, and what the others wait for. Reads the target branch. Changes nothing |
 | `wz plan --adopt` | Takes the path of a plan that exists already. Names what is missing and proposes the additions on the branch `wz/plan-adopt`. No file of the worktree changes |
 | `wz plan` | Needs exactly one of these options |
+| `wz release` | Needs `--exam`. More of it comes later |
+| `wz release --exam` | Shows the exams of this project, or the one that you name: each line with its mark, its value and where that comes from. Before the delivery it says neither what the hidden tests are about nor that trouble is planted. Changes nothing. [How to](../use.md#hold-an-exam-about-a-whole-product) |
+| `wz release --prepare` | With `--exam <name>`: takes the [file about the exam](formats.md#an-exam-examjson) and lets a session that builds nothing write the hidden tests from the brief |
+| `wz release --start` | With `--exam <name>`: fixes the marks, and the checksums of the tests and of the planted trouble. Before the build |
+| `wz release --run` | With `--exam <name>` and `--commit`: looks whether the hidden tests were seen, then runs them on the delivered product. A test that could not run is tried again by the same command |
+| `wz release --commit` | With `--run`: the commit that was delivered. It stays the same for this exam |
+| `wz release --address` | With `--run`: where the product runs, if it does |
+| `wz release --measured` | With `--exam <name>`: records the values in this [file](formats.md#an-exam-examjson) |
+| `wz release --judge` | With `--exam <name>`: the name of the person who judges. Without `--accepts` it shows what they look at, and puts the product into a folder of its own |
+| `wz release --accepts` | With `--judge`: `yes` or `no`. Needs `--reason` and a person at the terminal. There is one answer |
+| `wz release --reason` | With `--accepts`: why |
+| `wz release --second-maker` | With `--exam <name>`: an agent of another maker than the one that built judges. Only if the device settings allow it for this project |
 | `wz doctor` | Looks for faults of the installation and of the project: engines, their published weaknesses, Git, profile, needs, waiting time and install scripts of its package managers, the agents on this device, their versions, their start skill and their usage guard, and agents in the CI that a text from outside can reach. Changes nothing |
 | `wz doctor --agents` | Only the [register of agents](formats.md#the-register-of-agents): for each one that `wz` knows its version, whether it is signed in, its trial, what it can do, its models and its limits. Asks the agents, so it takes up to half a minute. What is wrong with one is a warning. Changes nothing |
 

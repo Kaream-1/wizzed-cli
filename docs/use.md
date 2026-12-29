@@ -401,6 +401,27 @@ The plan of a product is plain Markdown with a few fixed tables: a scope and a s
 
 A plan that exists already is taken over with `wz plan --adopt <path>`. It keeps its IDs and its words.
 
+## Hold an exam about a whole product
+An exam says whether a reasonable client would accept a product that was built from a brief. Its marks and its tests are fixed before anybody builds. Hold it yourself, in a terminal: a session that `wz` started is refused.
+
+**Before the build**
+1. Write the brief in the client's words, and beside it a small file about the exam, for example `exam.json`. Both lie outside of every repository, so that no session that builds finds them there:
+
+   ```json
+   { "schemaVersion": 1, "project": "my-shop", "step": "D1", "brief": "brief.md", "author": "A client" }
+   ```
+
+   `trouble` can name what you will do to the work on the way, such as "the network is gone for an hour". The [format](reference/formats.md#an-exam-examjson) has the other fields.
+2. `wz release --exam first --prepare exam.json`. A new session gets the brief and nothing else, and writes the hidden tests. They lie in `~/.wizzed/records/exams/`. **Do not open them if you will build or help.**
+3. `wz release --exam first --start`. From now on no mark changes. Then let the product be built.
+
+**After the delivery**, in the folder of the product:
+1. `wz release --exam first --run --commit <commit>`, with `--address` if the product runs somewhere. First `wz` looks for the hidden tests in its records, in the folder of the product and in everything that Git holds. If they were seen, the exam is void. If not, they run, once.
+2. `wz release --exam first --measured measured.json` records what `wz` cannot see itself, each value with its source. A value never changes. That there was no severe fault can only be said after 14 days.
+3. `wz release --exam first --judge "<name>"` shows somebody from outside the brief, the product and its handover. They answer with `--accepts yes` or `no` and `--reason`. Who planned, built, reviewed or decided something in this product is refused. If you allow a second maker for the project (`secondVendor` in the device settings), `--second-maker` asks an agent of that maker instead.
+
+`wz release --exam` shows how it stands. One line that does not hold fails the exam, and one without a value keeps it open. A failed and a void exam stay in the record. Another try needs a new brief and another name, because the old tests are known now.
+
 ## Find out where a project stands
 `wz state` shows what is finished, how that is known, and where reports and reality differ. A difference has a key in square brackets. Answer it with the key:
 
