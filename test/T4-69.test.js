@@ -57,6 +57,7 @@ test('T4-69 the owner names it at a terminal; everything else in the settings st
   const now = () => JSON.parse(fs.readFileSync(file, 'utf8')), ask = async (words, says = 'y', before = PERSON) => { const r = await startWz(['profile', '--budget', ...words, '--json'], { cwd, home, env: { TEST_SAYS: says }, before }); return { ...JSON.parse(r.stdout), shown: r.stderr }; };
   const code = r => [r.exitCode, r.errors[0]?.code];
   write(null); assert.deepEqual(code(await ask(['--focus', 'other'])), [3, 'NO_BUDGET']);
+  const none = await ask([]); assert.deepEqual([none.exitCode, none.data.coreFocus], [0, null]);
   write(OWN);
   assert.deepEqual(code(await ask(['--focus', 'othr'])), [2, 'UNKNOWN_PROJECT']);
   assert.deepEqual(code(await ask(['--focus', 'other'], 'n')), [3, 'NOT_AGREED']);

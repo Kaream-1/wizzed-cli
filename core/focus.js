@@ -56,6 +56,7 @@ async function command({ focus, 'until-consumed': until, withdraw }, project, { 
   if (asked > 1) throw new WzError(EXIT.wrongUse, 'WRONG_USE', '--focus, --until-consumed and --withdraw stand alone', COMMAND);
   if (withdraw !== undefined && !['focus', 'until-consumed'].includes(withdraw)) throw new WzError(EXIT.wrongUse, 'WRONG_USE', `"${withdraw}" cannot be withdrawn. There are: focus, until-consumed`, COMMAND);
   if (asked) terminal.required('decide for the owner', `The owner types it in a terminal: ${COMMAND}`);
+  if (!asked && !own) return { data: { weeklySharePercent: null, ownerSharePercent: null, coreFocus: null, untilConsumed: null }, text: 'The device settings name no budget, so nothing starts by itself' };
   if (!own) throw noBudget();
   if (!asked) return { data: dataOf(own), text: shown(own) };
 
