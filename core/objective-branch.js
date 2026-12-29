@@ -6,7 +6,6 @@ const { EXIT, WzError } = require('./envelope.js');
 const { git } = require('./git.js');
 const { guard, known: programsBefore } = require('./git-settings.js');
 const { matches } = require('./paths.js');
-const { UNNAMED, caller } = require('./claim.js');
 const { classify } = require('./class.js');
 const { approvals } = require('./approval.js');
 const { outside: notOf } = require('./branch.js');
@@ -20,6 +19,7 @@ const journal = require('./journal.js');
 const objectives = require('./objectives.js');
 const planCheck = require('./plan-check.js');
 const review = require('./review.js');
+const steps = require('./steps.js');
 
 const { MOVE, BEGIN } = objectives, CONFLICT = 'objective-conflict', TESTED = 'together@'; // Actions of the journal, and the start of a key.
 const DAY = 24 * 60 * 60 * 1000, short = commit => commit.slice(0, 12);
@@ -28,11 +28,7 @@ const refused = (code, message, hint = null, more) => new WzError(EXIT.refused, 
 const isPart = async (root, a, b) => !(await git(['merge-base', '--is-ancestor', a, b], { cwd: root, accept: [0, 1] })).exitCode;
 const list = text => text.split('\0').filter(Boolean);
 
-// A session knows these variables from the wz that started it. Only that wz itself may go on here.
-function controllerOnly() {
-  const who = caller(process.env);
-  if (who.session !== UNNAMED && who.process !== process.pid) throw refused('NOT_THE_CONTROLLER', `Session ${who.session} cannot change the branch of an objective`, 'It commits on the branch of its package. wz merges that after the final check and the review');
-}
+const controllerOnly = () => steps.controllerOnly('change the branch of an objective', 'It commits on the branch of its package. wz merges that after the final check and the review');
 
 // --- Commits without a worktree ---
 

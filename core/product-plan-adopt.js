@@ -93,4 +93,4 @@ async function adopt({ root, profile, commit }, given) {
   return { places: productPlan, requirements: next.requirements.map(r => r.id), fromLines: elsewhereIn(plan).map(r => r.id), missing: found.errors.map(e => e.message), warnings: found.warnings, branch: sha && BRANCH, commit: sha, files: [...texts.keys()] };
 }
 
-module.exports = { BRANCH, OPEN, adopt };
+module.exports = { BRANCH, OPEN, commitOn, adopt };

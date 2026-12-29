@@ -15,6 +15,8 @@ Does the wish need more than one session? Cut it so that each package gives some
 
 A wish that needs no change of a file needs no package. Every other one does, also a repair of one line. You may look for its cause before; the change itself waits for the yes in step 4.
 
+**One yes for a whole product.** Only if the owner wants that: the file is described in `wz --guide create`, "Commission". The owner reads `wz commission --page` and answers at the terminal with `wz commission --decide accept`; to take it back: `wz commission --decide return --reason "<reason>: <own words>"`, and the same with `reject`. You never answer for them. It can be ended at any time, and `wz commission --status` shows what was made from it.
+
 ## Build
 Choose one way. The first is the usual one: another session builds, and `wz` proves.
 

@@ -351,11 +351,25 @@ Only you raise a level: `wz profile --level 2 --pack <pack> --reason "<what prov
 
 **What the mandate limits:** the number of packages, how often the plan is corrected, parts from elsewhere, the files, the class and the date are kept. The share of the weekly limit is looked at before each package begins, over the last seven days, so the last package can go above it. Money is not kept, because no agent tells what a session cost; `wz` says so before it asks.
 
-**When a contract counts:** it is on the target branch with `approved: true`, and there is a decision record in which the owner accepted exactly this text. If one word of it changes afterwards, it needs a new yes. The page on which the owner decides comes with a later version. Until then no contract is approved by a command.
+**When a contract counts:** it is on the target branch with `approved: true`, and there is a decision record in which the owner accepted exactly this text. If one word of it changes afterwards, it needs a new yes. The page on which the owner decides comes with a later version. The other way is a [commission](#give-one-yes-to-a-whole-product): then the contract that `wz` made from it counts without a further yes.
 
 **A package of the plan needs no yes of its own** if the contract counts and the package lies inside the mandate. A package that stands alone needs `approved: true` in its own file on the target branch.
 
 **Two components that rely on each other** can write down their interface in `contracts/<name>.json`, with a test for each side. `wz objective --check` says if one side has no test, or if its check would not run when the interface changes.
+
+## Give one yes to a whole product
+With a commission you say yes once: to the goal, the limits and the people who judge. `wz` then makes the contracts and accepts finished milestones inside these limits. Without one everything stays as described above.
+
+1. Write `.wizzed/commission.json`: the goal in your own words, what must not happen, the budget, the last day, the places, the accounts and who judges. The fields are in [formats](reference/formats.md#a-commission-wizzedcommissionjson). Name the store where a key lies, never the key.
+2. `wz commission --check` names in one list what is missing. Nothing starts before that list is empty.
+3. Bring the file to the target branch. Read `wz commission --page`; it also says what stays yours. Then sign at your terminal: `wz commission --decide accept`.
+4. `wz commission --contract <draft>` makes a contract from a draft with the ID, title, outcome and points of acceptance. It lies on the branch `wz/commission/<id>`. Merge it, and it counts. A draft that asks for more than the commission allows is refused, with each reason.
+5. `wz run --objective <id> --watch` works as before. A finished milestone is accepted without you if its page would advise you to accept it: no warning with `!` and nothing unproven. Otherwise it waits for you. The page is kept either way, and points that only a person can judge are named as not judged yet. You still merge, and you can still return a milestone that `wz` accepted.
+6. `wz commission --status` shows every step that `wz` took, and how much of the limits is left.
+
+**To end or lower it,** make a number smaller on the target branch, or use `wz commission --decide return --reason "other: <your words>"`. Both hold from the next step on. More money, more time or another goal needs a new signature.
+
+**What this version does not do yet:** accept the product plan under a commission, merge, release, or work while nobody watches. These wait for you.
 
 ## Say what changes, and keep one description
 For a change of behaviour that is more than a few words, write down first what changes. A small change of text needs none of this.
