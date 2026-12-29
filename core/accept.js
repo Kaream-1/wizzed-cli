@@ -38,11 +38,14 @@ function hiddenChecks({ profile: { project } }, contract) {
 }
 
 // Runs them in a copy of their own: [{ id, item, result, output }]. Their logs stay in the closed folder.
-async function runHidden({ root, profile }, commit, contract, checks, signal) {
+const runHidden = (at, commit, contract, checks, signal) => runClosed(at, commit, checks, { folder: place(contract.id), signal });
+
+// The same for any closed folder. `words`: what stands for other places in a command, such as { address }.
+async function runClosed({ root, profile }, commit, checks, { folder, signal, words = {} }) {
   if (!checks.length) return [];
-  const folder = place(contract.id), copy = await cleanCopy(root, commit, signal), held = await controller();
+  const put = w => Object.entries({ ...words, hidden: folder }).reduce((t, [name, value]) => t.replaceAll(`{${name}}`, value), w), copy = await cleanCopy(root, commit, signal), held = await controller();
   try {
-    const asked = checks.map(c => ({ id: c.id, purpose: 'behaves', stage: 'all', needs: [], cwd: '.', run: c.run.map(w => w.replaceAll('{hidden}', folder)), timeoutSeconds: c.timeoutSeconds ?? HIDDEN_SECONDS }));
+    const asked = checks.map(c => ({ id: c.id, purpose: 'behaves', stage: 'all', needs: [], cwd: '.', run: c.run.map(put), timeoutSeconds: c.timeoutSeconds ?? HIDDEN_SECONDS }));
     const { results } = await runChecks(profile, asked, { root: copy.root, env: copy.env, logs: path.join(folder, 'logs'), signal, held });
     return results.map((r, i) => ({ id: r.check, item: checks[i].item, result: r.result, output: `${r.message}\n${r.log && fs.existsSync(r.log) ? fs.readFileSync(r.log, 'utf8').slice(-SHOWN) : ''}`.trim() }));
   } finally { await held.close(); copy.remove(); }
@@ -98,9 +101,9 @@ const who = (at, level, author) => reviewer({ project: at.profile.project, level
 
 // A new session uses the product and gives an answer that counts, or there is an error. `name`: its instructions in skills/. `task(instructions, folder)`,
 // `read(answer, folder)` → { value, faults }. `closed`: its words may not be told, because it saw hidden results. What `after` gives is the result.
-// `author`: the agent that built, so that another maker is only asked with the owner's yes.
-async function converse(at, { name, commit, level, author, objective, signal, task: write, read: understand, away, before = () => {}, after = said => said, set, closed = false, run = session.run }) {
-  const chosen = await who(at, level, author), instructions = fs.readFileSync(path.join(__dirname, '..', 'skills', `${name}.md`), 'utf8').trim(), copy = await productAt(at, commit, signal, away);
+// `chosen`: who answers, if the caller chose already. `author`: the agent that built, so that another maker is only asked with the owner's yes.
+async function converse(at, { name, commit, level, author, objective, signal, task: write, read: understand, away, before = () => {}, after = said => said, set, closed = false, chosen: given = null, run = session.run }) {
+  const chosen = given ?? await who(at, level, author), instructions = fs.readFileSync(path.join(__dirname, '..', 'skills', `${name}.md`), 'utf8').trim(), copy = await productAt(at, commit, signal, away);
   try {
     before(copy.root);
     const task = write(instructions, copy.root), had = { skills: [{ name, sha256: sha256(instructions) }], packs: [], lessons: [] };
@@ -137,4 +140,4 @@ function judge(contract, { value, checks, hidden }) {
   });
 }
 
-module.exports = { hiddenChecks, runHidden, converse, ask, judge, read, taskOf, productAt };
+module.exports = { hiddenChecks, runHidden, runClosed, who, converse, ask, judge, read, taskOf, productAt };

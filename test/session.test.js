@@ -10,7 +10,7 @@ const journal = require('../core/journal.js');
 
 const after = (words, name) => words[words.indexOf(name) + 1];
 // No session lifts the bans itself (R4-60), and none reads what it is tested with (E3-08). What it may not do to the records is in the floor already.
-const OWN = ['Edit(~/.wizzed/bans.json)', 'Read(~/.wizzed/records/hidden/**)', 'Read(~/.wizzed/records/milestones/**)', 'Read(~/.wizzed/state/sessions/**)'];
+const OWN = ['Edit(~/.wizzed/bans.json)', 'Read(~/.wizzed/records/hidden/**)', 'Read(~/.wizzed/records/exams/**)', 'Read(~/.wizzed/records/milestones/**)', 'Read(~/.wizzed/state/sessions/**)'];
 const alive = id => { try { process.kill(id, 0); return true; } catch { return false; } };
 const until = async (what, limit = 20_000) => { for (const end = Date.now() + limit; Date.now() < end;) { if (what()) return true; await new Promise(r => setTimeout(r, 20)); } return false; };
 
