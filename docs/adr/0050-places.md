@@ -2,7 +2,7 @@
 
 29 December 2026, work package WP2.19 (R4-66). The specification stays the source, sections 3.14 and 7.3. It stands beside [0013](0013-impact.md) and builds on [0006](0006-engines.md) and [0032](0032-early-warning.md).
 
-**Not decided yet:** the engine needs the owner's yes, and R4-66 stays only if the comparison with real sessions shows a gain.
+**The owner said yes to the engine,** TypeScript 7.1.2, on 29 December 2026. **Not decided yet:** R4-66 stays only if the comparison with real sessions shows a gain.
 
 ## Interfaces that later packages build on
 | Part | Offers | Rule |

@@ -271,5 +271,28 @@
     "releasedOn": "2026-12-12",
     "readOn": "2026-12-28",
     "sums": { "windows-x64": "750bc848d91c5c67595b1ba29d6ba736b5c1e2b14ef0194a9d875a342cec85c8", "linux-x64": "212d84bba7e46d0b5f7d208fe1dea484b61c8102ef1bb14278f2f3cba1962ce6" }
+  },
+  {
+    "id": "places",
+    "name": "TypeScript",
+    "version": "7.1.2",
+    "set": "base",
+    "sourceUrl": "https://github.com/microsoft/TypeScript",
+    "commit": "715a8bf8d11b6ffac48be74167ea8caefa09e7a7",
+    "mayBePassedOn": true,
+    "licence": "Apache-2.0",
+    "licenceFile": "licences/places.txt",
+    "purpose": "Names errors in files and where a name is defined and used, for TypeScript and JavaScript",
+    "isolation": "none",
+    "network": false,
+    "files": [
+      { "system": "windows-x64", "url": "https://registry.npmjs.org/@typescript/typescript-win32-x64/-/typescript-win32-x64-7.1.2.tgz", "path": ".", "sha256": "8b337c0f12bdd65c6377bee8a9457e0f9ad5684d738601af0557de550f4b6b66", "bytes": 11301666, "unpack": "tar.gz", "omit": [ "package/README.md" ], "part": { "ecosystem": "npm", "name": "@typescript/typescript-win32-x64", "version": "7.1.2" } },
+      { "system": "linux-x64", "url": "https://registry.npmjs.org/@typescript/typescript-linux-x64/-/typescript-linux-x64-7.1.2.tgz", "path": ".", "sha256": "aebf2043dea481bfe914e5c5243c3cd988ab3b390a412340de0f96583938e866", "bytes": 11185715, "unpack": "tar.gz", "omit": [ "package/README.md" ], "part": { "ecosystem": "npm", "name": "@typescript/typescript-linux-x64", "version": "7.1.2" } }
+    ],
+    "start": { "windows-x64": [ "{runtime}", "{release}/engines/ask-server.js", "{engine}/package/lib/tsc.exe", "--lsp", "--stdio", "--" ], "linux-x64": [ "{runtime}", "{release}/engines/ask-server.js", "{engine}/package/lib/tsc", "--lsp", "--stdio", "--" ] },
+    "test": [ "--version" ],
+    "releasedOn": "2026-12-17",
+    "readOn": "2026-12-29",
+    "sums": { "windows-x64": "986906541c185b5a5b8d3e94f5787110e85035374447d9e2593bdbb2b57d07d2", "linux-x64": "0111ae2244ad5ca0d7d012e134b62c700f25adae0e1b4a388c05d6474055ebdf" }
   }
 ] }

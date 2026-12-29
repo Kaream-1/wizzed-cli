@@ -115,8 +115,7 @@ describe('T4-66', { concurrency: 3 }, () => {
     assert.deepEqual(notes(p).map(n => [n.key, n.result.reason]), [['errors', 'blocked_by_earlier_failure']]);
   });
 
-  const there = engines.list().engines.some(e => e.id === 'places');
-  test('T4-66 the real engine finds each planted error and each true user through wz', { skip: real.skip || (!there && 'the release does not have the engine yet') }, async t => {
+  test('T4-66 the real engine finds each planted error and each true user through wz', { skip: real.skip }, async t => {
     const p = await claimed(t, [], { files: { ...cases.FILES, ...Object.fromEntries(Object.values(cases.ERRORS)) } }), check = (...words) => p.wz(['check', ...words]);
     real.install(p.home, 'places');
     const [errors, where] = await Promise.all([check('--errors', ...Object.values(cases.ERRORS).map(([file]) => file), 'src/page.ts', 'src/old.js'), check('--where', 'save', '--file', 'src/store.ts')]);
