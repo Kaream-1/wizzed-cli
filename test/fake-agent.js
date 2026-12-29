@@ -45,7 +45,10 @@ async function act(folder, words) {
   const began = { type: 'system', subtype: 'init', session_id: after('--session-id'), model: `${after('--model')}-9`, claude_code_version: '2.1.300', tools: after('--tools').split(',').map(t => t === 'Agent' ? 'Task' : t), ...plan.session?.init };
   if (talks) { if (plan.session?.init !== null) line(began); note.input = nextLine() ?? ''; }
   if (plan.keeps && asked === 'session') { fs.mkdirSync(keptIn(process.env), { recursive: true }); fs.writeFileSync(path.join(keptIn(process.env), `${after('--session-id')}.jsonl`), ''); }
-  fs.writeFileSync(path.join(seen, `${String(fs.readdirSync(seen).length).padStart(3, '0')}-${kind}.json`), JSON.stringify(note));
+  // Under its name only when it is whole: a test reads this folder while sessions begin.
+  const part = path.join(folder, `${process.pid}.part`);
+  fs.writeFileSync(part, JSON.stringify(note));
+  fs.renameSync(part, path.join(seen, `${String(fs.readdirSync(seen).length).padStart(3, '0')}-${kind}.json`));
 
   if (kind === 'usage') {
     const given = [plan.usage ?? 10].flat(), u = given[Math.min(number, given.length - 1)], more = typeof u === 'number' ? { report: REPORT(u) } : u;
