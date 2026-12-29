@@ -38,5 +38,5 @@ test('TE3-08 the marker word of a hidden check reaches the accept session, and n
   // The rights of every session close these places.
   acceptBans(p.home, []);
   const { rules } = forSession(adapters.list()[0]);
-  for (const place of ['records/hidden', 'records/milestones', 'state/sessions']) assert.ok(rules.some(x => /read/i.test(x) && x.includes(place)), place);
+  for (const place of ['records/hidden', 'records/exams', 'records/milestones', 'state/sessions']) assert.ok(rules.some(x => /read/i.test(x) && x.includes(place)), place);
 });
