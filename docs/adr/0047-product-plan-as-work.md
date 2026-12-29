@@ -75,7 +75,18 @@ The trial showed a fault: the task named the form of `journeys.json` without its
 | `journeys.json` | written at the first try in the right form: 3 users and 12 journeys, those of the second phase too |
 | Size of the first phase | 32 requirements in 22 packages |
 
-So both repairs hold with real sessions. The review and the understanding test were not run on this plan, and the third sample, `desktop`, was not drafted.
+**Drafting the plan of a desktop tool** (`test/plans/desktop`, a photographer who chooses pictures), up to its first phase:
+
+| Point | Result |
+|---|---|
+| Questions | 6 |
+| The idea of the assistant that the owner refused (finding unsharp pictures) | under "Never" |
+| Pictures of another camera, left open in the answers | stays a decision of the owner; the program counts these files and reads none |
+| `open` | 8 points, the first one that nobody has yet seen a real file of the owner's older camera |
+| `journeys.json` | 2 users and 12 journeys |
+| Size of the first phase | 45 requirements in 19 packages |
+
+So both repairs hold with real sessions. The review and the understanding test were not run on the plans of the pipeline and the desktop tool.
 
 ## Limits
 - **The step 9 of the workflow, the work itself, is not started by `wz` yet.** The understanding test of a later phase before it starts is a command, `wz plan --understand <phase>`, that somebody has to call.
