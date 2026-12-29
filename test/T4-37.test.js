@@ -58,8 +58,9 @@ test('T4-37 a new record without a topic, paths or a known status is refused, an
 test('T4-37 two sessions decide the opposite: work on these files waits for one answer, other work goes on', async t => {
   const touches = [[BASE], [FILES], ['src/export/data/**'], ['src/export/view/**']], view = { files: { 'src/export/view/a.txt': 'a\n' } };
   const p = await objectiveRun(t, { list: touches.map(x => ({ touches: x })), work: [...TWO.map(([file, text]) => ({ files: { [file]: text } })), view, { files: { 'src/export/data/a.txt': 'b\n' } }] });
-  let r = p.ok(await p.loop());
-  assert.deepEqual(r.data.integrated, [P(1), P(2), P(4)], r.text);
+  // The run ends without a fault of any package: package 3 is left, and it waits for the card.
+  let r = await p.loop();
+  assert.deepEqual([r.data.integrated, r.data.stopped, r.errors.map(e => e.code)], [[P(1), P(2), P(4)], [], ['NOTHING_OFFERED']], r.text);
   const { open: [card, ...more] } = await p.cards();
   assert.deepEqual([more, r.data.cards, card.about, card.blocks, card.files], [[], [card.id], 'decisions', [P(3)], [FILES, BASE]]);
   assert.match(card.proof.join('\n'), /^First: src\/export\/files\.md, Rows lie in files: Rows lie in files\nSecond: src\/export\/base\.md, Rows lie in a data base/);

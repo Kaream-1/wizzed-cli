@@ -76,7 +76,8 @@ test('T4-39 the loop compares after each merge and each correction of the plan, 
   const r = p.ok(await p.loop()), [card] = (await p.cards()).open;
   assert.deepEqual([r.data.integrated.length, r.data.cards, card.about], [3, [card.id], 'growth']);
   const { stands } = await p.see(), last = scope.last(stands.get(ID).entries);
-  assert.deepEqual([last.commit, last.packages.now, last.lines], [p.head(), 3, { first: 2, now: 3 }]);
+  // Four sessions wrote a file of one line each. Two of them belong to package 1, because what it had before the correction stays, and one to the new package.
+  assert.deepEqual([last.commit, last.packages.now, last.lines], [p.head(), 3, { first: 3, now: 4 }]);
   assert.ok(p.asked.some(l => l.startsWith('Growth against the first plan: 50 %')), p.asked.join('\n'));
   assert.ok(!r.warnings.some(w => w.code === 'SCOPE_UNKNOWN'), JSON.stringify(r.warnings));
 });
