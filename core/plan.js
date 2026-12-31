@@ -11,6 +11,7 @@ const planCheck = require('./product-plan-check.js');
 const { arrange } = require('./product-plan-order.js');
 const drafting = require('./product-plan-draft.js');
 const planPage = require('./product-plan-page.js');
+const { acceptPlan } = require('./commission-work.js');
 const looks = require('./product-plan-review.js');
 const { MARK, placesOf, read, writeIndex } = require('./product-plan.js');
 const { status } = require('./product-plan-status.js');
@@ -88,9 +89,11 @@ async function write(at, words, options, cwd) {
   const warnings = unread.map(s => ({ code: 'SOURCE_NOT_READ', message: `${s.name} was not read: ${s.unread}`, hint: 'Save it as text or Markdown' }));
   if (state === 'too-small') return { data, warnings, text: `This is ${d.size === 'package' ? 'one small task' : 'one objective'}, so it needs no plan of a whole product: ${d.why}\n${d.size === 'package' ? 'Write a work package: wz --guide create' : 'Next: wz objective --draft <file with the request>'}\nIf you want a plan all the same: wz plan --draft --whole` };
   if (state === 'questions') return { data, warnings, text: ['Before the plan is written, these answers change what is built:', ...d.questions.flatMap((q, i) => ['', `${i + 1}. ${q.question}`, `   Why: ${q.why}`, `   Recommended: ${q.recommendation}`]), ...(d.contradictions.length ? ['', 'What does not fit together in your sources:', ...d.contradictions.map(c => `  ${c.what}. Proposed: ${c.proposal}`)] : []), '', 'Write your answers into a file, in your own words, then: wz plan --draft --answers <file>', 'A question without an answer stays open as your decision, with the recommendation. With an empty file all of them do'].join('\n') };
-  if (state === 'accepted') return { data, warnings, text: `You accepted this plan already. It counts as soon as ${planPage.DRAFT} is in ${at.target.branch}` };
-  const page = await planPage.page(at);
-  return { data: { ...data, page: page.data }, warnings, text: page.text };
+  if (state === 'accepted') return { data, warnings, text: `This plan is accepted already. It counts as soon as ${planPage.DRAFT} is in ${at.target.branch}` };
+  // A signed commission is the yes to the plan too (R3-63), where the page would advise it.
+  const under = await acceptPlan(at), page = await planPage.page(at);
+  const told = under.taken ? `Accepted under the commission ${under.commission}. It counts as soon as ${planPage.DRAFT} is in ${at.target.branch}` : under.why && `It waits for you, also with the commission: ${under.why}`;
+  return { data: { ...data, page: page.data, commission: under }, warnings, text: told ? `${page.text}\n\n${told}` : page.text };
 }
 
 // A later phase before it starts (R3-49). The same words are tested once. What it finds in a plan with a yes becomes a proposal, so nothing is changed here.

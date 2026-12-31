@@ -4,6 +4,7 @@ const { test } = require('node:test'), assert = require('assert');
 const fs = require('fs'), path = require('path');
 const { stateProject, NAME } = require('./state-project.js');
 const { objectiveRun, ID } = require('./objective-run-project.js');
+const { commissionProject, signed } = require('./commission-project.js');
 const { look, command, age } = require('../core/overview.js');
 const adapters = require('../core/adapters.js');
 const cards = require('../core/cards.js');
@@ -28,6 +29,13 @@ test('T4-65 what waits for the owner: a question, a milestone, a severe error, t
   assert.deepEqual([said('milestone').at, said('stopped').at, said('stopped').command], [at('milestone'), at('severe'), 'wz run --restart']);
   assert.equal(one.warnings.find(w => w.code === 'STOP_REQUESTED').at, fs.statSync(file).mtime.toISOString());
   fs.appendFileSync(p.at('bans.json'), ' x'); assert.deepEqual((await look()).waiting.map(w => [w.kind, w.command]), [['bans', 'wz profile --bans']]);
+});
+
+test('T4-65 a commission waits for the owner until it is signed', async t => {
+  const p = await commissionProject(t, { sign: false }); store(p, [{ project: NAME, path: p.cwd }]);
+  const said = async () => { const [one] = (await look()).projects; assert.equal(one.readable, true, JSON.stringify(one.reason)); return one.waiting.filter(w => w.kind === 'commission').map(w => [w.about, w.text, w.command]); };
+  assert.deepEqual(await said(), [['com-1', 'the commission does not count: no decision of the owner accepts it', 'wz commission --page']]);
+  signed(p, p.git('rev-parse', 'main')); assert.deepEqual(await said(), []);
 });
 
 test('T4-65 limits come from the newest reading that lies there; one from before a reset, a broken one and none are unknown', async t => {

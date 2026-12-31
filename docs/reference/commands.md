@@ -71,6 +71,13 @@
 | `wz objective --reason` | With `--answer`: your words for the next session. The options `another-way`, `go-on` and `answer` need them. With `--wrong`: what is right instead. With `--decide`: for `return` and `reject` a reason from the list on the page and your words, `"<reason>: <your words>"`. For `accept` needed only if an item is not proven |
 | `wz objective --reviewer` | The name of the qualified person who looked at it. With `--answer`: a yes to a protected step needs one. With `--wrong` it can be left out. With `--decide accept`: needed if something protected changed |
 | `wz objective` | Needs one of `--check`, `--status`, `--cards`, `--answer`, `--assumptions`, `--wrong`, `--trace`, `--page` and `--decide` |
+| `wz commission --check` | Names in one list everything that is missing in the [commission](formats.md#a-commission-wizzedcommissionjson) as it lies in the worktree. A key in the file is an error. Changes nothing |
+| `wz commission --page` | Prints the commission on the target branch for the owner: goal, limits, what `wz` may do alone, what stays the owner's, and what is missing. Changes nothing |
+| `wz commission --status` | Whether the commission counts and why not, how much of its limits is given to contracts and used, each contract made from it, and every step that `wz` took under it. Changes nothing |
+| `wz commission --decide` | Records the owner's answer to exactly this commission: `accept`, `return` or `reject`. It refuses `accept` while something is missing. `return` and `reject` end an earlier yes from the next step on. Needs a person at the terminal |
+| `wz commission --contract <draft>` | Makes a contract with its mandate from the draft, on the branch `wz/commission/<id>`. What the draft leaves out comes from the commission; what exceeds it is refused. No session can do this |
+| `wz commission --reason` | With `--decide`: for `return` and `reject` a reason and your words, `"<reason>: <your words>"` |
+| `wz commission` | Needs exactly one of `--check`, `--page`, `--status`, `--decide` and `--contract` |
 | `wz plan --check` | Looks for faults in the product plan as it lies in the worktree, and compares it with what the owner accepted. Changes nothing |
 | `wz plan --index` | Writes the index of all requirements. Refuses to overwrite a file that something else wrote |
 | `wz plan --order` | Works out the earliest step of each work package and sorts the rows. A plan that is still new also gets its package IDs in this order |

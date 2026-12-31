@@ -281,6 +281,7 @@ What the owner and `wz` agree on for a larger piece of work. Read from the targe
 | `contract.request` | The owner's words, unchanged |
 | `contract.goal` | A goal from `goals.json`, or `null` |
 | `contract.phase` | The phase of the product plan. Missing if there is none |
+| `contract.commission` | The commission that `wz` made it from. Can be left out. Then only a yes of the owner to the contract counts |
 | `contract.outcome` | What users can do afterwards, at least one sentence |
 | `contract.acceptance` | What must be true at the end, at least one item |
 | `contract.acceptance[].id`, `contract.acceptance[].statement` | Its name in this contract, and the sentence |
@@ -302,9 +303,38 @@ What the owner and `wz` agree on for a larger piece of work. Read from the targe
 | `contract.mandate.newDependencies` | New parts from outside: `ask`, `allow` or `refuse` |
 | `contract.mandate.budget.weeklySharePercent`, `contract.mandate.budget.usd` | The most it may use: share of the weekly limit, and money. `null` = not set |
 | `contract.mandate.unattended` | Whether its packages may be done while nobody watches |
+| `contract.mandate.places` | Places of the commission where the work may run. Can be left out |
 | `contract.mandate.until` | The last day of the mandate, by universal time |
 
 In this version `wz` applies `paths`, `maxClass`, `protectedPaths`, `maxPackages` and `until`. The other limits are written down for the packages that carry out the work.
+
+## A commission, `.wizzed/commission.json`
+One file above all contracts of a product. With the owner's yes to it on the target branch, `wz` may make contracts from it and accept finished milestones. Only `schemaVersion` and `id` are always required; what else is missing is asked by `wz commission --check` in one list. Lowering a limit counts at once. A higher limit, or another goal, source, account, judge or address, needs a new yes.
+
+| Field | Meaning |
+|---|---|
+| `commission.schemaVersion` | 1 |
+| `commission.id` | Its name, for example `com-1` |
+| `commission.goal` | The owner's words, unchanged. Each contract repeats them in `request` |
+| `commission.mustNotHappen` | What must not happen, at least one sentence. Each contract holds all of them in `exclusions` |
+| `commission.sources` | Files of the project that belong to the brief. Each must exist |
+| `commission.showPlanFirst` | `true`: no contract counts before the owner accepted the product plan |
+| `commission.until` | The last day, by universal time |
+| `commission.budget.weeklySharePercent`, `commission.budget.usd` | The most that everything together may use: share of the weekly limit, and money. `0` for money means none |
+| `commission.places` | Where the product may run |
+| `commission.places[].id`, `commission.places[].production` | Its name, and whether it is the real one |
+| `commission.places[].firstRelease` | Whether the first release may go there |
+| `commission.alone.maxClass` | `ordinary` or `careful`: the highest class of work without the owner |
+| `commission.alone.protectedWithInventedData` | Whether protected parts may be built with invented data. A qualified person still looks before real data or money is used |
+| `commission.alone.merge`, `commission.alone.firstRelease` | Whether `wz` may merge and release. Written down for a later version; until then a person does both |
+| `commission.alone.paths` | Patterns of the files that the work may touch. Without it: all components of the profile with their tests and documents |
+| `commission.accounts` | One entry each for `code`, `hosting` and `domain`, and more if needed |
+| `commission.accounts[].for`, `commission.accounts[].name` | What it is for, and which account |
+| `commission.accounts[].keyIn` | The name of the store where the key lies, never the key. What looks like a key is refused in the whole file |
+| `commission.accounts[].notNeeded` | Why this product needs none. Then name and store can be left out |
+| `commission.judges` | Who judges: one entry for `outcome`, and one for each fact of the profile that is not `no`: `personal data`, `money`, `health`, `safety`, `regulated` |
+| `commission.judges[].for`, `commission.judges[].who` | The point, and the person |
+| `commission.reach.messages`, `commission.reach.answersOn` | Where messages reach the owner, and where they answer |
 
 ## A plan, `.wizzed/objectives/<id>/plan.json`
 How an objective is divided. It lies on the branch `wz/obj/<id>`. `wz` looks there first, then on the same branch of the remote repository, then on the target branch.
@@ -820,6 +850,22 @@ In `.wizzed/records/decisions/<project>/`, one file for each decision. Records a
 | `decision.details` | More for this type. For `contract`, `objective` names the objective. For `change`: `target`, `base` and `branch` say where it stood, `warnings` and `findings` count what the page showed, and `files` holds checksums of the change of each file, so that it is recognised after a squash merge too. For `level`: `pack` or `component`, the levels `from` and `to`, the `range` of versions of the pack, and the `proof`. For `return` and `reject`, `reason` holds the reason from the list; `decision.reason` keeps the text as it was given |
 
 Lines written by hand before this command existed lie in `.wizzed/records/approvals/<project>.jsonl`. `wz state` reads them where they are. Each needs `at`, `commit`, `decision` and `by`.
+
+## Record of a step under a commission
+In `records/steps/<project>/`, one file for each step that `wz` took because a signed commission allows it. It is no decision, only ever added, and its name ends with a checksum. No session can write one.
+
+| Field | Meaning |
+|---|---|
+| `step.schemaVersion` | 1 |
+| `step.kind` | `contract`: a contract was made. `plan`: the product plan was accepted. `milestone`: a milestone was accepted |
+| `step.project` | Name of the project |
+| `step.allowedBy` | The commission |
+| `step.signature` | The commit of the commission that the owner said yes to |
+| `step.commit` | The commit of the contract, the plan or the milestone |
+| `step.class` | Of a milestone: the highest class in it |
+| `step.at` | When, by universal time |
+| `step.details` | Of a contract its checksum. Of a plan the checksum of its words, its page, and `openDecisions`: what only the owner can still decide. Of a milestone the same as in a decision about it, also the page as it was, and `notJudged`: the items that only a person can judge and nobody has judged yet |
+| `step.details.objective` | The objective. A plan has none |
 
 ## Record of a milestone
 One file under `records/milestones/<project>/<objective>/` for each last look at a milestone, written by `wz run --objective`. It is only ever added. The page of the milestone is made from it.

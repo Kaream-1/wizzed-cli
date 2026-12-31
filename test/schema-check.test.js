@@ -101,10 +101,10 @@ test('schema check: the formats of the objective layer have the fields of the sp
     assert.deepEqual([...schema.required].sort(), keys(shown).filter(k => !optional.includes(k)), name);
   };
   const contract = load('contract'), agreed = example('3.1'), { acceptance, assumptions, mandate } = contract.properties;
-  compare('contract', contract, agreed, ['phase'], ['qualities']);
+  compare('contract', contract, agreed, ['phase'], ['commission', 'qualities']);
   compare('contract: acceptance', acceptance.items, agreed.acceptance[0], ['requirements']);
   compare('contract: assumptions', assumptions.items, agreed.assumptions[0], [], ['id', 'reason', 'ifWrong', 'howToChange', 'canUndo', 'dependsOnIt', 'source']);
-  compare('contract: mandate', mandate, agreed.mandate, [], ['protectedPaths']);
+  compare('contract: mandate', mandate, agreed.mandate, [], ['places', 'protectedPaths']);
   compare('contract: budget', mandate.properties.budget, agreed.mandate.budget);
 
   const plan = load('plan'), planned = example('3.2'), milestone = plan.properties.milestones.items, inPlan = milestone.properties.packages.items;

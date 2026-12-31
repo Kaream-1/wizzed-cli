@@ -8,6 +8,7 @@ const { home } = require('./config.js');
 const { git } = require('./git.js');
 const { OWNER, decisions } = require('./approval.js');
 const { sha256 } = require('./records.js');
+const steps = require('./steps.js');
 const history = require('./history.js');
 
 // The change between two commits, file by file: [{ path, before, exact, moved }]. `exact` is a checksum of the whole patch of the file, with
@@ -40,10 +41,12 @@ function byHand(project) {
   });
 }
 
-// What the owner said about changes and milestones, the oldest first.
+// What the owner said about changes and milestones, the oldest first. A milestone that wz accepted under a signed commission stands there with
+// `allowedBy` (R3-63): the owner's yes to the commission is the yes to it, and a later word of the owner counts more. No decision record is made of it.
 async function answers(project) {
   const own = (await decisions(project)).filter(d => ['change', 'milestone'].includes(d.type));
-  return [...byHand(project), ...own].filter(d => d.by === OWNER);
+  const under = (await steps.all(project)).filter(s => s.kind === 'milestone').map(({ allowedBy, commit, class: level, at, details }) => ({ type: 'milestone', project, package: null, commit, class: level, decision: 'accept', by: OWNER, allowedBy, qualifiedReviewer: null, reason: '', at, details }));
+  return [...byHand(project), ...[...own, ...under].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))].filter(d => d.by === OWNER);
 }
 // The answer that counts about each package.
 const newest = given => new Map(given.filter(d => d.package).map(d => [d.package, d]));

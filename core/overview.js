@@ -62,6 +62,8 @@ async function forOwner(at, { packages, objectives, cards, known, state }) {
   const severe = await halt.open(profile.project);
   if (severe.length) add('stopped', null, `the project is stopped: ${severe.map(e => e.result.message).join('; ')}`, 'wz run --restart', { at: severe[0].at });
   for (const c of cards) if (!c.answer) add('question', c.package ?? c.objective ?? null, c.question, `wz objective --cards${c.objective ? ` ${c.objective}` : ''}`, { at: c.at });
+  const com = known.commission;
+  if (com?.why.length) add('commission', com.value?.id ?? null, `the commission does not count: ${com.why.join('; ')}`, 'wz commission --page');
   for (const o of objectives) {
     for (const m of o.milestones) if (m.offer?.state === 'waiting') add('milestone', m.id, `the milestone ${m.id} of ${o.objective} is offered`, `wz objective --page ${o.objective}`, { at: m.offer.at });
     if (o.state === 'draft' && known.objectives.find(k => k.id === o.objective)?.contract) add('contract', o.objective, `the contract of ${o.objective} does not count: ${o.why.join('; ')}`, `wz objective --status ${o.objective}`);

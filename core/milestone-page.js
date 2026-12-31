@@ -91,7 +91,7 @@ async function collect(at, id) {
     packages: list.map(({ page: p, ...x }) => ({ ...x, class: p?.class.class ?? null, verdict: p?.review?.verdict ?? null, reviewer: p?.review?.reviewer ?? null, protectedPaths: p?.class.reasons.filter(r => r.class === 'protected').flatMap(r => r.paths) ?? [], findings: p?.findings.length ?? null, base: p?.base ?? null })),
     changes: plan.changes.filter(c => c.revision > (first?.revision ?? 1)), gaps, deviations: left, scope: drift, criteria: record.criteria ?? null, size: { first: first ? packagesOf(first).length : null, now: packagesOf(plan).length },
     assumed, forNextCommission: assumptions.questions(assumed), exclusions: contract.exclusions, open: contract.assumptions.filter(a => a.status === 'open' && !a.id).map(a => a.text), notChecked: secret ? [] : record.notChecked, withheld: secret && (record.notChecked.length > 0 || items.length > 0), later: plan.milestones.filter(m => m.id !== planned.id && !seen.objectives.find(o => o.objective === id).milestones.find(x => x.id === m.id)?.offer).map(m => `${m.id}, ${m.title}`),
-    cost: { sessions: sessions.length, week: Math.round(week * 10) / 10 }, decisions: given.map(d => ({ milestone: d.details.milestone, decision: d.decision, at: d.at, reason: d.reason })), decided: offer.decision && { decision: offer.decision.decision, at: offer.decision.at, reason: offer.decision.reason },
+    cost: { sessions: sessions.length, week: Math.round(week * 10) / 10 }, decisions: given.map(d => ({ milestone: d.details.milestone, decision: d.decision, at: d.at, reason: d.reason, ...(d.allowedBy && { allowedBy: d.allowedBy }) })), decided: offer.decision && { decision: offer.decision.decision, at: offer.decision.at, reason: offer.decision.reason, ...(offer.decision.allowedBy && { allowedBy: offer.decision.allowedBy }) },
   };
 }
 
@@ -111,7 +111,7 @@ function journeyLines({ journeys, walks: { asUser, following } }) {
 
 // What wz advises. As long as a warning needs a look, it does not say yes.
 function advice(p) {
-  if (p.state !== 'waiting') return { decision: null, text: 'You have decided about it already' };
+  if (p.state !== 'waiting') return { decision: null, text: p.decided?.allowedBy ? 'wz accepted it under your commission. You can still return it' : 'You have decided about it already' };
   if (p.unproven.length) return { decision: null, text: `Look at what is not proven first (${some(p.unproven, 5)}). Accept only if you have seen it work yourself, and say so with --reason` };
   const grave = p.warnings.filter(w => w.grave).length;
   if (grave) return { decision: null, text: `Look at ${grave === 1 ? 'the warning marked' : `the ${grave} warnings marked`} "!" first. Accept only if ${grave === 1 ? 'it is' : 'they are'} right for you` };
@@ -146,10 +146,10 @@ function textOf(p) {
       ...(p.scope ? scope.lines(p.scope).map(l => oneLine(l, LONG)) : ['The work was not compared with the contract yet']), p.deviations.length ? `Deviations: ${p.deviations.length}` : 'Deviations: none',
       ...p.deviations.flatMap(d => [`   ${d.package} leaves ${deviations.label(d.from)}: ${oneLine(d.what, LONG)}`, `      Why: ${oneLine(d.why, LONG)}. Effect: ${oneLine(d.effect, LONG)}. Allowed by: ${d.allowedBy === 'mandate' ? 'the mandate' : `you, ${d.allowedBy}`}`]), missing('The trend of the code')]),
     ...part(7, 'Open points', [...p.open.map(t => `Not confirmed: ${oneLine(t, LONG)}`), ...p.notChecked.map(t => `Not checked by the accept session: ${oneLine(t, LONG)}`), ...[p.walks.asUser, p.walks.following].filter(Boolean).flatMap(w => [...w.taste.map(f => `A matter of taste, for you to decide: ${oneLine(f.what, LONG)}`), ...w.notChecked.map(t => `Not tried by the session that used the product: ${oneLine(t, LONG)}`)]), ...p.documents.leftOut.map(g => `Left out in the profile: ${g.component}, documentation of the kind ${g.kind}: ${oneLine(g.reason, LONG)}`), ...p.later.map(m => `Still to come: ${oneLine(m, LONG)}`), `Not part of the objective: ${p.exclusions.length ? some(p.exclusions.map(e => oneLine(e, LONG)), 5) : 'nothing is named'}`, missing('Decisions and goals whose day has come, and lessons')]),
-    ...part(8, 'Cost and decisions so far', [`${p.cost.sessions} sessions, together about ${p.cost.week} % of a weekly limit`, ...p.decisions.map(d => `${day(d.at)} ${d.milestone}: ${d.decision}${d.reason ? `, ${oneLine(d.reason, LONG)}` : ''}`)]),
+    ...part(8, 'Cost and decisions so far', [`${p.cost.sessions} sessions, together about ${p.cost.week} % of a weekly limit`, ...p.decisions.map(d => `${day(d.at)} ${d.milestone}: ${d.decision}${d.allowedBy ? ` by wz, under the commission ${d.allowedBy}` : ''}${d.reason ? `, ${oneLine(d.reason, LONG)}` : ''}`)]),
     ...part(9, 'How to undo it', ['Before the merge there is nothing to undo. After it: git revert -m 1 <merge>', 'That brings back the files, not data that the product has changed in the meantime']),
     ...part(10, 'Accept this milestone?', [
-      ...(p.decided ? [`Decided already: ${p.decided.decision}, ${day(p.decided.at)}${p.decided.reason ? `: ${oneLine(p.decided.reason, LONG)}` : ''}`] : []),
+      ...(p.decided ? [`Decided already: ${p.decided.decision}, ${day(p.decided.at)}${p.decided.allowedBy ? `, by wz under the commission ${p.decided.allowedBy}` : ''}${p.decided.reason ? `: ${oneLine(p.decided.reason, LONG)}` : ''}`] : []),
       `Advice: ${advice(p).text}`, 'Without an answer nothing happens. Accepting does not merge',
       `Answer: wz objective --decide ${p.objective} accept${p.class === 'protected' ? ' --reviewer "<name>"' : ''}, or return or reject with --reason "<reason>: <your words>"`, `Reasons: ${REASONS.join(', ')}`]),
     '', `Diff:    git diff ${short(p.base)} ${short(p.commit)}`,
@@ -179,4 +179,4 @@ async function answer(at, id, { decide: decision, reason = '', reviewer = null }
   return { data: { decision: record, file }, text: `Recorded: ${decision} for ${id} ${p.milestone} at ${short(p.commit)}\n${next}` };
 }
 
-module.exports = { page, answer, textOf, advice, assumedLines };
+module.exports = { page, answer, collect, textOf, advice, assumedLines };
