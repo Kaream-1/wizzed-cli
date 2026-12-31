@@ -2,6 +2,7 @@
 // The checks of the interface pack. usage: check.js <check>, in the folder of the component, or: check.js ready <component>
 // A fault ends with 1. What only a person can judge is a note and ends with 0.
 const settings = require('./settings.js');
+const { allow, report, speak } = require('../common/settings.js');
 
 const TAGS = 'wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22a,wcag22aa', MOST_STEPS = 150, FEW = 3;
 const NO_CLAIM = 'Automatic checks find only a part of the faults. This is no statement that the pages conform to WCAG 2.2.';
@@ -81,9 +82,8 @@ const CHECKS = {
 async function look(name, folder) {
   const { settings: found, faults } = settings.read(folder);
   if (faults.length) return { faults, notes: [] };
-  const r = await CHECKS[name](folder, found), own = (found.exceptions ?? []).filter(e => e.check === name), by = f => own.find(e => f.includes(e.finding));
-  const unused = own.filter(e => !r.faults.some(f => f.includes(e.finding))).map(e => `the exception for ${JSON.stringify(e.finding)} is not needed any more`);
-  return { ...r, faults: r.faults.filter(f => !by(f)), notes: [...r.notes, ...r.faults.filter(by).map(f => `allowed (${by(f).reason}): ${f}`), ...unused] };
+  const r = await CHECKS[name](folder, found);
+  return { ...r, ...allow(r, found.exceptions, name) };
 }
 
 // Without a readable file the answer is "yes": then the check itself runs and names the fault.
@@ -95,9 +95,8 @@ function ready(folder) {
 async function main([name, component = '.']) {
   if (name === 'ready') return { text: ready(component), code: 0 };
   if (!Object.hasOwn(CHECKS, name)) return { text: `usage: check.js ${Object.keys(CHECKS).join(' | ')} | ready <component>`, code: 2 };
-  const { faults, notes, last } = await look(name, process.cwd());
-  return { text: [...notes.map(n => `note: ${n}`), ...last ? [last] : [], ...faults.map(f => `fault: ${f}`), faults.length ? `${faults.length} ${faults.length === 1 ? 'fault' : 'faults'}` : 'no fault found'].join('\n'), code: faults.length ? 1 : 0 };
+  return report(await look(name, process.cwd()));
 }
 
 module.exports = { look, ready, judgeWalk };
-if (require.main === module) main(process.argv.slice(2)).catch(e => ({ text: `The check could not finish: ${e.message}`, code: 3 })).then(({ text, code }) => process.stdout.write(`${text}\n`, () => process.exit(code)));
+if (require.main === module) speak(main);
