@@ -8,29 +8,33 @@ const { tempFolder } = require('./helpers.js');
 const { looks, run, planted, HARMLESS } = require('./changed-project.js');
 const { read } = require('../packs/data/settings.js');
 const { lost } = require('../packs/data/rehearse.js');
+const { open } = require('../packs/data/sqlite.js');
 
 const setIn = more => folder => { const file = path.join(folder, 'data.json'); fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), ...more })); };
+// How long a lock lasts depends on the computer. Only the cases about locks keep the limit of one second.
+const ANY_LOCK = { longestLockSeconds: 60 }, anyLock = { now: setIn(ANY_LOCK) };
 const faultsIn = text => text.split('\n').filter(l => l.startsWith('fault:'));
 
 test('T6-28 four planted defects are found, each alone, and a sound change passes', async t => {
   const look = looks(t, 'data'), cases = planted('R6-28');
   assert.equal(cases.length, 4);
-  const [sound, none, ...found] = await Promise.all([look(['column-added'], 'rehearsal'), look([], 'rehearsal'), ...cases.map(c => look([c.id], 'rehearsal'))]);
+  const [sound, none, ...found] = await Promise.all([look(['column-added'], 'rehearsal', anyLock), look([], 'rehearsal'), ...cases.map(c => look([c.id], 'rehearsal', c.id === 'long-lock' ? {} : anyLock))]);
   cases.forEach((c, i) => { assert.equal(found[i].code, 1, `${c.id}: ${found[i].text}`); assert.match(found[i].text, c.says); assert.equal(faultsIn(found[i].text).length, 1, `only its own fault: ${found[i].text}`); });
   assert.equal(sound.code, 0, sound.text);
-  for (const says of [/copy: loans 30000, members 2000/, /change: \d/, /after: loans 30000/, /locks: the whole database \d/, /way back: to the same tables, columns and counts/]) assert.match(sound.text, says);
+  for (const says of [/copy: loans 30000, members 2000/, /change: \d/, /after: loans 30000/, /locks: (the whole database|none longer than) \d/, /way back: to the same tables, columns and counts/]) assert.match(sound.text, says);
   assert.deepEqual([none.code, /no file that changes the database is touched/.test(none.text)], [0, true], none.text);
 });
 
 test('T6-28 what keeps the rehearsal from saying something is said', async t => {
   const look = looks(t, 'data'), added = ['column-added'];
-  const [noBack, few, wrongTable, first, broken, allowed] = await Promise.all([
-    look(added, 'rehearsal', { now: setIn({ back: undefined }) }),
-    look(added, 'rehearsal', { now: setIn({ rows: { loans: 9000000 } }) }),
-    look(added, 'rehearsal', { now: setIn({ rows: { orders: 5 } }) }),
+  const [noBack, few, wrongTable, first, broken, allowed, busy] = await Promise.all([
+    look(added, 'rehearsal', { now: setIn({ ...ANY_LOCK, back: undefined }) }),
+    look(added, 'rehearsal', { now: setIn({ ...ANY_LOCK, rows: { loans: 9000000 } }) }),
+    look(added, 'rehearsal', { now: setIn({ ...ANY_LOCK, rows: { orders: 5 } }) }),
     look([], 'rehearsal', { before: folder => fs.rmSync(path.join(folder, 'db'), { recursive: true }), now: folder => fs.cpSync(path.join(__dirname, 'sample-app', 'clean', 'db'), path.join(folder, 'db'), { recursive: true }) }),
     look(added, 'rehearsal', { before: folder => fs.writeFileSync(path.join(folder, 'db', 'works.js'), 'process.exit(1)') }),
-    look(['no-way-back'], 'rehearsal', { now: setIn({ exceptions: [{ check: 'rehearsal', finding: 'the way back does not work', reason: 'A copy is kept for a week' }] }) }),
+    look(['no-way-back'], 'rehearsal', { now: setIn({ ...ANY_LOCK, exceptions: [{ check: 'rehearsal', finding: 'the way back does not work', reason: 'A copy is kept for a week' }] }) }),
+    look(added, 'rehearsal', { now: setIn({ longestLockSeconds: 0.001 }) }), // Shorter than the time between two looks on any computer.
   ]);
   assert.match(noBack.text, /there is no way back: data\.json names no command under "back"/);
   assert.match(few.text, /not realistic: loans has 30000 rows, and data\.json asks for 9000000/);
@@ -38,6 +42,19 @@ test('T6-28 what keeps the rehearsal from saying something is said', async t => 
   assert.deepEqual([first.code, /first database of the component/.test(first.text)], [0, true], first.text);
   assert.deepEqual([broken.code, /does not work even on its own data/.test(broken.text)], [3, true], broken.text);
   assert.deepEqual([allowed.code, /note: allowed \(A copy is kept for a week\)/.test(allowed.text)], [0, true], allowed.text);
+  assert.match(busy.text, /note: this computer was too busy to see every lock: one of up to \d/);
+});
+
+test('T6-28 a lock between two looks at SQLite is not seen, and the time between them is known', async t => {
+  const { database } = await open({}, tempFolder(t)), journal = `${database.address}-journal`;
+  const missed = await database.watch();
+  fs.writeFileSync(journal, ''); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 60); fs.rmSync(journal); // Nothing else runs meanwhile, also no look.
+  assert.deepEqual(await missed.stop(), []);
+  assert.ok(missed.blind() >= 0.055, `${missed.blind()}`);
+  const last = await database.watch();
+  fs.writeFileSync(journal, '');
+  assert.equal((await last.stop()).length, 1, 'the end of the watch looks once more');
+  fs.rmSync(journal);
 });
 
 test('T6-28 a column or a table that is gone, and emptied values, count as lost', () => {
@@ -80,6 +97,6 @@ test('T6-28 the same four defects in PostgreSQL', { skip: docker.status !== 0 ||
   const got = spawnSync('docker', ['image', 'inspect', IMAGE], { windowsHide: true }).status === 0 || spawnSync('docker', ['pull', '-q', IMAGE], { windowsHide: true, timeout: 300_000 }).status === 0;
   if (!got) return t.skip(`${IMAGE} could not be fetched`);
   const look = looks(t, 'data'), node = what => ['node', 'pg.js', what], lay = folder => { fs.mkdirSync(path.join(folder, 'pg')); fs.writeFileSync(path.join(folder, 'pg.js'), PG); fs.writeFileSync(path.join(folder, 'pg', '001.sql'), FIRST); setIn({ database: { kind: 'postgresql', image: IMAGE }, changes: ['pg/**'], change: node('change'), fill: node('fill'), works: node('works'), back: node('back'), rows: { loans: 200000 } })(folder); };
-  const found = await Promise.all(Object.entries(PG_CASES).map(async ([name, [sql, back, says]]) => [name, says, await look([], 'rehearsal', { before: lay, now: folder => { fs.writeFileSync(path.join(folder, 'pg', '002.sql'), sql); fs.writeFileSync(path.join(folder, 'pg', 'back-002.sql'), back); } })]));
+  const found = await Promise.all(Object.entries(PG_CASES).map(async ([name, [sql, back, says]]) => [name, says, await look([], 'rehearsal', { before: lay, now: folder => { fs.writeFileSync(path.join(folder, 'pg', '002.sql'), sql); fs.writeFileSync(path.join(folder, 'pg', 'back-002.sql'), back); if (name !== 'lock') setIn(ANY_LOCK)(folder); } })]));
   for (const [name, says, r] of found) if (says) { assert.equal(r.code, 1, `${name}: ${r.text}`); assert.match(r.text, says); assert.equal(faultsIn(r.text).length, 1, r.text); } else assert.equal(r.code, 0, `${name}: ${r.text}`);
 });

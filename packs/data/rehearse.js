@@ -61,9 +61,10 @@ async function rehearse(folder, set) {
     try { changed = await run(set.change, folder, env(database)); } finally { locks = await watching.stop(); }
     measured.push(`change: ${seconds((performance.now() - began) / 1000)}`);
     if (!changed.ok) return { faults: [...faults, `the change failed on the copy: ${changed.says}`], notes, last: measured.join('\n') };
-    const now = await database.count(), most = set.longestLockSeconds ?? LONGEST_LOCK, longest = new Map();
+    const now = await database.count(), most = set.longestLockSeconds ?? LONGEST_LOCK, longest = new Map(), blind = watching.blind?.();
     for (const l of locks) if (!(longest.get(l.what)?.seconds > l.seconds)) longest.set(l.what, l);
-    measured.push(`after: ${[...now].map(([t, { rows }]) => `${t} ${rows}`).join(', ')}`, `locks: ${[...longest.values()].map(l => `${l.what} ${l.limit ? 'at most ' : ''}${seconds(l.seconds)}`).join(', ') || 'none seen'}`);
+    measured.push(`after: ${[...now].map(([t, { rows }]) => `${t} ${rows}`).join(', ')}`, `locks: ${[...longest.values()].map(l => `${l.what} ${l.limit ? 'at most ' : ''}${seconds(l.seconds)}`).join(', ') || (blind === undefined ? 'none seen' : `none longer than ${seconds(Math.ceil(blind * 100) / 100)}`)}`);
+    if (blind > most) notes.push(`this computer was too busy to see every lock: one of up to ${seconds(blind)} may have been missed, and ${seconds(most)} are allowed`);
     const missing = lost(was, now);
     faults.push(...missing);
     for (const l of longest.values()) if (l.seconds > most) faults.push(`a long lock: nobody can write to ${l.what} for ${l.limit ? 'up to ' : ''}${seconds(l.seconds)}, and ${seconds(most)} are allowed`);
