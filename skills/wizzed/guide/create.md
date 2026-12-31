@@ -39,11 +39,8 @@ Look at the project first: its parts, how it is tested, which files are delicate
     { "id": "unit", "purpose": "behaves", "run": ["node", "--test"], "cwd": ".", "when": ["**"], "needs": ["node"], "stage": "fast", "timeoutSeconds": 300 },
     { "id": "api", "purpose": "behaves", "run": ["node", "--test", "test/api.test.js"], "cwd": ".", "when": ["api/**", "contracts/**", "test/**"], "needs": ["node"], "stage": "fast", "timeoutSeconds": 300 } ],
   "tests": { "paths": ["test/**"], "skipMarkers": [".skip("], "limitFiles": [] },
-  "classes": { "careful": [], "protected": ["api/sign-in/**"] },
-  "ci": { "paths": [".github/**"], "status": null },
-  "limits": { "undecided": 3, "failedAttempts": 2 },
-  "rules": { "read": ["AGENTS.md"], "stricter": [] },
-  "priority": 50,
+  "classes": { "careful": [], "protected": ["api/sign-in/**"] }, "ci": { "paths": [".github/**"], "status": null },
+  "limits": { "undecided": 3, "failedAttempts": 2 }, "rules": { "read": ["AGENTS.md"], "stricter": [] }, "priority": 50,
   "documents": [ { "kinds": ["start", "use"], "components": ["app", "api"], "paths": ["README.md"] } ] }
 ```
 Then add the text of `<release>/templates/agents-block.md` to the end of the `AGENTS.md` of the project, so that other sessions find Wizzed too. What stands there already stays. `wz profile --check` reads the draft too, before it is committed. If the draft has a fault, it answers `INVALID_FILE` and names it. If the answer is only `NO_PROFILE`, the draft is valid and waits for the target branch.
@@ -60,8 +57,7 @@ One more entry under `checks` of the profile. `run` is a list of words, never a 
 The file has the name of the `id`. A criterion says what a person sees, not how it is built. Its proof is `check:<id>` of the profile, `session` for something that a reviewer has to see, or `owner`. Set `approved` to `true` only after the owner's yes.
 ```json package
 { "schemaVersion": 1, "id": "p-012", "title": "Cancel a booking", "component": "app",
-  "goal": "A person cancels a booking without writing to us",
-  "exclusions": ["Paying money back"], "source": null,
+  "goal": "A person cancels a booking without writing to us", "exclusions": ["Paying money back"], "source": null,
   "acceptance": [
     { "id": "a1", "statement": "A cancelled booking is no longer in the list", "proof": "check:unit" },
     { "id": "a2", "statement": "Before that the page asks once", "proof": "session" } ],
@@ -115,11 +111,9 @@ Copy `<release>/templates/product-plan/small/` for one or two phases, else `<rel
 `<release>/skills/spec/SKILL.md` says how the wish becomes a contract. `contract.json` holds what the owner wants, `request` in their own words. The mandate says what the work may touch. If the work brings a new component, `wz objective --check` asks for `qualities`: at most three things that it is especially good at, each with a proof, and one that may be weaker: `"qualities": { "strong": [ { "what": "No booking is lost", "proof": "check:unit" } ], "weaker": "Speed of the reports" }`. In this release no command records the owner's yes to it, so each package still needs its own.
 ```json contract
 { "schemaVersion": 1, "id": "self-service", "title": "People manage their bookings", "approved": false,
-  "request": "They should do it themselves", "goal": "g-1",
-  "outcome": ["A person sees, moves and cancels their bookings"],
+  "request": "They should do it themselves", "goal": "g-1", "outcome": ["A person sees, moves and cancels their bookings"],
   "acceptance": [ { "id": "a1", "statement": "A booking can be cancelled", "proof": "check:unit" } ],
-  "exclusions": ["Paying money back"],
-  "assumptions": [ { "text": "One language is enough", "status": "open", "changesOutcome": false } ],
+  "exclusions": ["Paying money back"], "assumptions": [ { "text": "One language is enough", "status": "open", "changesOutcome": false } ],
   "mandate": { "paths": ["src/bookings/**", "test/**"], "maxClass": "careful", "maxPackages": 5, "maxReplans": 2, "newDependencies": "ask",
     "budget": { "weeklySharePercent": 10, "usd": null }, "unattended": false, "until": "2099-12-31" } }
 ```
@@ -133,14 +127,21 @@ Copy `<release>/templates/product-plan/small/` for one or two phases, else `<rel
   "changes": [ { "revision": 1, "at": "2027-01-01T10:00:00Z", "what": "First plan", "why": "The contract is agreed" } ] }
 ```
 
+## Commission
+One file above all contracts, only if the owner wants to say yes once to a whole product. Ask the owner for every part; never guess a limit, an account or a judge. Write the name of the store where a key lies, never the key. `wz commission --check` names all that is missing in one list. The owner reads `wz commission --page` and signs at the terminal. Afterwards `wz commission --contract <draft>` makes each contract; call it outside of a session.
+```json commission
+{ "schemaVersion": 1, "id": "com-1", "goal": "They should do it themselves", "mustNotHappen": ["Somebody sees the booking of another"],
+  "sources": ["docs/brief.md"], "showPlanFirst": false, "until": "2099-12-31", "budget": { "weeklySharePercent": 40, "usd": 0 }, "places": [ { "id": "test", "production": false }, { "id": "live", "production": true } ], "alone": { "maxClass": "careful" }, "accounts": [ { "for": "code", "name": "the team", "keyIn": "secret store of the project" }, { "for": "hosting", "name": "the team", "keyIn": "secret store of the project" }, { "for": "domain", "notNeeded": "It has an address already" } ],
+  "judges": [ { "for": "outcome", "who": "The owner" }, { "for": "personal data", "who": "A named expert" } ], "reach": { "messages": "mail", "answersOn": "code platform" } }
+```
+
 ## Interface contract
 `definition` and `examples` name files that exist. An example lies outside `contracts/`, because every `.json` file there is read as a contract. Each side names a check of its own, and that check has to run when the contract, its definition or an example changes.
 ```json interface
 { "schemaVersion": 1, "name": "bookings", "version": "1.0", "owner": "api", "users": ["app"], "kind": "HTTP interface",
   "definition": "contracts/bookings.md", "examples": [ { "what": "One booking", "file": "test/examples/booking.json" } ],
   "failures": [ { "what": "An unknown booking", "expected": "Answer 404" } ],
-  "tests": [ { "component": "api", "check": "api" }, { "component": "app", "check": "unit" } ],
-  "breaking": ["A field disappears or gets another meaning"] }
+  "tests": [ { "component": "api", "check": "api" }, { "component": "app", "check": "unit" } ], "breaking": ["A field disappears or gets another meaning"] }
 ```
 
 ## Rules for new parts

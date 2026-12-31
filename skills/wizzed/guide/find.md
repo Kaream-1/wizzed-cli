@@ -29,6 +29,8 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | What was assumed because nobody said it, and how is it changed? | `wz objective --assumptions` |
 | Which packages, commits and proofs belong to each point of the contract, and what has no place? | `wz objective --trace <id>` |
 | Which milestone waits for the owner, and what is proven of it? | `wz objective --page <id>` |
+| What is missing before the owner can sign one commission for the whole product? | `wz commission --check` |
+| Does the commission count, and what did `wz` do under it? | `wz commission --status` |
 | Are contract, plan, goals, draft packages and the specification of a change without a fault? | `wz objective --check` |
 | What does the product do now? | None: read `docs/behaviour/`, or the folder that the profile names under `behaviour` |
 | What of the product plan is proven, and which packages can start? | `wz plan --status` |
@@ -50,6 +52,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `profile` | What the project is, its checks and rules | `wizzed.json` | You | `wz profile` |
 | `package` | One piece of work with its criteria | `.wizzed/packages/<id>.json` | You | `wz state <package>` |
 | `contract` | What the owner wants from a larger piece of work, and what it may touch | `.wizzed/objectives/<id>/contract.json` | You | `wz objective --status` |
+| `commission` | The one yes of the owner to a whole product: goal, limits, accounts and judges | `.wizzed/commission.json` | You, in the owner's words | `wz commission --page` |
 | `plan` | The packages of an objective | `.wizzed/objectives/<id>/plan.json`; once `wz` has started the objective, on its branch `wz/obj/<id>` | You | `wz objective --check` |
 | `scored-examples` | Questions with right answers for a product that shows answers of an AI model | Where its check names it | You, with the pass mark from the owner | `wz check` |
 | `journeys` | What users do with the product, and which document explains it | `journeys.json` | You | `wz objective --page <id>` |
@@ -78,6 +81,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `recovery` | What a session found when it took up a package | `~/.wizzed/records/recovery/` | `wz` | `wz state <package>` |
 | `review` | What the reviewer found | `~/.wizzed/records/reviews/` | `wz` | `wz review --page` |
 | `decision` | What the owner decided about which commit | `~/.wizzed/records/decisions/` | `wz` | `wz state` |
+| `step` | What `wz` did because the commission allows it. No session writes one | `~/.wizzed/records/steps/` | `wz` | `wz commission --status` |
 | `milestone` | What the last look at a milestone found | `~/.wizzed/records/milestones/` | `wz` | `wz objective --page <id>` |
 | `outcome` | What became of each decided package. Nobody edits it: it can be made again from the other records | `~/.wizzed/records/outcomes/` | `wz` | `wz review --outcomes` |
 | `usage` | How much of the plan of an agent is used | In the evidence of a run | `wz` | `wz run <package> --watch` |
