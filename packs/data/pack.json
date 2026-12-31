@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "data",
+  "type": "practice",
+  "appliesTo": ["changes of a SQLite database", "changes of a PostgreSQL database"],
+  "versions": null,
+  "sources": [
+    { "url": "https://www.postgresql.org/docs/current/explicit-locking.html", "platformId": null, "licence": "PostgreSQL License, only linked", "read": "2026-12-31", "official": true },
+    { "url": "https://www.sqlite.org/lockingv3.html", "platformId": null, "licence": "public domain", "read": "2026-12-31", "official": true }
+  ],
+  "licence": "own text",
+  "needs": {
+    "database": { "probe": ["wz:runtime", "{pack}/check.js", "ready", "{component}"], "match": "^a database for the rehearsal$" }
+  },
+  "standardFor": ["database"],
+  "checks": [
+    { "id": "rehearsal", "purpose": "data correct", "run": ["wz:runtime", "{pack}/check.js", "rehearsal"], "cwd": ".", "when": ["**"], "needs": ["database"], "stage": "full", "timeoutSeconds": 3600 }
+  ],
+  "riskRules": [],
+  "weakenedTestMarkers": [],
+  "engines": ["runtime"],
+  "level": 1,
+  "proof": [{ "project": "the sample application of Wizzed", "commit": "61bcad1", "result": "four planted faults, and the clean application" }],
+  "qualifiedPerson": null
+}

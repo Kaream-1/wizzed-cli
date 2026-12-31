@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "database": { "kind": "sqlite" },
+  "changes": ["db/changes/**"],
+  "change": ["node", "db/change.js"],
+  "fill": ["node", "db/fill.js"],
+  "works": ["node", "db/works.js"],
+  "back": ["node", "db/back.js"],
+  "rows": { "members": 2000, "loans": 30000 }
+}
