@@ -37,6 +37,8 @@
 | Schemathesis 4.36.5 (MIT) with Python 3.13.18 and 28 more packages | Six of six differences, the sound operation left alone; 13 seconds |
 | Squawk 2.77.0 (Apache-2.0) | **Left out.** On the five PostgreSQL cases of the data pack it misses lost rows, a lock that is held and the way back, and gives four warnings on the sound change. The rehearsal finds all four |
 
+Both were tried on Windows 11 and in a Linux container (Debian 12) without network, with the same result.
+
 Two packages of Schemathesis (`anyio`, `graphql-core`) are not the newest: those were two days old, and the waiting time of three days counts for parts too. `certifi` and `hypothesis` are under MPL-2.0 and unmodified.
 
 ## Limits
