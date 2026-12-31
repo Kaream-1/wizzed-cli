@@ -1,4 +1,4 @@
-# 50. Errors while writing, and the places of a name
+# 51. Errors while writing, and the places of a name
 
 29 December 2026, work package WP2.19 (R4-66). The specification stays the source, sections 3.14 and 7.3. It stands beside [0013](0013-impact.md) and builds on [0006](0006-engines.md) and [0032](0032-early-warning.md).
 
