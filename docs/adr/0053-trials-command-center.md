@@ -10,7 +10,7 @@ Claude Code on Windows: 2.1.356 in a real terminal, and 2.1.358, the copy that i
 |---|---|
 | Does a hook answer a permission and a question, in the app and in a terminal? | **Yes, both in both places,** and the normal prompt stays usable |
 | Does an idle session take a reply as the owner's? | **No,** except through its own window or the program that runs it |
-| Does signing work on the local page, and does an agent fail to get past it? | **Yes with an artificial passkey,** and every attack below was refused. The real finger is not tried yet |
+| Does signing work on the local page, and does an agent fail to get past it? | **Yes,** with an artificial passkey and with a real one, and every attack below was refused. What an agent can do with the real window is open |
 | Does a session lose time when the helper is gone? | **No** with hooks of the type `http`. A helper that hangs costs the whole time limit of each hook that the agent waits for |
 | 40 sessions at once? | **Works.** Hooks of the type `http` cost nothing that can be measured, and no window appeared |
 
@@ -47,6 +47,8 @@ A page on `localhost`, with an artificial passkey in a browser without a window.
 | Call the helper from a foreign page, or without a signature | Refused |
 | Get a signature on a page at **another port** of the same computer, and hand it in | The browser gives the signature, the helper refuses it, because it compares the whole address |
 
+A person then registered a real passkey on the same page in their own browser and signed with it. Both counted, and both times the browser reported that the person was verified. It also reported that this passkey may be copied and **is** copied: it belongs to a password manager, not to this one device.
+
 ### Time and load
 Median of 30 calls of a fast tool in one turn, with hooks at the end of each call and of the turn:
 
@@ -75,10 +77,11 @@ All sessions working at once on a computer with 8 processors, half of them with 
 - **"Counted" needs a sign from the session,** not only an answer that was sent: a late answer vanishes without an error.
 - **For this agent, `reply` is `unavailable`** in sessions that the owner opened, and the page opens the session instead. Sessions of `wz` take a word of the owner as in [0043](0043-go-on-and-message.md).
 - **The helper compares the whole address with its port,** in the header and in the signed data. A passkey belongs to `localhost`, not to one port, so its port also has to be known before the first signature.
+- **A passkey can be a synced one.** The page asked for the device itself and still got one. So whoever gets into the account of the password manager may get the key too. The signing package reads the two marks for this at the registration, shows them, and lets the owner decide whether such a key counts.
 - **The checksum of the text is part of what is signed,** together with a number that is used once.
 
 ## Not proven
-- **The real finger.** The system reports that Windows Hello is available and the browser that it can be used, but no person has signed. So it is also open whether an agent that steers the screen could bring a person to confirm something false.
+- **The real window against an agent.** Not tried: whether an agent that presses the button gets anywhere when nobody touches the reader, and whether one that steers the screen could bring a person to confirm something false. Which program keeps the real passkey was not looked at.
 - **The window of the app itself.** Its way of talking to the program was used, not its screen.
 - **An agent that changes the files or the memory of the helper.** It runs under the same account; only isolation helps there.
 - **Channels** of the maker, which could bring in messages from outside: a preview, and each session needs an option at its start. Not tried.
