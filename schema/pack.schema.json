@@ -76,7 +76,9 @@
         "additionalProperties": false,
         "properties": {
           "when": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pathPattern" } },
-          "class": { "enum": ["careful", "protected"] }
+          "class": { "enum": ["careful", "protected"] },
+          "asks": { "$ref": "#/$defs/commandWords" },
+          "engines": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/name" } }
         }
       }
     },

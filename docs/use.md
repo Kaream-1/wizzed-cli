@@ -318,6 +318,33 @@ Only you raise a level: `wz profile --level 2 --pack <pack> --reason "<what prov
 
 **What it does not look at:** states that no address opens, such as an open menu; how something looks while the pointer is on it; drawings, gradients and styles from another address; arrows that should turn round. A component outside the browser says `"runsIn": "other"`, and `wz check` then names the three checks with pages as `not_run`.
 
+### The data pack
+`data` is for a component with a database. Put a [`data.json`](reference/formats.md#what-the-data-pack-reads-datajson) into its folder:
+
+```json
+{ "schemaVersion": 1, "database": { "kind": "sqlite" }, "changes": ["db/changes/**"], "change": ["node", "db/change.js"],
+  "fill": ["node", "db/fill.js"], "works": ["node", "db/works.js"], "back": ["node", "db/back.js"], "rows": { "orders": 50000 } }
+```
+
+If a change touches one of these files, the check `rehearsal` (stage full) tries it on a copy: the version before builds the database and fills it, the new one changes it, the version before works with the result, and then it goes the way back. It finds lost rows and values, a lock that lasts too long, a missing or wrong way back, and a version before that no longer works. PostgreSQL needs Docker with Linux containers; without it the check is `not_run`. The real database is never touched.
+
+### The API pack
+`api` is for a component whose interface other programs use. Put an [`api.json`](reference/formats.md#what-the-api-pack-reads-apijson) into its folder:
+
+```json
+{ "schemaVersion": 1, "description": "openapi.json", "users": [{ "name": "the shop of a partner", "uses": ["GET /api/orders"] }],
+  "service": { "run": ["node", "server.js", "{port}"] } }
+```
+
+| Check | Stage | Finds |
+|---|---|---|
+| `description` | fast | A change of the description that breaks somebody, and which of the named users |
+| `service` | full | Answers of the running service that differ from its description: another status, type, header or field, or an error of the service |
+
+`service` sends many invented requests to the service, also those that write or delete. So let `run` start it with data for tests. A service that refuses every request, for example for want of a sign-in, does not pass: the check says that nothing was compared.
+
+A break also makes the change `protected`, and the reason names the users. An exception in `api.json` lets the check pass and leaves the class.
+
 **Findings.** What an agent found out can lie in `.wizzed/findings/`, in the form of a [finding](reference/formats.md#a-finding-wizzedfindingsidjson). `wz check` refuses one that says "confirmed" and shows nothing for it.
 
 ## Agree on a larger piece of work

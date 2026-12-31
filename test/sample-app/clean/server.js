@@ -69,8 +69,25 @@ function answer(address) {
   return book ? { body: one(language, book) } : null;
 }
 
+// The same books for other programs, as openapi.json describes it.
+const forOthers = b => ({ id: b.id, title: b.title.en, pages: b.pages });
+const whole = (n, most) => Number.isInteger(n) && n >= 1 && n <= most;
+const DUE = '2030-01-31';
+
+async function api(request, address) {
+  const [, , kind, id, more] = address.pathname.split('/'), get = request.method === 'GET';
+  if (get && kind === 'books' && id === undefined) return [200, BOOKS.map(forOthers)];
+  if (get && kind === 'books' && more === undefined) { const book = BOOKS.find(b => String(b.id) === id); return book ? [200, forOthers(book)] : [404, { problem: 'There is no such book' }]; }
+  if (request.method !== 'POST' || kind !== 'loans' || id !== undefined) return [404, { problem: 'There is nothing here' }];
+  let wish;
+  try { const parts = []; for await (const p of request) parts.push(p); wish = JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { return [400, { problem: 'This is no JSON' }]; }
+  if (!whole(wish?.book, BOOKS.length) || !whole(wish.member, 100000) || (wish.until !== undefined && typeof wish.until !== 'string')) return [400, { problem: 'A loan needs a book and a member' }];
+  return [201, { book: wish.book, member: wish.member, due: wish.until ?? DUE }];
+}
+
 http.createServer((request, response) => {
   const address = new URL(request.url, 'http://localhost');
+  if (address.pathname.startsWith('/api/')) return api(request, address).then(([status, body]) => response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body)));
   if (address.pathname === '/') return response.writeHead(302, { location: '/en/' }).end();
   const found = answer(address);
   response.writeHead(found ? 200 : 404, { 'content-type': `${found?.type ?? 'text/html'}; charset=utf-8` }).end(found?.body ?? 'Not found');

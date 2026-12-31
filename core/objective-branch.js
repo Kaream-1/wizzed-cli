@@ -17,6 +17,7 @@ const deviations = require('./deviations.js');
 const history = require('./history.js');
 const journal = require('./journal.js');
 const objectives = require('./objectives.js');
+const packs = require('./packs.js');
 const planCheck = require('./plan-check.js');
 const review = require('./review.js');
 const steps = require('./steps.js');
@@ -173,7 +174,7 @@ async function integrate(at, id, name, wanted) {
   const gate = await status({ ...at, commit, branch: null, claims: [{ package: name }], against: { commit: now.head, branch: objectives.branchOf(id) }, planned: new Map([[name, p.value]]) });
   if (!gate.data.ready) throw no('NOT_READY', `the final check of ${short(commit)} has not passed: ${gate.errors.map(e => e.message).join('; ')}`, 'wz check --final', { errors: gate.errors });
   // The class and the difference are those of what the package itself changed.
-  const level = own ? classify(at.profile, paths).class : gate.data.class.class, seen = await review.whole({ ...at, commit }, name, { base: own ?? gate.data.base, class: { class: level } });
+  const level = own ? classify(await packs.asked(at.profile, paths, { root, base: own, commit }), paths).class : gate.data.class.class, seen = await review.whole({ ...at, commit }, name, { base: own ?? gate.data.base, class: { class: level } });
   if (seen?.verdict !== 'pass') throw no(seen ? 'REVIEW_FAILED' : 'REVIEW_MISSING', seen ? `the review of ${short(commit)} says ${seen.verdict}` : `nobody has reviewed ${short(commit)}`, 'wz review');
   const strange = notOf(paths, p.value), over = planCheck.outside(planCheck.widened(contract.mandate, known.grants.get(id), p.value, at.profile), { touches: paths, class: level }, at.profile);
   if (strange.length) throw no('OUTSIDE_PACKAGE', `these files do not belong to it: ${strange.join(', ')}`);

@@ -79,7 +79,7 @@ test('schema check: the schemas have the fields of the specification', () => {
 test('schema check: a pack and a finding have the fields of the specification', () => {
   const keys = o => Object.keys(o).sort(), pack = load('pack'), finding = load('finding'), packed = example('Pack,'), found = example('Finding,');
   for (const [schema, shown, more] of [
-    [pack, packed, ['evidenceKinds']], [pack.properties.versions, packed.versions], [pack.properties.sources.items, packed.sources[0]], [pack.properties.riskRules.items, packed.riskRules[0]], [pack.properties.proof.items, packed.proof[0]],
+    [pack, packed, ['evidenceKinds']], [pack.properties.versions, packed.versions], [pack.properties.sources.items, packed.sources[0]], [pack.properties.riskRules.items, packed.riskRules[0], ['asks', 'engines']], [pack.properties.proof.items, packed.proof[0]],
     [finding, found], [finding.properties.evidence.items, found.evidence[0]], [finding.properties.target, found.target],
   ]) {
     assert.deepEqual([...schema.required].sort(), keys(shown));
