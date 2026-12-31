@@ -44,6 +44,8 @@ Two packages of Schemathesis (`anyio`, `graphql-core`) are not the newest: those
 ## Limits
 - The rehearsal works with invented data and on this computer. It says nothing about the load of the real product.
 - A PostgreSQL lock shorter than about 20 milliseconds is not seen. In SQLite each lock is on the whole database.
+- A SQLite lock shorter than the time between two looks at its journal is not seen. The aim is 4 milliseconds, and a busy computer needs longer. If no lock was seen, the output names the longest time between two looks (`none longer than 0.02 s`), and a note says if it is longer than the lock that is allowed.
+- Times are those of the computer that rehearses. A slow one measures longer locks, and `longestLockSeconds` is compared with these.
 - Other databases than SQLite and PostgreSQL are named as not rehearsed.
 - `node:sqlite` still calls itself experimental.
 - The service is asked without a sign-in. One that needs it must offer a start for tests.

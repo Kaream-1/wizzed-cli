@@ -18,11 +18,14 @@ function withDatabase(file, work) {
 const tablesOf = ask => ask("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY name").map(t => t.name);
 
 // SQLite locks the whole file for writers. In its usual mode the journal beside it exists exactly as long as somebody writes. In every other
-// mode that cannot be seen from outside, and then the running time of the whole command is the upper limit.
+// mode that cannot be seen from outside, and then the running time of the whole command is the upper limit. `blind()` is the longest time in
+// seconds between two looks: a shorter lock may have been missed.
 function watch(file) {
   const seen = [], began = performance.now(), journal = `${file}-journal`, plain = withDatabase(file, ask => ask('PRAGMA journal_mode')[0].journal_mode) === 'delete';
+  let looked = performance.now(), blind = 0;
   const look = () => {
     const now = performance.now(), at = fs.statSync(journal, { bigint: true, throwIfNoEntry: false }), last = seen.at(-1);
+    blind = Math.max(blind, performance.now() - looked); looked = now; // From the start of one look to the end of the next.
     if (!at) { if (last) last.open = false; return; }
     const id = `${at.ino} ${at.birthtimeNs}`;
     if (last?.open && last.id === id) last.to = now; else { if (last) last.open = false; seen.push({ id, from: now, to: now, open: true }); }
@@ -31,8 +34,9 @@ function watch(file) {
   return { async stop() {
     clearInterval(timer);
     if (!plain) return [{ what: 'the whole database', seconds: (performance.now() - began) / 1000, limit: true }];
+    look();
     return seen.map(s => ({ what: 'the whole database', seconds: (s.to - s.from + LOOK_MS) / 1000 }));
-  } };
+  }, blind: () => plain ? blind / 1000 : undefined };
 }
 
 async function open(_, folder) {
