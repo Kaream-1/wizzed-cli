@@ -29,7 +29,7 @@ Write the first file of the scope: what the product is, for whom, what it is esp
 
 **Phases.** The first one is a thin way through the whole product that somebody can really use. The riskiest assumption is tested early. Each phase is useful by itself and says what a user can do after it. As few as possible: one or two are right for a small product. A gate before a phase needs a reason.
 
-`phases` in your answer names each phase and its scope items, in order. They are fixed from then on, so that later sessions cannot contradict each other. Every wish of the owner belongs to an item, or to "Never".
+`phases` in your answer names each phase and its scope items, in order. They are fixed from then on, so that later sessions cannot contradict each other. Every wish of the owner belongs to an item, or to "Never". An item names what somebody can do with it, not only the place: "the part for the owner: mark a day off, cancel an order", not "a part for the owner".
 
 Leave "Decisions only the owner can make" empty for now: the next step asks.
 
@@ -58,6 +58,13 @@ Write the scope and the specification of this one phase, in the forms below. The
 - **A requirement that waits for a decision** says "waits for O1" in its row and has the label `open`. Then the row of O1 in the first file of the scope names this ID in its last column too, and the package needs O1. Change this one row there.
 - **Assumptions:** put the package that tests one of them into its row in the architecture.
 - Name only IDs, sections and phases that exist.
+
+**Before you answer, hold the parts of the phase against each other.** Each is right alone, and the fault lies between them:
+- **Each failure is asked for.** What "Failure behaviour" promises stands in a requirement that says exactly this, with a test that causes the failure. An ID beside it that speaks of something else does not count: nobody would build or test it.
+- **One end.** "Finished when" in the scope and "Acceptance" in the specification ask for the same. What keeps the phase open stands in both.
+- **What others have to give is a decision.** An access, a right, a file, an account or a yes from outside gets a row under "Decisions only the owner can make" that says whom to ask, and the package needs it. A sentence under "Entry" alone holds nothing back.
+- **The scope names all that is built.** If a page, an action or a duty stands in the requirements and the words of its item do not show it, say it in a line below the table of "In scope". The owner reads only the scope.
+- **The amounts fit together.** Work it out: the most that is expected against each limit, for example orders times weight against what one day can make. If it does not fit, or only just, it stands under "Limits to be honest about", with the calculation and what the user then sees.
 
 ## repair
 Look at each point, and repair it with the smallest change, in all places that it touches. A requirement that keeps its sense keeps its ID, and a new one gets the next free number of its phase. Do not repair anything else and do not make the plan bigger than the points need. Do not touch the index of requirements: code writes it.
