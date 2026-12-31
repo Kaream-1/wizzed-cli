@@ -94,8 +94,21 @@ So both repairs hold with real sessions. The review and the understanding test w
 |---|---|
 | Text before | 2. A third, the access from outside, only as something that no source mentions |
 | Text with the five pairs | 4, each with its right kind |
+| Text with the five pairs, planted place of the fifth fault sharpened | 5 |
 
-Neither text found the fifth, what the scope does not show: the feature still stood in two other places of the scope. The planted place was sharpened afterwards and has not been tried again. The new text for the writing session was not tried with a real session either.
+In the first two rows nothing found the fifth fault, what the scope does not show: the feature still stood in two other places of the scope, so the plant was weak. It was sharpened for the third row; the text before was not tried again on it.
+
+The three samples then got phase 1 written once more with the new text, from the saved architecture, one session each, valid at the first try:
+
+| Sample | Requirements, before and after | Packages, before and after | Seconds |
+|---|---|---|---|
+| pipeline | 32, 38 | 22, 19 | 549 |
+| desktop | 45, 47 | 19, 18 | 443 |
+| shop | 58, 66 | 26, 29 | 688 |
+
+An agent, not a person, read the three results against the five pairs: none of the five faults came back. It compared one row of the failure tables in full with its requirement; of the others it saw only that each names one. One session for each sample shows that the text can work, not how often it does.
+
+**The price.** The plans did not become shorter: each has more requirements, the shop also three more packages, and the part "Limits" of desktop and shop calculates more than an owner needs. A sentence that asks only for the amounts that nearly do not fit is not decided; it needs a trial of its own.
 
 ## Limits
 - **The step 9 of the workflow, the work itself, is not started by `wz` yet.** The understanding test of a later phase before it starts is a command, `wz plan --understand <phase>`, that somebody has to call.
