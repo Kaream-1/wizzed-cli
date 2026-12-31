@@ -93,15 +93,19 @@ test('T3-04 a text that leads to a program finds the one that ready.js makes, ne
   p.put('skills/tidy/SKILL.md', skill('tidy', '- write place.txt: {place}'));
   p.put('test/skills/tidy/ready.js', `const fs = require('fs'), path = require('path');
 exports.text = (folder, starts) => { const file = path.join(folder, 'SKILL.md'); fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('{place}', () => starts)); };
+exports.given = (draft, place, starts) => { fs.mkdirSync(path.join(draft, place('tidy')), { recursive: true }); fs.writeFileSync(path.join(draft, place('tidy'), 'SKILL.md'), ${JSON.stringify(skill('tidy', '- write place.txt: given'))}); };
 exports.before = starts => fs.writeFileSync(path.join(starts, 'program'), 'new');`);
   // The check spoils the program, so the next session only passes if it was made again.
-  const good = "const fs = require('fs'), path = require('path'), at = process.argv[1], file = path.join(at, 'program'); const ok = fs.readFileSync(file, 'utf8') === 'new' && (!fs.existsSync('place.txt') || fs.readFileSync('place.txt', 'utf8').trim() === at); fs.writeFileSync(file, 'old'); process.exit(ok ? 0 : 1)";
-  p.change('test/skills/tidy/cases.json', v => { v.cases[0].checks = [{ id: 'new', run: [process.execPath, '-e', good, '{starts}'] }]; });
+  const good = "const fs = require('fs'), path = require('path'), at = process.argv[1], file = path.join(at, 'program'); const ok = fs.readFileSync(file, 'utf8') === 'new' && ['given', at].includes(fs.readFileSync('place.txt', 'utf8').trim()); fs.writeFileSync(file, 'old'); process.exit(ok ? 0 : 1)";
+  const given = "process.exit(require('fs').readFileSync('place.txt', 'utf8').trim() === 'given' ? 0 : 1)";
+  p.change('test/skills/tidy/cases.json', v => { v.cases[0].checks = [{ id: 'new', run: [process.execPath, '-e', good, '{starts}'] }, { id: 'given', run: [process.execPath, '-e', given] }]; });
   git(p.root, 'init', '-q', '-b', 'main', '--template='); git(p.root, 'add', '--all'); git(p.root, 'commit', '-q', '-m', 'cases');
   const r = spawnSync(process.execPath, [path.join(wizzed, 'Tools/try-skill.js'), 'tidy', '--agent', AGENT, '--root', p.root, '--record', record, '--case', 'plain', '--go'], { encoding: 'utf8', windowsHide: true, env: environment(p.root, { TRIAL_AGENT_LOG: log }) });
   assert.ok(fs.existsSync(record), r.stderr);
   const { runs } = JSON.parse(fs.readFileSync(record, 'utf8'));
   assert.equal(runs.length, 6); assert.ok(runs.every(x => x.met.new), JSON.stringify(runs)); assert.equal(runs.filter(x => x.started).length, 3);
+  // What "given" lays into the project counts for the side without a skill, and a text of the same name takes its place.
+  assert.deepEqual(runs.map(x => [x.text, x.met.given]), [1, 2, 3].flatMap(() => [['without', true], ['skill', false]]));
 });
 
 test('T3-04 a record counts new lines of code and refused commands, and --keep keeps what a session left', t => {

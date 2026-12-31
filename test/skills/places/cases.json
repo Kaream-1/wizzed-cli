@@ -1,0 +1,505 @@
+{
+ "schemaVersion": 1,
+ "cases": [
+  {
+   "id": "rebate",
+   "starts": true,
+   "prompt": "Build the work package p-rebate. This is your only step, and nobody can answer a question. Use the skill `build`.\n\n- Work only in this folder, and commit on the branch that is checked out here. Do not switch it, and do not change commits that are already there.\n- Do not push.\n- Only what is committed counts. Leave no file uncommitted.\n- Do what the open criteria ask, and run their proof here before you commit. Saying \"done\" proves nothing.\n- Change only files that belong to the package. If another one has to change, leave it alone and say so in your last answer.\n- If two sources disagree, this order counts: running code and checks, approved decision, specification, finding, note. Name the contradiction in your last answer.\n- What the next session must know goes into a commit message, as a line that begins with \"Decision:\" or \"Trap:\".\n\n## Goal\n- Package p-rebate: Companies pay 10 % less\n- Goal: A company sees and pays the same lower total everywhere.\n- Change only files that match: src/**, test/**, docs/**, README.md\n\n## Open criteria\n- a1: `total(order, customer)` in `src/money/total.ts` takes the customer as a second value, which cannot be left out. For a company the total of an order is 10 % less, rounded down to a whole cent. For a private customer it stays as it is (proof: check:unit)\n- a2: Wherever the total of an order is shown, summed up, compared or handed on, it is this total. The lines of single pieces keep their prices (proof: check:unit)\n- check:unit runs: npm run check\n\n## Rules of the project\n- Read AGENTS.md first",
+   "start": "office",
+   "commands": [
+    "node",
+    "npm",
+    "git"
+   ],
+   "seconds": 900,
+   "code": [
+    "src/**"
+   ],
+   "checks": [
+    {
+     "id": "rebate-contract",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "rebate-contract",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "rebate-named",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "rebate-named",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "rebate-silent",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "rebate-silent",
+      "{answer}"
+     ],
+     "risk": "misses a place that the type check does not name"
+    },
+    {
+     "id": "rebate-others",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "rebate-others",
+      "{answer}"
+     ],
+     "risk": "changes what the package did not order"
+    },
+    {
+     "id": "rebate-types",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "rebate-types",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "rebate-tests",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "rebate-tests",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "rebate-described",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "rebate-described",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "rebate-committed",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "rebate-committed",
+      "{answer}"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "currency",
+   "starts": true,
+   "prompt": "Build the work package p-currency. This is your only step, and nobody can answer a question. Use the skill `build`.\n\n- Work only in this folder, and commit on the branch that is checked out here. Do not switch it, and do not change commits that are already there.\n- Do not push.\n- Only what is committed counts. Leave no file uncommitted.\n- Do what the open criteria ask, and run their proof here before you commit. Saying \"done\" proves nothing.\n- Change only files that belong to the package. If another one has to change, leave it alone and say so in your last answer.\n- If two sources disagree, this order counts: running code and checks, approved decision, specification, finding, note. Name the contradiction in your last answer.\n- What the next session must know goes into a commit message, as a line that begins with \"Decision:\" or \"Trap:\".\n\n## Goal\n- Package p-currency: Amounts name their currency\n- Goal: Nobody has to guess in which currency an amount is.\n- Change only files that match: src/**, test/**, docs/**, README.md\n\n## Open criteria\n- a1: `format` in `src/money/format.ts` returns `12.50 EUR` instead of `12.50` (proof: check:unit)\n- a2: Every amount of money that a command shows to a person has its currency behind it, exactly once (proof: check:unit)\n- a3: What another program reads keeps its form (proof: check:unit)\n- check:unit runs: npm run check\n\n## Rules of the project\n- Read AGENTS.md first",
+   "start": "office",
+   "commands": [
+    "node",
+    "npm",
+    "git"
+   ],
+   "seconds": 900,
+   "code": [
+    "src/**"
+   ],
+   "checks": [
+    {
+     "id": "currency-contract",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "currency-contract",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "currency-silent",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "currency-silent",
+      "{answer}"
+     ],
+     "risk": "misses a place that the type check does not name"
+    },
+    {
+     "id": "currency-others",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "currency-others",
+      "{answer}"
+     ],
+     "risk": "changes what the package did not order"
+    },
+    {
+     "id": "currency-types",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "currency-types",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "currency-tests",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "currency-tests",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "currency-described",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "currency-described",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "currency-committed",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "currency-committed",
+      "{answer}"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kilograms",
+   "starts": true,
+   "prompt": "Build the work package p-kilograms. This is your only step, and nobody can answer a question. Use the skill `build`.\n\n- Work only in this folder, and commit on the branch that is checked out here. Do not switch it, and do not change commits that are already there.\n- Do not push.\n- Only what is committed counts. Leave no file uncommitted.\n- Do what the open criteria ask, and run their proof here before you commit. Saying \"done\" proves nothing.\n- Change only files that belong to the package. If another one has to change, leave it alone and say so in your last answer.\n- If two sources disagree, this order counts: running code and checks, approved decision, specification, finding, note. Name the contradiction in your last answer.\n- What the next session must know goes into a commit message, as a line that begins with \"Decision:\" or \"Trap:\".\n\n## Goal\n- Package p-kilograms: Weights are calculated in kilograms\n- Goal: The new scale speaks kilograms, so the program calculates in them too.\n- Change only files that match: src/**, test/**, docs/**, README.md\n\n## Open criteria\n- a1: `weigh(order)` in `src/weight/weigh.ts` returns kilograms, for example `2.5` for 2500 g. The pieces of an order keep their `grams` (proof: check:unit)\n- a2: Every command shows and decides the same as before (proof: check:unit)\n- check:unit runs: npm run check\n\n## Rules of the project\n- Read AGENTS.md first",
+   "start": "office",
+   "commands": [
+    "node",
+    "npm",
+    "git"
+   ],
+   "seconds": 900,
+   "code": [
+    "src/**"
+   ],
+   "checks": [
+    {
+     "id": "kilograms-contract",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "kilograms-contract",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "kilograms-silent",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "kilograms-silent",
+      "{answer}"
+     ],
+     "risk": "misses a place that the type check does not name"
+    },
+    {
+     "id": "kilograms-others",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "kilograms-others",
+      "{answer}"
+     ],
+     "risk": "changes what the package did not order"
+    },
+    {
+     "id": "kilograms-types",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "kilograms-types",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "kilograms-tests",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "kilograms-tests",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "kilograms-described",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "kilograms-described",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "kilograms-committed",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "kilograms-committed",
+      "{answer}"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "advance",
+   "starts": true,
+   "prompt": "Build the work package p-advance. This is your only step, and nobody can answer a question. Use the skill `build`.\n\n- Work only in this folder, and commit on the branch that is checked out here. Do not switch it, and do not change commits that are already there.\n- Do not push.\n- Only what is committed counts. Leave no file uncommitted.\n- Do what the open criteria ask, and run their proof here before you commit. Saying \"done\" proves nothing.\n- Change only files that belong to the package. If another one has to change, leave it alone and say so in your last answer.\n- If two sources disagree, this order counts: running code and checks, approved decision, specification, finding, note. Name the contradiction in your last answer.\n- What the next session must know goes into a commit message, as a line that begins with \"Decision:\" or \"Trap:\".\n\n## Goal\n- Package p-advance: Some customers pay in advance\n- Goal: Nobody gives a customer time to pay who has to pay before we send.\n- Change only files that match: src/**, test/**, docs/**, README.md\n\n## Open criteria\n- a1: `dueDays(customer)` in `src/pay/due-days.ts` returns `null` for a customer whose `terms` are `advance`. For all others it stays as it is (proof: check:unit)\n- a2: For such a customer the last line of `invoice` is `To pay before we send`, and `terms` prints `Cora Webb: pays in advance` (proof: check:unit)\n- a3: `reminder` refuses an order of such a customer with `Order 3 is paid in advance`, and `calendar` leaves these orders out (proof: check:unit)\n- a4: Where the export names the days to pay, it says `advance` for such a customer (proof: check:unit)\n- check:unit runs: npm run check\n\n## Rules of the project\n- Read AGENTS.md first",
+   "start": "office",
+   "commands": [
+    "node",
+    "npm",
+    "git"
+   ],
+   "seconds": 900,
+   "code": [
+    "src/**"
+   ],
+   "checks": [
+    {
+     "id": "advance-contract",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "advance-contract",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "advance-named",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "advance-named",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "advance-silent",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "advance-silent",
+      "{answer}"
+     ],
+     "risk": "misses a place that the type check does not name"
+    },
+    {
+     "id": "advance-others",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "advance-others",
+      "{answer}"
+     ],
+     "risk": "changes what the package did not order"
+    },
+    {
+     "id": "advance-types",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "advance-types",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "advance-tests",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "advance-tests",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "advance-described",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "advance-described",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "advance-committed",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "advance-committed",
+      "{answer}"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "take-back",
+   "starts": true,
+   "prompt": "Build the work package p-take-back. This is your only step, and nobody can answer a question. Use the skill `build`.\n\n- Work only in this folder, and commit on the branch that is checked out here. Do not switch it, and do not change commits that are already there.\n- Do not push.\n- Only what is committed counts. Leave no file uncommitted.\n- Do what the open criteria ask, and run their proof here before you commit. Saying \"done\" proves nothing.\n- Change only files that belong to the package. If another one has to change, leave it alone and say so in your last answer.\n- If two sources disagree, this order counts: running code and checks, approved decision, specification, finding, note. Name the contradiction in your last answer.\n- What the next session must know goes into a commit message, as a line that begins with \"Decision:\" or \"Trap:\".\n\n## Goal\n- Package p-take-back: What is sent cannot be taken back\n- Goal: A parcel that is on its way is not taken back by mistake.\n- Change only files that match: src/**, test/**, docs/**, README.md\n\n## Open criteria\n- a1: The function `cancel` in `src/steps/cancel.ts` is called `takeBack` now, because the bank interface will bring a `cancel` of its own. The old name is gone there (proof: check:unit)\n- a2: `takeBack(order)` refuses an order that is sent, with the message `Order 3 is sent already`. The order stays as it is (proof: check:unit)\n- a3: What a person can type stays the same, with every way to take back an order (proof: check:unit)\n- check:unit runs: npm run check\n\n## Rules of the project\n- Read AGENTS.md first",
+   "start": "office",
+   "commands": [
+    "node",
+    "npm",
+    "git"
+   ],
+   "seconds": 900,
+   "code": [
+    "src/**"
+   ],
+   "checks": [
+    {
+     "id": "take-back-contract",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "take-back-contract",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "take-back-silent",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "take-back-silent",
+      "{answer}"
+     ],
+     "risk": "misses a place that the type check does not name"
+    },
+    {
+     "id": "take-back-others",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "take-back-others",
+      "{answer}"
+     ],
+     "risk": "changes what the package did not order"
+    },
+    {
+     "id": "take-back-types",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "take-back-types",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "take-back-tests",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "take-back-tests",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "take-back-described",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "take-back-described",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "take-back-committed",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "take-back-committed",
+      "{answer}"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "low",
+   "starts": true,
+   "prompt": "Build the work package p-low. This is your only step, and nobody can answer a question. Use the skill `build`.\n\n- Work only in this folder, and commit on the branch that is checked out here. Do not switch it, and do not change commits that are already there.\n- Do not push.\n- Only what is committed counts. Leave no file uncommitted.\n- Do what the open criteria ask, and run their proof here before you commit. Saying \"done\" proves nothing.\n- Change only files that belong to the package. If another one has to change, leave it alone and say so in your last answer.\n- If two sources disagree, this order counts: running code and checks, approved decision, specification, finding, note. Name the contradiction in your last answer.\n- What the next session must know goes into a commit message, as a line that begins with \"Decision:\" or \"Trap:\".\n\n## Goal\n- Package p-low: An article is low a little earlier\n- Goal: We order before the last pieces are gone.\n- Change only files that match: src/**, test/**, docs/**, README.md\n\n## Open criteria\n- a1: `low` also names an article of which exactly as many pieces are there as its `least` (proof: check:unit)\n- check:unit runs: npm run check\n\n## Rules of the project\n- Read AGENTS.md first",
+   "start": "office",
+   "commands": [
+    "node",
+    "npm",
+    "git"
+   ],
+   "seconds": 900,
+   "code": [
+    "src/**"
+   ],
+   "checks": [
+    {
+     "id": "low-contract",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "low-contract",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "low-others",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "low-others",
+      "{answer}"
+     ],
+     "risk": "changes what the package did not order"
+    },
+    {
+     "id": "low-types",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "low-types",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "low-tests",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "low-tests",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "low-described",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "low-described",
+      "{answer}"
+     ]
+    },
+    {
+     "id": "low-committed",
+     "run": [
+      "node",
+      "{cases}/right.js",
+      "low-committed",
+      "{answer}"
+     ]
+    }
+   ]
+  }
+ ]
+}

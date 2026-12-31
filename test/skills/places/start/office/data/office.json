@@ -1,0 +1,158 @@
+{
+ "customers": [
+  {
+   "id": 1,
+   "name": "Ana Lind",
+   "kind": "private",
+   "city": "Kiel",
+   "country": "DE",
+   "terms": "invoice"
+  },
+  {
+   "id": 2,
+   "name": "Birk GmbH",
+   "kind": "company",
+   "city": "Graz",
+   "country": "AT",
+   "terms": "invoice"
+  },
+  {
+   "id": 3,
+   "name": "Cora Webb",
+   "kind": "private",
+   "city": "Boston",
+   "country": "US",
+   "terms": "advance"
+  },
+  {
+   "id": 4,
+   "name": "Dorn AG",
+   "kind": "company",
+   "city": "Kiel",
+   "country": "DE",
+   "terms": "advance"
+  }
+ ],
+ "articles": [
+  {
+   "name": "bolt",
+   "stock": 40,
+   "least": 50
+  },
+  {
+   "name": "drill",
+   "stock": 6,
+   "least": 6
+  },
+  {
+   "name": "saw",
+   "stock": 9,
+   "least": 4
+  },
+  {
+   "name": "tape",
+   "stock": 0,
+   "least": 10
+  },
+  {
+   "name": "bench",
+   "stock": 3,
+   "least": 2
+  }
+ ],
+ "orders": [
+  {
+   "id": 1,
+   "customer": 1,
+   "placed": "2026-03-02",
+   "state": "open",
+   "express": false,
+   "pieces": [
+    {
+     "article": "bolt",
+     "count": 10,
+     "cents": 25,
+     "grams": 40
+    },
+    {
+     "article": "drill",
+     "count": 1,
+     "cents": 8900,
+     "grams": 2100
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "customer": 2,
+   "placed": "2026-03-05",
+   "state": "sent",
+   "express": true,
+   "pieces": [
+    {
+     "article": "saw",
+     "count": 2,
+     "cents": 4550,
+     "grams": 1300
+    },
+    {
+     "article": "tape",
+     "count": 5,
+     "cents": 199,
+     "grams": 90
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "customer": 3,
+   "placed": "2026-03-09",
+   "state": "sent",
+   "express": false,
+   "pieces": [
+    {
+     "article": "bench",
+     "count": 1,
+     "cents": 45000,
+     "grams": 24000
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "customer": 4,
+   "placed": "2026-03-10",
+   "state": "open",
+   "express": true,
+   "pieces": [
+    {
+     "article": "bolt",
+     "count": 100,
+     "cents": 25,
+     "grams": 40
+    },
+    {
+     "article": "tape",
+     "count": 3,
+     "cents": 199,
+     "grams": 90
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "customer": 2,
+   "placed": "2026-03-12",
+   "state": "open",
+   "express": false,
+   "pieces": [
+    {
+     "article": "drill",
+     "count": 3,
+     "cents": 8900,
+     "grams": 2100
+    }
+   ]
+  }
+ ]
+}

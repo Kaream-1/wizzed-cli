@@ -1,0 +1,12 @@
+{
+  "name": "office",
+  "version": "4.1.0",
+  "private": true,
+  "type": "module",
+  "bin": { "office": "src/main.ts" },
+  "scripts": {
+    "types": "node node_modules/typescript/bin/tsc -p .",
+    "test": "node --test \"test/*.test.ts\"",
+    "check": "npm run types && npm test"
+  }
+}

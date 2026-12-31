@@ -33,6 +33,19 @@ Before anything was built, 29 December 2026, on one Windows computer under full 
 
 This is a gain by the marks: sooner than the check of projects with TypeScript 6, and exact places. **Against a project that already uses TypeScript 7 a server that is started for each question is hardly sooner.**
 
+## The comparison that decides
+Prepared on 31 December 2026, before any session. It lies in `test/skills/places/`.
+
+- **Six packages in one TypeScript project, two sides, three rounds: 36 sessions.** Both sides have the skill `build` and the type check of the project. Only one side has the two sentences about `--where` and `--errors`, and the program behind them.
+- **The packages differ in what the type check can name:** a changed signature, an amount with another form, a number with another unit behind a re-export, a value that can be missing, a function that a string leads to, and a small change where nothing helps. A name such as `format` or `total` means several things in this project.
+- **The right answers look at the behaviour,** with other orders than those that a session sees. Places that the type check does not name have an answer of their own. Good solutions meet all of them, and planted faults miss exactly theirs.
+- **The rule for the result** stands in `report.js`: no answer is worse, and the type check fails at least a fifth less often (and at least 3 times less), or the usage is at least a tenth less.
+- **Limit:** the project is small and its type check is TypeScript 7, which answers in about 2 seconds. So `--errors` can hardly win time here. The comparison mostly shows whether exact places help.
+
+    node test/real-engines.js <folder>
+    WZ_TEST_ENGINES=<folder> node Tools/try-skill.js places --agent adapters/skill-trials/claude.js --model <model> --own test/skills/places/texts/with --keep <folder for the sessions> --go
+    node test/skills/places/report.js <record> <folder for the sessions>
+
 ## Decisions
 - **The server is closed after each question.** An open one answers at once, but needs a helper that stays, that knows when a file changed, and that ends with the session. The start time does not ask for that yet. If the comparison shows that waiting is the loss, this is the first thing to change.
 - **It is never evidence.** Nothing is stored, no check changes, and the text of each answer says so.

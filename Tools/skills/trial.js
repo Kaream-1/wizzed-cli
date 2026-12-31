@@ -80,6 +80,8 @@ async function prepare(root, skill, options) {
 
 // A text that leads to a program needs it for the trial, but not the one of this computer. `ready.js` beside the cases makes it, below
 // `starts`: text(folder, starts) once for each text, before(starts) ahead of each session. A check finds the place as {starts}.
+// given(draft, place, starts) adds to the start of every text, also of the one without a skill; place(name) is the folder of a skill. A text of the same
+// name then takes the place of what was given: so two forms of one skill can be compared.
 const readyIn = folder => { const file = path.join(folder, 'ready.js'); return fs.existsSync(file) ? require(file) : null; };
 
 // The folder in which all rounds of one case with one text begin. It is made once and then copied, so the start is the same to the byte.
@@ -89,6 +91,7 @@ async function startOf({ folder }, { case: c, text: t }, agent, starts) {
   const draft = `${place}.draft`;
   fs.mkdirSync(draft);
   if (c.start) copy(path.join(folder, 'start', c.start), draft);
+  readyIn(folder)?.given?.(draft, agent.place, starts);
   if (t.folder) copy(t.folder, path.join(draft, agent.place(t.called)), f => !/^(licen[cs]e|copying)/i.test(path.posix.basename(f)));
   if (t.folder) readyIn(folder)?.text(path.join(draft, agent.place(t.called)), starts);
   await git(draft, 'init', '-q', '-b', 'main', '--template='); await git(draft, 'add', '--all', '--force'); await git(draft, 'commit', '-q', '--allow-empty', '-m', 'start');

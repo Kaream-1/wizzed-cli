@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "project": "office",
+  "targetBranch": "main",
+  "components": [{ "id": "app", "path": ".", "kind": "command", "runsOn": ["windows", "linux"], "packs": [], "familiar": true }],
+  "facts": { "personalData": "no", "money": "no", "health": "no", "safety": "no", "regulated": "no", "tenants": "one", "irreversible": "no" },
+  "factPaths": { "personalData": [] },
+  "needs": { "node": { "probe": ["node", "--version"], "match": "^v24\\." } },
+  "checks": [{ "id": "unit", "purpose": "behaves", "run": ["npm", "run", "check"], "cwd": ".", "when": ["**"], "needs": ["node"], "stage": "fast", "timeoutSeconds": 600 }],
+  "tests": { "paths": ["test/**"], "skipMarkers": [".skip("], "limitFiles": [] },
+  "classes": { "careful": [], "protected": [] },
+  "ci": { "paths": [".github/**"], "status": null },
+  "limits": { "undecided": 3, "failedAttempts": 2 },
+  "rules": { "read": ["AGENTS.md"], "stricter": [] },
+  "priority": 50
+}
