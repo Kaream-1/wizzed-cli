@@ -80,12 +80,12 @@ function dropOldLogs(logs) {
 }
 
 // One result per check, in their order. Logs go into the folder `logs`; `signal` ends everything early.
-// `after(result)` is waited for after each check. `held` is a controller that the caller opened, and closes; without it an own one is used.
-async function runChecks(profile, checks, { root, logs, signal, env = process.env, after = () => {}, held }) {
+// `after(result)` is waited for after each check. A check meets `base`, the commit where the branch left the target, as WZ_BASE. `held` is a controller that the caller opened, and closes; without it an own one is used.
+async function runChecks(profile, checks, { root, logs, signal, env = process.env, after = () => {}, held, base }) {
   if (!checks.length) return { results: [], warnings: [] };
   fs.mkdirSync(logs, { recursive: true });
   dropOldLogs(logs);
-  const checkEnv = neutral(env);
+  const { WZ_BASE: _, ...rest } = neutral(env), checkEnv = { ...rest, ...(base && { WZ_BASE: base }) };
   const control = held ?? await controller(), probed = new Map(), results = [];
   const run = `${new Date().toISOString().replaceAll(':', '-')}-${randomBytes(3).toString('hex')}`;
 
@@ -191,6 +191,7 @@ function noted(at, claim, kind, run) {
 // each one; with `old`, from triesOldCode, its second value says what the new tests do on the old code. { results, warnings }, the scans first
 async function inCleanCopy({ root, profile, target }, commit, checks, record, { base, scans, old } = { scans: [] }) {
   if (!checks.length && !scans.length) return { results: [], warnings: [] };
+  const from = base ?? ((await git(['merge-base', target.commit, commit], { cwd: root, accept: [0, 1] })).stdout || null);
   return interruptible(async signal => {
     // Both take a second, so they are prepared side by side.
     const [copying, opening] = await Promise.allSettled([cleanCopy(root, commit, signal), controller()]), copy = copying.value, held = opening.value;
@@ -199,7 +200,7 @@ async function inCleanCopy({ root, profile, target }, commit, checks, record, { 
       for (const p of [copying, opening]) if (p.status === 'rejected') throw p.reason;
       const own = await scan.runScans({ root, base, commit, target }, scans, { copy: copy.root, logs, control: held, signal, after: record });
       warnings.push(...own.warnings);
-      const done = await runChecks(profile, checks, { root: copy.root, env: copy.env, logs, signal, held,
+      const done = await runChecks(profile, checks, { root: copy.root, env: copy.env, logs, signal, held, base: from,
         async after(result) {
           await record(result, await old?.attempt(result, { logs, signal, held }));
           const files = await copy.restore();
@@ -219,11 +220,11 @@ async function whileWorking(at) {
   const { root, profile, target } = at, claim = ownClaim(at), { base, paths } = await changes(root, at.against ?? target, null, await known(profile.project));
   const weaker = await weakened.inChange(root, profile, { base, paths }, null);
   const matching = select(profile, paths), now = [...matching.filter(c => c.stage === 'fast'), ...findings.here(profile, root, base)];
-  const level = classify(profile, paths, weaker);
+  const level = classify(await packs.asked(profile, paths, { root, base }), paths, weaker);
   const takes = await intake.needed(root, target, paths, { base });
   const later = [...required(profile, paths, level.class, [], !at.objective).filter(c => !now.includes(c)), ...(paths.length ? builtIn(profile, { base }) : []), ...takes.checks, ...knownFindings.checks(paths, { root })].map(c => c.id);
   const { results, warnings } = await recorded(at, claim, 'worktree', () => interruptible(signal => runChecks(profile, now,
-    { root, logs: home('logs', profile.project), signal, after: claim ? recorder(claim, at, paths, 'worktree') : undefined })));
+    { root, base, logs: home('logs', profile.project), signal, after: claim ? recorder(claim, at, paths, 'worktree') : undefined })));
   if (paths.length && !matching.length) warnings.push(noCheck(paths));
   const given = await reasons.answered(profile.project, claim ? [claim.package] : [], weaker);
   warnings.push(...takes.warnings, ...reasons.notes(given));
@@ -253,7 +254,7 @@ async function commitNeeds({ root, profile, target, commit, branch, against = ta
   for (const [name, file] of files) if (!file) warnings.push({ code: 'NO_PACKAGE_FILE', message: `${name} has no file in this commit, so its criteria are not known`, hint: `.wizzed/packages/${name}.json` });
   const [found, scans, tree, takes] = await Promise.all([weakened.inChange(root, profile, { base, paths }, commit), scan.scansFor(root, commit, paths), documents.tree(root, commit), intake.needed(root, target, paths, { commit, base })]);
   const weaker = await reasons.answered(profile.project, names, found);
-  const level = classify(profile, paths, weaker), checks = required(profile, paths, level.class, files.flatMap(([, file]) => file ? packages.provingChecks(file, profile) : []), alone);
+  const level = classify(await packs.asked(profile, paths, { root, base, commit }), paths, weaker), checks = required(profile, paths, level.class, files.flatMap(([, file]) => file ? packages.provingChecks(file, profile) : []), alone);
   if (!checks.length) warnings.push(noCheck(paths));
   const tests = oldCode.testsIn(profile, tree, paths), untested = oldCode.untested(profile, paths, tests), gaps = proof.missingFor(profile, [...tree.keys()], paths);
   warnings.push(...takes.warnings, ...reasons.notes(weaker.filter(w => w.reason)), ...oldCode.untestedNotes(untested), ...proof.report(gaps).warnings);

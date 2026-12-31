@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "api",
+  "type": "practice",
+  "appliesTo": ["interfaces for other programs that are described with OpenAPI 3"],
+  "versions": null,
+  "sources": [
+    { "url": "https://spec.openapis.org/oas/latest.html", "platformId": null, "licence": "Apache-2.0", "read": "2026-12-31", "official": true },
+    { "url": "https://github.com/oasdiff/oasdiff", "platformId": "337689065", "licence": "Apache-2.0", "read": "2026-12-31", "official": true },
+    { "url": "https://github.com/schemathesis/schemathesis", "platformId": "203157084", "licence": "MIT", "read": "2026-12-31", "official": true }
+  ],
+  "licence": "own text",
+  "needs": {
+    "service": { "probe": ["wz:runtime", "{pack}/check.js", "ready", "{component}"], "match": "^a service that can be started$" }
+  },
+  "standardFor": ["api-for-others"],
+  "checks": [
+    { "id": "description", "purpose": "other", "run": ["wz:runtime", "{pack}/check.js", "description"], "cwd": ".", "when": ["**"], "needs": [], "stage": "fast", "timeoutSeconds": 120, "engines": ["api-changes"] },
+    { "id": "service", "purpose": "behaves", "run": ["wz:runtime", "{pack}/check.js", "service"], "cwd": ".", "when": ["**"], "needs": ["service"], "stage": "full", "timeoutSeconds": 900, "engines": ["api-service"] }
+  ],
+  "riskRules": [
+    { "when": ["**"], "class": "protected", "asks": ["wz:runtime", "{pack}/check.js", "class", "{component}"], "engines": ["api-changes"] }
+  ],
+  "weakenedTestMarkers": [],
+  "engines": ["runtime", "api-changes", "api-service"],
+  "level": 1,
+  "proof": [{ "project": "the sample application of Wizzed", "commit": "61bcad1", "result": "three planted faults, and the clean application" }],
+  "qualifiedPerson": null
+}

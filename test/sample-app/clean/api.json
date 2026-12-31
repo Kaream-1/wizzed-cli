@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "description": "openapi.json",
+  "users": [
+    { "name": "the reading list of the school", "uses": ["GET /api/books", "GET /api/books/{id}"] },
+    { "name": "the desk in the library", "uses": ["POST /api/loans"] }
+  ],
+  "service": { "run": ["node", "server.js", "{port}"] }
+}

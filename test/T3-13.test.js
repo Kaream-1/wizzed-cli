@@ -89,6 +89,41 @@ test('T3-13 a pack cannot lower a class that the project or Wizzed gives', () =>
   assert.deepEqual([levelOf([]), levelOf([{ pack: 'x', class: 'careful', when: ['**'] }])], ['protected', 'protected']);
 });
 
+// A rule that asks: the answer stands in the file "answer" of the commit in question, or of the folder.
+const ASK = `const { execFileSync } = require('child_process'), at = process.env.WZ_COMMIT, text = at ? execFileSync('git', ['show', at + ':answer'], { encoding: 'utf8', windowsHide: true }) : require('fs').readFileSync('answer', 'utf8');
+if (!/^[0-9a-f]{40}$/.test(process.env.WZ_BASE)) process.exit(9);
+const [code, says = ''] = text.trim().split(' '); console.log(says); process.exit(Number(code));`;
+
+test('T3-13 a rule that asks counts for yes and for every answer that broke down, and not for no', async t => {
+  const rule = { when: ['**'], class: 'protected', asks: ['wz:runtime', '{pack}/ask.js', '{component}'] };
+  const p = await claimed(t, [], {
+    change(profile, folder) {
+      profile.components = [component('all', { path: '.', packs: ['example'] })]; profile.checks = []; profile.classes = { careful: [], protected: [] };
+      write(folder, pack('example', { engines: ['runtime'], riskRules: [rule] }));
+      fs.writeFileSync(path.join(folder, packs.FOLDER, 'example', 'ask.js'), ASK);
+    },
+    files: { answer: '0' },
+  });
+  const reasons = r => r.data.class.reasons.filter(x => x.rule.startsWith('pack')).map(x => `${x.class}: ${x.rule}`);
+  assert.deepEqual(reasons(await p.status()), []);
+  p.commit({ answer: '1 users-break' });
+  assert.deepEqual(reasons(await p.status()), ['protected: pack example: users-break']);
+  p.write({ answer: '0' });
+  assert.deepEqual([reasons(await p.status()), reasons(await p.wz(['check']))], [['protected: pack example: users-break'], []], 'the commit counts there, the folder here');
+  p.commit({ answer: '7 lost-its-way' });
+  assert.deepEqual(reasons(await p.status()), ['protected: pack example: could not be told: lost-its-way']);
+});
+
+test('T3-13 a rule that asks starts only a declared engine, and a plan leaves it out', () => {
+  const asks = (words, more) => readable(pack('example', { engines: ['runtime'], riskRules: [{ when: ['**'], class: 'careful', asks: words, ...more }] })).join();
+  assert.equal(asks(['wz:runtime', '{pack}/ask.js']), '');
+  assert.match(asks(['node', 'ask.js']), /riskRules\[0\]\.asks: starts "node", which is not an engine/);
+  assert.match(asks(['wz:other', 'x']), /riskRules\[0\]\.asks: "wz:other" is not declared under engines/);
+  assert.match(asks(['wz:runtime', 'x'], { engines: ['other'] }), /riskRules\[0\]\.engines\[0\]: "other" is not declared/);
+  const profile = { components: [], facts: {}, factPaths: {}, classes: { careful: [], protected: [] }, ci: { paths: [] }, checks: [], packRules: [{ pack: 'x', class: 'protected', when: ['**'], asks: ['wz:runtime', 'ask.js'] }] };
+  assert.equal(classify(profile, ['a/x']).class, 'ordinary');
+});
+
 test('T3-13 wz profile --check names the fault of a pack that is still being written', t => {
   const home = tempFolder(t), cwd = makeProject(tempFolder(t), p => { p.needs = {}; p.checks = []; delete p.impact; delete p.documents; });
   write(cwd, { ...pack('example'), type: 'wish' });

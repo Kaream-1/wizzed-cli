@@ -1,13 +1,11 @@
 'use strict';
 // The pages of the component in the browser that Wizzed brings. Several commands go to it at once, because each start costs time.
-const fs = require('fs'), http = require('http'), net = require('net'), path = require('path');
-const { engine } = require('./engine.js');
-const { start } = require('../../core/process.js');
+const fs = require('fs'), http = require('http'), path = require('path');
+const { engine } = require('../common/engine.js');
+const { HOST, listen, run } = require('../common/product.js');
 
-const WAIT = 60_000, HOST = '127.0.0.1', STARTS = 3;
+const STARTS = 3;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.gif': 'image/gif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.wasm': 'application/wasm' };
-
-const listen = server => new Promise((resolve, reject) => { server.on('error', reject); server.listen(0, HOST, () => resolve(server.address().port)); });
 
 // Finished pages in a folder, given out as they are.
 async function serve(folder) {
@@ -22,23 +20,6 @@ async function serve(folder) {
     response.writeHead(200, { 'content-type': TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream' }); fs.createReadStream(file).pipe(response);
   });
   return { address: `http://${HOST}:${await listen(server)}`, close: () => { server.closeAllConnections(); server.close(); } };
-}
-
-async function freePort() { const s = net.createServer(), port = await listen(s); await new Promise(r => s.close(r)); return port; }
-
-// The product itself. It counts as started once it answers, whatever the answer is.
-async function run({ run: words, address }, folder, first) {
-  const port = address ? null : await freePort(), at = address ?? `http://${HOST}:${port}`, said = [], { WZ_ENGINES, ...env } = process.env;
-  const child = start(words.map(w => w.replaceAll('{port}', port)), { cwd: folder, env });
-  let ended = null;
-  child.on('error', e => { ended = e.message; }); child.on('exit', code => { ended ??= `ended with ${code}`; });
-  for (const s of [child.stdout, child.stderr]) s.on('data', d => said.push(d));
-  const close = () => { child.kill(); child.stdout.destroy(); child.stderr.destroy(); child.unref(); };
-  for (const until = Date.now() + WAIT; ;) {
-    if (ended === null) try { await fetch(at + first, { signal: AbortSignal.timeout(5000), redirect: 'manual' }); return { address: at, close }; } catch { /* not yet */ }
-    if (ended !== null || Date.now() > until) { close(); throw new Error(`"${words.join(' ')}" ${ended ?? `gave no answer at ${at} within ${WAIT / 1000} seconds`}: ${Buffer.concat(said).toString('utf8').trim().slice(-500)}`); }
-    await new Promise(r => setTimeout(r, 200));
-  }
 }
 
 const SIZES = { desk: ['1280', '800'], phone: ['320', '640'] }; // 320 wide: the width that WCAG 2.2 names in 1.4.10.

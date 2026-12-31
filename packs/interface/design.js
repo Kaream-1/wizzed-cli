@@ -1,7 +1,7 @@
 'use strict';
 // The design file (R6-23) and the component library (R6-24). The program of the format's maker reads the file; the library is our own question.
 const fs = require('fs'), path = require('path');
-const { engine } = require('./engine.js');
+const { engine } = require('../common/engine.js');
 
 const LIBRARIES = require('./libraries.json');
 const LIBRARY = /^component-library:[ \t]*["']?(.+?)["']?[ \t]*\r?$/m, HEAD = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/;

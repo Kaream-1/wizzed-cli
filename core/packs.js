@@ -6,13 +6,14 @@ const fs = require('fs'), path = require('path');
 const { EXIT, WzError } = require('./envelope.js');
 const { readObjects } = require('./git.js');
 const { capture } = require('./process.js');
+const { matches } = require('./paths.js');
 const documents = require('./documents.js');
 const engines = require('./engines.js');
 const schemaCheck = require('./schema-check.js');
 
 const FOLDER = '.agents/skills', SHARED = 'packs', PLACE = /^\.agents\/skills\/([^/]+)\/pack\.json$/;
 const OWN = '{pack}', COMPONENT = '{component}'; // In the words of a check or a need: the folder of its pack, and in a need that of the component.
-const LIMIT = 30_000;
+const LIMIT = 30_000, ASK_LIMIT = 120_000;
 
 // --- Versions ---
 
@@ -70,6 +71,13 @@ function faults(pack, { id, skill, known }) {
     (c.engines ?? []).forEach((e, j) => { if (!pack.engines.includes(e)) fault(`${place}.engines[${j}]`, `"${e}" is not declared under engines`); });
     if (undeclared(program)) fault(`${place}.run`, `"${program}" is not declared under engines`);
     else if (!program.startsWith(engines.PREFIX) && !declared.some(n => pack.needs[n].probe[0] === program)) fault(`${place}.run`, `starts "${program}", which is neither an engine nor a program that one of its needs asks for`);
+  });
+  pack.riskRules.forEach((r, i) => {
+    if (!r.asks) return;
+    const place = `riskRules[${i}]`, [program] = r.asks;
+    if (undeclared(program)) fault(`${place}.asks`, `"${program}" is not declared under engines`);
+    else if (!program.startsWith(engines.PREFIX)) fault(`${place}.asks`, `starts "${program}", which is not an engine`);
+    (r.engines ?? []).forEach((e, j) => { if (!pack.engines.includes(e)) fault(`${place}.engines[${j}]`, `"${e}" is not declared under engines`); });
   });
   return found;
 }
@@ -134,7 +142,7 @@ function partsFor(entry, component) {
       const cwd = inside(c.cwd), own = source === 'project' ? path.posix.relative(cwd, folder) : folder;
       return { ...c, id: `${id}.${c.id}.${component.id}`, cwd, when: c.when.map(inside), needs: c.needs.map(n => needName(entry, n, component)), run: c.run.map(w => w.replaceAll(OWN, own)), ...(c.pictures && { pictures: c.pictures.map(inside) }) };
     }),
-    rules: pack.riskRules.map(r => ({ pack: id, class: r.class, when: r.when.map(inside) })),
+    rules: pack.riskRules.map(r => ({ pack: id, class: r.class, when: r.when.map(inside), ...(r.asks && { asks: r.asks.map(w => w.replaceAll(OWN, folder).replaceAll(COMPONENT, component.path)), engines: r.engines ?? [] }) })),
     markers: pack.weakenedTestMarkers,
     kinds: pack.evidenceKinds ?? [],
   };
@@ -155,7 +163,36 @@ async function applied(root, commit, profile, check) {
   return { ...together, packRules: every('rules'), evidenceKinds: [...new Set(every('kinds'))] };
 }
 
+// --- Rules that look at the change itself ---
+
+const COULD_NOT = 'could not be told';
+
+// A rule with `asks` counts only if its command says so: it ends with 0 for no and with 1 for yes, and its first line is the reason. Every
+// other end counts as yes, because a comparison that broke down must not make a change look harmless. It runs in the folder of the project and
+// reads the files through Git: WZ_COMMIT is the commit in question, and without it the files as they lie here count.
+async function answer(rule, { root, base, commit, env }) {
+  try {
+    const { words, env: own } = await engines.command(rule.asks, env), given = await engines.forScript(rule.engines, env);
+    const { WZ_COMMIT: _, ...rest } = own;
+    const { exitCode, stdout, stderr } = await capture(words, { cwd: root, env: { ...rest, ...given, WZ_BASE: base, ...(commit && { WZ_COMMIT: commit }) }, timeout: ASK_LIMIT });
+    if (exitCode === 0) return null;
+    const [first] = (exitCode === 1 ? stdout : stderr || stdout).split(/\r?\n/).filter(Boolean);
+    return exitCode === 1 ? first ?? 'yes' : `${COULD_NOT}: ${first ?? `ended with ${exitCode}`}`;
+  } catch (e) { if (e instanceof WzError) return `${COULD_NOT}: ${e.message}`; throw e; }
+}
+
+// The profile with an answer in each such rule that these paths touch, as `says`. core/class.js leaves out one without an answer.
+async function asked(profile, paths, { root, base, commit = null, env = process.env }) {
+  const rules = profile.packRules ?? [];
+  if (!rules.some(r => r.asks)) return profile;
+  return { ...profile, packRules: (await Promise.all(rules.map(async r => {
+    if (!r.asks || !r.when.some(w => paths.some(p => matches(w, p)))) return r;
+    const says = await answer(r, { root, base, commit, env });
+    return says === null ? null : { ...r, says };
+  }))).filter(Boolean) };
+}
+
 // Where the named packs of a project lie: evidence from before they changed does not count.
 const placesOf = profile => named(profile).map(id => `${FOLDER}/${id}`);
 
-module.exports = { FOLDER, SHARED, inRange, versionIn, parse, shipped, here, all, named, absent, needsFor, applied, placesOf };
+module.exports = { FOLDER, SHARED, inRange, versionIn, parse, shipped, here, all, named, absent, needsFor, applied, asked, placesOf };
