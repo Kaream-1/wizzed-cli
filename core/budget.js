@@ -183,4 +183,7 @@ function watch(adapter, { signal, env, read = usage.read, unattended = false, pr
   return { signal: own.signal, settle() { asking.abort(); }, async end() { asking.abort(); signal?.removeEventListener('abort', pass); await running; return why; } };
 }
 
-module.exports = { LIMITS, look, reserve, settle, watch, again };
+// The last reading of each window, as the ledger holds it. Nobody is asked, and nothing is written.
+const last = id => { const { five, week } = load(id); return [[FIVE, five], [WEEK, week]].filter(([, w]) => w).map(([window, w]) => ({ window, usedPercent: w.used, resetsAt: w.resetsAt, at: w.at })); };
+
+module.exports = { LIMITS, last, look, reserve, settle, watch, again };

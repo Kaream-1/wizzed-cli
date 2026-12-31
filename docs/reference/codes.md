@@ -141,6 +141,9 @@ The start script of a CI has one more: `RELEASE_REFUSED`. The release is missing
 | `OTHER_DIFFERENCES` | Warning: there are differences that do not concern this package |
 | `NEED_NOT_VERIFIED` | A package that this one needs is not proven |
 | `NOT_REPEATED` | The checks of a finished package did not run again. The message says why |
+| `PROJECT_UNREADABLE` | `wz state --all` could not read a project. The message says why. In the data `reason.code` holds the code of the cause; `FOLDER_GONE`, `PROJECT_DIFFERS` (another project lies in the folder), `PATH_NOT_WHOLE` and `UNEXPECTED` (a fault in `wz` or the system) stand only there |
+| `NO_PROJECTS` | Warning of `wz state --all`: the device settings name no project |
+| `PROJECT_NOT_LISTED` | Warning of `wz state --all`: there is a claim or a run in a project that the device settings do not name, so it is not shown |
 | `UNKNOWN_KEY` | No difference and no report about tests has this key now |
 | `OWNER_DECIDES` | Only the owner can give this answer |
 | `SOURCE_UNREADABLE` | A source could not be read, so nobody can say that there is no difference |
@@ -373,7 +376,7 @@ These come from `wz release --exam`.
 | `BANS_DIFFER` | Warning of the doctor: a ban stands only in the settings of an agent, or only in your file, or the settings hold less of it: one shell of two, or only the exact text of a command. `wz` changes neither |
 | `NO_GUARD` | The adapter of this agent offers no usage guard. At a limit of the plan its sessions stop, and a person has to go on |
 | `NO_EARLY_WARNING` | The adapter of this agent offers no early warning. Nothing is lost by that: without a claim nothing can become ready |
-| `STARTED_BY_WZ` | `wz --guide` was asked by a session that `wz` started. Such a session has one task and drives nothing |
+| `STARTED_BY_WZ` | `wz --guide` or `wz state --all` was asked by a session that `wz` started. Such a session has one task: it drives nothing and sees no other project |
 | `UNKNOWN_AGENT` | `wz` has no adapter for this agent |
 | `AGENT_OLD` | Warning of the doctor: the agent is older than its adapter needs. Update it |
 | `AGENT_UNKNOWN` | Warning of the doctor: the agent is here but does not tell its version |

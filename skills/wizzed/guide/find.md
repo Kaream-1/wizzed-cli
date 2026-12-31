@@ -7,6 +7,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | Question | Command |
 |---|---|
 | Where does the project stand, and what is next? | `wz state` |
+| How do all projects of this device stand, and what waits for the owner? | `wz state --all` |
 | Which package comes next, and why do the others wait? | `wz next` |
 | What is known about one package? | `wz state <package>` |
 | What does the usage guard write into the settings of the agent? The installer places it; you add nothing | `wz guard <agent> --settings` |
