@@ -459,6 +459,14 @@ An exam says whether a reasonable client would accept a product that was built f
 
 An answer is only written down. `wz` itself moves, repairs and deletes nothing. If checks passed for an older state, `wz state --verify` runs them again.
 
+### Look over all projects
+`wz state --all` shows every project of this device at once, from any folder: what waits for you with the command that shows it, the packages in work and the agent that holds each, warnings, the newest sessions, and the limits of your plan. Behind each fact stands how old it is. With `--json` a program gets the same.
+
+- **Name your projects first,** each with its whole path, under `projects` in the [device settings](reference/formats.md#device-settings-configjson). A project in which Wizzed works and that stands in no list is named in a warning.
+- **It asks no agent.** The limits are the last ones that `wz` or the usage guard read. If a window began again since, they are `unknown`. To ask now: `wz doctor --agents`.
+- **A project that cannot be read** is named with the reason. The others are shown, and the exit code is 1.
+- **It changes nothing.** A session that `wz` started for one package is refused: it gets only its own project.
+
 ## Keep the documents true
 Name the documents in the profile under `documents`. The final check then looks at them:
 
