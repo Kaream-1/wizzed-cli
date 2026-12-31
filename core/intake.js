@@ -15,6 +15,7 @@ const listPlaces = require('../engines/lists.js');
 const { beside, named } = require('../engines/named.js');
 const registries = require('../engines/registries.js');
 const { nameOf } = require('../engines/licence-texts.js');
+const { resembled } = require('../engines/much-used.js');
 
 const FILE = '.wizzed/intake.json', RECORD = 'third-party.json', CHECK = 'wz.intake';
 const DAY = 24 * 60 * 60 * 1000, FRESH = DAY, AT_ONCE = 12, ASK_CODE_AFTER_MONTHS = 12, LARGEST = 10 * 1024 * 1024;
@@ -103,7 +104,7 @@ async function listed(folder, lists, tools) {
   return { parts: [...all.filter(p => !p.place?.own), ...lists.flatMap(l => listPlaces.direct(l, texts.get(l))).map(p => ({ ...p, place: null }))].map(({ place, ...p }) => ({ ...p, elsewhere: place?.from ?? null })) };
 }
 
-// The versions of parts that no changed list had before: { parts: [{ kind, name, version, file, elsewhere }] } or { stopped }. The same version
+// The versions of parts that no changed list had before: { parts: [{ kind, name, version, file, elsewhere, first: no version of it was there }] } or { stopped }. The same version
 // from another place is another part. So is one that only came along before and that the project names itself now: other rules count for it.
 async function newParts({ root, base, commit, lists }, tools) {
   const place = await scratch();
@@ -115,8 +116,8 @@ async function newParts({ root, base, commit, lists }, tools) {
     const key = p => [p.kind, p.name, p.version, p.elsewhere].join('\0');
     // A part in several lists is named if one of them says so. If none does and one does not tell, it is not known.
     const joined = parts => new Map([...Map.groupBy(parts, key)].map(([k, all]) => [k, all.find(p => p.named) ?? all.find(p => p.named === null) ?? all[0]]));
-    const had = joined(known.parts);
-    return { parts: [...joined(found.parts)].filter(([k, p]) => !had.has(k) || (p.named && had.get(k).named === false)).map(([, p]) => p) };
+    const had = joined(known.parts), names = new Set(known.parts.map(p => `${p.kind}\0${p.name}`));
+    return { parts: [...joined(found.parts)].filter(([k, p]) => !had.has(k) || (p.named && had.get(k).named === false)).map(([, p]) => ({ ...p, first: !names.has(`${p.kind}\0${p.name}`) })) };
   } finally { place.remove(); }
 }
 
@@ -125,7 +126,8 @@ const VAGUE = /^(see licen[cs]e\b.*|bsd( licen[cs]e)?)$/i;
 
 // What the registry says, kept on the device for a day.
 async function known({ kind, name, version }, signal) {
-  const file = home('state', 'parts', `${createHash('sha256').update([kind, name, version].join('\0')).digest('hex')}.json`), options = { signal };
+  // The number changes with what is kept, so an answer that an older wz kept is not taken for a whole one.
+  const file = home('state', 'parts', `${createHash('sha256').update(['2', kind, name, version].join('\0')).digest('hex')}.json`), options = { signal };
   let kept = null, from = new Date().toISOString();
   try { const { at, said } = JSON.parse(fs.readFileSync(file, 'utf8')), age = Date.now() - Date.parse(at); if (age >= 0 && age < FRESH) { kept = said; from = at; } } catch (e) { if (e.code !== 'ENOENT' && !(e instanceof SyntaxError)) throw e; }
   // Only a place of code that gave no answer is asked again.
@@ -176,7 +178,10 @@ function faultsOf(p, said, rules) {
   if (!p.kind) return [{ rule: 'source', message: 'it comes from no registry, so licence, age and care are not known' }];
   if (!p.version) return [{ rule: 'source', message: 'the list names no exact version' }];
   if (!registries.hosts(p.kind)) return [{ rule: 'source', message: `wz cannot ask the registry of ${p.kind}, so licence, age and care are not known` }];
-  if (!said) return [{ rule: 'source', message: 'the registry does not have this version' }];
+  const like = p.first && resembled(p.kind, p.name);
+  if (like) fault('name', `its name is almost that of ${like}, which is much used, and the project did not have it before. Is it the part that was meant?`);
+  if (!said) return [...found, { rule: 'source', message: 'the registry does not have this version' }];
+  if (said.proofBefore) fault('proof', `the registry has no proof of where it was built, but ${said.proofBefore} had one. Somebody else could have published it`);
   if (rules.waitDays && !said.publishedAt) fault('waiting', 'the registry does not say when it was published');
   else if (Date.now() - Date.parse(said.publishedAt) < rules.waitDays * DAY) fault('waiting', `published ${since(said.publishedAt)}, the project waits ${rules.waitDays} days`);
   fault('licence', licenceFault(said.licence, said.limited, rules.licencesAllowed));

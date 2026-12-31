@@ -10,6 +10,9 @@ const { permitted } = require('../core/intake.js');
 const { places, direct } = require('../engines/lists.js');
 const { beside, named } = require('../engines/named.js');
 const { nameOf } = require('../engines/licence-texts.js');
+const { lostProof, versionsOf } = require('../engines/registries.js');
+const { resembled, resembles } = require('../engines/much-used.js');
+const { semver, python } = require('../engines/versions.js');
 
 const LIST = 'package-lock.json', FILE = '.wizzed/intake.json', RECORD = 'third-party.json', MONTH = 24 * 31;
 const list = (parts, more) => JSON.stringify({ kind: 'npm', parts, ...more });
@@ -57,12 +60,12 @@ describe('T2-36', { concurrency: 2 }, () => {
   });
 
   test('T2-36 unmaintained: given up, archived, or no change for 24 months in releases and in the code', async t => {
-    const p = await project(t, { [LIST]: list({ archived: '1.0.0', silent: '1.0.0', busy: '1.0.0', newer: '1.0.0' }) }), old = { hours: 25 * MONTH };
-    for (const n of ['archived', 'silent', 'busy']) p.answers.part(n, '1.0.0', { ...old, repository: `git+https://github.com/some/${n}.git` });
+    const p = await project(t, { [LIST]: list({ shelved: '1.0.0', silent: '1.0.0', busy: '1.0.0', newer: '1.0.0' }) }), old = { hours: 25 * MONTH };
+    for (const n of ['shelved', 'silent', 'busy']) p.answers.part(n, '1.0.0', { ...old, repository: `git+https://github.com/some/${n}.git` });
     p.answers.part('newer', '1.0.0', { ...old, newest: 24 });
-    p.answers.code('some/archived', { archived: true }); p.answers.code('some/silent', old); p.answers.code('some/busy');
+    p.answers.code('some/shelved', { archived: true }); p.answers.code('some/silent', old); p.answers.code('some/busy');
     const r = await p.final();
-    assert.deepEqual(found(r), [['archived', 'care'], ['silent', 'care']]);
+    assert.deepEqual(found(r), [['shelved', 'care'], ['silent', 'care']]);
     assert.match(intakeOf(r).findings[0].message, /its code was archived/); assert.match(intakeOf(r).findings[1].message, /no change since 20\d\d-\d\d-\d\d; package-lock\.json does not tell whether the project names this part itself, so its age counts$/);
     // The place of code gives no answer: the date of the release counts, that is said, and it is asked again the next time.
     p.commit({ [LIST]: list({ quiet: '1.0.0' }) });
@@ -74,14 +77,14 @@ describe('T2-36', { concurrency: 2 }, () => {
 
   test('T2-36 age alone counts only for a part that the project names itself; archived, withdrawn and given up count for each one', async t => {
     const old = { hours: 25 * MONTH }, before = { [LIST]: naming(['top'], { top: '1.0.0', was: '1.0.0', stays: '1.0.0' }) };
-    const p = await project(t, { [LIST]: naming(['top', 'was', 'aged'], { top: '1.0.0', was: '1.0.0', stays: '1.0.0', aged: '1.0.0', deep: '1.0.0', archived: '1.0.0', given: '1.0.0' }) }, { [FILE]: intake(), ...before });
-    for (const n of ['was', 'stays', 'aged', 'deep', 'archived']) { p.answers.part(n, '1.0.0', { ...old, repository: `https://github.com/some/${n}` }); p.answers.code(`some/${n}`, { ...old, archived: n === 'archived' }); }
+    const p = await project(t, { [LIST]: naming(['top', 'was', 'aged'], { top: '1.0.0', was: '1.0.0', stays: '1.0.0', aged: '1.0.0', deep: '1.0.0', shelved: '1.0.0', given: '1.0.0' }) }, { [FILE]: intake(), ...before });
+    for (const n of ['was', 'stays', 'aged', 'deep', 'shelved']) { p.answers.part(n, '1.0.0', { ...old, repository: `https://github.com/some/${n}` }); p.answers.code(`some/${n}`, { ...old, archived: n === 'shelved' }); }
     p.answers.part('given', '1.0.0', { deprecated: 'Use another one' });
     const r = await p.final();
     // "was" only came along before. Now the project names it, so it is looked at again; "stays" is not.
-    assert.deepEqual(found(r), [['aged', 'care'], ['archived', 'care'], ['given', 'care'], ['was', 'care']], JSON.stringify(r.errors));
-    assert.deepEqual(intakeOf(r).findings.map(f => f.message.replace(/20\d\d-\d\d-\d\d/, 'then')), ['aged 1.0.0: no change since then', 'archived 1.0.0: its code was archived', 'given 1.0.0: deprecated: Use another one', 'was 1.0.0: no change since then']);
-    assert.deepEqual(intakeOf(r).parts.map(x => x.name), ['aged', 'archived', 'deep', 'given', 'was']);
+    assert.deepEqual(found(r), [['aged', 'care'], ['given', 'care'], ['shelved', 'care'], ['was', 'care']], JSON.stringify(r.errors));
+    assert.deepEqual(intakeOf(r).findings.map(f => f.message.replace(/20\d\d-\d\d-\d\d/, 'then')), ['aged 1.0.0: no change since then', 'given 1.0.0: deprecated: Use another one', 'shelved 1.0.0: its code was archived', 'was 1.0.0: no change since then']);
+    assert.deepEqual(intakeOf(r).parts.map(x => x.name), ['aged', 'deep', 'given', 'shelved', 'was']);
     // The same part, now only brought along, is no finding. Nobody can tell whether the code of another one was archived: that is said.
     p.commit({ [LIST]: naming(['top'], { top: '1.0.0', was: '1.0.0', stays: '1.0.0', aged: '1.0.0', quiet: '1.0.0', gone: '1.0.0' }) });
     p.answers.part('quiet', '1.0.0', { ...old, repository: 'https://github.com/some/quiet' }); p.answers.put('https://api.github.com/repos/some/quiet', {}, 403); p.answers.part('gone', '1.0.0', { ...old, repository: null });
@@ -145,6 +148,65 @@ describe('T2-36', { concurrency: 2 }, () => {
     p.commit({ 'deno.lock': '{ broken' });
     const broken = await p.final();
     assert.deepEqual([broken.exitCode, intakeOf(broken).result, intakeOf(broken).message], [1, 'failed', 'wz could not read deno.lock: it is no whole JSON']);
+  });
+
+  test('T2-36 a new version that lost the proof of origin, and a new name that is almost a much used one', async t => {
+    const was = { [LIST]: list({ kept: '1.0.0', lodahs: '1.0.0' }) }, p = await project(t, { [LIST]: list({ kept: '1.1.0', lodahs: '1.1.0', never: '1.0.0', lost: '1.1.0', expresss: '1.0.0', express: '1.0.0' }) }, { [FILE]: intake(), ...was });
+    const proof = { attestations: { url: 'https://registry.npmjs.org/-/npm/v1/attestations/x', provenance: {} } };
+    for (const [n, v] of [['lodahs', '1.1.0'], ['never', '1.0.0'], ['expresss', '1.0.0'], ['express', '1.0.0']]) p.answers.part(n, v);
+    p.answers.part('kept', '1.1.0', { before: { '1.0.0': proof }, proof }); p.answers.part('lost', '1.1.0', { before: { '1.0.0': proof } });
+    const r = await p.final();
+    // "lodahs" was there before, so its name is not judged again at each new version. "express" is much used itself.
+    assert.deepEqual([r.exitCode, found(r)], [1, [['expresss', 'name'], ['lost', 'proof']]], JSON.stringify(r.errors));
+    assert.deepEqual(intakeOf(r).findings.map(f => f.message), ['expresss 1.0.0: its name is almost that of express, which is much used, and the project did not have it before. Is it the part that was meant?',
+      'lost 1.1.0: the registry has no proof of where it was built, but 1.0.0 had one. Somebody else could have published it']);
+    // The owner accepts both, each in this version.
+    const branch = git(p.cwd, 'branch', '--show-current'), exceptions = [['expresss', '1.0.0'], ['lost', '1.1.0']].map(([part, version]) => ({ part, version, reason: 'looked at', until: '2099-12-31' }));
+    git(p.cwd, 'checkout', '-q', 'main'); p.commit({ [FILE]: intake({ exceptions }) }); git(p.cwd, 'checkout', '-q', branch); p.commit({ 'a.txt': 'x\n' });
+    const good = await p.final();
+    assert.deepEqual([good.exitCode, intakeOf(good).result, intakeOf(good).notes.length], [0, 'passed', 2], JSON.stringify(good.errors));
+  });
+
+  test('T2-36 a proof is lost only against earlier versions, in order and in time, and not if its makers stopped long ago', () => {
+    const day = n => new Date(Date.UTC(2026, 0, 1) + n * 24 * 60 * 60 * 1000).toISOString(), all = (...v) => v.map(([version, at, proof = false]) => ({ version, at: day(at), proof }));
+    const cases = [
+      ['lost', '1.1.0', '1.0.0', ['1.0.0', 0, true], ['1.1.0', 9]],
+      ['lost at a new main version', '2.0.0', '1.0.0', ['1.0.0', 0, true], ['2.0.0', 9]],
+      ['the newest one before it is named, by number', '1.10.1', '1.10.0', ['1.9.0', 0, true], ['1.10.0', 1, true], ['1.10.1', 9]],
+      ['still lost one version later', '1.2.0', '1.0.0', ['1.0.0', 0, true], ['1.1.0', 9], ['1.2.0', 10]],
+      ['after a long rest', '1.1.0', '1.0.0', ['1.0.0', 0, true], ['1.1.0', 700]],
+      ['has it', '1.1.0', null, ['1.0.0', 0, true], ['1.1.0', 9, true]],
+      ['never had one', '1.1.0', null, ['1.0.0', 0], ['1.1.0', 9]],
+      ['an old line is repaired', '1.0.1', null, ['1.0.0', 0], ['2.0.0', 5, true], ['1.0.1', 9]],
+      ['the proof began later on an old line', '2.0.0', null, ['1.0.0', 0], ['2.0.0', 5], ['1.0.1', 9, true]],
+      ['only versions that are tried out had it', '1.0.0', null, ['1.0.0-rc.1', 0, true], ['1.0.0', 9]],
+      ['one that is tried out lost it', '1.0.0-rc.10', '1.0.0-rc.9', ['1.0.0-rc.9', 0, true], ['1.0.0-rc.10', 9]],
+      ['stopped long ago', '1.2.0', null, ['1.0.0', 0, true], ['1.1.0', 9], ['1.2.0', 100]],
+      ['a version that nobody can read', 'latest', null, ['1.0.0', 0, true], ['latest', 9]],
+    ];
+    for (const [what, version, expected, ...versions] of cases) for (const order of [versions, versions.toReversed()]) assert.equal(lostProof(all(...order), version, semver), expected, what);
+    // Python: the files of the whole part, and one file without a proof is enough.
+    const file = (filename, at, proof) => ({ filename, 'upload-time': day(at), provenance: proof ? 'https://pypi.org/integrity/x' : null });
+    const files = [file('my_part-1.0-py3-none-any.whl', 0, true), file('my-part-1.0.tar.gz', 0, true), file('my_part-1.0.post1-py3-none-any.whl', 5, true), file('my_part-1.1-py3-none-any.whl', 9, true), file('my-part-1.1.tar.gz', 9, false), file('strange.exe', 9, false)];
+    assert.deepEqual([lostProof(versionsOf(files), '1.1.0', python), lostProof(versionsOf(files.filter(f => f.provenance)), '1.1', python)], ['1.0.post1', null]);
+  });
+
+  test('T2-36 versions stand in the order of their registry', () => {
+    for (const [form, early, ...all] of [[semver, 5, '1.0.0-1', '1.0.0-alpha', '1.0.0-alpha.1', '1.0.0-alpha.beta', '1.0.0-rc.1', '1.0.0', '1.0.1', '1.2.0', '1.10.0', '2.0.0'], [python, 5, '1.0.dev1', '1.0a1', '1.0a2.dev1', '1.0a2', '1.0rc1', '1.0', '1.0.post1', '1.0.1', '1.10', '1!0.1']]) {
+      const read = all.map(v => form.read(v));
+      read.forEach((a, i) => { assert.equal(a.early, i < early, all[i]); read.forEach((b, j) => assert.equal(Math.sign(form.compare(a.key, b.key)), Math.sign(i - j), `${all[i]} and ${all[j]}`)); });
+    }
+    for (const [a, b] of [['1.0', '1.0.0'], ['1.0-rc.1', '1.0rc1'], ['1.0-1', '1.0.post1'], ['1.0+local', '1.0']]) assert.equal(python.compare(python.read(a).key, python.read(b).key), 0, `${a} and ${b}`);
+    assert.deepEqual([semver.read('1.0'), semver.read('x'), python.read('x')], [null, null, null]);
+  });
+
+  test('T2-36 a name resembles a much used one by one letter, two that changed places, or the order of its words', () => {
+    const list = { names: ['left-pad', 'chalk', 'glob', 'lodash.merge'], scopes: ['babel', 'vue'] };
+    for (const [name, like] of [['leftpad', 'left-pad'], ['left-padd', 'left-pad'], ['lfet-pad', 'left-pad'], ['pad-left', 'left-pad'], ['pad_left', 'left-pad'], ['chalc', 'chalk'], ['halk', 'chalk'], ['lodash-merge', 'lodash.merge'], ['@bable/core', '@babel'], ['@babl/core', '@babel'],
+      ['left-pad', null], ['right-pad', null], ['left-pads-x', null], ['chkla', null], ['globe', null], ['@babel/anything', null], ['@vuer/core', null], ['@somebody/chalc', null]]) assert.equal(resembles(name, list), like, name);
+    // With the list that wz brings: known traps, much used names that are close to each other, and a registry without a list.
+    for (const [name, like] of [['crossenv', 'cross-env'], ['electorn', 'electron'], ['mongose', 'mongoose'], ['express', null], ['jsdoc', null], ['@types/anything', null]]) assert.equal(resembled('npm', name), like, name);
+    assert.deepEqual([resembled('PyPI', 'reqeusts'), resembled('', 'x'), resembled('../npm', 'crossenv')], [null, null, null]);
   });
 
   test('T2-36 a rule with "or" and "and" is read as it is written', () => {
