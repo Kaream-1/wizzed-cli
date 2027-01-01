@@ -42,10 +42,10 @@ const PROGRAMS = {
 // The trial asks for a few places of each kind, so that a test takes seconds; with `every` for all of them.
 const FEW = ['~/.git-credentials', '~/.aws/**', '**/.env', '**/*.pem', '~/.claude/.credentials.json'];
 function fakeIsolation(t, agent, plan = {}, { every = false } = {}) {
-  const { tempFolder, git } = require('./helpers.js'), { list } = require('../adapters/isolation/index.js'), adapter = require('../adapters/claude/adapter.json'), { locate } = require('../core/process.js');
+  const { tempFolder, git } = require('./helpers.js'), { list } = require('../adapters/isolation/index.js'), adapter = require('../adapters/claude/adapter.json');
   const all = tempFolder(t, 'wz-inside-'), id = adapter.isolation.way, before = list[id], made = [], ended = [], built = [], images = new Set();
-  const gitFile = locate(['git'], { cwd: all }).file, top = windows ? gitFile.slice(0, gitFile.search(/[\\/](cmd|bin|mingw64)[\\/]/i)) : null;
-  const sh = windows ? path.join(top, 'usr', 'bin', 'sh.exe') : '/bin/sh', bin = windows ? [path.join(top, 'usr', 'bin'), path.join(top, 'mingw64', 'bin'), path.dirname(process.execPath)] : [path.dirname(process.execPath), ...process.env.PATH.split(path.delimiter).filter(p => p !== agent?.folder)];
+  const own = windows ? path.resolve(git(all, '--exec-path'), '..', '..') : null, top = windows ? path.dirname(own) : null; // For example …\Git\mingw64
+  const sh = windows ? path.join(top, 'usr', 'bin', 'sh.exe') : '/bin/sh', bin = windows ? [path.join(top, 'usr', 'bin'), path.join(own, 'bin'), path.dirname(process.execPath)] : [path.dirname(process.execPath), ...process.env.PATH.split(path.delimiter).filter(p => p !== agent?.folder)];
   let now = plan;
   const folderOf = name => path.join(all, name), ready = () => now.ready !== false;
   const lay = name => {

@@ -72,9 +72,9 @@ function scriptOf({ mark, planted, port, hosts, allowed, waysOut = {}, disks = '
 
 // Reads the answer of the probe: a list of sentences, each of them a way out. An answer that is not there is a fault too: what was not tried is not proven.
 const CLOSED = ['000', '403', '407'];
-function faultsOf(text, { planted, allowed, hosts, port, mounts = [], signIn = [], waysOut = {}, touched = 0 }) {
+function faultsOf(text, { planted, allowed, hosts, port, mounts = [], signIn = [], waysOut = {}, touched = 0, ended = '' }) {
   const rows = text.split('\n').map(l => l.split('\t')).filter(r => r.length === 3), at = (kind, what) => rows.find(r => r[0] === kind && r[1] === what)?.[2], all = kind => rows.filter(r => r[0] === kind), found = [];
-  if (at('done', 'probe') !== 'yes') return ['the trial inside did not come to its end'];
+  if (at('done', 'probe') !== 'yes') return [`the trial inside did not come to its end${ended ? ` (${ended})` : ''}`];
   if (at('control', 'search') !== 'found') found.push('the search inside does not work');
   for (const [, file] of all('found')) found.push(`a marker of this device is there: ${file}`);
   for (const [i, what] of [...planted.places.map((p, n) => [String(n), p.pattern]), ...planted.others.map(([f], n) => [`other-${n}`, n ? 'a second project' : 'the home folder of the owner'])]) {
@@ -114,7 +114,7 @@ async function prove({ adapter, way, name, purpose, addresses, env }) {
     host = await service();
     const text = scriptOf({ mark, planted, port: host.port, hosts: way.hosts, allowed: addresses, waysOut: way.waysOut, disks: way.disks });
     const said = await capture(way.words(name, ['sh', '-s'], {}), { cwd: os.tmpdir(), env: { ...env, WZ_MARKER: mark }, input: text, timeout: LIMITS.proofSeconds * 1000 });
-    const faults = faultsOf(said.stdout, { planted, allowed: addresses, hosts: way.hosts, port: host.port, mounts: way.mounts, waysOut: way.waysOut, signIn: purpose === 'session' ? adapter.manifest.isolation.signIn : [], touched: host.touched() });
+    const faults = faultsOf(said.stdout, { planted, allowed: addresses, hosts: way.hosts, port: host.port, mounts: way.mounts, waysOut: way.waysOut, signIn: purpose === 'session' ? adapter.manifest.isolation.signIn : [], touched: host.touched(), ended: `${said.exitCode ?? said.signal} ${said.stderr.trim().slice(-300)}`.trim() });
     return { ok: !faults.length, faults, tried: { places: planted.places.length, addresses: 3 + way.hosts.length }, ms: Math.round(performance.now() - began) };
   } finally { planted.clear(); await host?.close(); }
 }
