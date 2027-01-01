@@ -1,33 +1,17 @@
-# Wizzed's own checks on both systems. Outside actions are fixed to a commit, and nothing here has write access or a secret.
-# They run on the computers of GitHub. Never give this public repository a runner of one's own: a pull request of a stranger could run on it.
-name: ci
+# Diagnosis only, never merged: what the browser leaves in its own folder on Windows.
+name: diagnosis
 on:
-  push:
-    branches: [main]
   pull_request:
 permissions:
   contents: read
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  # The full set runs twice: "test" in a folder with spaces and non-English letters, "here" in the normal one.
-  # Each is split into parts that run at the same time. A part that is missing makes the job "all" fail.
-  tests:
-    name: ${{ matrix.set }} (${{ matrix.os }}, ${{ matrix.part }} of ${{ matrix.os == 'windows-2025' && 4 || 2 }})
+  look:
+    runs-on: windows-2025
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        set: [test, here]
-        os: [windows-2025, ubuntu-24.04]
-        part: [1, 2, 3, 4]
-        exclude:
-          - { os: ubuntu-24.04, part: 3 }
-          - { os: ubuntu-24.04, part: 4 }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    env:
-      SHARD: ${{ matrix.part }}/${{ matrix.os == 'windows-2025' && 4 || 2 }}
+        part: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,55 +19,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.24.0
-      - if: matrix.set == 'test'
-        shell: bash
-        run: node test/run.js "--test-shard=$SHARD"
-      # Ubuntu 24.04 refuses programs without a profile the user namespaces that the browser needs for its own sandbox. The sandbox stays on.
-      - name: Let the browser build its sandbox
-        if: matrix.set == 'here' && runner.os == 'Linux'
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: The real engines, from their makers
-        if: matrix.set == 'here'
-        run: node test/real-engines.js "${{ runner.temp }}/engines"
-      - if: matrix.set == 'here'
-        shell: bash
-        run: node --test --test-concurrency=3 "--test-shard=$SHARD" "test/*.test.js"
+      - run: node test/real-engines.js "${{ runner.temp }}/engines"
+      - run: node diagnosis.js
         env:
           WZ_TEST_ENGINES: ${{ runner.temp }}/engines
-
-  documents:
-    name: documents (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-2025, ubuntu-24.04]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24.24.0
-      - run: node Tools/check-documents.js
-      - run: node Tools/check-skills.js
-      - run: node Tools/check-guide.js
-      - name: T1-01 on a computer without Node
-        if: runner.os == 'Linux'
-        run: >
-          docker run --rm --network none
-          -v "$PWD:/wizzed:ro" -v "$(command -v node):/runtime:ro"
-          debian:bookworm-slim sh /wizzed/test/clean-computer.sh /wizzed /runtime
-
-  all:
-    name: all
-    needs: [tests, documents]
-    if: always()
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - run: test "$TESTS" = success && test "$DOCUMENTS" = success
-        env:
-          TESTS: ${{ needs.tests.result }}
-          DOCUMENTS: ${{ needs.documents.result }}
