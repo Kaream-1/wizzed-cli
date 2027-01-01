@@ -12,7 +12,7 @@
 | `engines/named.js` | `named(file, text, other)`, `beside(file)` | Whether the project names a part itself: yes, no, or `null` if the list does not tell. `beside` is the file next to the list that some lists need |
 | `engines/licence-texts.js` | `nameOf(text)` | One of eight usual licences, or `null` |
 | `engines/versions.js` | `semver`, `python`: `read(text)`, `compare(a, b)` | The order of versions as the registry defines it |
-| `engines/much-used.js` | `resembled(kind, name)` | The much used name that this one is almost, or `null`. Without a list for the registry always `null` |
+| `engines/much-used.js` | `resembled(kind, name)` | The much used name that this one is almost, or `null`. Lists: npm and PyPI. Without a list for the registry always `null` |
 
 New optional fields in version 1 of the formats: `parts` in the evidence (kind, name, version, source, licence, date, exception), and `scripts` for a package manager in `intake.json`. Evidence is outdated when `.wizzed/intake.json` changes on the target branch, as it is with the profile.
 
@@ -34,7 +34,7 @@ Added to R2-36 in the part that was built already. The idea of both comes from G
 - **After 90 days it is a habit.** FastAPI stopped giving a proof; without this rule each of its versions would be a finding for ever. A false version is usually taken away long before that.
 - **A Python version has the proof only if each of its files has it,** because a file can be added to an old version.
 - **A name is compared once,** when the project takes the part for the first time. It is a finding if one letter is more, less or another one, if two neighbours changed places, or if the same words stand in another order. In names with a scope only the scopes are compared. Much used names under five letters are left out: they are close to each other by chance.
-- **The list for npm** is `engines/much-used/npm.json`: names and scopes of the 5,000 parts that are loaded most, from the package `npm-high-impact` 1.14.0 (MIT, 7 December 2026). Other usual names from there are never a finding. `node engines/renew-names.js <folder> <day>` writes it anew; the package is only read as text. `wz` asks nobody for it.
+- **The list for npm** is `engines/much-used/npm.json`: names and scopes of the 5,000 parts that are loaded most, from the package `npm-high-impact` 1.14.0 (MIT, 7 December 2026). Other usual names from there are never a finding. `node engines/renew-names.js npm <folder> <day>` writes it anew; the package is only read as text. `wz` asks nobody for it.
 
 | Measured with real parts, 31 December 2026 | Findings |
 |---|---|
@@ -46,12 +46,30 @@ Added to R2-36 in the part that was built already. The idea of both comes from G
 
 In all of them the proof was really gone; whether somebody meant harm was not looked at, and nothing points to it. So a finding says "look", not "this is false".
 
+## Python names, moved proofs and new parts, 1 January 2027
+Three additions to the section above.
+
+- **The list for Python** is `engines/much-used/PyPI.json`: the 5,000 names that are loaded most, from [Top PyPI Packages](https://github.com/hugovk/top-pypi-packages), release 2026.12 of 1 December 2026. The repository has no licence file; its maker [states CC BY 4.0](https://github.com/hugovk/top-pypi-packages/issues/78). Only the names were taken. `node engines/renew-names.js PyPI <file> <release>` writes it anew. Capitals, `-`, `_` and `.` make no other name in Python, so both sides are compared in one form.
+- **A proof that names another place of the code** than the newest proof before it is a finding with the rule `proof`, for npm and PyPI. Only the place counts, not the workflow: makers rename those. `wz` asks the same registry for two proofs more. A form that it does not understand is no finding.
+- **A part that is new altogether** is a finding with the rule `young` if the project did not have it and its oldest version is under 30 days old. A false part with a name of its own resembles nothing, but it is new. For npm and PyPI only, because only there it was measured. If the version is too new for the project's waiting time, that alone is said.
+- **Parts that are known as malicious** were found before already, under any name: `wz.weaknesses` compares with the whole data of OSV, and on 1 January 2027 that held 226,543 entries for npm and 12,357 for PyPI. Now the finding says so in words, and the planted cases of the engine hold one.
+
+| Measured with real parts, 1 January 2027 | Findings |
+|---|---|
+| Similar name: 2,256 names that 700 real Python parts need | 11, ten of them one family (`types-aiobotocore-…`) |
+| Similar name: 3,000 names of PyPI by chance, most of them hardly used | 32 |
+| Moved proof: 765 pairs of versions of 217 much used npm parts | 2, both real moves |
+| Moved proof: newest version of 350 much used Python parts | 1, a real move |
+| New altogether: 318 parts of Express, Next, Vitest with ESLint and TypeScript, Vite with Svelte | 0. With 90 days it would be 15 |
+| New altogether: 350 much used Python parts | 0 |
+| For comparison, 239 malicious npm parts of 2026 that still have a date | 206 became known in the first 30 days of their name, 192 in the first three |
+
 ## Who is asked
 New addresses that `wz` calls during `wz check --final` and `wz check --ci`, only for new parts, with an answer kept for 24 hours:
 
 | Address | Learns |
 |---|---|
-| `registry.npmjs.org` · `pypi.org`, `files.pythonhosted.org` · `crates.io`, `static.crates.io` · `proxy.golang.org` · `api.nuget.org` · `pub.dev` | Name and version of each new part of its kind. The package manager tells the same registry the same when it installs |
+| `registry.npmjs.org` · `pypi.org`, `files.pythonhosted.org` (also for the proof of origin) · `crates.io`, `static.crates.io` · `proxy.golang.org` · `api.nuget.org` · `pub.dev` | Name and version of each new part of its kind. The package manager tells the same registry the same when it installs |
 | `api.github.com` | The place of the code of parts without a release for 12 months, and of copied components. 60 questions an hour without signing in; after that the date of the release alone counts, and a note says so |
 
 **The owner accepted these sources on 25 December 2026:** the public registries of npm, PyPI, crates.io, Go, NuGet and Pub, with the addresses above, and GitHub. Another registry needs a new yes.
@@ -98,8 +116,9 @@ A recipe for `.wizzed/intake.json`. Both commands were tried with npm 11.8.0:
 - **`deno.lock`:** `wz` reads it itself, because OSV-Scanner cannot ([0008](0008-scanners.md)). Its parts of npm are judged like all others. **Each new part of JSR is a finding,** because JSR is not among the accepted sources; the owner can write an exception. So is code that is imported from an address: all files below one version, such as `deno.land/std` 0.200.0, are one part, and without a version each file is one, with the beginning of its checksum as version. Deno 2.9.10 left out parts from GitHub and from an archive that `package.json` named; what the list does not name, nobody sees.
 - Packagist, Maven, Gradle, RubyGems, JSR and others: `wz` cannot ask them, so each new part is a finding.
 - A company registry as well: each new part needs an exception.
-- **A proof of origin** is looked for only at npm and PyPI. `wz` sees that the registry shows one; it does not compute the signature again, and does not compare whether it still names the same place. A part that never had one gives no sign.
-- **Similar names** are compared only for npm. The list is of one day; some much used names can have got there by false numbers. A false part whose name is altogether other, or that puts two known words together, is not seen.
+- **A proof of origin** is looked for only at npm and PyPI. `wz` sees that the registry shows one; it does not compute the signature again: that a proof is genuine and belongs to the part is what the registry says. A part that never had one gives no sign.
+- **Similar names** are compared only for npm and PyPI. The lists are of one day; some much used names can have got there by false numbers. Two known words put together are not seen.
+- **A false part with a name of its own** is seen if it is published as malicious or under 30 days old. One that is older and that nobody has reported is not seen, and neither is a good old part that changed hands, unless its proof shows it.
 - Go gives the date of a commit, which its author can choose.
 - Install scripts are known only for npm and for Python parts without a ready file. Cargo, Bundler and pub run code of a part when they build; `wz doctor` says so.
 - Archives over 30 MB are not read. A note says so; the licence that the registry names then counts alone.

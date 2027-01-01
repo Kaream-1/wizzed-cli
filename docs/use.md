@@ -116,9 +116,13 @@ The old code gets its own clean copy. There `wz` first runs the checks with the 
 ## New parts from outside
 `wz.intake` runs in the final check if a list of dependencies or a copied component changed. It compares every new version with the rules of the project: how old it is, its licence, install scripts, and whether somebody still cares for it. Parts that are archived, withdrawn or given up are always found. Two years without a change count only for parts that your project names itself; if the list does not tell who names a part, the finding says so.
 
-Two more things are found, because they can be a sign of a stolen or false part:
+Four more things are found, because they can be a sign of a stolen or false part:
 - **The proof of origin is gone.** Earlier versions carried a proof of the registry that tells where they were built, and the new one has none. Seen for npm and PyPI. Wait, or ask its makers before you take it.
-- **The name is almost that of a much used part,** such as `crossenv` and `cross-env`, and the project did not have it before. Seen for npm. Look whether it is the part that you meant.
+- **The name is almost that of a much used part,** such as `crossenv` and `cross-env`, and the project did not have it before. Seen for npm and PyPI. Look whether it is the part that you meant.
+- **The proof of origin names another place of the code** than the version before. Look whether its makers moved. Seen for npm and PyPI.
+- **The part is new altogether:** its first version is under 30 days old, and the project did not have it before. Seen for npm and PyPI. Wait, or make sure that you know who made it.
+
+A part that is published as malicious is found by the scan `wz.weaknesses`. Take it out, and look what it did on the computers that installed it.
 
 1. Write the rules into `.wizzed/intake.json` and bring them onto the target branch. The fields are in [formats](reference/formats.md#what-a-project-takes-in-wizzedintakejson). Without the file the check does not run, and `wz` says so.
 2. Run `wz doctor`. It names package managers whose waiting time is missing, off or not possible.

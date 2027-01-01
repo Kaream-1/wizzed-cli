@@ -117,6 +117,8 @@ describe('T2-12', { concurrency: 2 }, () => {
     const r = await p.final(), found = scanOf(r).findings;
     assert.deepEqual([r.exitCode, found.length], [1, planted.length + 2], JSON.stringify(r.errors));
     assert.deepEqual(found.filter(f => f.file === 'edge/deno.lock').map(f => [f.name, f.version]).sort(), [['weak-one', '1.2.0'], ['weak-one-deep', '1.0.0']]);
+    // What is published as malicious is found in the same way, under any name.
+    assert.match(scanOf(r).message + fs.readFileSync(scanOf(r).log, 'utf8'), /weak-one-deep 1\.0\.0 in \S+: MAL-TEST-npm-2 \(known as malicious/);
     assert.ok(found.every(f => f.name.includes('weak') && f.ids.length === 1), JSON.stringify(found));
   });
 });
