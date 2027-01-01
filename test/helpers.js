@@ -84,4 +84,4 @@ function cases() {
   return Object.fromEntries(fs.readdirSync(path.join(__dirname, 'cases')).map(f => [path.basename(f, '.js'), require('./cases/' + f)]));
 }
 
-module.exports = { root, cli, windows, tempFolder, environment, wz, startWz, git, layOut, copyTree, filesIn, cases };
+module.exports = { root, cli, windows, remove, tempFolder, environment, wz, startWz, git, layOut, copyTree, filesIn, cases };

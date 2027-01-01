@@ -3,6 +3,7 @@
 const test = require('node:test'), assert = require('assert');
 const { AGENT, PROJECT, at, reading, device, ledgerOf } = require('./budget-ledger.js');
 const { fakeAgent, REPORT } = require('./fake-agent.js');
+const { fakeIsolation } = require('./fake-isolation.js');
 const budget = require('../core/budget.js');
 const { run } = require('../core/session.js');
 
@@ -81,14 +82,14 @@ test('T4-08 a session that runs is ended at the limit, not just below it', async
   });
   await t.test('the share, for a session that started by itself', async t => {
     const usage = [report(10, 50), report(10, 53), report(10, 54)], agent = fakeAgent(t, { usage, session: { hang: true, end: null } });
-    ledgerOf(agent.home, { weeklySharePercent: 4 });
-    const r = await run(agent.options({ unattended: true }));
+    ledgerOf(agent.home, { weeklySharePercent: 4 }); const wall = fakeIsolation(t, agent);
+    const r = await run(agent.options(wall.alone));
     assert.match(r.reason, /share of Wizzed in this week: 4 % used, limit 4 %/);
   });
   await t.test('80 % of the week ends one that started by itself, and not one that the owner started', async t => {
     const usage = [report(10, 70), report(10, 79), report(10, 80)], agent = fakeAgent(t, { usage, session: { hang: true, end: null } });
-    ledgerOf(agent.home, { weeklySharePercent: 80 });
-    assert.match((await run(agent.options({ unattended: true }))).reason, /20 % of it stay free for you: 80 % used, limit 80 %/);
+    ledgerOf(agent.home, { weeklySharePercent: 80 }); const wall = fakeIsolation(t, agent);
+    assert.match((await run(agent.options(wall.alone))).reason, /20 % of it stay free for you: 80 % used, limit 80 %/);
     const byHand = fakeAgent(t, { usage: [report(10, 80), report(10, 94), report(10, 95)], session: { hang: true, end: null } });
     ledgerOf(byHand.home, { weeklySharePercent: 80 });
     assert.match((await run(byHand.options())).reason, /^the budget is used\. weekly window: 95 % used, limit 95 %$/);

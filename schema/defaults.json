@@ -273,5 +273,6 @@
       { "id": "plain", "group": "economy", "measure": "Against a plain agent with the same brief and budget: a better outcome, or the same with fewer interventions", "kind": "yes", "value": true, "unit": null }
     ],
     "faultDays": 14
-  }
+  },
+  "isolation": { "proofSeconds": 240, "stepSeconds": 300, "buildSeconds": 1800, "lookSeconds": 20, "refusedMost": 5, "markerMinutes": 30 }
 }

@@ -30,6 +30,9 @@ function forbid({ kind, words, path: place }) {
   return ['Bash', 'PowerShell'].flatMap(tool => [text, `${text} *`].map(t => `${tool}(${t.replaceAll('\\', '\\\\')})`));
 }
 
+// The places that no session may read, as "~/…" or "**/…". The isolation is tried with a marker at each of them (core/isolation.js).
+const secretPlaces = () => manifest.permissionFloor.flatMap(rule => rule.match(/^Read\((?:\/\/)?(.+)\)$/)?.[1] ?? []);
+
 // The way back: which bans stand in the settings of the user. { bans, other }. `other`: rules that a ban of the owner cannot say. `partly` of a
 // ban: the settings hold less than the ban does, for example only one of the two shells, or only the exact text of a command.
 const TOOLS_OF = { Bash: 'command', PowerShell: 'command', Read: 'read', Edit: 'change', Write: 'change', NotebookEdit: 'change' };
@@ -65,7 +68,7 @@ function toolServers({ folder, env }) {
 // `folders`: more places that it may read. `rights` is "read", "edit" or "use" (run programs, but no tool that writes a file), `forbidden` a list of rules from `forbid`; `folder` is the session's own and gets `files`.
 const WORDS = { read: manifest.readOnly, edit: manifest.editing, use: manifest.using };
 function session({ rights, forbidden = [], folders = [], model, sessionId, goesOn = null, talks = false, folder, env }) {
-  const file = path.join(folder, 'settings.json');
+  const file = (folder.startsWith('/') ? path.posix : path).join(folder, 'settings.json'); // In an isolation the folder is one of its own system.
   const forbids = [...new Set([...manifest.permissionFloor, ...userRefusals(env), ...forbidden])], settings = { autoMemoryEnabled: false, permissions: { deny: forbids, disableBypassPermissionsMode: 'disable' } };
   return {
     words: [...manifest.program, ...manifest.headless, ...WORDS[rights], ...(goesOn ? manifest.goingOn.map(w => w.replace('{session}', goesOn)) : []), ...(talks ? manifest.talking : []), '--model', model, '--session-id', sessionId, '--settings', file, ...folders.flatMap(f => ['--add-dir', f])],
@@ -283,4 +286,4 @@ const guard = {
   successor: 'Start ONE new session with the tool mcp__ccd_session__start_session (ToolSearch loads it): initiation "user_asked", context "fresh", use_worktree false (leave that out if it is refused), a title, and the goal with its limits as background. Never use hand_off_to_session or the context "fork" for this: both copy this whole conversation.',
 };
 
-module.exports = { session, input, heard, conversation, sessions, forbid, settingsBans, toolServers, result, usageQuery, usage, signIn, follower, startSkillFolder, early, guard };
+module.exports = { session, input, heard, conversation, sessions, forbid, settingsBans, secretPlaces, toolServers, result, usageQuery, usage, signIn, follower, startSkillFolder, early, guard };

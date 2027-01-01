@@ -207,6 +207,49 @@ To change it later, edit the file, raise `version` by one and type the command a
 - `wz` changes no setting of an agent. A session that you start by hand keeps only to those settings; `wz doctor` names what differs, and the tool servers (MCP) that such a session can use. It does not see the connections of your account and of plugins.
 - **It does not replace isolation.** A ban on a command looks at its text, so the same thing in another form can pass. A ban on reading holds for the tools of the agent and for commands that it recognises, not for a program that opens the file itself.
 
+## Isolate the sessions
+A session that starts without you works in a place of its own: a small virtual machine with an empty home folder and a copy of the project. From there it reaches neither your files nor an address that is not named. **Without a proven isolation nothing starts by itself;** `wz run` with `--watch` works as before, on your device and without an isolation.
+
+**Prepare the device once.** The first isolation is Docker Sandboxes, for Claude Code:
+1. Install Docker Sandboxes, and sign in with `sbx login`.
+2. Sign the agent in there, so that its sign-in stands in the store of Docker Sandboxes.
+3. Run `sbx settings set browser.enabled false`. Otherwise a program inside could open any page in your browser, and the proof fails.
+4. Run `wz doctor --isolation`. It opens the isolation three times, tries to get out, and says "proven" or names each way out.
+
+`wz doctor` shows the last result, and what each allowed address leaves open. After an update of Docker Sandboxes the old result no longer counts.
+
+**How it is proven.** Before every start `wz` plants markers at each place that holds sign-ins, in your home folder and in a second folder that stands for another project. A program inside looks for them, and for a way past the filter of the network. One that gets through means: no start.
+
+**What can be reached.** Each purpose has its own list:
+
+| Purpose | Usual addresses |
+|---|---|
+| A session of Claude Code | `api.anthropic.com`, `claude.ai`, `platform.claude.com` |
+| An installation | `registry.npmjs.org` |
+| A check | None |
+
+A project can name more, in its profile. That is a protected change:
+```json
+{ "addresses": { "check": ["test.example.com:443"] } }
+```
+A refused attempt stands in the journal with its reason. After five at one address the session is stopped.
+
+**How the work comes out.** The session commits inside, and `wz` takes the commits and the files into the worktree. There is no shared folder and no push from inside.
+
+**What it does not do:** an allowed address stays a way out. What a session sends to its model, or to an address that you add, nobody filters. Checks, installations and engines do not run there by themselves yet.
+
+### The workplace of a project
+An isolated session has only the tools that Docker Sandboxes brings. Name a container file in the profile if your project needs others:
+```json
+{ "workplace": "workplace/Dockerfile" }
+```
+- Each base image is named by checksum: `FROM node:24-bookworm-slim@sha256:…`. Name tools by version.
+- The image needs `git`, `curl`, `python3`, `/bin/bash` and a user `agent` with the number 1000 and the home folder `/home/agent`. End with `USER agent`.
+- Copy files by name. `COPY .`, an address without a checksum, and a secret are refused.
+- The file counts as it is on the target branch. It and what it copies are protected.
+
+`wz` builds it with Docker when it is first needed, and again only after a change. `wz doctor --isolation` also asks the tools of `needs` for their versions in it.
+
 ## Say how much of your plan wz may use
 Before each session `wz` reads how much of your plan is used, and reserves a part. No session starts if that would lead beyond 90 % of the 5-hour window or 95 % of the weekly one. While a session runs, `wz` looks again every five minutes; at a limit it saves the work and ends the session. The next run goes on from there.
 

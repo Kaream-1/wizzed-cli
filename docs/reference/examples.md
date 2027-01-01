@@ -15,7 +15,7 @@ This one is run each time the documents are checked:
 <!-- wz:run -->
 ```console
 $ node core/cli.js doctor --help
-wz doctor [--agents]
+wz doctor [--agents | --isolation]
 ...
 Every command accepts --json.
 ```

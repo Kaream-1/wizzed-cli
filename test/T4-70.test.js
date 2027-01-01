@@ -4,6 +4,7 @@ const test = require('node:test'), assert = require('assert');
 const fs = require('fs'), path = require('path');
 const { AGENT, HOUR, at, reading, device, ledgerOf } = require('./budget-ledger.js');
 const { fakeAgent, REPORT } = require('./fake-agent.js');
+const { fakeIsolation } = require('./fake-isolation.js');
 const { startWz } = require('./helpers.js');
 const budget = require('../core/budget.js');
 const { run } = require('../core/session.js');
@@ -47,9 +48,9 @@ test('T4-70 the word is for one project and one agent, also outside the focus', 
 test('T4-70 a session that runs goes on at 80 % with the word, and is ended at 95 %; taken back, 80 % holds at once', async t => {
   const { every } = budget.LIMITS; budget.LIMITS.every = 300; t.after(() => { budget.LIMITS.every = every; });
   const given = { ...OWN, coreFocus: 'example-tool', untilConsumed: { project: 'example-tool', agent: 'claude', until: RESET } }, hang = { hang: true, end: null };
-  const agent = fakeAgent(t, { usage: [report(10, 79), report(10, 81), report(10, 94), report(10, 95)], session: hang }), d = ledgerOf(agent.home, given);
-  assert.match((await run(agent.options({ unattended: true }))).reason, /^the budget is used\. weekly window: 95 % used, limit 95 %$/);
-  const second = fakeAgent(t, { usage: report(10, 85), session: hang }), e = ledgerOf(second.home, given), going = run(second.options({ unattended: true }));
+  const agent = fakeAgent(t, { usage: [report(10, 79), report(10, 81), report(10, 94), report(10, 95)], session: hang }), d = ledgerOf(agent.home, given); let wall = fakeIsolation(t, agent);
+  assert.match((await run(agent.options(wall.alone))).reason, /^the budget is used\. weekly window: 95 % used, limit 95 %$/);
+  const second = fakeAgent(t, { usage: report(10, 85), session: hang }); wall = fakeIsolation(t, second); const e = ledgerOf(second.home, given), going = run(second.options(wall.alone));
   while (second.seen('usage').length < 3) await new Promise(r => setTimeout(r, 50));
   e.settings({ ...given, untilConsumed: undefined });
   assert.match((await going).reason, /stay free for you: 85 % used, limit 80 %/);
