@@ -17,3 +17,4 @@ A later pack adds its own faults to the list and whatever the application still 
 | `interface` | 28 of 28 planted faults, nothing on the clean application. 27 December 2026, before any check of the pack was written |
 | `data` | 4 of 4 planted faults, each alone, and nothing on the harmless change `column-added`. 31 December 2026 |
 | `api` | 3 of 3 planted faults, and nothing on the harmless change `field-added` and the clean application. 31 December 2026, with the real engines |
+| `security` | 5 of 5 planted weaknesses in the own code, and nothing on the clean application. 1 January 2027, before the first run on this application |

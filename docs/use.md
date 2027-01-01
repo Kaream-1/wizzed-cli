@@ -350,6 +350,23 @@ If a change touches one of these files, the check `rehearsal` (stage full) tries
 
 A break also makes the change `protected`, and the reason names the users. An exception in `api.json` lets the check pass and leaves the class.
 
+### The security pack
+`security` is standard for a component with one of the traits `sign-in`, `personal-data`, `payments`, `public-access` or `public-website`. If you do without it, the reason stands on the page of every change and of every milestone.
+
+| Check | Stage | Finds |
+|---|---|---|
+| `code` | full | Weaknesses in the component's own code, such as text of a request that becomes part of a database command, a command line, a page or a path |
+| `level` | fast | How the component stands against the level of [OWASP ASVS](https://github.com/OWASP/ASVS) that you chose: proven, not applicable, open |
+
+With sign-in, personal data or payments you choose a level, 1, 2 or 3, in [`security.json`](reference/formats.md#what-the-security-pack-reads-securityjson). A component that is only public needs no such file, and nobody asks you:
+
+```json
+{ "schemaVersion": 1, "level": 1, "requirements": [{ "id": "v5.0.0-1.2.5", "state": "proven", "proof": "test/commands.test.js" }],
+  "exceptions": [{ "check": "code", "finding": "server.js wz-js-path", "reason": "The name comes from our own list" }] }
+```
+
+**No fault found does not mean safe.** The search knows patterns in one file at a time. Who may see whose data, steps in the wrong order and the running product are not looked at. Comments in the code do not silence it. Files without rules, such as Vue or Dart, are named.
+
 **Findings.** What an agent found out can lie in `.wizzed/findings/`, in the form of a [finding](reference/formats.md#a-finding-wizzedfindingsidjson). `wz check` refuses one that says "confirmed" and shows nothing for it.
 
 ## Agree on a larger piece of work

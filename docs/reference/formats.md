@@ -147,6 +147,16 @@ It lies in the folder of the component, and the project writes it.
 | `service` | How the service starts: `{ "run" }` or `{ "run", "address" }`, as `site` in `interface.json`. Without it the running service is not compared, and `wz check` names that as `not_run` |
 | `exceptions` | As in `interface.json`, with the checks `description` and `service` |
 
+## What the security pack reads, `security.json`
+It lies in the folder of the component, and the project writes it. A component that is only public needs none.
+
+| Field | Meaning |
+|---|---|
+| `schemaVersion` | 1 |
+| `level` | 1, 2 or 3: the level of [OWASP ASVS](https://github.com/OWASP/ASVS) 5.0.0 that the owner chose. Needed with the traits `sign-in`, `personal-data` or `payments` |
+| `requirements` | `{ id, state }` for each requirement that somebody looked at, with an ID such as `v5.0.0-1.2.5`. `proven` needs `proof`, a file below this folder. `not-applicable` needs `reason`. `open` may have one. What is not listed counts as open |
+| `exceptions` | As in `interface.json`, with the check `code` |
+
 ## A finding, `.wizzed/findings/<id>.json`
 A fact that somebody found out, with its evidence. `wz check` looks at all of them; only a fault that the change brings fails.
 

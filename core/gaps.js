@@ -29,6 +29,10 @@ function compare(profile, found) {
   return { warnings, errors, leftOut };
 }
 
+// The standard packs that a component does without, for the pages of the owner (R6-35): [{ component, pack, reason }]. A reason hides nothing.
+const without = async (root, { profile, target }) => compare(profile, await packs.all(root, target.commit)).leftOut;
+const sayWithout = l => `Left out in the profile: ${l.component}, the pack ${l.pack}: ${l.reason}`;
+
 // The tools of the project and of its packs that are not here.
 async function missingTools({ root, profile }, usable) {
   const errors = [], control = await controller();
@@ -65,10 +69,10 @@ async function report(at) {
     lines: [
       ...now.components.map(c => `Level ${c.level}  ${c.id}: ${c.why}`),
       ...now.packs.map(p => `Level ${p.level}  pack ${p.id}${p.version ? ` ${p.version}` : ''}: ${p.why}`),
-      ...leftOut.map(l => `Left out in the profile: ${l.component}, the pack ${l.pack}: ${l.reason}`),
+      ...leftOut.map(sayWithout),
       gaps.length ? `Gaps: ${gaps.length}` : 'No gaps',
     ],
   };
 }
 
-module.exports = { compare, report };
+module.exports = { compare, without, sayWithout, report };

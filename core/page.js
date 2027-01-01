@@ -5,6 +5,7 @@ const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
 const known = require('./known-findings.js');
 const checks = require('./check.js');
+const gapsOfPacks = require('./gaps.js');
 const packages = require('./packages.js');
 const documents = require('./documents.js');
 const { counts } = require('./review-answer.js');
@@ -27,7 +28,7 @@ async function gather(at, claim, standing, { inside = false } = {}) {
   if (!name) throw new WzError(EXIT.notReady, 'NO_CLAIM', data.packages.length ? `This commit has evidence of several packages: ${data.packages.join(', ')}` : 'Nobody says which package this is, and there is no evidence for this commit', 'wz claim <package>, then wz check --final');
   const file = at.planned?.get(name) ?? await packages.read(root, commit, name);
   if (!file) throw new WzError(EXIT.notReady, 'NO_PACKAGE_FILE', `${name} has no file in this commit, so nobody can say what was asked`, `.wizzed/packages/${name}.json`);
-  const [review, gaps, left, all, given] = await Promise.all([standing(at, name, data), documents.gapsOf(root, profile, commit, data.changed), known.summary(root, target), approvals(at), accepted.answers(profile.project)]);
+  const [review, gaps, left, all, given, without] = await Promise.all([standing(at, name, data), documents.gapsOf(root, profile, commit, data.changed), known.summary(root, target), approvals(at), accepted.answers(profile.project), gapsOfPacks.without(root, at)]);
   const acceptance = file.acceptance.map(c => ({ ...c, met: 'unproven', evidence: [], ...review?.acceptance.find(a => a.id === c.id) }));
   const reasons = review?.security.reasons ?? [], secure = review?.security.record ?? null, noPass = reasons.length > 0 && !secure;
   const found = [...(review?.findings ?? []), ...(secure?.findings ?? [])], findings = found.filter(f => f.status !== 'refuted'), refuted = found.filter(f => f.status === 'refuted'), open = findings.filter(counts), unmet = acceptance.filter(a => a.met === 'no'), unproven = acceptance.filter(a => a.met === 'unproven');
@@ -44,6 +45,7 @@ async function gather(at, claim, standing, { inside = false } = {}) {
   // The checks that fail or are missing stand in the first line already. What the whole project lacks says nothing about this change.
   for (const w of [...state.warnings, ...documents.report(gaps).warnings]) warn(`${w.message}${w.hint?.startsWith('Reason: ') ? `. ${w.hint}` : ''}`, !['NO_DOCUMENT', 'NO_PROOF'].includes(w.code));
   for (const n of documents.notNamed(profile)) warn(`not_run: ${n}`, false);
+  for (const l of without) warn(gapsOfPacks.sayWithout(l), false);
   if (review?.reviewer.sameVendor) warn('The reviewer comes from the same maker as the author', review.class === 'protected');
   if (left.fault) warn(left.fault);
   if (left.count) warn(`Known findings that are left for now: ${left.count}, the next one ends on ${left.until}`, false);
