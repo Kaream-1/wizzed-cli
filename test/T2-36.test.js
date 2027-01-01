@@ -3,7 +3,8 @@
 // limited licence, or a part that nobody cares for, is a finding for the owner, never a silent yes.
 const { describe, test } = require('node:test'), assert = require('assert');
 const fs = require('fs'), path = require('path');
-const { git } = require('./helpers.js');
+const { execFileSync } = require('child_process');
+const { git, tempFolder } = require('./helpers.js');
 const { claimed, node, SESSION } = require('./claimed-project.js');
 const { registry, MIT, COMMONS } = require('./fake-registry.js');
 const { permitted } = require('../core/intake.js');
@@ -11,6 +12,8 @@ const { places, direct } = require('../engines/lists.js');
 const { beside, named } = require('../engines/named.js');
 const { nameOf } = require('../engines/licence-texts.js');
 const { lostProof, movedProof, placeInNpm, placeInPyPI, versionsOf } = require('../engines/registries.js');
+const { REAL, look: lookAt } = require('../engines/cases/provenance.js');
+const { real } = require('./real-engines.js');
 const { resembled, resembles } = require('../engines/much-used.js');
 const { semver, python } = require('../engines/versions.js');
 
@@ -202,6 +205,51 @@ describe('T2-36', { concurrency: 2 }, () => {
     // "mine" was there before. What is too new as a version is not said a second time.
     assert.deepEqual([r.exitCode, found(r)], [1, [['false', 'young'], ['hurry', 'waiting'], ['moved', 'proof']]], JSON.stringify(r.errors));
     assert.match(intakeOf(r).findings[2].message, /names https:\/\/github\.com\/else\/part, but that of 1\.0\.0 named https:\/\/github\.com\/some\/part\. /);
+  });
+
+  // What the verifier says about the proof of a part stands in the proof itself, see fake-scanner.js.
+  const said = planted => ({ attestations: [{ predicateType: 'https://slsa.dev/provenance/v1', planted }] }), at = (name, version) => `https://registry.npmjs.org/-/npm/v1/attestations/${name}@${version}`, PROOF = { attestations: {} };
+
+  test('T2-36 a proof that is not genuine is a finding, one that cannot be verified is a note, and without the verifier nothing is ready', async t => {
+    const p = await project(t, { [LIST]: list({ forged: '1.0.0', fine: '1.0.0', later: '1.0.0', gone: '1.0.0', bare: '1.0.0' }) });
+    for (const n of ['forged', 'fine', 'later', 'gone']) p.answers.part(n, '1.0.0', { proof: PROOF });
+    p.answers.part('bare', '1.0.0');
+    p.answers.put(at('forged', '1.0.0'), said({ state: 'false', place: null, why: 'it is about another file' }));
+    p.answers.put(at('fine', '1.0.0'), said({ state: 'good', place: 'https://github.com/some/part', why: null }));
+    p.answers.put(at('later', '1.0.0'), said({ state: 'unknown', place: null, why: 'it stands in a log that this release does not know' }));
+    const r = await p.final();
+    assert.deepEqual([r.exitCode, found(r)], [1, [['forged', 'proof']]], JSON.stringify(r.errors));
+    assert.equal(intakeOf(r).findings[0].message, 'forged 1.0.0: its proof of origin is not genuine (pkg:npm/forged@1.0.0): it is about another file. Do not take it before its makers explain this');
+    assert.ok(intakeOf(r).notes.includes('later 1.0.0: its proof of origin could not be verified, because it stands in a log that this release does not know'), JSON.stringify(intakeOf(r).notes));
+    // Without the verifier: what was found is still said, and if nothing was found the check did not run. It is not asked about a part without a proof.
+    const without = await project(t, { [LIST]: list({ fine: '1.0.0' }) });
+    without.answers.part('fine', '1.0.0', { proof: PROOF }); without.answers.put(at('fine', '1.0.0'), said({ state: 'good', place: null, why: null }));
+    const none = intakeOf(await without.final({ TEST_NO_ENGINE: 'provenance' }));
+    assert.deepEqual([none.result, none.reason], ['not_run', 'missing_need: provenance'], none.message);
+    without.commit({ [LIST]: list({ bare: '1.0.0' }) }); without.answers.part('bare', '1.0.0');
+    assert.equal(intakeOf(await without.final({ TEST_NO_ENGINE: 'provenance' })).result, 'passed');
+  });
+
+  test('T2-36 the real verifier: a real proof is good, the same proof at another part is not', { skip: real.skip }, async t => {
+    const [npm] = REAL, p = await project(t, { [LIST]: list({ sigstore: '4.0.0', stolen: '4.0.0' }) }), proof = { ...PROOF, integrity: `sha512-${Buffer.from(npm.sum, 'hex').toString('base64')}` };
+    real.install(p.home, 'provenance');
+    for (const n of ['sigstore', 'stolen']) { p.answers.part(n, '4.0.0', { proof }); p.answers.put(at(n, '4.0.0'), npm.proof); }
+    const r = await p.final({ TEST_NO_ENGINE: 'provenance' });
+    assert.deepEqual([r.exitCode, found(r)], [1, [['stolen', 'proof']]], JSON.stringify(intakeOf(r)));
+    assert.match(intakeOf(r).findings[0].message, /: it is about another file\. /);
+  });
+
+  test('T2-36 the real verifier finds each planted forgery, and says of an unknown log that it does not know it', { skip: real.skip }, async t => {
+    const { WZ_ENGINES } = await real.given(t, ['provenance']), { words: [program, ...fixed], env } = JSON.parse(WZ_ENGINES).provenance, folder = tempFolder(t);
+    const run = words => execFileSync(program, [...fixed, ...words], { env, windowsHide: true }), { missed, falseAlarms } = lookAt(run, folder);
+    assert.deepEqual([missed, falseAlarms], [[], []]);
+    const ask = (...questions) => { const [from, to] = ['q.json', 'a.json'].map(f => path.join(folder, f)); fs.writeFileSync(from, JSON.stringify(questions)); run([from, to]); return JSON.parse(fs.readFileSync(to, 'utf8')).map(a => a.state); };
+    const changed = (i, change) => { const q = structuredClone(REAL[i]); change(q); return q; };
+    assert.deepEqual(ask(
+      changed(0, q => { q.proof.attestations[0].bundle.verificationMaterial.tlogEntries[0].logId.keyId = Buffer.alloc(32).toString('base64'); }),
+      changed(1, q => { q.proof.attestation_bundles[0].attestations[0].version = 2; }),
+      changed(1, q => { q.proof = null; }), changed(0, q => { q.proof.attestations = []; }),
+      changed(0, q => { q.place = 'https://github.com/Sigstore/sigstore-js'; }), changed(1, q => { q.place = 'GitHub pypa/sampleproject'; })), ['unknown', 'unknown', 'unknown', 'unknown', 'good', 'good']);
   });
 
   test('T2-36 the place in a proof is read in each form, and what is not understood is no finding', async () => {
