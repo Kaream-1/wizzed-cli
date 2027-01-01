@@ -5,6 +5,7 @@ const fs = require('fs'), path = require('path');
 const { spawnSync } = require('child_process');
 const { AGENT, PROJECT, reading, device, ledgerOf } = require('./budget-ledger.js');
 const { fakeAgent, REPORT } = require('./fake-agent.js');
+const { fakeIsolation } = require('./fake-isolation.js');
 const budget = require('../core/budget.js');
 const { run } = require('../core/session.js');
 const journal = require('../core/journal.js');
@@ -42,7 +43,7 @@ test('TE5-04 the reserve follows the last sessions of the same step and model, w
 });
 
 test('TE5-04 usage raised from outside during a session counts for it, in the ledger, the result and the journal', async t => {
-  const agent = fakeAgent(t, { usage: [report(10, 20), report(25, 24)] }), d = ledgerOf(agent.home, { weeklySharePercent: 10 }), alone = agent.options({ unattended: true }), r = await run(alone);
+  const agent = fakeAgent(t, { usage: [report(10, 20), report(25, 24)] }), d = ledgerOf(agent.home, { weeklySharePercent: 10 }), wall = fakeIsolation(t, agent), alone = agent.options(wall.alone), r = await run(alone);
   const share = { reserved: { five: 10, week: 2 }, used: { five: 15, week: 4 } };
   assert.deepEqual([r.outcome, r.budget, d.spent(), d.ledger().holds], ['finished', share, 4, []]);
   assert.deepEqual((await journal.readAll('example-tool'))[0].entries[1].result.budget, share);

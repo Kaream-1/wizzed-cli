@@ -162,6 +162,12 @@
         "timeoutSeconds": { "type": "integer", "minimum": 1 }
       }
     },
+    "workplace": { "$ref": "#/$defs/folder" },
+    "addresses": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "session": { "$ref": "#/$defs/addresses" }, "install": { "$ref": "#/$defs/addresses" }, "check": { "$ref": "#/$defs/addresses" } }
+    },
     "prepare": {
       "type": "array",
       "items": {
@@ -204,6 +210,7 @@
     }
   },
   "$defs": {
+    "addresses": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z][a-z0-9-]*:[0-9]{1,5}$" } },
     "name": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$" },
     "text": { "type": "string", "pattern": "\\S" },
     "folder": { "type": "string", "pattern": "^(\\.|(?!/|[A-Za-z]:|.*//|(.*/)?\\.{1,2}(/|$))[^\\\\*?]*[^\\\\/*?])$" },

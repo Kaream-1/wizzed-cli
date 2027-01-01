@@ -396,6 +396,12 @@ These come from `wz release --exam`.
 | `AGENT_SIGN_IN_UNKNOWN` | Warning of `wz doctor --agents`: the agent does not tell whether it is signed in. The message says why |
 | `AGENT_LIMITS_UNKNOWN` | Warning of `wz doctor --agents`: the limits of the plan cannot be read. Without them no session starts |
 | `AGENT_MEMORY` | Warning of the doctor and of a session: `wz` cannot switch off the own memory of this agent. It may bring something into the work that nobody sees, so the agent may not review |
+| `ISOLATION_MISSING` | Exit code 3. The agent names no [isolation](../use.md#isolate-the-sessions), or its program is not here, does not run, or nobody is signed in to it. Nothing starts by itself; work that you watch does |
+| `ISOLATION_NOT_PROVEN` | Exit code 3. The isolation was opened, and something got out of it, or could not be tried. The message names each way out, and `data.faults` all of them |
+| `ISOLATION_FAILED` | Exit code 4 or 5. A step inside did not work, or a session was to go on there in the conversation of another one, which is not possible |
+| `ISOLATION_RETURN` | The work of a session did not come out of the isolation. The session counts as failed. The message says where the work is kept, if it came that far |
+| `ISOLATION_LEFT` | Warning: an isolation could not be removed. It holds a copy of the project. Remove it with the program that made it |
+| `WORKPLACE_NOT_BUILT` | Exit code 3. The [workplace file](../use.md#the-workplace-of-a-project) is missing on the target branch, says something that is not safe, or cannot be built. No other tools take its place |
 
 ## What a project takes in
 | Code | Meaning |

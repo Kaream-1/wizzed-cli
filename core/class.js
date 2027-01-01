@@ -28,6 +28,7 @@ function classify(profile, paths, weakened = [], fits = matches) {
   apply('careful', 'weakened tests', [...new Set(weakened.map(w => w.file))]);
   apply('protected', 'protected in every project', touched(usual.protected));
   apply('protected', 'ci.paths', touched(profile.ci.paths));
+  apply('protected', 'workplace', touched(profile.workplacePaths ?? (profile.workplace ? [profile.workplace] : []))); // R4-25: the file, and what it builds from.
   apply('protected', 'product plan', touched(planPaths(profile))); // R3-44: only the owner changes what will be built.
   apply('protected', 'classes.protected', touched(profile.classes.protected));
   // A pack can only raise a class (core/packs.js). A rule that looks at the change itself counts with its answer, so not for a plan.

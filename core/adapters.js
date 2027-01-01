@@ -4,6 +4,7 @@
 //   session({ rights, forbidden, folders, model, sessionId, folder, env }) → { words, files, forbids }   result(text, { rights, sessionId }) → what happened
 //   forbid({ kind, words or path }) → the rules of the agent for one ban, or a text: why it cannot enforce it. `forbidden` is a list of such rules, and `forbids` what the session really holds
 //   settingsBans(env) → { bans, other }: what the settings of the agent forbid already (core/bans.js); `partly` of a ban: they hold less of it. An adapter may leave it out
+//   secretPlaces() → the places that the floor forbids to read, as "~/…" or "**/…", for the proof of the isolation (core/isolation.js). `isolation` of the manifest names the way
 //   toolServers({ folder, env }) → [{ name, where }]: the tool servers that a session started by hand gets, by name only (core/doctor.js). An adapter may leave it out
 //   Going on, a word of the owner, the list (R4-62, R4-63), each only if the manifest names it: `session` then also takes { goesOn, talks }
 //     input(text, id) → what is written to a session that talks      heard(text) → { began, ids }: whether it began, and which ids arrived

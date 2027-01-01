@@ -10,9 +10,10 @@ const sources = ['core', 'install'].flatMap(folder => fs.readdirSync(path.join(r
 
 // Every text in capitals counts as a code, unless the system or Git gave it its name. So a new code is found, however it is written.
 const FOREIGN = [...Object.keys(os.constants.errno), ...Object.keys(os.constants.signals), 'HEAD', 'HOME', 'PATH', 'PATHEXT', 'SYSTEMROOT', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'ERR_PARSE_ARGS',
-  'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMITTER_IDENT', 'GIT_COMMON_DIR', 'GIT_DIR', 'GIT_INDEX_FILE', 'GIT_NAMESPACE', 'GIT_OBJECT_DIRECTORY', 'GIT_PREFIX', 'GIT_WORK_TREE'];
+  'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMITTER_IDENT', 'GIT_COMMON_DIR', 'GIT_DIR', 'GIT_INDEX_FILE', 'GIT_NAMESPACE', 'GIT_OBJECT_DIRECTORY', 'GIT_PREFIX', 'GIT_WORK_TREE',
+  'FROM', 'COPY', 'ADD', 'RUN', 'WZ_LIST']; // The instructions of a container file, and the end mark of a list in a script.
 const codes = sources.flatMap(s => [...s.matchAll(/(['"`])([A-Z][A-Z0-9_]+[A-Z0-9])\1/g)].map(m => m[2])).filter(c => !FOREIGN.includes(c) && !/^(XDG|WZ)_/.test(c));
-const settings = sources.flatMap(s => [...s.matchAll(/(['"`])(WZ_[A-Z]+|wizzed\.(?!json)[A-Za-z]+)\1/g)].map(m => m[2]));
+const settings = sources.flatMap(s => [...s.matchAll(/(['"`])(WZ_[A-Z]+|wizzed\.(?!json)[A-Za-z]+)\1/g)].map(m => m[2])).filter(s => !FOREIGN.includes(s));
 
 // The options of the installer stand in its call of parseArgs, because it also runs without the rest of wz.
 const installer = [...fs.readFileSync(path.join(root, 'install', 'install.js'), 'utf8').match(/parseArgs\(\{ args: argv, options: \{(.*)\} \}\)/)[1].matchAll(/(\w+): \{/g)].map(m => `wz-install --${m[1]}`);

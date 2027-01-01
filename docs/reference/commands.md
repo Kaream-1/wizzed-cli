@@ -108,6 +108,7 @@
 | `wz release --second-maker` | With `--exam <name>`: an agent of another maker than the one that built judges. Only if the device settings allow it for this project |
 | `wz doctor` | Looks for faults of the installation and of the project: engines, their published weaknesses, Git, profile, needs, waiting time and install scripts of its package managers, the agents on this device, their versions, their start skill and their usage guard, and agents in the CI that a text from outside can reach. Also shows [whether the project learns](../use.md#learn-from-the-work). Changes nothing |
 | `wz doctor --agents` | Only the [register of agents](formats.md#the-register-of-agents): for each one that `wz` knows its version, whether it is signed in, its trial, what it can do, its models and its limits. Asks the agents, so it takes up to half a minute. What is wrong with one is a warning. Changes nothing |
+| `wz doctor --isolation` | Opens the [isolation](../use.md#isolate-the-sessions) of each agent three times, for a session, an installation and a check, tries to get out of it, and removes it again. If the project names a workplace file, it is built and its tools are asked for their versions. Takes a few minutes; the very first time about ten minutes longer. Exit code 3 if one of them does not hold |
 
 ## The installer
 `wz-install` is `install\install.cmd` on Windows and `sh install/install.sh` on Linux.

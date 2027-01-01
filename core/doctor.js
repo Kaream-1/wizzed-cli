@@ -6,6 +6,8 @@ const engines = require('./engines.js');
 const { capture } = require('./process.js');
 const { repositoryRoot } = require('./git.js');
 const intake = require('./intake.js');
+const isolation = require('./isolation.js');
+const workplace = require('./workplace.js');
 const { probe } = require('./needs.js');
 const { controller } = require('./process-tree.js');
 const profile = require('./profile.js');
@@ -94,6 +96,42 @@ function toolServers(root, all = adapters.list(), env = process.env) {
   }
   return { errors: [], warnings };
 }
+// The isolation of each agent here (R4-24). That it is missing is no fault: work that a person watches needs none. A workplace that cannot be used is one.
+const UNSAFE = 'so nothing of it starts by itself on this device';
+const isolationLine = s => `${s.state.padEnd(12)}isolation of ${s.agent}${s.way ? `, ${s.way}` : ''}${s.state === 'proven' ? `, tried ${s.at.slice(0, 16).replace('T', ' ')}` : `: ${s.reason}, ${UNSAFE}`}`;
+async function isolationState(cwd, here, all = adapters.list(), env = process.env) {
+  const errors = [], warnings = [], root = await repositoryRoot(cwd).catch(() => null), found = root && await profile.load(root).catch(() => null), lines = [], states = [];
+  for (const a of all.filter(x => here.includes(x.id))) {
+    const s = await isolation.stateOf(a, { env });
+    const routes = isolation.wayOf(a) ? isolation.routesOf(a, found?.profile) : [];
+    states.push({ ...s, routes }); lines.push(isolationLine(s), ...(s.state === 'proven' ? routes.map(r => `  ${r.address} (${r.purpose}) leaves open: ${r.leaves}`) : []));
+  }
+  let place = null;
+  if (found) try { place = await workplace.of(root, found); if (!place && states.length) lines.push('no workplace file: in the isolation are only the tools that it brings itself'); } catch (e) {
+    if (!(e instanceof WzError)) throw e;
+    errors.push(...e.errors);
+  }
+  return { errors, warnings, lines, data: { agents: states, workplace: place && { file: place.file, sha256: place.sha256 } } };
+}
+// Opens one of each kind and tries to get out of it, builds the workplace, and asks the needs of the project in it.
+async function tryIsolation({ cwd }, all = adapters.list()) {
+  const root = await repositoryRoot(cwd).catch(() => null), found = root && await profile.load(root).catch(e => { if (e.code === 'NO_PROFILE') return null; throw e; }), rows = [], errors = [], warnings = [];
+  for (const adapter of all) for (const purpose of isolation.PURPOSES) {
+    let wall;
+    try {
+      wall = await isolation.open({ adapter, purpose, root, found });
+      const tools = purpose === 'session' && wall.image ? await isolation.tools(wall, found.profile) : [];
+      for (const t of tools.filter(x => !x.present)) errors.push({ code: 'NEED_ABSENT', message: `In the isolation: ${t.message}`, hint: 'Name it in the workplace file' });
+      rows.push({ agent: adapter.id, purpose, ok: true, tried: wall.proof.tried, ms: wall.proof.ms, image: wall.image, tools, faults: [] });
+    } catch (e) {
+      if (!(e instanceof WzError)) throw e;
+      rows.push({ agent: adapter.id, purpose, ok: false, tried: null, ms: null, image: null, tools: [], faults: e.data.faults ?? [e.message] }); errors.push(...e.errors);
+      if (e.code !== 'ISOLATION_NOT_PROVEN') break; // The others would say the same.
+    } finally { const why = await wall?.end(); if (why) warnings.push({ code: 'ISOLATION_LEFT', message: `The isolation ${wall.name} could not be removed: ${why}`, hint: null }); }
+  }
+  return { exitCode: errors.length ? EXIT.refused : EXIT.done, errors, warnings, data: { isolation: rows },
+    text: rows.flatMap(r => [`${r.ok ? 'proven' : 'not proven'}  ${r.agent}, ${r.purpose}${r.ok ? `: ${r.tried.places} places and ${r.tried.addresses} addresses tried, ${(r.ms / 1000).toFixed(0)} seconds` : ''}`, ...r.faults.map(f => `  ${f}`), ...r.tools.map(t => `  ${t.message}`)]).join('\n') };
+}
 const agentLine = f => `${AGENT_STATES[f.state].padEnd(12)}${f.id}  ${f.version ?? 'version unknown'}${f.state === 'newer' ? `, tried up to ${f.maxTested}` : ''}`;
 
 // The register of agents (R4-61). It asks each agent for its sign-in and its limits too, which takes up to half a minute. None of them has to be here, so nothing in it is an error.
@@ -144,22 +182,24 @@ async function projectState(cwd) {
 }
 
 const doctorCommand = {
-  usage: 'wz doctor [--agents]',
-  summary: 'Looks for faults of the installation and of the project here: engines, their published weaknesses, Git, profile, needs, waiting time for new parts, agents on this device and in the CI, usage guard, bans of the owner. Also shows whether the project learns: failures that returned, first attempts, repairs, returns and usage. With --agents only the register of agents: version, sign-in, trial, abilities, models, limits. Changes nothing',
+  usage: 'wz doctor [--agents | --isolation]',
+  summary: 'Looks for faults of the installation and of the project here: engines, their published weaknesses, Git, profile, needs, waiting time for new parts, agents on this device and in the CI, usage guard, bans of the owner. Also shows whether the project learns: failures that returned, first attempts, repairs, returns and usage. With --agents only the register of agents: version, sign-in, trial, abilities, models, limits. With --isolation it opens the isolation of each agent, tries to get out of it, and removes it again. Everything else changes nothing',
   words: [0, 0],
-  options: { agents: { type: 'boolean' } },
+  options: { agents: { type: 'boolean' }, isolation: { type: 'boolean' } },
   async run({ cwd, options }) {
+    if (options.agents && options.isolation) throw new WzError(EXIT.wrongUse, 'WRONG_USE', 'Use one of --agents and --isolation', this.usage);
+    if (options.isolation) return tryIsolation({ cwd });
     if (options.agents) return registerOf({ cwd });
     const sets = engines.installed().sets;
     const [git, states] = [await gitState(cwd), await engineStates(sets)];
-    const weak = await weaknessesOf(states.found), project = await projectState(cwd), ci = await ciState(cwd), agents = await agentStates(cwd), forbidden = bans.report(adapters.list()), learned = learning.look(project.name), parts = [git, states, weak, project, ci, agents, forbidden, startSkills(), guards(agents), learned, toolServers(await repositoryRoot(cwd).catch(() => null))];
+    const weak = await weaknessesOf(states.found), project = await projectState(cwd), ci = await ciState(cwd), agents = await agentStates(cwd), walls = await isolationState(cwd, agents.found.filter(f => f.state !== 'absent').map(f => f.id)), forbidden = bans.report(adapters.list()), learned = learning.look(project.name), parts = [git, states, weak, project, ci, agents, walls, forbidden, startSkills(), guards(agents), learned, toolServers(await repositoryRoot(cwd).catch(() => null))];
     const errors = parts.flatMap(p => p.errors), onlyUnknown = errors.length > 0 && errors.every(e => e.code === 'WEAKNESSES_UNKNOWN');
     return {
       exitCode: onlyUnknown ? EXIT.notReady : errors.length ? EXIT.problems : EXIT.done, errors, warnings: parts.flatMap(p => p.warnings),
-      data: { version, folder: home(), runtime: process.version, system: engines.system, git: git.version, sets, engines: states.found, project: project.name, agents: agents.found, agentsInCi: ci.agents, bans: forbidden.data, learning: learned.data },
-      text: [`wz ${version}, ${git.version ?? 'no Git'}`, ...states.found.map(e => `${e.state.padEnd(12)}${e.id}  ${e.name} ${e.version}`), ...agents.found.filter(f => f.state !== 'absent').map(agentLine), ...learned.lines, ...(errors.length ? [] : ['No fault found'])].join('\n'),
+      data: { version, folder: home(), runtime: process.version, system: engines.system, git: git.version, sets, engines: states.found, project: project.name, agents: agents.found, agentsInCi: ci.agents, isolation: walls.data, bans: forbidden.data, learning: learned.data },
+      text: [`wz ${version}, ${git.version ?? 'no Git'}`, ...states.found.map(e => `${e.state.padEnd(12)}${e.id}  ${e.name} ${e.version}`), ...agents.found.filter(f => f.state !== 'absent').map(agentLine), ...walls.lines, ...learned.lines, ...(errors.length ? [] : ['No fault found'])].join('\n'),
     };
   },
 };
 
-module.exports = { agentStates, toolServers, registerOf, doctorCommand };
+module.exports = { agentStates, isolationState, tryIsolation, toolServers, registerOf, doctorCommand };

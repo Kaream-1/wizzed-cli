@@ -64,6 +64,8 @@ Written by the owner of the project, valid on the target branch.
 | `profile.prepare[].run`, `profile.prepare[].cwd` | The command as a list of words, and its folder in the worktree |
 | `profile.prepare[].needs` | Names from `needs`. If one is missing, the command does not start |
 | `profile.prepare[].timeoutSeconds` | How long it may take |
+| `profile.workplace` | Optional. The container file from which the [isolated place](../use.md#the-workplace-of-a-project) of this project is built. Counts from the target branch. It and the files that it copies are protected |
+| `profile.addresses.session`, `profile.addresses.install`, `profile.addresses.check` | Optional. More addresses that an isolated session, installation or check may reach, as `"example.com:443"`. Without them: those of the agent, the public registry of npm, and none |
 | `profile.documents[].kinds` | What these files serve: `start`, `use`, `reference`, `develop`, `operate`, `changes` |
 | `profile.documents[].components` | The components they describe |
 | `profile.documents[].paths` | Patterns of the files. One that matches no file is an error |
@@ -1072,6 +1074,11 @@ For the maintainers of Wizzed. It says how `wz` starts one agent.
 | `adapter.permissionFloor` | What is forbidden to every session on every device, in the words of this agent. Without it no session starts |
 | `adapter.usageReader` | Words for the question about usage |
 | `adapter.signInReader` | Optional. Words for the question whether somebody is signed in |
+| `adapter.isolation.way` | Optional, with the whole group. The name of the isolation in `adapters/isolation/`. Without it nothing of this agent starts by itself |
+| `adapter.isolation.addresses` | The addresses that a session of this agent needs |
+| `adapter.isolation.addresses[].address`, `adapter.isolation.addresses[].leaves` | The address with its port, and what it leaves open |
+| `adapter.isolation.signIn` | The places of its own sign-in, as they stand in `permissionFloor`. Only they may exist in the home folder of an isolated session |
+| `adapter.isolation.environment` | Variables that it gets only there |
 | `adapter.environment.keep`, `adapter.environment.set` | Variables that this agent also needs, and those that it gets |
 | `adapter.models.strongest`, `adapter.models.strong`, `adapter.models.middle` | Its model for each strength |
 | `adapter.contextWindow` | Optional. How many tokens the context of a session holds, for an agent that tells it only at the end |
@@ -1145,6 +1152,7 @@ For the maintainers of Wizzed. It is never edited by hand.
 | `defaults.guard` | `readings`: how many minutes lie between two readings of the usage guard. The first row counts whose `below` is higher than the usage, in percent of the limit. `context`: sizes of the context in tokens. At `noteAt` a session is told to write down where it stands, at `handoverAt` to hand over to a new session, and again after every `repeatEvery` |
 | `defaults.budget` | The limits of the two windows of a plan, what stays free for the owner, minutes between two readings during a session, minutes after which an unreadable usage ends a session, and how much is reserved for one: `first` without experience, `most` at the upper end |
 | `defaults.tests` | How tests, marks that switch them off, and limits look in the usual languages and test tools |
+| `defaults.isolation` | Seconds for the proof, for one step, for building a workplace and between two looks at refused connections; `refusedMost`: after how many refused attempts at one address a session ends; minutes after which a marker that was left behind is removed |
 
 ## Record of a review
 One file under `records/reviews/<project>/<package>/`, written by `wz review`. It is only ever added.
