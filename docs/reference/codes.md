@@ -146,7 +146,7 @@ The start script of a CI has one more: `RELEASE_REFUSED`. The release is missing
 | `NOT_FINISHED` | Only in the journal: an action ended with an error |
 
 ## Your decision
-These come from `wz review --page` and `--decide`, and the last one from `wz state`. `NO_PERSON` and `NOT_AGREED` are explained under [a watched run](#a-watched-run).
+The first ones come from `wz review --page` and `--decide`, `NOT_ACCEPTED` from `wz state`, those about lessons from `wz review --lessons` and `--lesson`, and `FAILURE_RETURNED` from `wz doctor`. `NO_PERSON` and `NOT_AGREED` are explained under [a watched run](#a-watched-run).
 
 | Code | Meaning |
 |---|---|
@@ -157,6 +157,13 @@ These come from `wz review --page` and `--decide`, and the last one from `wz sta
 | `OUTCOME_OPEN` | Warning: your decision is stored, but what became of the package could not be worked out. The message says why. Later: `wz review --outcomes` |
 | `OF_OBJECTIVE` | The package belongs to an objective. You decide about its milestone, not about each package |
 | `NOT_ACCEPTED` | Warning: commits reached the target branch without your yes. `wz` only names them |
+| `UNKNOWN_LESSON` | The project has no lesson with this ID. `wz review --lessons` lists them |
+| `LESSON_OPEN` | Warning: no cause could be proven for a package, so it has no lesson yet. The message says why. The next `wz review --lessons` tries again |
+| `LESSON_REFUSED` | This form does not hold the lesson: the check passes on the faulty state, fails on the repaired one or on accepted work, or the branch does not change the named file. The lesson stays a candidate |
+| `LESSON_UNPROVABLE` | The check could not be tried, for example because its program did not start, or the lesson has no faulty and repaired state. That says nothing about the check |
+| `LESSON_WEAKER` | Warning: a stronger form was proposed for this lesson. A check is stronger than a rule, and a rule stronger than a document, a skill or a pack |
+| `LESSON_CLOSED` | The lesson is active, refused or retired already, so it takes no new form |
+| `FAILURE_RETURNED` | Warning: a failure came back although a lesson against it was active. Its form may be too weak |
 
 ## A watched run
 These come from `wz run`.

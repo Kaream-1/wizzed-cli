@@ -63,3 +63,5 @@ In the worktree that holds the commit. After `wz run` that is the folder behind 
 
 ## Between two packages
 Tell the owner in a few lines what is proven, what is not, and what comes next. Take it from `wz state`, not from memory. `wz review --outcomes` shows what became of each decided package: attempts, repairs, findings, and later changes to it. If the conversation gets long, that is no loss: a new session finds everything with `wz --guide start`.
+
+**If the decision names something to learn:** ask the owner whether to go on, because it may start a session, then run `wz review --lessons`. Each lesson needs a form, and a check is the strongest. Bring it as a package of its own, and after its commit run `wz review --lesson <id> --proof check:<name>` in that branch; for another form `rule:`, `document:`, `skill:` or `pack:` with the file. If it is refused, repair the check, never the lesson. It counts once the owner accepted the package and it is merged.

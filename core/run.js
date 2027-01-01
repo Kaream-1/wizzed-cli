@@ -54,6 +54,7 @@ const { makeReady, outputOf } = require('./ready.js');
 const watching = require('./watch.js');
 const evidence = require('./evidence.js');
 const failure = require('./failure.js');
+const knownFailures = require('./known-failures.js');
 const halt = require('./stop.js');
 const { diagnose } = require('./diagnose.js');
 const deviations = require('./deviations.js');
@@ -212,7 +213,7 @@ async function planOf(at, name) {
   const holding = { project: profile.project, package: name, claimId: begin.claim?.claimId ?? known.last?.claimId }, saved = last.next === 'session' && holding.claimId ? await checkpoints.offered(root, holding, begin.tree?.path ?? null, begin.start, lastKnown(begin.state.journals)) : null;
   const again = last.next === 'session' && (begin.taken || failure.due(past)), anew = Boolean(begin.returned || begin.why || again), cut = last.next === 'session' && !anew ? goOn.cutOf(begin.entries) : null;
   return { ...begin, ...last, prepare: profile.prepare ?? [], news, name, words, anew, cut, objective: at.objective ?? null, file, packageFile, changed, since, due: again, saved, level, choice, facts, needs: needed(begin.state, name, begin.start).map(n => n.id), known: known.known,
-    packet: last.next === 'session' ? await packet.build(at, facts, { task: taskOf(name), stop: last.stop, saved, more: [...told(past), ...news] }) : null };
+    packet: last.next === 'session' ? await packet.build(at, facts, { task: taskOf(name), stop: last.stop, saved, more: [...told(past), ...await knownFailures.entries(at, name, past), ...news] }) : null };
 }
 
 const minutes = () => watching.LIMITS.session / 60_000;
@@ -533,7 +534,7 @@ async function fresh(at, plan, claim, run, { place, stop, past, before }) {
   await handoff.write(claim, facts, { next: run.next, collected: run.collected, stop: stop && { code: stop.code, message: stop.message } }, left);
   if (run.next !== 'session') return { from: commit, packet: null, before: null };
   await recovery.ensure({ ...at, commit, branch: claim.branch }, claim);
-  return { from: commit, packet: await packet.build(at, facts, { task: taskOf(name), stop, more: [...told(past), ...plan.news] }), before: before ?? await usage.required(choice.adapter) };
+  return { from: commit, packet: await packet.build(at, facts, { task: taskOf(name), stop, more: [...told(past), ...await knownFailures.entries(at, name, past), ...plan.news] }), before: before ?? await usage.required(choice.adapter) };
 }
 
 // What section 4.1 says about a failure: { stop } or { now }, with which the next round begins. Something that fails on the way is a failure like the
@@ -567,7 +568,7 @@ async function respond(at, plan, claim, run, first, { place, signal }) {
       if (failure.due(await past())) {
         const list = await past(), commit = await headOf(root, claim.branch), state = await rebuild({ ...at, commit, branch: null }, { holder: claim.claimId }), facts = await packet.gather(at, name, commit, state, {});
         const history = list.filter(f => f.class !== 'F1').map((f, i) => ({ section: 'Earlier attempts', text: `Attempt ${i + 1} failed: ${f.message}`, source: 'journal', known: 'verified' }));
-        const found = await diagnose(at, { name, commit, level: plan.level, claim, signal, packet: (await packet.build(at, facts, { more: [...history, ...told(list)] })).text });
+        const found = await diagnose(at, { name, commit, level: plan.level, claim, signal, packet: (await packet.build(at, facts, { more: [...history, ...told(list), ...await knownFailures.entries(at, name, list)] })).text });
         await note({ class: 'F4', diagnosis: found, message: `Diagnosis: ${packet.oneLine(found.cause, 500)}` });
         before = null; // The diagnosis has used some of the plan since.
         if (found.planFault) return { stop: stopOf(EXIT.refused, 'PLAN_FAULT', `The diagnosis says that the package cannot work as it is: ${packet.oneLine(found.cause, 600)}`, 'Correct the package, then start again') };

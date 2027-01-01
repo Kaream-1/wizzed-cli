@@ -23,6 +23,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | What would a run do and tell its session? | `wz run <package> --dry` |
 | What has the owner to decide, and on what ground? | `wz review --page` |
 | What does a reviewer get to read? | `wz review --packet` |
+| What was learned from earlier packages? It may start a session for a cause that is missing | `wz review --lessons` |
 | What did the owner approve, how far is an objective, what stands on its branch, and which work has no goal? | `wz objective --status` |
 | Which questions of a running objective wait for the owner? | `wz objective --cards` |
 | What was assumed because nobody said it, and how is it changed? | `wz objective --assumptions` |
@@ -83,6 +84,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `step` | What `wz` did because the commission allows it. No session writes one | `~/.wizzed/records/steps/` | `wz` | `wz commission --status` |
 | `milestone` | What the last look at a milestone found | `~/.wizzed/records/milestones/` | `wz` | `wz objective --page <id>` |
 | `outcome` | What became of each decided package. Nobody edits it: it can be made again from the other records | `~/.wizzed/records/outcomes/` | `wz` | `wz review --outcomes` |
+| `lesson` | What was learned from a package, and the form that keeps it. Its text is no rule: only its form counts | `~/.wizzed/records/lessons/` | `wz` | `wz review --lessons` |
 | `usage` | How much of the plan of an agent is used | In the evidence of a run | `wz` | `wz run <package> --watch` |
 | `envelope` | The form of every answer with `--json` | Nowhere, it is printed | `wz` | `wz state --json` |
 | `workflow` | The steps of a package, a repair and an objective | `<release>/workflows/` | Wizzed | `wz next` |

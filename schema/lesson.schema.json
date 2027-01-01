@@ -1,0 +1,266 @@
+{
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "at",
+    "status",
+    "project",
+    "package",
+    "trigger",
+    "lesson",
+    "cause",
+    "evidence",
+    "notWhen",
+    "appliesTo",
+    "reach",
+    "form",
+    "formRef",
+    "outsideText",
+    "feedback",
+    "replaces",
+    "until",
+    "states"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^l-[0-9]{3,}$"
+    },
+    "at": {
+      "$ref": "#/$defs/time"
+    },
+    "status": {
+      "enum": [
+        "candidate",
+        "trial",
+        "active",
+        "retired",
+        "refused"
+      ]
+    },
+    "project": {
+      "$ref": "#/$defs/name"
+    },
+    "package": {
+      "$ref": "#/$defs/name"
+    },
+    "trigger": {
+      "enum": [
+        "same-failure",
+        "solved-late",
+        "escaped",
+        "returned",
+        "decision-failed",
+        "went-better"
+      ]
+    },
+    "lesson": {
+      "$ref": "#/$defs/text"
+    },
+    "cause": {
+      "$ref": "#/$defs/text"
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "notWhen": {
+      "$ref": "#/$defs/text"
+    },
+    "appliesTo": {
+      "type": "object",
+      "required": [
+        "steps",
+        "technology",
+        "traits",
+        "paths",
+        "check",
+        "fingerprint"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "technology": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "range"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/text"
+              },
+              "range": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        },
+        "traits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "check": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "fingerprint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{16}$"
+        }
+      }
+    },
+    "reach": {
+      "enum": [
+        "project",
+        "technology",
+        "process"
+      ]
+    },
+    "form": {
+      "enum": [
+        "check",
+        "rule",
+        "document",
+        "skill",
+        "pack",
+        "component",
+        "hint",
+        "none"
+      ]
+    },
+    "formRef": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(check|rule|document|skill|pack|component|hint):\\S"
+    },
+    "outsideText": {
+      "type": "boolean"
+    },
+    "feedback": {
+      "enum": [
+        "explicit",
+        "observed",
+        "none",
+        null
+      ]
+    },
+    "replaces": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^l-[0-9]{3,}$"
+    },
+    "until": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]"
+    },
+    "states": {
+      "type": "object",
+      "required": [
+        "faulty",
+        "repaired"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "faulty": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "repaired": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+        }
+      }
+    },
+    "proof": {
+      "type": "object",
+      "required": [
+        "at",
+        "commit",
+        "sha256",
+        "quiet"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/time"
+        },
+        "commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "quiet": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]T[0-9:.]+Z$"
+    }
+  }
+}

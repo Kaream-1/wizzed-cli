@@ -77,6 +77,22 @@ The reason is one of `wrong-behaviour`, `incomplete`, `not-wanted`, `poor-qualit
 - **If you change accepted work later,** on the target branch, the line says so and names the files and the command for the difference. `wz` does not guess why you did it.
 - **A package that waits for you is only listed.** Your silence counts neither as a yes nor as a no.
 
+## Learn from the work
+When a package went otherwise than planned, `wz` looks for the cause, so that the same mistake does not come back. After your decision it says if there is something to learn. Most packages teach nothing, and then it says nothing.
+
+1. `wz review --lessons` lists the lessons: what to do differently, the proven cause, and where it does not apply. If a cause is not known yet, one short session looks for it. That uses the plan of your agent.
+2. Give a lesson its form, the strongest one that fits: a check, a rule, a document, a skill or a pack. That is an ordinary package with a branch of its own. A new check stands in the profile, which is protected.
+3. Commit it, then run `wz review --lesson <id> --proof check:<name>` in that branch. For another form name the file, for example `--proof rule:AGENTS.md`.
+4. Have it reviewed, accept it and merge it as always. The next `wz review --lessons` shows the lesson as `active`.
+
+- **A new check has to prove itself.** It must fail on the faulty state, pass on the repaired one, and stay quiet on up to 20 accepted commits whose files it would look at. The answer says how many there were. With none or few, it can still raise a false alarm later.
+- **Of a rule, a document, a skill or a pack** `wz` only sees that the branch changes the file. Read yourself whether the lesson stands there.
+- **No session gets the text of a lesson.** It works through its form alone.
+- **If a failure is known from an earlier package,** `wz run` tells the session what the cause and the repair were then. It is marked as a guess, and the session has to prove it first. This stays inside one project.
+- **`wz doctor` shows whether the project learns:** failures that came back although a lesson was active, packages that were right at once, repairs, returns by reason, and usage. Under 20 packages it says "too few cases" instead of a number.
+
+**Not covered yet:** packages of an objective. You decide about their milestone, not about each of them, so they leave no lessons and no known failures.
+
 ## Secrets, known weaknesses and weakened tests
 Every final check also looks at these three. You set nothing up.
 

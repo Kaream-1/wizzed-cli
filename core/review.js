@@ -18,6 +18,8 @@ const pictures = require('./pictures.js');
 const packet = require('./review-packet.js');
 const approval = require('./page.js');
 const outcome = require('./outcome.js');
+const lessons = require('./lessons.js');
+const lessonProof = require('./lesson-proof.js');
 const answers = require('./review-answer.js');
 const { skill } = require('./skill.js');
 const pass = require('./security-pass.js');
@@ -264,17 +266,31 @@ function shown({ general: record, secure }, { again, warnings = [], proposed = [
   };
 }
 
+// Works out the outcomes, writes the candidates that are proven already, and asks one session for each of the others.
+async function learn(at, signal) {
+  const { project } = at.profile, { outcomes } = await outcome.settle(at), active = await lessonProof.activate(at), ready = await lessons.settle(project, outcomes);
+  if (ready.due.length) bans.required();
+  const found = await lessons.look(at, ready.due, { signal }), all = lessons.read(project), due = (await lessons.settle(project, outcomes)).due;
+  return { data: { lessons: [...all.values()], added: [...ready.added, ...found.added].map(l => l.id), activated: active.map(l => l.id), open: due.map(x => ({ package: x.outcome.package, trigger: x.found.trigger })) }, warnings: found.warnings, text: lessons.textOf(all.values(), due) };
+}
+
 const reviewCommand = {
-  usage: 'wz review [--packet | --page | --decide accept | return | reject [--reason <text>] [--reviewer <name>] | --outcomes]',
-  summary: 'Has a ready commit reviewed by a new session without write access, checks the answer and writes the record. A protected change, and a careful one that touches sign-in, permissions, outside input, files, secrets or money, also gets a security pass. --packet prints what the reviewer gets, for an agent that wz cannot start; --page prints the approval page; --decide records what the owner decides about this commit, at a terminal only; --outcomes shows what became of each decided package and stores what is new',
+  usage: 'wz review [--packet | --page | --decide accept | return | reject [--reason <text>] [--reviewer <name>] | --outcomes | --lessons | --lesson <id> --proof <form>:<check or file>]',
+  summary: 'Has a ready commit reviewed by a new session without write access, checks the answer and writes the record. A protected change, and a careful one that touches sign-in, permissions, outside input, files, secrets or money, also gets a security pass. --packet prints what the reviewer gets, for an agent that wz cannot start; --page prints the approval page; --decide records what the owner decides about this commit, at a terminal only; --outcomes shows what became of each decided package and stores what is new; --lessons lists what was learned, and has one session look for the cause where a package went otherwise than planned; --lesson with --proof tries the form of a lesson, such as a new check, on the faulty, the repaired and the last accepted states',
   words: [0, 0],
-  options: { packet: { type: 'boolean' }, page: { type: 'boolean' }, outcomes: { type: 'boolean' }, decide: { type: 'string' }, reason: { type: 'string' }, reviewer: { type: 'string' } },
+  options: { packet: { type: 'boolean' }, page: { type: 'boolean' }, outcomes: { type: 'boolean' }, lessons: { type: 'boolean' }, lesson: { type: 'string' }, proof: { type: 'string' }, decide: { type: 'string' }, reason: { type: 'string' }, reviewer: { type: 'string' } },
   async run({ options, cwd }) {
     const deciding = options.decide !== undefined, wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
-    if ([options.packet, options.page, options.outcomes, deciding].filter(Boolean).length > 1) throw wrong('Use one of --packet, --page, --outcomes and --decide');
+    if ([options.packet, options.page, options.outcomes, options.lessons, options.lesson !== undefined, deciding].filter(Boolean).length > 1) throw wrong('Use one of --packet, --page, --outcomes, --lessons, --lesson and --decide');
+    if ((options.lesson === undefined) !== (options.proof === undefined)) throw wrong('--lesson and --proof belong together');
     if (!deciding && (options.reason !== undefined || options.reviewer !== undefined)) throw wrong('--reason and --reviewer belong to --decide');
     const at = await checks.present(cwd), claim = checks.ownClaim(at);
     if (options.outcomes) { const done = await outcome.settle(at); return { data: done, text: outcome.textOf(done) }; }
+    if (options.lessons) return checks.interruptible(signal => learn(at, signal));
+    if (options.lesson !== undefined) {
+      const { lesson, warnings } = await checks.interruptible(signal => lessonProof.prove(at, options.lesson, options.proof, { signal }));
+      return { data: { lesson }, warnings, text: `${lesson.id} is on trial as ${lesson.formRef}${lesson.proof.quiet === null ? '' : `. Quiet on ${lesson.proof.quiet} accepted commits`}\nIt counts when the owner has accepted this change and it is on ${at.target.branch}` };
+    }
     if (options.page) return approval.page(at, claim, whole);
     if (deciding) return approval.answer(at, claim, whole, options);
     if (options.packet) {

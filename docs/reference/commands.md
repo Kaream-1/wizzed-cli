@@ -34,6 +34,9 @@
 | `wz review --reason` | With `--decide`: why. For `return` and `reject` one of `wrong-behaviour`, `incomplete`, `not-wanted`, `poor-quality`, `too-large`, `unclear-page` and `other`; own words can follow a colon. Also needed, as free text, to accept although the review asks for repairs |
 | `wz review --reviewer` | With `--decide accept`: the name of the qualified person who looked at a protected change. Without it such a change cannot be accepted |
 | `wz review --outcomes` | Works out what became of each decided package, shows it, and stores what is new. Also names the packages that wait for a decision. Needs no claim and starts no agent. [How to](../use.md#see-what-became-of-the-work) |
+| `wz review --lessons` | Lists what was learned from decided packages. Where one went otherwise than planned and no cause is proven yet, it starts one short session for each such package, which looks for the cause. That uses the plan of the agent. Needs no claim. [How to](../use.md#learn-from-the-work) |
+| `wz review --lesson` | With `--proof`: the ID of the lesson that gets a form, such as `l-001` |
+| `wz review --proof` | With `--lesson`: the form, as `check:<name of the check>`, or `rule:`, `document:`, `skill:` or `pack:` with a file. Run it in the branch that brings the form, after the commit. A check is tried on the faulty, the repaired and the last accepted states |
 | `wz check --records` | With `--ci`: the file for the evidence. It only adds lines. Without it the file lies in `.wizzed/records/ci/` |
 | `wz check --reason` | Takes the key of a report about tests and one text in quotation marks: why a test was weakened, or why a new test rightly passes on the old code. Needs a claim. The reason stands in the journal |
 | `wz check --impact` | Takes one or more files: names the files and tests that use them, over any number of steps, in the present state of the worktree. A help for searching, never a proof. Needs `impact` in the profile |
@@ -103,7 +106,7 @@
 | `wz release --accepts` | With `--judge`: `yes` or `no`. Needs `--reason` and a person at the terminal. There is one answer |
 | `wz release --reason` | With `--accepts`: why |
 | `wz release --second-maker` | With `--exam <name>`: an agent of another maker than the one that built judges. Only if the device settings allow it for this project |
-| `wz doctor` | Looks for faults of the installation and of the project: engines, their published weaknesses, Git, profile, needs, waiting time and install scripts of its package managers, the agents on this device, their versions, their start skill and their usage guard, and agents in the CI that a text from outside can reach. Changes nothing |
+| `wz doctor` | Looks for faults of the installation and of the project: engines, their published weaknesses, Git, profile, needs, waiting time and install scripts of its package managers, the agents on this device, their versions, their start skill and their usage guard, and agents in the CI that a text from outside can reach. Also shows [whether the project learns](../use.md#learn-from-the-work). Changes nothing |
 | `wz doctor --agents` | Only the [register of agents](formats.md#the-register-of-agents): for each one that `wz` knows its version, whether it is signed in, its trial, what it can do, its models and its limits. Asks the agents, so it takes up to half a minute. What is wrong with one is a warning. Changes nothing |
 
 ## The installer

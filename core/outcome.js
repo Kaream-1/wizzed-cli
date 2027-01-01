@@ -9,7 +9,7 @@ const { home } = require('./config.js');
 const { withLock } = require('./files.js');
 const { ANSWERS, reasonOf } = require('./decide.js');
 const evidence = require('./evidence.js');
-const { classOf } = require('./failure.js');
+const { FAILURE, classOf } = require('./failure.js');
 const { counts } = require('./review-answer.js');
 const fingerprint = require('./fingerprint.js');
 const { lastKnown } = require('./git-settings.js');
@@ -49,6 +49,13 @@ function sessionOf(start, end, notes) {
   };
 }
 
+// The cause that a diagnose session proved after this failure, and before another one that is not the same: { path, line, text, command, evidence, lesson } or null
+function causeOf(entries, print) {
+  const notes = entries.filter(e => e.action === 'record' && e.key.startsWith(FAILURE)), last = notes.findLastIndex(e => e.result.prints?.includes(print));
+  const d = last < 0 ? null : notes.slice(last + 1).find(e => e.result.diagnosis || e.result.class === 'F3')?.result.diagnosis;
+  return d ? { path: d.path, line: d.line ?? null, text: d.cause, command: d.command, evidence: d.evidence, approach: d.approach, ...(d.lesson && { lesson: d.lesson }) } : null;
+}
+
 // `facts`: { decisions, journals, evidence, reviews, observed } of one package
 function work(project, name, facts) {
   const last = facts.decisions.at(-1), until = Date.parse(last.at), before = x => Date.parse(x.at) <= until;
@@ -78,11 +85,15 @@ function work(project, name, facts) {
     return [...once.values()];
   };
   // What a security pass could not settle is not confirmed, but it stops the change like a confirmed finding. So it is a failure and no finding.
-  const findings = each(f => f.status === 'confirmed'), failure = (level, what, print, commit) => ({ class: level, what, fingerprint: print, commit });
+  const findings = each(f => f.status === 'confirmed'), failure = (level, what, print, commit, more) => ({ class: level, what, fingerprint: print, commit, ...more });
+  // What a later package with the same failure can learn (R12-06): when it happened, which commit no longer had it, and the cause that a diagnose session proved.
+  const passedAfter = (after, good) => entries.find(e => e.phase === 'result' && Date.parse(e.at) > Date.parse(after) && good(e))?.commit, learned = (at, print, good) => { const repaired = passedAfter(at, good), cause = causeOf(entries, print); return { at, ...(repaired && { repaired }), ...(cause && { cause }) }; };
+  const checkPassed = e => checked.includes(e) && e.exitCode === EXIT.done, reviewPassed = e => e.key.startsWith('review@') && e.result?.verdict === 'pass';
+  const firstSeen = f => reviews.find(r => r.findings.some(x => x.path === f.path && x.claim === f.claim)).at;
   const failures = [
     ...sessions.filter(s => s.outcome === 'limit' || (['stopped', 'failed', 'unavailable', 'cut_off'].includes(s.outcome) && s.commit !== undefined && !s.byPerson && !s.never)).map(s => failure(classOf(s).failure?.class ?? 'F2', 'session', fingerprint.of('session', s.reason ?? s.outcome), s.commit)),
-    ...[...new Map(proofs.filter(r => r.result === 'failed').map(r => [`${r.commit} ${r.check}`, r])).values()].sort((a, b) => checked.findIndex(e => e.commit === a.commit) - checked.findIndex(e => e.commit === b.commit) || (a.check < b.check ? -1 : 1)).map(r => failure('F3', r.check, known(r.fingerprint), r.commit)),
-    ...each(counts).map(f => failure('F3', 'review', f.fingerprint, f.commit)),
+    ...[...new Map(proofs.filter(r => r.result === 'failed').map(r => [`${r.commit} ${r.check}`, r])).values()].sort((a, b) => checked.findIndex(e => e.commit === a.commit) - checked.findIndex(e => e.commit === b.commit) || (a.check < b.check ? -1 : 1)).map(r => failure('F3', r.check, known(r.fingerprint), r.commit, learned(checked.find(e => e.commit === r.commit && e.exitCode === EXIT.problems)?.at ?? last.at, `${r.check}:${r.fingerprint}`, checkPassed))),
+    ...each(counts).map(f => failure('F3', 'review', f.fingerprint, f.commit, learned(firstSeen(f), `${f.path}:${f.fingerprint}`, reviewPassed))),
   ];
   const tokens = whole && sessions.length && sessions.every(s => s.tokens !== UNKNOWN) ? Object.fromEntries(TOKENS.map(t => [t, sum(sessions.map(s => s.tokens[t]))])) : UNKNOWN;
   const changed = facts.observed;
