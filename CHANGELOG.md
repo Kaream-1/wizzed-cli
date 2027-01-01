@@ -13,6 +13,7 @@ What each version changes for its users. The newest is on top.
 - `deno.lock` is read too. Parts of JSR and code from an address cannot be compared with known weaknesses: a warning says so, and each new one needs the owner's yes.
 - `wz check --ci`, a template for GitHub and a release with a checksum: the CI runs the same final check. If its result differs from that of the device, the CI counts.
 - `wz doctor` names agents in the CI that a text from outside can reach while they may write or see a secret.
+- No session may read the sign-in files of package managers, clouds and the command lines of GitHub and GitLab, password stores or the profiles of browsers. This comes with Wizzed and needs no setting.
 - `wz doctor` also names the agents on this device that `wz` can start, and says if a version is too old. The device settings can say which agent and model does which step.
 - `wz run <package> --watch` builds a package with one session of an agent while you watch: own worktree, no push right for the session, then push and final check by `wz`. It can be cut off at any point and goes on with the next start. `--dry` only shows what would happen.
 - `wz run` saves what a session has not committed as a checkpoint, every five minutes and before each stop, and brings it back if the worktree is lost. When the context of a session is full, a new one goes on by itself, up to three times in a package. The journal says what each session did, and a session is told which ways already failed and which decisions hold.
