@@ -232,7 +232,7 @@ A project can name more, in its profile. That is a protected change:
 ```json
 { "addresses": { "check": ["test.example.com:443"] } }
 ```
-A refused attempt stands in the journal with its reason. After five at one address the session is stopped.
+A refused attempt stands in the journal with its reason. After five at one address the session is stopped. A program often looks a name up twice for one attempt, and each look counts.
 
 **How the work comes out.** The session commits inside, and `wz` takes the commits and the files into the worktree. There is no shared folder and no push from inside.
 

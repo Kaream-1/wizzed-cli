@@ -21,7 +21,7 @@
 - **The sign-in of the agent counts only for a session.** In a check and an installation the same file is a fault.
 - **`-t` of Docker Sandboxes takes an image only,** so the workplace is a plain container file and no Dev Container file.
 - **The addresses that a kit of Docker Sandboxes allows by itself are refused by name,** unless `wz` named them.
-- **Five refused attempts at one address end a session.** `wz` looks every 20 seconds.
+- **Five refused attempts at one address end a session.** `wz` looks every 20 seconds. In a real session two calls of `curl` counted as four, because each name was looked up twice.
 - **`wz` never starts the service of Docker Sandboxes.** It would belong to that run and end with it.
 - **A session does not go on in the conversation of another one.** The home folder is new each time; a new session reads the handoff.
 
