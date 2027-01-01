@@ -126,7 +126,7 @@ The order stands only here.
 | WP2.01 | 1 | WP1.02, WP1.03 | S | The letters | R2-01, R2-02, R2-03 |
 
 ### 6. Acceptance
-All tests of section 2 pass, and Ines prints the letters of one day.
+All tests of section 2 and one for each row and sentence of section 4 pass, and Ines prints the letters of one day.
 
 ### 7. Risks
 Ines prints old letters: the folder that is there already stops the command.

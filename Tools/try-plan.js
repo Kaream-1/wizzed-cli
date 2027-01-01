@@ -1,6 +1,6 @@
 'use strict';
 // Tries the two looks at a product plan (R3-43, R3-49) with real sessions and the planted plans of test/plans/. It starts nothing without --go.
-//   node Tools/try-plan.js <sample> review|unclear|clear --record <file> [--go]
+//   node Tools/try-plan.js <sample> review|lessons|unclear|clear --record <file> [--go]
 //   node Tools/try-plan.js <sample> draft --in <folder> [--answers <file>] [--until <step>] [--go]   the whole command, in a small project of its own
 // Whether a finding names a planted fault is a judgement: the record holds both lists, and a person or a session compares them.
 const { execFileSync } = require('child_process');
@@ -52,19 +52,19 @@ async function drafting() {
 
 async function main() {
   if (sample && what === 'draft') return drafting();
-  const kinds = { review: 'faults.json', unclear: 'unclear.json', clear: null };
-  if (!sample || !Object.hasOwn(kinds, what)) throw new Error('Use: node Tools/try-plan.js <sample> review|unclear|clear --record <file> [--go], or <sample> draft --in <folder> [--go]');
+  const kinds = { review: 'faults.json', lessons: 'lessons.json', unclear: 'unclear.json', clear: null };
+  if (!sample || !Object.hasOwn(kinds, what)) throw new Error('Use: node Tools/try-plan.js <sample> review|lessons|unclear|clear --record <file> [--go], or <sample> draft --in <folder> [--go]');
   const planted = kinds[what] ? JSON.parse(read(kinds[what])).planted : [], { plan } = planOf(planted.flatMap(p => p.edits));
   for (const p of planted) if (!planOf(p.edits).done) throw new Error(`The planted place "${p.id}" changes nothing`);
   const { errors } = planCheck.check(planOf().plan, { approved: [], second: [] });
   if (errors.length) throw new Error(`The plan without planted places has faults: ${errors.map(e => e.message).join('; ')}`);
-  const count = what === 'review' ? 1 : 3;
+  const review = what === 'review' || what === 'lessons', count = review ? 1 : 3;
   if (!process.argv.includes('--go')) { console.log(`${count} sessions, or up to ${count * 2} if an answer cannot be used. ${planted.length} planted places. --go starts them`); return; }
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wz-try-plan-')), at = { root, profile: { project: `try-plan-${sample}-${what}` } }, commit = '0'.repeat(40), record = option('--record');
   if (!record) throw new Error('--record <file> is missing');
   try {
     const sources = fs.readdirSync(folder).filter(f => f.endsWith('.md') && !FILES.some(x => x[2] === f)).map(name => ({ name, text: read(name) })), started = Date.now();
-    const r = what === 'review' ? await looks.review(at, { commit, plan, sources }) : await looks.understand(at, { commit, plan, phase: 1 });
+    const r = review ? await looks.review(at, { commit, plan, sources }) : await looks.understand(at, { commit, plan, phase: 1 });
     fs.writeFileSync(record, `${JSON.stringify({ sample, what, seconds: Math.round((Date.now() - started) / 1000), planted: planted.map(({ edits: _, ...p }) => p), record: r }, null, 1)}\n`);
     console.log(`${r.findings.length} findings: ${record}`);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
