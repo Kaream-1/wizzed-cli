@@ -164,7 +164,7 @@ The profile must name an engine. Wizzed brings one for many languages:
 "agents": { "table": [{ "step": "build", "class": "ordinary", "agent": "claude", "model": "opus" }] }
 ```
 
-A session of `wz run` does not see the credentials in your environment variables. What you forbid in the settings of the agent stays forbidden there, beside your [bans](#say-what-no-agent-may-do). Some things are forbidden to every session, whatever your settings say: reading files with keys and sign-ins, changing the settings of the agent and the records of `wz`, and pushing with force.
+A session of `wz run` does not see the credentials in your environment variables. What you forbid in the settings of the agent stays forbidden there, beside your [bans](#say-what-no-agent-may-do). Some things are forbidden to every session, whatever your settings say: reading files with keys and sign-ins (also those of the command line of GitHub and GitLab, of package managers and clouds, password stores and the profiles of browsers), changing the settings of the agent and the records of `wz`, and pushing with force.
 
 `wz doctor --agents` shows what `wz` knows of each agent on this device: its version, whether it is signed in, which trial it passed, what it can do, its models and how much of the plan is used. An agent that has not passed a trial with Wizzed gets no session.
 
