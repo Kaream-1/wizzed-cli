@@ -40,8 +40,8 @@ function lostProof(all, version, form) {
   const last = before.findIndex(v => v.proof);
   return last < 0 || before.slice(0, last).some(v => me.at - v.at > SETTLED * 24 * 60 * 60 * 1000) ? null : before[last].version;
 }
-// { version, from, to } if the proof names another place of the code than that of the newest version before it that has one, or null. Nobody
-// verifies the signature here: that the proof belongs to the part is what the registry says. `placeOf(proof)` asks the registry.
+// { version, from, to } if the proof names another place of the code than that of the newest version before it that has one, or null.
+// `placeOf(proof)` asks the registry. The engine verifies the proof of this version, not that of the one before.
 async function movedProof(all, version, form, placeOf) {
   const { me, before } = history(all, version, form) ?? {}, last = me?.proof && before.find(v => v.proof);
   if (!last) return null;
@@ -57,6 +57,12 @@ function placeInNpm(answer) {
   const outside = said?.buildDefinition?.externalParameters;
   return bare(outside?.workflow?.repository ?? outside?.source ?? said?.invocation?.configSource?.uri);
 }
+// The proofs of one version, for the engine that verifies them: [{ kind, name, sum, place, proof }], with the name and checksum of the file
+// that each has to be about, and the place of the code that it claims.
+const ofNpm = (name, version, integrity, answer) => [{ kind: 'npm', name: `pkg:npm/${name}@${version}`, sum: Buffer.from(/(?:^| )sha512-(\S+)/.exec(integrity ?? '')?.[1] ?? '', 'base64').toString('hex'), place: placeInNpm(answer),
+  proof: answer && { attestations: (answer.attestations ?? []).filter(a => a.predicateType?.startsWith('https://slsa.dev/provenance/')) } }];
+const FILES = 5; // A Python version can have a hundred files. The newest count: one can be added to an old version.
+const once = f => { const had = new Map(); return x => { if (!had.has(x)) had.set(x, f(x)); return had.get(x); }; };
 const placeInPyPI = answer => { const p = answer?.attestation_bundles?.[0]?.publisher, place = p?.repository ?? p?.email; return p?.kind && place ? `${p.kind} ${place}` : null; };
 
 // The versions of a Python part out of its files. One has the proof if each of its files has it: a file can be added later.
@@ -79,7 +85,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 let crates = Promise.resolve(); // Its rule: one question a second.
 
 // Per kind: `hosts` from which its parts normally come, and `look(name, version, options)` →
-// { source, publishedAt, changedAt: the newest release of any version, firstAt: the oldest, proofBefore, proofMoved: see lostProof and movedProof; these three only where it was tried with real parts, licence, unmaintained: why or null, scripts, repository, archive: { url, kind } } or null
+// { source, publishedAt, changedAt: the newest release of any version, firstAt: the oldest, proofBefore, proofMoved: see lostProof and movedProof, proofs: see ofNpm; these four only where it was tried with real parts, licence, unmaintained: why or null, scripts, repository, archive: { url, kind } } or null
 const KINDS = {
   npm: {
     hosts: ['registry.npmjs.org', 'registry.yarnpkg.com'],
@@ -89,9 +95,11 @@ const KINDS = {
       const old = [v.license ?? v.licenses].flat().map(l => typeof l === 'string' ? l : l?.type).filter(Boolean);
       // The address is made here: one that the answer names could lead to somebody else.
       const versions = Object.entries(all.versions).map(([k, x]) => ({ version: k, at: all.time[k], proof: x.dist?.attestations ? `https://registry.npmjs.org/-/npm/v1/attestations/${name.replace('/', '%2f')}@${encodeURIComponent(k)}` : null })), times = versions.map(x => x.at);
+      const answer = once(url => json(url, options)), mine = versions.find(x => x.version === version).proof;
       return {
+        proofs: mine ? ofNpm(name, version, v.dist.integrity, await answer(mine)) : [],
         source: v.dist.tarball, publishedAt: time(all.time[version]), changedAt: newest(times), firstAt: oldest(times),
-        proofBefore: lostProof(versions, version, semver), proofMoved: await movedProof(versions, version, semver, async url => placeInNpm(await json(url, options))), licence: named(old.join(' OR ')),
+        proofBefore: lostProof(versions, version, semver), proofMoved: await movedProof(versions, version, semver, async url => placeInNpm(await answer(url))), licence: named(old.join(' OR ')),
         unmaintained: v.deprecated ? `deprecated: ${v.deprecated}` : null, scripts: Boolean(v.hasInstallScript ?? ['preinstall', 'install', 'postinstall'].some(s => v.scripts?.[s])),
         repository: v.repository?.url ?? v.repository, archive: { url: v.dist.tarball, kind: 'tar', size: v.dist.unpackedSize },
       };
@@ -104,10 +112,13 @@ const KINDS = {
       if (!all || !one?.urls.length) return null;
       const { info, urls } = one, state = all['project-status'], short = info.license?.length < 60 ? info.license : null, wheel = f => f.packagetype === 'bdist_wheel', versions = versionsOf(all.files), times = all.files.map(f => f['upload-time']);
       const classes = (info.classifiers ?? []).filter(c => c.startsWith('License :: ')).map(c => named(c.split(' :: ').pop()));
+      const answer = once(async url => url.startsWith('https://pypi.org/') ? json(url, options) : null), known = new Map(all.files.map(f => [f.filename, f]));
+      const own = urls.map(f => known.get(f.filename)).filter(f => f?.provenance).sort((a, b) => a['upload-time'] < b['upload-time'] ? 1 : -1).slice(0, FILES);
       return {
+        proofs: await Promise.all(own.map(async f => { const proof = await answer(f.provenance); return { kind: 'PyPI', name: f.filename, sum: f.hashes?.sha256 ?? null, place: placeInPyPI(proof), proof }; })),
         // The newest file counts: one can be added to an old version.
         source: `https://pypi.org/project/${name}/${version}/`, publishedAt: newest(urls.map(f => f.upload_time_iso_8601)), changedAt: newest(times), firstAt: oldest(times), proofBefore: lostProof(versions, version, python),
-        proofMoved: await movedProof(versions, version, python, async url => url.startsWith('https://pypi.org/') ? placeInPyPI(await json(url, options)) : null),
+        proofMoved: await movedProof(versions, version, python, async url => placeInPyPI(await answer(url))),
         licence: named(info.license_expression) ?? named(short) ?? (classes.length ? classes.join(' OR ') : null),
         unmaintained: state && state.status !== 'active' ? `${state.status}${state.reason ? `: ${state.reason}` : ''}` : info.classifiers?.includes('Development Status :: 7 - Inactive') ? 'its maker calls it inactive' : info.yanked ? 'this version was withdrawn' : null,
         scripts: !urls.some(wheel), repository: Object.values(info.project_urls ?? {}).find(u => /^https:\/\/github\.com\/[^/]+\/[^/]+/.test(u)),

@@ -281,4 +281,4 @@ async function runScans({ root, base, commit, target = null }, scans, { copy, lo
   return { results, warnings };
 }
 
-module.exports = { SECRETS, WEAKNESSES, scansFor, runScans, partsOf };
+module.exports = { ask, SECRETS, WEAKNESSES, scansFor, runScans, partsOf };

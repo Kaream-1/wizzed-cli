@@ -116,10 +116,11 @@ The old code gets its own clean copy. There `wz` first runs the checks with the 
 ## New parts from outside
 `wz.intake` runs in the final check if a list of dependencies or a copied component changed. It compares every new version with the rules of the project: how old it is, its licence, install scripts, and whether somebody still cares for it. Parts that are archived, withdrawn or given up are always found. Two years without a change count only for parts that your project names itself; if the list does not tell who names a part, the finding says so.
 
-Four more things are found, because they can be a sign of a stolen or false part:
+Five more things are found, because they can be a sign of a stolen or false part:
 - **The proof of origin is gone.** Earlier versions carried a proof of the registry that tells where they were built, and the new one has none. Seen for npm and PyPI. Wait, or ask its makers before you take it.
 - **The name is almost that of a much used part,** such as `crossenv` and `cross-env`, and the project did not have it before. Seen for npm and PyPI. Look whether it is the part that you meant.
 - **The proof of origin names another place of the code** than the version before. Look whether its makers moved. Seen for npm and PyPI.
+- **The proof of origin is not genuine:** its signature does not hold, it is about another file, or another place signed it than the one it names. Seen for npm and PyPI. Do not take the part. If `wz` cannot judge a proof, for example because it stands in a log that is newer than your Wizzed, a note says so; update Wizzed.
 - **The part is new altogether:** its first version is under 30 days old, and the project did not have it before. Seen for npm and PyPI. Wait, or make sure that you know who made it.
 
 A part that is published as malicious is found by the scan `wz.weaknesses`. Take it out, and look what it did on the computers that installed it.

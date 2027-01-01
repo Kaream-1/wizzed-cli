@@ -64,6 +64,23 @@ Three additions to the section above.
 | New altogether: 350 much used Python parts | 0 |
 | For comparison, 239 malicious npm parts of 2026 that still have a date | 206 became known in the first 30 days of their name, 192 in the first three |
 
+## The signature of the proof, 1 January 2027
+Until now `wz` believed the registry that a proof is genuine. Now it verifies it with the library of Sigstore itself (`sigstore-js`, Apache-2.0), the engine `provenance` ([0006](0006-engines.md)). Own code for signatures would be a risk. The owner said yes to this engine on 1 January 2027.
+
+- **What is verified,** for each new part of npm and PyPI whose registry names a proof: the signature, the certificate, the entry in the public log, that the proof is about this file (name and checksum), and that the place of the code it claims is the one in the certificate. The last point matters because the signer writes the proof: somebody could sign with a place of their own and name another one.
+- **A proof that fails is a finding** with the rule `proof`.
+- **One that cannot be judged is a note:** it stands in a log that this release does not know, has an unknown form, or the registry does not hand it out. Sigstore starts new logs from time to time; if that were a finding, every new part would be one until the next release of Wizzed.
+- **Without the engine the check did not run** (`missing_need: provenance`), if a new part has a proof. Findings are still said.
+- **It asks nobody new.** The proofs come from `registry.npmjs.org` and `pypi.org`. The keys are a fixed copy from `@sigstore/tuf`, which the release brings; the program that would fetch newer ones is left out.
+- **Of a Python version the five newest files** are verified, because one version can have a hundred, and a file that somebody adds later is among the newest.
+
+| Measured with real parts, 1 January 2027, newest versions, chosen by chance from the much used names | Result |
+|---|---|
+| 512 real proofs: 163 parts of npm, 349 files of 130 Python parts | All good, no false alarm, none unknown |
+| Eight forgeries of each of them, 4,096 | All refused |
+
+The forgeries: another file in the statement, one bit of the signature, signed with a key of its own, not in the log, another time in the log, a place that did not sign, and the real proof at another file or another part. Two real proofs with the same forgeries are the planted cases of the engine.
+
 ## Who is asked
 New addresses that `wz` calls during `wz check --final` and `wz check --ci`, only for new parts, with an answer kept for 24 hours:
 
@@ -116,7 +133,7 @@ A recipe for `.wizzed/intake.json`. Both commands were tried with npm 11.8.0:
 - **`deno.lock`:** `wz` reads it itself, because OSV-Scanner cannot ([0008](0008-scanners.md)). Its parts of npm are judged like all others. **Each new part of JSR is a finding,** because JSR is not among the accepted sources; the owner can write an exception. So is code that is imported from an address: all files below one version, such as `deno.land/std` 0.200.0, are one part, and without a version each file is one, with the beginning of its checksum as version. Deno 2.9.10 left out parts from GitHub and from an archive that `package.json` named; what the list does not name, nobody sees.
 - Packagist, Maven, Gradle, RubyGems, JSR and others: `wz` cannot ask them, so each new part is a finding.
 - A company registry as well: each new part needs an exception.
-- **A proof of origin** is looked for only at npm and PyPI. `wz` sees that the registry shows one; it does not compute the signature again: that a proof is genuine and belongs to the part is what the registry says. A part that never had one gives no sign.
+- **A proof of origin** is looked for only at npm and PyPI. A part that never had one gives no sign. A genuine proof says where a part was built, not that its code is good: somebody who can change the code at that place, or start its build, gets a genuine proof.
 - **Similar names** are compared only for npm and PyPI. The lists are of one day; some much used names can have got there by false numbers. Two known words put together are not seen.
 - **A false part with a name of its own** is seen if it is published as malicious or under 30 days old. One that is older and that nobody has reported is not seen, and neither is a good old part that changed hands, unless its proof shows it.
 - Go gives the date of a commit, which its author can choose.
