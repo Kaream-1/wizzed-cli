@@ -1,33 +1,27 @@
-# 56. Who uses a file, in the packets of builder and reviewer
+# 56. Who uses a file: for the reviewer, not in the packet of the builder
 
 1 January 2027, work package WP2.11 (R2-39, R2-42). The engine itself: [record 13](0013-impact.md).
+
+**The review names protected files that use a changed one (R2-39).** The builder was to get a list of all users too (R2-42). It was built, compared and taken out again before any release: see "Does the list help the building session?".
 
 ## Interfaces that later packages build on
 | Part | Offers | Rule |
 |---|---|---|
-| `core/impact.js` | `impactAt(at, choose, { places, clean, signal })` → `{ result, reason, message, engine, files, users, unknown, notAsked, notSeen }` | For the work of `wz` itself. It asks about a commit and never throws because there is no answer. `impactOf` stays for the command |
+| `core/impact.js` | `impactAt(at, choose, { clean, signal })` → `{ result, reason, message, engine, files, users, unknown, notAsked, notSeen }` | For the work of `wz` itself. It asks about a commit and never throws because there is no answer. `impactOf` stays for the command |
 | A wrapper in `adapters/impact/`, or a tool of the project | `way` for each user: the files between, from the changed one on. Optional | Without it the way is shown as not known |
 | `core/class.js` | `protectedOf(profile, paths)` | Which files are protected because of where they lie |
-| `core/packet.js` | `build(…, { impact })` | The section "Files and tests that use these paths" |
-| `core/review-packet.js` | `wayOf(user)` | One wording for packet, review and page |
+| `core/review-packet.js` | `wayOf(user)` | One wording for the packet of the reviewer, the review and the page |
 | Review record | `protectedUsers`, optional: a list, or `{ result: "not_run", reason }` | A record from before this package has none, and the page says `not_run` |
 
 ## Decisions where the specification is silent
-- **The commit is asked about, not the folder.** If a worktree stands clean at the commit, it is asked. Otherwise a clean copy is, whose data is kept for the next time. A tool of the project that needs installed parts may not work in such a copy; then the packet says `not_run`.
-- **At most 30 files are asked about,** because each is one start of the engine. The packet and the review name the others.
-- **At most 50 users stand in the packet,** so that the list does not push out what comes after it. A file that uses several changed ones stands there once, with the nearest. At the same distance, documents come after code. Old copies of the plan (`productPlan.old`) are left out.
-- **Files that the package names exactly come first,** in the question and in the list. Those that only fit a pattern such as `src/**` follow. Without this rule the first 30 by alphabet were asked about, and the file that the package is about could be missing. The preparation of the comparison showed it.
-- **The first line says how far the list reaches.** If it has no room, the users are left out too: a list alone would look complete.
-- **A user is `reported`, not `verified`.** The answer of the engine is no proof.
-- **Without an engine the context packet says nothing** about it. The review and the page say `not_run`, because R2-39 asks for that.
-- **A package without `touches` may change everything,** so nobody is asked.
-- **The early warning does not ask.** It runs before an edit, and an answer can take more than a minute.
+- **The commit is asked about, not the folder.** If the folder stands clean at the commit, it is asked. Otherwise a clean copy is, whose data is kept for the next time. A tool of the project that needs installed parts may not work in such a copy; then the review says `not_run`.
+- **At most 30 files are asked about,** because each is one start of the engine. The review names the others.
 - **"Protected" means a rule about paths** or a fact that names its paths. A fact about the whole project would make each user protected and the list worthless.
 - **A deleted file is not asked about.** A use that is left breaks in the checks.
 - **The reviewer's answer does not decide** about `protectedUsers`; `wz` writes it into the record.
 
 ## First use, on Wizzed itself
-Windows, about 1,500 files, data of an earlier commit not there: 93 seconds for one file. The next commit with two files: 54 seconds. In `wz run` this comes once for each commit that gets a packet, in `wz review` once for each review.
+Windows, about 1,500 files, data of an earlier commit not there: 93 seconds for one file. The next commit with two files: 54 seconds. This comes once for each review.
 
 ## Does the list help the building session?
 Prepared on 1 January 2027, before any session, in `test/skills/impact/`.
@@ -41,4 +35,17 @@ Prepared on 1 January 2027, before any session, in `test/skills/impact/`.
     node test/skills/impact/report.js <record>
 
 ### Result
-Not decided yet: the comparison is not finished. If the list does not help, the list leaves the context packet, and the owner decides whether the engine stays for the reviewer.
+**No gain shown. The list is out of the context packet, and the engine stays for the reviewer.** The owner decided this on 1 January 2027, after two of three rounds: "Stop, take it out". The record is `test/skills/impact/trials/2027-01-01.json`.
+
+| After two rounds | Without the list | With the list |
+|---|---|---|
+| Sessions | 12 | 12 |
+| Places missed | 0 | 0 |
+| Usage, mean of the two rounds, all packages | 641,450 | 707,294 (10 % more) |
+
+- **It was stopped early, so `report.js` still says "no result yet".** Less usage could not come out any more: the middle of three sessions lies between the two that are there, and even the best case for the list was 1 % more usage, where the rule asks for a tenth less. Only missed places could still decide for the list: the side without it would have had to miss at least three in its last six sessions, after none in twelve.
+- **What this does not show:** neither side missed anything, so the packages were too easy to show whether the list prevents a miss. Nothing is known about larger projects or weaker models.
+- All 24 sessions started the skill `build`. The record says `started: false` for the side without the list, because the frame never marks the text "without"; the logs of the sessions show it.
+- The run stopped once after seven sessions, for an unknown reason, and was continued with the same command. A session that was probably cut off then is not in the record.
+
+The prompts of the comparison stay as they were used, in `prompts.json`. `make.js --prompts` cannot write them again, because it needs the packet with the list. Who wants to try again, for example with a larger project, builds the list anew: the decisions that helped were to ask first about files that the package names exactly, to put documents after code at the same distance, and to begin with a line that says how far the list reaches.

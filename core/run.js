@@ -16,7 +16,7 @@ const { matches } = require('./paths.js');
 const { classify } = require('./class.js');
 const { choose } = require('./models.js');
 const { newClaimId, caller, held, readClaim, renewClaim } = require('./claim.js');
-const { neutral, changes, interruptible, checkCommand, inCleanCopy } = require('./check.js');
+const { changes, interruptible, checkCommand, inCleanCopy } = require('./check.js');
 const { counts } = require('./review-answer.js');
 const { needed, claimPackage, releasePackage, answer } = require('./resume.js');
 const { rebuild, short } = require('./state.js');
@@ -34,7 +34,6 @@ const journal = require('./journal.js');
 const branches = require('./branch.js');
 const shared = require('./shared-claim.js');
 const packet = require('./packet.js');
-const { impactAt } = require('./impact.js');
 const handoff = require('./handoff.js');
 const session = require('./session.js');
 const adapters = require('./adapters.js');
@@ -173,16 +172,6 @@ function unasked({ contract }, name, journals) {
   return why ? [why] : [];
 }
 
-// The context packet of a session, with the files and tests that use those of the package (R2-42). Each commit is asked about once in a run.
-const asked = new Map();
-async function packetOf(at, facts, options, { places = [], signal } = {}) {
-  const { root, profile } = at, { commit, file: { touches } } = facts, key = JSON.stringify([root, commit, touches]);
-  if (!asked.has(key) && touches.length) asked.set(key, await impactAt({ root, profile, commit }, all => packet.named(touches, all.filter(f => touches.some(t => matches(t, f)))), { places: [...places, root], clean: neutral, signal }));
-  const impact = asked.get(key) ?? null;
-  if (impact?.result === 'not_run') asked.delete(key); // The next packet tries again.
-  return packet.build(at, facts, { ...options, impact });
-}
-
 // The last packet for a session of this holding, with the checksums of the settings of Git before it.
 const lastPacket = entries => entries.findLast(e => e.action === 'record' && e.key.startsWith(PACKET));
 
@@ -223,7 +212,7 @@ async function planOf(at, name) {
   const holding = { project: profile.project, package: name, claimId: begin.claim?.claimId ?? known.last?.claimId }, saved = last.next === 'session' && holding.claimId ? await checkpoints.offered(root, holding, begin.tree?.path ?? null, begin.start, lastKnown(begin.state.journals)) : null;
   const again = last.next === 'session' && (begin.taken || failure.due(past)), anew = Boolean(begin.returned || begin.why || again), cut = last.next === 'session' && !anew ? goOn.cutOf(begin.entries) : null;
   return { ...begin, ...last, prepare: profile.prepare ?? [], news, name, words, anew, cut, objective: at.objective ?? null, file, packageFile, changed, since, due: again, saved, level, choice, facts, needs: needed(begin.state, name, begin.start).map(n => n.id), known: known.known,
-    packet: last.next === 'session' ? await packetOf(at, facts, { task: taskOf(name), stop: last.stop, saved, more: [...told(past), ...news] }, { places: [begin.tree?.path] }) : null };
+    packet: last.next === 'session' ? await packet.build(at, facts, { task: taskOf(name), stop: last.stop, saved, more: [...told(past), ...news] }) : null };
 }
 
 const minutes = () => watching.LIMITS.session / 60_000;
@@ -302,7 +291,7 @@ async function changeOver(at, plan, claim, run, { place, from, settings, ended }
   await handoff.write(claim, facts, { next: 'session', collected: false, stop: null }, left);
   await recovery.ensure(here, claim);
   const { session: _, ...reading } = ended.usage.after;
-  return { from: commit, packet: await packetOf(at, facts, { task: taskOf(name) }, { places: [place] }), before: reading.status === 'ok' ? { ...reading, session: null } : await usage.required(choice.adapter) };
+  return { from: commit, packet: await packet.build(at, facts, { task: taskOf(name) }), before: reading.status === 'ok' ? { ...reading, session: null } : await usage.required(choice.adapter) };
 }
 async function passes(place) {
   try { return !(await checkCommand.run({ words: [], options: {}, cwd: place })).exitCode; } catch (e) { if (e instanceof WzError) return false; throw e; }
@@ -544,7 +533,7 @@ async function fresh(at, plan, claim, run, { place, stop, past, before }) {
   await handoff.write(claim, facts, { next: run.next, collected: run.collected, stop: stop && { code: stop.code, message: stop.message } }, left);
   if (run.next !== 'session') return { from: commit, packet: null, before: null };
   await recovery.ensure({ ...at, commit, branch: claim.branch }, claim);
-  return { from: commit, packet: await packetOf(at, facts, { task: taskOf(name), stop, more: [...told(past), ...plan.news] }, { places: [place] }), before: before ?? await usage.required(choice.adapter) };
+  return { from: commit, packet: await packet.build(at, facts, { task: taskOf(name), stop, more: [...told(past), ...plan.news] }), before: before ?? await usage.required(choice.adapter) };
 }
 
 // What section 4.1 says about a failure: { stop } or { now }, with which the next round begins. Something that fails on the way is a failure like the
@@ -578,7 +567,7 @@ async function respond(at, plan, claim, run, first, { place, signal }) {
       if (failure.due(await past())) {
         const list = await past(), commit = await headOf(root, claim.branch), state = await rebuild({ ...at, commit, branch: null }, { holder: claim.claimId }), facts = await packet.gather(at, name, commit, state, {});
         const history = list.filter(f => f.class !== 'F1').map((f, i) => ({ section: 'Earlier attempts', text: `Attempt ${i + 1} failed: ${f.message}`, source: 'journal', known: 'verified' }));
-        const found = await diagnose(at, { name, commit, level: plan.level, claim, signal, packet: (await packetOf(at, facts, { more: [...history, ...told(list)] }, { places: [place], signal })).text });
+        const found = await diagnose(at, { name, commit, level: plan.level, claim, signal, packet: (await packet.build(at, facts, { more: [...history, ...told(list)] })).text });
         await note({ class: 'F4', diagnosis: found, message: `Diagnosis: ${packet.oneLine(found.cause, 500)}` });
         before = null; // The diagnosis has used some of the plan since.
         if (found.planFault) return { stop: stopOf(EXIT.refused, 'PLAN_FAULT', `The diagnosis says that the package cannot work as it is: ${packet.oneLine(found.cause, 600)}`, 'Correct the package, then start again') };

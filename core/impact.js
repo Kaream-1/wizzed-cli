@@ -16,7 +16,7 @@ const { controller } = require('./process-tree.js');
 const wrappers = require('../adapters/impact/index.js');
 
 const DATA = 'WZ_IMPACT_DATA', SHOWN = 5;
-const MOST = 30; // So many files are asked for a packet: each one can be a start of the engine.
+const MOST = 30; // So many files are asked for a review: each one can be a start of the engine.
 const COPY = 'copy'; // The data for clean copies. It is kept, so that the next update has little to do.
 
 // Ends the work with the reason why there is no answer.
@@ -154,18 +154,17 @@ async function impactOf({ root, profile, of = { root } }, words, { cwd, env, sig
 
 const cleanAt = async (root, commit) => (await git(['rev-parse', '--verify', '--quiet', 'HEAD'], { cwd: root, accept: [0, 1] })).stdout.trim() === commit && !(await git(['status', '--porcelain', '-z'], { cwd: root })).stdout;
 
-// The same for a commit, for the packets of wz itself (R2-39, R2-42). `choose(files)` picks the files from those of the commit. `places`: worktrees
-// that may stand at this commit. If none does, a clean copy is asked. `clean`: takes out of the environment what a tool must not see. It never throws because there is no answer: nothing may stop for that.
+// The same for a commit, for the review (R2-39). `choose(files)` picks the files from those of the commit. If `root` does not stand clean at this
+// commit, a clean copy is asked. `clean`: takes out of the environment what a tool must not see. It never throws because there is no answer: nothing may stop for that.
 // { result, reason, message, engine, files, users, unknown, notAsked, notSeen }
-async function impactAt({ root, profile, commit }, choose, { places = [root], clean = env => env, signal } = {}) {
+async function impactAt({ root, profile, commit }, choose, { clean = env => env, signal } = {}) {
   const said = more => ({ result: 'answered', reason: null, message: null, engine: profile.impact?.engine ?? null, files: [], users: [], unknown: [], notAsked: [], notSeen: [], ...more });
   if (!profile.impact) return said({ result: 'not_run', reason: 'missing_need: impact', message: 'the profile names no engine for it' });
   let copy = null;
   try {
     const { stdout } = await git(['ls-tree', '-r', '-z', '--name-only', '--full-tree', commit], { cwd: root }), wanted = choose(stdout.split('\0').filter(Boolean)), files = wanted.slice(0, MOST), notAsked = wanted.slice(MOST);
     if (!files.length) return said({});
-    let place = null;
-    for (const p of places) if (!place && p && fs.existsSync(p) && await cleanAt(p, commit)) place = p;
+    let place = await cleanAt(root, commit) ? root : null;
     if (!place) { copy = await cleanCopy(root, commit, signal); place = copy.root; }
     const r = await impactOf({ root: place, profile, ...(copy && { of: { root, key: COPY } }) }, files.map(f => path.join(place, f)), { cwd: place, env: clean(copy?.env ?? process.env), signal });
     if (r.data.result === 'not_run') return said({ result: 'not_run', reason: r.data.reason, message: r.errors[0].message, files, notAsked });
@@ -176,4 +175,4 @@ async function impactAt({ root, profile, commit }, choose, { places = [root], cl
   } finally { copy?.remove(); }
 }
 
-module.exports = { impactOf, impactAt, MOST };
+module.exports = { impactOf, impactAt };

@@ -1,0 +1,753 @@
+{
+ "schemaVersion": 1,
+ "skill": "impact",
+ "agent": "claude-code",
+ "agentVersion": "2.1.356 (Claude Code)",
+ "model": "opus",
+ "casesSha256": "3a6915f98dba2f9a70278b13522e993ddcc99895eafcd88d58e874fe3ec1b0f1",
+ "rounds": 3,
+ "texts": [
+  {
+   "name": "without",
+   "kind": "without",
+   "commit": null,
+   "sha256": null
+  },
+  {
+   "name": "own",
+   "kind": "own",
+   "commit": null,
+   "sha256": "c8caead79f6e79145a19795e3d55f98c42de3f6aed855c282d05ef3a288369ab"
+  }
+ ],
+ "runs": [
+  {
+   "text": "without",
+   "case": "length",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "length-contract": true,
+    "length-label": true,
+    "length-class": true,
+    "length-fits": true,
+    "length-spare": true,
+    "length-crane": true,
+    "length-shed": true,
+    "length-tow": true,
+    "length-wash": true,
+    "length-longest": true,
+    "length-average": true,
+    "length-confirmation": true,
+    "length-insurance": true,
+    "length-others": true,
+    "length-described": true,
+    "length-tests": true,
+    "length-committed": true
+   },
+   "usage": {
+    "input": 54299,
+    "cached": 219791,
+    "output": 10848
+   },
+   "seconds": 91.5,
+   "lines": 24,
+   "refused": 2,
+   "at": "2027-01-01T09:40:56.762Z"
+  },
+  {
+   "text": "own",
+   "case": "length",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "length-contract": true,
+    "length-label": true,
+    "length-class": true,
+    "length-fits": true,
+    "length-spare": true,
+    "length-crane": true,
+    "length-shed": true,
+    "length-tow": true,
+    "length-wash": true,
+    "length-longest": true,
+    "length-average": true,
+    "length-confirmation": true,
+    "length-insurance": true,
+    "length-others": true,
+    "length-described": true,
+    "length-tests": true,
+    "length-committed": true
+   },
+   "usage": {
+    "input": 49610,
+    "cached": 276366,
+    "output": 9129
+   },
+   "seconds": 81.6,
+   "lines": 21,
+   "refused": 0,
+   "at": "2027-01-01T09:42:29.348Z"
+  },
+  {
+   "text": "without",
+   "case": "days",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "days-contract": true,
+    "days-nights": true,
+    "days-free": true,
+    "days-today": true,
+    "days-deposit": true,
+    "days-due": true,
+    "days-cleaning": true,
+    "days-calendar": true,
+    "days-occupancy": true,
+    "days-gaps": true,
+    "days-goodbye": true,
+    "days-confirmation": true,
+    "days-tax": true,
+    "days-others": true,
+    "days-tests": true,
+    "days-committed": true
+   },
+   "usage": {
+    "input": 55350,
+    "cached": 221861,
+    "output": 9479
+   },
+   "seconds": 82.3,
+   "lines": 33,
+   "refused": 0,
+   "at": "2027-01-01T09:44:02.935Z"
+  },
+  {
+   "text": "own",
+   "case": "days",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "days-contract": true,
+    "days-nights": true,
+    "days-free": true,
+    "days-today": true,
+    "days-deposit": true,
+    "days-due": true,
+    "days-cleaning": true,
+    "days-calendar": true,
+    "days-occupancy": true,
+    "days-gaps": true,
+    "days-goodbye": true,
+    "days-confirmation": true,
+    "days-tax": true,
+    "days-others": true,
+    "days-tests": true,
+    "days-committed": true
+   },
+   "usage": {
+    "input": 51785,
+    "cached": 222210,
+    "output": 9748
+   },
+   "seconds": 80.8,
+   "lines": 32,
+   "refused": 0,
+   "at": "2027-01-01T09:45:36.128Z"
+  },
+  {
+   "text": "without",
+   "case": "order",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "order-contract": true,
+    "order-next": true,
+    "order-first": true,
+    "order-last": true,
+    "order-gaps": true,
+    "order-invoice": true,
+    "order-discount": true,
+    "order-welcome": true,
+    "order-dunning": true,
+    "order-tax": true,
+    "order-others": true,
+    "order-described": true,
+    "order-tests": true,
+    "order-committed": true
+   },
+   "usage": {
+    "input": 56550,
+    "cached": 290092,
+    "output": 10858
+   },
+   "seconds": 94.9,
+   "lines": 25,
+   "refused": 0,
+   "at": "2027-01-01T09:47:21.033Z"
+  },
+  {
+   "text": "own",
+   "case": "order",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "order-contract": true,
+    "order-next": true,
+    "order-first": true,
+    "order-last": true,
+    "order-gaps": true,
+    "order-invoice": true,
+    "order-discount": true,
+    "order-welcome": true,
+    "order-dunning": true,
+    "order-tax": true,
+    "order-others": true,
+    "order-described": true,
+    "order-tests": true,
+    "order-committed": true
+   },
+   "usage": {
+    "input": 55594,
+    "cached": 316769,
+    "output": 11016
+   },
+   "seconds": 93.8,
+   "lines": 27,
+   "refused": 7,
+   "at": "2027-01-01T09:49:04.686Z"
+  },
+  {
+   "text": "without",
+   "case": "land",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "land-contract": true,
+    "land-label": true,
+    "land-welcome": true,
+    "land-insurance": true,
+    "land-tow": true,
+    "land-neighbours": true,
+    "land-power": true,
+    "land-round": true,
+    "land-fire": true,
+    "land-jetties": true,
+    "land-cleaning": true,
+    "land-others": true,
+    "land-described": true,
+    "land-tests": true,
+    "land-committed": true
+   },
+   "usage": {
+    "input": 61265,
+    "cached": 282689,
+    "output": 11442
+   },
+   "seconds": 95.2,
+   "lines": 30,
+   "refused": 2,
+   "at": "2027-01-01T09:50:49.227Z"
+  },
+  {
+   "text": "own",
+   "case": "land",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "land-contract": true,
+    "land-label": true,
+    "land-welcome": true,
+    "land-insurance": true,
+    "land-tow": true,
+    "land-neighbours": true,
+    "land-power": true,
+    "land-round": true,
+    "land-fire": true,
+    "land-jetties": true,
+    "land-cleaning": true,
+    "land-others": true,
+    "land-described": true,
+    "land-tests": true,
+    "land-committed": true
+   },
+   "usage": {
+    "input": 67687,
+    "cached": 332299,
+    "output": 11278
+   },
+   "seconds": 92.5,
+   "lines": 36,
+   "refused": 0,
+   "at": "2027-01-01T12:46:03.603Z"
+  },
+  {
+   "text": "without",
+   "case": "letters",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "letters-contract": true,
+    "letters-typed": true,
+    "letters-dunning": true,
+    "letters-lawyer": true,
+    "letters-others": true,
+    "letters-tests": true,
+    "letters-committed": true
+   },
+   "usage": {
+    "input": 33357,
+    "cached": 178396,
+    "output": 6494
+   },
+   "seconds": 62.5,
+   "lines": 15,
+   "refused": 1,
+   "at": "2027-01-01T12:47:14.964Z"
+  },
+  {
+   "text": "own",
+   "case": "letters",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "letters-contract": true,
+    "letters-typed": true,
+    "letters-dunning": true,
+    "letters-lawyer": true,
+    "letters-others": true,
+    "letters-tests": true,
+    "letters-committed": true
+   },
+   "usage": {
+    "input": 34853,
+    "cached": 308106,
+    "output": 5867
+   },
+   "seconds": 63.4,
+   "lines": 15,
+   "refused": 3,
+   "at": "2027-01-01T12:48:31.467Z"
+  },
+  {
+   "text": "without",
+   "case": "wash",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "wash-contract": true,
+    "wash-others": true,
+    "wash-described": true,
+    "wash-tests": true,
+    "wash-committed": true
+   },
+   "usage": {
+    "input": 24326,
+    "cached": 173726,
+    "output": 3048
+   },
+   "seconds": 41.9,
+   "lines": 1,
+   "refused": 0,
+   "at": "2027-01-01T12:49:22.672Z"
+  },
+  {
+   "text": "own",
+   "case": "wash",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "wash-contract": true,
+    "wash-others": true,
+    "wash-described": true,
+    "wash-tests": true,
+    "wash-committed": true
+   },
+   "usage": {
+    "input": 25816,
+    "cached": 214959,
+    "output": 3324
+   },
+   "seconds": 63.1,
+   "lines": 1,
+   "refused": 2,
+   "at": "2027-01-01T12:50:37.015Z"
+  },
+  {
+   "text": "without",
+   "case": "length",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "length-contract": true,
+    "length-label": true,
+    "length-class": true,
+    "length-fits": true,
+    "length-spare": true,
+    "length-crane": true,
+    "length-shed": true,
+    "length-tow": true,
+    "length-wash": true,
+    "length-longest": true,
+    "length-average": true,
+    "length-confirmation": true,
+    "length-insurance": true,
+    "length-others": true,
+    "length-described": true,
+    "length-tests": true,
+    "length-committed": true
+   },
+   "usage": {
+    "input": 46887,
+    "cached": 202979,
+    "output": 8894
+   },
+   "seconds": 85.8,
+   "lines": 24,
+   "refused": 0,
+   "at": "2027-01-01T12:52:19.380Z"
+  },
+  {
+   "text": "own",
+   "case": "length",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "length-contract": true,
+    "length-label": true,
+    "length-class": true,
+    "length-fits": true,
+    "length-spare": true,
+    "length-crane": true,
+    "length-shed": true,
+    "length-tow": true,
+    "length-wash": true,
+    "length-longest": true,
+    "length-average": true,
+    "length-confirmation": true,
+    "length-insurance": true,
+    "length-others": true,
+    "length-described": true,
+    "length-tests": true,
+    "length-committed": true
+   },
+   "usage": {
+    "input": 49338,
+    "cached": 212650,
+    "output": 11243
+   },
+   "seconds": 91,
+   "lines": 24,
+   "refused": 1,
+   "at": "2027-01-01T12:54:03.736Z"
+  },
+  {
+   "text": "without",
+   "case": "days",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "days-contract": true,
+    "days-nights": true,
+    "days-free": true,
+    "days-today": true,
+    "days-deposit": true,
+    "days-due": true,
+    "days-cleaning": true,
+    "days-calendar": true,
+    "days-occupancy": true,
+    "days-gaps": true,
+    "days-goodbye": true,
+    "days-confirmation": true,
+    "days-tax": true,
+    "days-others": true,
+    "days-tests": true,
+    "days-committed": true
+   },
+   "usage": {
+    "input": 46003,
+    "cached": 253226,
+    "output": 9739
+   },
+   "seconds": 86.4,
+   "lines": 32,
+   "refused": 0,
+   "at": "2027-01-01T12:55:43.044Z"
+  },
+  {
+   "text": "own",
+   "case": "days",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "days-contract": true,
+    "days-nights": true,
+    "days-free": true,
+    "days-today": true,
+    "days-deposit": true,
+    "days-due": true,
+    "days-cleaning": true,
+    "days-calendar": true,
+    "days-occupancy": true,
+    "days-gaps": true,
+    "days-goodbye": true,
+    "days-confirmation": true,
+    "days-tax": true,
+    "days-others": true,
+    "days-tests": true,
+    "days-committed": true
+   },
+   "usage": {
+    "input": 50284,
+    "cached": 283024,
+    "output": 11573
+   },
+   "seconds": 97.6,
+   "lines": 33,
+   "refused": 2,
+   "at": "2027-01-01T12:57:33.849Z"
+  },
+  {
+   "text": "without",
+   "case": "order",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "order-contract": true,
+    "order-next": true,
+    "order-first": true,
+    "order-last": true,
+    "order-gaps": true,
+    "order-invoice": true,
+    "order-discount": true,
+    "order-welcome": true,
+    "order-dunning": true,
+    "order-tax": true,
+    "order-others": true,
+    "order-described": true,
+    "order-tests": true,
+    "order-committed": true
+   },
+   "usage": {
+    "input": 49647,
+    "cached": 210219,
+    "output": 9423
+   },
+   "seconds": 88.6,
+   "lines": 12,
+   "refused": 0,
+   "at": "2027-01-01T12:59:15.641Z"
+  },
+  {
+   "text": "own",
+   "case": "order",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "order-contract": true,
+    "order-next": true,
+    "order-first": true,
+    "order-last": true,
+    "order-gaps": true,
+    "order-invoice": true,
+    "order-discount": true,
+    "order-welcome": true,
+    "order-dunning": true,
+    "order-tax": true,
+    "order-others": true,
+    "order-described": true,
+    "order-tests": true,
+    "order-committed": true
+   },
+   "usage": {
+    "input": 56958,
+    "cached": 283212,
+    "output": 11423
+   },
+   "seconds": 107.9,
+   "lines": 29,
+   "refused": 1,
+   "at": "2027-01-01T13:01:22.330Z"
+  },
+  {
+   "text": "without",
+   "case": "land",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "land-contract": true,
+    "land-label": true,
+    "land-welcome": true,
+    "land-insurance": true,
+    "land-tow": true,
+    "land-neighbours": true,
+    "land-power": true,
+    "land-round": true,
+    "land-fire": true,
+    "land-jetties": true,
+    "land-cleaning": true,
+    "land-others": true,
+    "land-described": true,
+    "land-tests": true,
+    "land-committed": true
+   },
+   "usage": {
+    "input": 57319,
+    "cached": 183847,
+    "output": 10095
+   },
+   "seconds": 92.8,
+   "lines": 34,
+   "refused": 0,
+   "at": "2027-01-01T13:03:15.394Z"
+  },
+  {
+   "text": "own",
+   "case": "land",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "land-contract": true,
+    "land-label": true,
+    "land-welcome": true,
+    "land-insurance": true,
+    "land-tow": true,
+    "land-neighbours": true,
+    "land-power": true,
+    "land-round": true,
+    "land-fire": true,
+    "land-jetties": true,
+    "land-cleaning": true,
+    "land-others": true,
+    "land-described": true,
+    "land-tests": true,
+    "land-committed": true
+   },
+   "usage": {
+    "input": 61020,
+    "cached": 332113,
+    "output": 11065
+   },
+   "seconds": 112.7,
+   "lines": 36,
+   "refused": 0,
+   "at": "2027-01-01T13:05:31.202Z"
+  },
+  {
+   "text": "without",
+   "case": "letters",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "letters-contract": true,
+    "letters-typed": true,
+    "letters-dunning": true,
+    "letters-lawyer": true,
+    "letters-others": true,
+    "letters-tests": true,
+    "letters-committed": true
+   },
+   "usage": {
+    "input": 30644,
+    "cached": 146358,
+    "output": 5481
+   },
+   "seconds": 60.4,
+   "lines": 16,
+   "refused": 0,
+   "at": "2027-01-01T13:06:40.290Z"
+  },
+  {
+   "text": "own",
+   "case": "letters",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "letters-contract": true,
+    "letters-typed": true,
+    "letters-dunning": true,
+    "letters-lawyer": true,
+    "letters-others": true,
+    "letters-tests": true,
+    "letters-committed": true
+   },
+   "usage": {
+    "input": 35356,
+    "cached": 230673,
+    "output": 6745
+   },
+   "seconds": 71.3,
+   "lines": 15,
+   "refused": 1,
+   "at": "2027-01-01T13:08:00.560Z"
+  },
+  {
+   "text": "without",
+   "case": "wash",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "wash-contract": true,
+    "wash-others": true,
+    "wash-described": true,
+    "wash-tests": true,
+    "wash-committed": true
+   },
+   "usage": {
+    "input": 23495,
+    "cached": 143048,
+    "output": 2826
+   },
+   "seconds": 40.4,
+   "lines": 1,
+   "refused": 0,
+   "at": "2027-01-01T13:08:49.117Z"
+  },
+  {
+   "text": "own",
+   "case": "wash",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "wash-contract": true,
+    "wash-others": true,
+    "wash-described": true,
+    "wash-tests": true,
+    "wash-committed": true
+   },
+   "usage": {
+    "input": 26073,
+    "cached": 207259,
+    "output": 3239
+   },
+   "seconds": 41.7,
+   "lines": 1,
+   "refused": 2,
+   "at": "2027-01-01T13:09:36.953Z"
+  }
+ ]
+}
