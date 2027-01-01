@@ -6,6 +6,7 @@ const { EXIT, WzError } = require('./envelope.js');
 const accepted = require('./accepted.js');
 const assumptions = require('./assumptions.js');
 const deviations = require('./deviations.js');
+const gapsOfPacks = require('./gaps.js');
 const scope = require('./scope.js');
 const trace = require('./trace.js');
 const { dependents } = require('./missing.js');
@@ -80,7 +81,8 @@ async function collect(at, id) {
   for (const g of gaps) warn(g.message);
   if (record.session?.sameVendor) warn('The accept session comes from the same maker as the author', record.class === 'protected');
   if (found.others.length) warn(`More milestones wait for you: ${found.others.join(', ')}`, false);
-  for (const p of list) { if (p.fault) warn(`${p.package} cannot be shown: ${p.fault}`); for (const w of p.page?.warnings ?? []) warn(/^(No CI|not_run|Known findings|The reviewer comes)/.test(w.text) ? w.text : `${p.package}: ${w.text}`, w.grave); }
+  for (const p of list) { if (p.fault) warn(`${p.package} cannot be shown: ${p.fault}`); for (const w of p.page?.warnings ?? []) warn(/^(No CI|not_run|Known findings|The reviewer comes|Left out in the profile)/.test(w.text) ? w.text : `${p.package}: ${w.text}`, w.grave); }
+  for (const l of await gapsOfPacks.without(at.root, at)) warn(gapsOfPacks.sayWithout(l), false);
   for (const g of record.documents.untouched) warn(`${g.component}, which this milestone did not change, has no documentation of the kind ${g.kind}`, false);
   const sessions = seen.state.journals.flatMap(j => j.entries).filter(e => e.action === 'session-start' && e.phase === 'result' && (e.objective === id || packagesOf(plan).some(p => p.id === e.package)));
   const week = sessions.reduce((sum, e) => sum + ((e.result?.budget?.used ?? e.result?.budget?.reserved)?.week ?? 0), 0), given = seen.state.given.filter(d => d.type === 'milestone' && d.details.objective === id);

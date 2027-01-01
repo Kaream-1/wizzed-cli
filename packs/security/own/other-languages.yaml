@@ -1,0 +1,125 @@
+# Own rules, only for what the rules of the maker miss in the planted cases (R6-21).
+rules:
+  - id: wz-py-path
+    languages: [python]
+    severity: ERROR
+    message: The request decides which file is opened. Use send_from_directory or werkzeug.utils.secure_filename
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe: ["CWE-22"]
+    mode: taint
+    pattern-sources:
+      - pattern-either: [{ pattern: flask.request.$ANY }, { pattern: request.args }, { pattern: request.form }, { pattern: request.GET }, { pattern: request.POST }]
+    pattern-sanitizers:
+      - pattern: secure_filename(...)
+      - pattern: werkzeug.utils.secure_filename(...)
+      - pattern: int(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: open($X, ...)
+              - pattern: flask.send_file($X, ...)
+          - focus-metavariable: $X
+  - id: wz-py-page
+    languages: [python]
+    severity: ERROR
+    message: Text of the request becomes part of the page as code. Use render_template with a file
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe: ["CWE-79"]
+    mode: taint
+    pattern-sources:
+      - pattern-either: [{ pattern: flask.request.$ANY }, { pattern: request.args }, { pattern: request.form }, { pattern: request.GET }, { pattern: request.POST }]
+    pattern-sanitizers:
+      - pattern: escape(...)
+      - pattern: html.escape(...)
+      - pattern: markupsafe.escape(...)
+      - pattern: int(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: flask.render_template_string($X, ...)
+              - pattern: render_template_string($X, ...)
+              - pattern: return f"...$X..."
+          - focus-metavariable: $X
+  - id: wz-py-load
+    languages: [python]
+    severity: ERROR
+    message: Data of the request can start program code while it is read. Use JSON
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe: ["CWE-502"]
+    mode: taint
+    pattern-sources:
+      - pattern-either: [{ pattern: flask.request.$ANY }, { pattern: request.args }, { pattern: request.form }, { pattern: request.GET }, { pattern: request.POST }]
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: pickle.loads($X, ...)
+              - pattern: yaml.load($X, ...)
+              - pattern: marshal.loads($X, ...)
+          - focus-metavariable: $X
+  - id: wz-py-password
+    languages: [python]
+    severity: ERROR
+    message: A fast checksum does not protect a password. Use hashlib.scrypt or argon2 with a salt
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe: ["CWE-916"]
+    patterns:
+      - pattern-either: [{ pattern: hashlib.md5($P) }, { pattern: hashlib.sha1($P) }, { pattern: hashlib.sha256($P) }]
+      - metavariable-regex: { metavariable: $P, regex: (?i).*(password|passwd|pwd|passphrase).* }
+  - id: wz-py-certificate
+    languages: [python]
+    severity: ERROR
+    message: The certificate of the other side is not checked. Give the certificate of your own authority instead
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe: ["CWE-295"]
+    pattern-either: [{ pattern: 'requests.$M(..., verify=False, ...)' }, { pattern: ssl._create_unverified_context(...) }]
+  - id: wz-php-sql
+    languages: [php]
+    severity: ERROR
+    message: Text of the request becomes part of a database command. Use prepare and execute
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe: ["CWE-89"]
+    mode: taint
+    pattern-sources: [{ pattern: $_GET }, { pattern: $_POST }, { pattern: $_REQUEST }, { pattern: $_COOKIE }]
+    pattern-sanitizers:
+      - pattern: intval(...)
+      - pattern: (int)$Y
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: mysqli_query($DB, $X, ...)
+              - pattern: $DB->query($X, ...)
+              - pattern: $DB->exec($X, ...)
+              - pattern: pg_query($DB, $X)
+          - focus-metavariable: $X
+  - id: wz-go-sql
+    languages: [go]
+    severity: ERROR
+    message: Text of the request becomes part of a database command. Pass it as a parameter beside the command
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe: ["CWE-89"]
+    mode: taint
+    pattern-sources:
+      - patterns: [{ pattern-either: [{ pattern: '$R.URL.Query()' }, { pattern: $R.FormValue(...) }, { pattern: $R.PostFormValue(...) }, { pattern: $R.PathValue(...) }] }]
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.Query($X, ...)
+              - pattern: $DB.QueryRow($X, ...)
+              - pattern: $DB.Exec($X, ...)
+              - pattern: $DB.QueryContext($C, $X, ...)
+              - pattern: $DB.ExecContext($C, $X, ...)
+          - focus-metavariable: $X

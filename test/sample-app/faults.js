@@ -4,6 +4,7 @@ const fs = require('fs'), path = require('path');
 const { copyTree } = require('../helpers.js');
 
 const CSS = 'site/style.css', JS = 'site/app.js', SERVER = 'server.js', DESIGN = 'DESIGN.md', AR = 'texts/ar.json', API = 'openapi.json';
+const ROOT = "  if (address.pathname === '/') return response";
 const end = '@media (min-width: 720px)', styled = rule => [CSS, end, `${rule}\n${end}`];
 const fault = (id, requirement, check, says, ...changes) => ({ id, requirement, check, says, changes });
 
@@ -65,6 +66,13 @@ ${INSTEAD}`, 'ALTER TABLE loans DROP COLUMN place;')),
   fault('field-removed', 'R6-29', 'description', /pages.*\n?.*the reading list of the school/, [API, '"title",\n          "pages"', '"title"'], [API, '"type": "string"\n          },\n          "pages": {\n            "type": "integer"\n          }', '"type": "string"\n          }'], [SERVER, ', pages: b.pages });', ' });']),
   fault('field-now-required', 'R6-29', 'description', /until.*\n?.*the desk in the library/, [API, '"book",\n          "member"\n        ],\n        "properties": {\n          "book": {\n            "type": "integer",\n            "minimum"', '"book",\n          "member",\n          "until"\n        ],\n        "properties": {\n          "book": {\n            "type": "integer",\n            "minimum"'], [SERVER, "(wish.until !== undefined && typeof wish.until !== 'string')", "typeof wish.until !== 'string'"]),
   fault('service-differs', 'R6-29', 'service', /GET \/api\/books\b/, [SERVER, 'pages: b.pages });', 'pages: String(b.pages) });']),
+
+  // R6-21: five weaknesses in the own code
+  fault('file-from-the-request', 'R6-21', 'code', /server\.js \S*path\S*, line \d+: .*CWE-22/, [SERVER, ROOT, `  if (address.pathname === '/export') return response.end(fs.readFileSync(path.join(__dirname, 'texts', address.searchParams.get('file'))));\n${ROOT}`]),
+  fault('text-from-the-request-on-the-page', 'R6-21', 'code', /server\.js \S+, line \d+: .*CWE-79/, [SERVER, ROOT, `  if (address.pathname === '/hello') return response.end(\`<h1>\${address.searchParams.get('name')}</h1>\`);\n${ROOT}`]),
+  fault('command-from-the-request', 'R6-21', 'code', /server\.js \S+, line \d+: .*CWE-78/, [SERVER, ROOT, `  if (address.pathname === '/cover') return response.end(require('child_process').execSync(\`convert \${address.searchParams.get('file')} png:-\`));\n${ROOT}`]),
+  fault('leads-anywhere', 'R6-21', 'code', /server\.js \S+, line \d+: .*CWE-601/, [SERVER, "{ location: '/en/' }", "{ location: address.searchParams.get('next') ?? '/en/' }"]),
+  fault('token-by-chance', 'R6-21', 'code', /server\.js \S+, line \d+: .*CWE-(330|338)/, [SERVER, "const DUE = '2030-01-31';", "const DUE = '2030-01-31';\nconst resetToken = () => Math.random().toString(36).slice(2);"]),
 ];
 
 // Changes that every check has to let pass.
