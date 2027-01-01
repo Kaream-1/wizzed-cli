@@ -11,6 +11,8 @@
 | `engines/lists.js` | `places(file, text)`, `direct(file, text)` | From where a list takes a part |
 | `engines/named.js` | `named(file, text, other)`, `beside(file)` | Whether the project names a part itself: yes, no, or `null` if the list does not tell. `beside` is the file next to the list that some lists need |
 | `engines/licence-texts.js` | `nameOf(text)` | One of eight usual licences, or `null` |
+| `engines/versions.js` | `semver`, `python`: `read(text)`, `compare(a, b)` | The order of versions as the registry defines it |
+| `engines/much-used.js` | `resembled(kind, name)` | The much used name that this one is almost, or `null`. Without a list for the registry always `null` |
 
 New optional fields in version 1 of the formats: `parts` in the evidence (kind, name, version, source, licence, date, exception), and `scripts` for a package manager in `intake.json`. Evidence is outdated when `.wizzed/intake.json` changes on the target branch, as it is with the profile.
 
@@ -23,6 +25,26 @@ New optional fields in version 1 of the formats: `parts` in the evidence (kind, 
 - **Age alone counts only for parts that the project names itself** (the owner, 25 December 2026: "Only direct parts"). Archived, withdrawn and given up count for every part. If a list does not tell who names a part, its age counts, and the finding says that. If nobody can tell whether the code of a part was archived, a note names the part.
 - **A licence is read twice:** what the registry says, and the licence files in the archive. So a part that calls itself MIT and brings the Commons Clause is found. If the registry names none, or only "BSD License", the whole text decides. One sentence more, and the text counts as unknown.
 - **A part from another place is not looked up in the usual registry.** Its name could be private, and a part with the same name in the registry would be the wrong one. It is a finding with the name of the place.
+
+## Proof of origin and similar names, 31 December 2026
+Added to R2-36 in the part that was built already. The idea of both comes from GuardDog (Apache-2.0); the code is our own.
+
+- **A lost proof of origin is a finding,** for npm (`dist.attestations`) and PyPI (`provenance` of each file). Both stand in the answer that `wz` gets anyway, so nobody else is asked. Whoever steals the sign-in of a maker can publish, but usually not from the place where the maker builds.
+- **"Earlier" means in order and in time.** So a repair of version 1 is no loss because version 2 has a proof. A new main version does count, because a thief can choose the number.
+- **After 90 days it is a habit.** FastAPI stopped giving a proof; without this rule each of its versions would be a finding for ever. A false version is usually taken away long before that.
+- **A Python version has the proof only if each of its files has it,** because a file can be added to an old version.
+- **A name is compared once,** when the project takes the part for the first time. It is a finding if one letter is more, less or another one, if two neighbours changed places, or if the same words stand in another order. In names with a scope only the scopes are compared. Much used names under five letters are left out: they are close to each other by chance.
+- **The list for npm** is `engines/much-used/npm.json`: names and scopes of the 5,000 parts that are loaded most, from the package `npm-high-impact` 1.14.0 (MIT, 7 December 2026). Other usual names from there are never a finding. `node engines/renew-names.js <folder> <day>` writes it anew; the package is only read as text. `wz` asks nobody for it.
+
+| Measured with real parts, 31 December 2026 | Findings |
+|---|---|
+| Lost proof: lists of Express, Next, and Vitest with ESLint and TypeScript, 284 names | 0 |
+| Lost proof: each finished version of 24 months of 452 much used npm parts, 7,650 versions | 15, in 9 parts. Without the 90 days 19 |
+| Lost proof: the same for 107 much used Python parts, 3,807 versions | 34, in 3 parts, 33 of them FastAPI and Typer when they stopped. Without the 90 days about 150 |
+| Similar name: five lists with 1,321 names | 0 |
+| Similar name: 1,239 names that a search in npm shows and that are not in the list of usual names | 10, such as `csv-loader` and `css-loader` |
+
+In all of them the proof was really gone; whether somebody meant harm was not looked at, and nothing points to it. So a finding says "look", not "this is false".
 
 ## Who is asked
 New addresses that `wz` calls during `wz check --final` and `wz check --ci`, only for new parts, with an answer kept for 24 hours:
@@ -76,6 +98,8 @@ A recipe for `.wizzed/intake.json`. Both commands were tried with npm 11.8.0:
 - **`deno.lock`:** `wz` reads it itself, because OSV-Scanner cannot ([0008](0008-scanners.md)). Its parts of npm are judged like all others. **Each new part of JSR is a finding,** because JSR is not among the accepted sources; the owner can write an exception. So is code that is imported from an address: all files below one version, such as `deno.land/std` 0.200.0, are one part, and without a version each file is one, with the beginning of its checksum as version. Deno 2.9.10 left out parts from GitHub and from an archive that `package.json` named; what the list does not name, nobody sees.
 - Packagist, Maven, Gradle, RubyGems, JSR and others: `wz` cannot ask them, so each new part is a finding.
 - A company registry as well: each new part needs an exception.
+- **A proof of origin** is looked for only at npm and PyPI. `wz` sees that the registry shows one; it does not compute the signature again, and does not compare whether it still names the same place. A part that never had one gives no sign.
+- **Similar names** are compared only for npm. The list is of one day; some much used names can have got there by false numbers. A false part whose name is altogether other, or that puts two known words together, is not seen.
 - Go gives the date of a commit, which its author can choose.
 - Install scripts are known only for npm and for Python parts without a ready file. Cargo, Bundler and pub run code of a part when they build; `wz doctor` says so.
 - Archives over 30 MB are not read. A note says so; the licence that the registry names then counts alone.

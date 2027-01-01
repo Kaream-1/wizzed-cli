@@ -12,6 +12,8 @@ test('the data pack through wz check: a planted fault fails, a sound change pass
     change(profile, folder) {
       profile.components = ['sound', 'lossy', 'other'].map(id => component(id, { packs: ['data'] }));
       for (const c of profile.components) sample(path.join(folder, c.id));
+      // How long a lock lasts depends on the computer, and this test is not about locks.
+      for (const id of ['sound', 'lossy']) { const file = path.join(folder, id, 'data.json'); fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), longestLockSeconds: 60 })); }
       fs.writeFileSync(path.join(folder, 'other', 'data.json'), JSON.stringify({ schemaVersion: 1, database: { kind: 'other' } }));
     },
     files: { 'other/news.txt': 'new\n' },
