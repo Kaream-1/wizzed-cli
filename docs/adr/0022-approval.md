@@ -9,7 +9,7 @@
 | `core/accepted.js` | `recognise(at, answers)` → `since`, `landed`, `strange` · `answers(project)` · `newest` · `patchOf` | The only place that says whether a commit of the target branch was accepted. It writes nothing |
 | `core/page.js` | `page`, `answer`, `textOf` | The page of one change. `textOf` leaves out the question for a package of an objective, for the milestone page (WP3.07) |
 | `details` of a decision of type `change` | `target`, `base`, `branch`, `files` (checksums of the patch of each file), `warnings`, `findings` | A record without `files` is recognised only by its commit, not after a squash |
-| `protectedUsers` of a review record | The page shows it as soon as it is there | WP2.11 fills it. Until then the page says `not_run` |
+| `protectedUsers` of a review record | The page shows it as soon as it is there | WP2.11 fills it ([0056](0056-impact-in-packets.md)). For a review without it the page says `not_run` |
 
 ## Decisions where the specification is silent
 ### The page

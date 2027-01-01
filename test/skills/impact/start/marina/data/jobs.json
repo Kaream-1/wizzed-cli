@@ -1,0 +1,5 @@
+[
+  { "name": "dunning", "file": "letters", "kind": "reminder" },
+  { "name": "cleaning", "file": "cleaning" },
+  { "name": "arrivals", "file": "arrivals" }
+]

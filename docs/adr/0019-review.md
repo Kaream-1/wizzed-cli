@@ -6,7 +6,7 @@
 | Part | Offers | Rule |
 |---|---|---|
 | `core/review.js` | `read(project, package, commit)`, `standing(at, package)`: the review that counts for the present commit, or null; `earlier`; `reviewer` | The page and the decision (WP2.07) ask `standing`, never the files |
-| `core/review-packet.js` | `write`, `documentsFor`, `isInstruction` | The only place that decides what a reviewer sees. The impact list (WP2.11) comes in here |
+| `core/review-packet.js` | `write`, `documentsFor`, `isInstruction` | The only place that decides what a reviewer sees. The protected users of a changed file (WP2.11, [0056](0056-impact-in-packets.md)) come in here |
 | `core/review-answer.js` | `read`, `judge`, `counts` | The reviewer gives an opinion; what is proven is decided here |
 | `core/records.js` | `add`, `files`, `unchanged` for the kinds `evidence` and `reviews` | One file per record, only added |
 | `core/pictures.js` | `look`, `keep`, `placeOf` | Pictures stay on the device for 30 days; only the checksum enters a record |

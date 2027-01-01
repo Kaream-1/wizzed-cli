@@ -12,7 +12,7 @@ const behaviour = require('./behaviour.js');
 const evidence = require('./evidence.js');
 const { REVERT, saysFinished, short } = require('./state.js');
 
-const LIMIT = 6000, NEWEST = 50, EARLIER = 200; // Tokens, so many earlier commits at most, and so many on the target branch that are searched for decisions.
+const LIMIT = 6000, NEWEST = 50, USERS = 50, EARLIER = 200; // Tokens, so many earlier commits and so many users of its files at most, and so many on the target branch that are searched for decisions.
 const tokens = text => Math.ceil(Buffer.byteLength(text) / 4);
 // A text from outside on one line, so that it can neither begin a line nor a section of its own.
 const oneLine = (text, most = 400) => { const flat = text.replace(/[\s\p{Cc}]+/gu, ' ').trim(); return flat.length > most ? `${flat.slice(0, most)}…` : flat; };
@@ -85,7 +85,7 @@ async function behaviourOf({ root, profile }, { source }, commit) {
 }
 
 // The entries in the order in which they count. `fixed` ones are never shortened or left out.
-async function entriesOf({ root, profile, target }, facts, stop, saved, more) {
+async function entriesOf({ root, profile, target }, facts, stop, saved, more, impact) {
   const { file, commit } = facts, own = `.wizzed/packages/${facts.name}.json`, found = [];
   const add = (section, fixed, text, source, at, known) => found.push({ section, fixed, text, source, commit: at, known });
   const goal = text => add('Goal', true, text, own, target.commit, 'verified');
@@ -113,6 +113,7 @@ async function entriesOf({ root, profile, target }, facts, stop, saved, more) {
   for (const d of facts.deviations) add('Deviations', false, d.text, 'commit message', d.commit, 'reported');
   for (const d of facts.decisions) add('Decisions', false, d.text, 'commit message', d.commit, 'reported');
   for (const c of facts.criteria.filter(x => x.passed)) add('Finished criteria', false, `${c.id}: ${oneLine(c.statement)}`, `evidence, ${c.proof}`, commit, 'verified');
+  found.push(...usersOf(impact, commit, profile.productPlan?.old, file.touches));
   for (const d of facts.traps) add('Traps', false, d.text, 'commit message', d.commit, 'reported');
   rules.forEach((f, i) => { const all = headingsOf(texts[i] ?? ''); if (all.length) add('Headings of the rules', false, `${f}: ${all.map(h => oneLine(h, 80)).join(' · ')}`, f, target.commit, 'verified'); });
   for (const c of facts.commits.filter(x => !facts.contradicted.includes(x.sha)).slice(-NEWEST).reverse()) add('Earlier commits', false, oneLine(c.subject, 200), 'Git', c.sha, 'reported');
@@ -120,18 +121,40 @@ async function entriesOf({ root, profile, target }, facts, stop, saved, more) {
   return found;
 }
 
+// Files that the package names exactly come before those that only fit a pattern: they are what it is about.
+const named = (touches, files) => files.toSorted((a, b) => touches.includes(b) - touches.includes(a));
+
+// Who uses the files of the package (R2-42): first how far the answer reaches, then the users, the nearest first. They are names to begin with, no proof.
+// `found`: an answer of core/impact.js, or null if nobody asked. A project without an engine hears nothing about it.
+function usersOf(found, commit, old = [], touches = []) {
+  if (!found?.engine || (found.result === 'answered' && !found.files.length)) return [];
+  const section = 'Files and tests that use these paths', source = `impact engine ${oneLine(found.engine, 60)}`, some = list => `${list.slice(0, 5).map(f => oneLine(f)).join(', ')}${list.length > 5 ? ` and ${list.length - 5} more` : ''}`;
+  const one = (text, known, more) => ({ section, fixed: false, text, source, commit, known, ...more });
+  if (found.result === 'not_run') return [one(`not_run: ${oneLine(found.message)}. Search for the users yourself`, 'verified')];
+  // A file that uses several of them stands there once, with the nearest. Users of a file that the package names exactly come first.
+  // At the same distance a document comes last: it names the file, but seldom breaks with it. Old copies of a plan say nothing.
+  const far = u => u.steps ?? Infinity, isText = u => /\.(md|txt)$/i.test(u.file), nearest = (a, b) => touches.includes(b.of) - touches.includes(a.of) || (far(a) === far(b) ? 0 : far(a) - far(b)) || isText(a) - isText(b) || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0);
+  const all = [...Map.groupBy(found.users.filter(u => !old.some(o => matches(o, u.file))).sort(nearest), u => u.file).values()].map(([first]) => first);
+  const shown = all.slice(0, USERS), asked = found.files.length - found.unknown.length;
+  const reach = [`${all.length || 'No'} ${all.length === 1 ? 'user' : 'users'} seen of ${asked} ${asked === 1 ? 'file' : 'files'}. This is no proof, so search for others too`, ...(found.notSeen.length ? [`Not seen: ${found.notSeen.map(n => oneLine(n, 120)).join('; ')}`] : []),
+    ...(found.unknown.length ? [`The engine cannot read ${some(found.unknown)}, so nobody knows their users`] : []), ...(found.notAsked.length ? [`Not asked about ${some(found.notAsked)}: too many files`] : []),
+    ...(all.length > shown.length ? [`Only the nearest ${shown.length} stand here. The others: wz check --impact <file>`] : [])];
+  return [one(reach.join('. '), 'verified'), ...shown.map(u => one(`${oneLine(u.file)} uses ${oneLine(u.of)}${u.steps === 1 ? '' : u.steps ? ` over ${u.steps} steps` : ', by a way that is not known'}${u.test ? ' (test)' : ''}`, 'reported', { after: true }))];
+}
+
 const line = e => `- ${e.text} [${e.known}; ${e.source}; ${short(e.commit)}]\n`, title = section => `\n## ${section}\n`;
 
 // `task` is the fixed text of the step; the limit holds for both together. `stop`: why the run before stopped, { message } or null. `more`: entries of the run itself, { section, text, source, known }. `saved`: a checkpoint, see core/checkpoint.js
-// `limit`: tokens, less than usual where an agent takes only a short text
+// `limit`: tokens, less than usual where an agent takes only a short text. `impact`: who uses the files of the package, an answer of impactAt in core/impact.js
 // → { text, tokens, entries, leftOut }
-async function build(at, facts, { task = '', stop = null, saved = null, more = [], limit = LIMIT } = {}) {
-  const all = await entriesOf(at, facts, stop, saved, more), note = n => n ? `\nLeft out because space is short: ${n} ${n === 1 ? 'entry' : 'entries'}. Search for more yourself.\n` : '';
+async function build(at, facts, { task = '', stop = null, saved = null, more = [], impact = null, limit = LIMIT } = {}) {
+  const all = await entriesOf(at, facts, stop, saved, more, impact), note = n => n ? `\nLeft out because space is short: ${n} ${n === 1 ? 'entry' : 'entries'}. Search for more yourself.\n` : '';
   const taken = all.filter(e => e.fixed), sections = new Set(taken.map(e => e.section));
   let size = Buffer.byteLength(task) + [...sections].reduce((n, s) => n + Buffer.byteLength(title(s)), 0) + taken.reduce((n, e) => n + Buffer.byteLength(line(e)), 0) + Buffer.byteLength(note(all.length));
   const room = limit * 4 - 4; // Under the limit, not at it.
   if (size > room) throw new WzError(EXIT.notReady, 'PACKAGE_TOO_LARGE', `Goal, open criteria, contradictions and failed approaches of ${facts.name} alone need ${Math.ceil(size / 4)} tokens. There is room for less than ${limit}`, 'Split the package');
   for (const e of all) if (!e.fixed) {
+    if (e.after && !sections.has(e.section)) continue; // A list without the line that says how far it reaches would mislead.
     const more = Buffer.byteLength(line(e)) + (sections.has(e.section) ? 0 : Buffer.byteLength(title(e.section)));
     if (size + more > room) continue;
     size += more; sections.add(e.section); taken.push(e);
@@ -140,4 +163,4 @@ async function build(at, facts, { task = '', stop = null, saved = null, more = [
   return { text, tokens: tokens(text), leftOut, entries: taken.map(({ section, source, commit, known }) => ({ section, source, commit, known })) };
 }
 
-module.exports = { LIMIT, tokens, oneLine, gather, build };
+module.exports = { LIMIT, tokens, oneLine, gather, build, named };

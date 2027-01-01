@@ -158,6 +158,10 @@ The profile must name an engine. Wizzed brings one for many languages:
 - **It changes no result.** `wz check --final` runs the same checks with it and without it.
 - It brings its data up to date before every answer. In a large project that takes time, the first time most.
 
+With an engine, `wz` also asks by itself:
+- `wz run` tells the session which files and tests use those of the package, the nearest first. That can take a minute or more before the session starts.
+- `wz review` and its page name each protected file that uses a changed one, and the way between them. This raises no class. Without an engine they say `not_run`.
+
 ## Choose the agent for a step
 `wz` has a first choice of model for each step. To change it, write a row under `agents` in the [device settings](reference/formats.md#device-settings-configjson):
 

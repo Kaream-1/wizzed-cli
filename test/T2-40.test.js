@@ -113,7 +113,7 @@ test('T2-40 the wrapper fails if the engine does not answer for exactly this fil
   fs.writeFileSync(path.join(data, 'graph.json'), JSON.stringify({ nodes, links: [['b', 'a', 'calls'], ['c', 'b', 'calls'], ['d', 'a', 'contains']].map(([source, target, relation]) => ({ source, target, relation })) }));
   const ask = r => wrapper.ask({ data, files: ['src/db.ts', 'notes.xyz'], all: Object.keys(FILES).slice(0, 3).concat('notes.xyz'), run: async words => { assert.deepEqual(words.slice(0, 2), ['affected', 'src/db.ts']); return { exitCode: 0, stderr: '', ...r }; } });
   const list = `- x [calls] src/page.ts:L1\n- y [calls] src/roles.ts:L1\n- z [calls] src/far.ts:L1\n- own [calls] src/db.ts:L4\n`, answer = await ask({ stdout: HEAD + list });
-  assert.deepEqual(answer.users.map(u => [u.file, u.steps]), [['src/page.ts', 2], ['src/roles.ts', 1], ['src/far.ts', null]]);
+  assert.deepEqual(answer.users.map(u => [u.file, u.steps, u.way]), [['src/page.ts', 2, ['src/roles.ts']], ['src/roles.ts', 1, []], ['src/far.ts', null, null]]);
   assert.deepEqual(answer.unread, ['notes.xyz']);
   assert.ok(answer.notSeen.some(n => /string/.test(n)));
   await assert.rejects(ask({ stdout: HEAD.replace('db.ts', 'other.ts') + list }), /instead of src\/db\.ts/);
@@ -127,6 +127,7 @@ test('T2-40 the real engine names every known user, also after a change', { skip
   assert.equal(r.exitCode, 0, JSON.stringify(r.errors));
   for (const of of all) assert.deepEqual(p.usersOf(r, of), KNOWN[of], of);
   assert.ok(r.data.unread.includes('notes.xyz'));
+  assert.deepEqual(r.data.users.find(u => u.of === 'src/db.ts' && u.file === 'src/site.ts').way, ['src/roles.ts', 'src/page.ts'], 'and the way to it');
   p.write({ 'src/new.ts': "import { lonely } from './lonely';\nexport const x = lonely;\n", 'src/roles.ts': 'export function role(id: string) { return id; }\n', 'src/useA.ts': null });
   const later = await p.impact(...all);
   assert.equal(later.exitCode, 0, JSON.stringify(later.errors));

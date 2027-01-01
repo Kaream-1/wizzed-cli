@@ -58,7 +58,7 @@ Written by the owner of the project, valid on the target branch.
 | `profile.impact` | Which engine tells what uses a file, for `wz check --impact`. Without it there is no answer |
 | `profile.impact.engine` | Its name |
 | `profile.impact.needs` | Names from `needs` |
-| `profile.impact.update`, `profile.impact.ask` | Commands: bring its data up to date, and ask it. Both are `["wz:impact"]` for the engine that Wizzed brings. A tool of the project gets the files as further words and prints JSON in the form of the specification, section 5.9 |
+| `profile.impact.update`, `profile.impact.ask` | Commands: bring its data up to date, and ask it. Both are `["wz:impact"]` for the engine that Wizzed brings. A tool of the project gets the files as further words and prints JSON in the form of the specification, section 5.9. With `way` for each user, a list of the files between, the review can name the way to a protected file |
 | `profile.impact.timeoutSeconds` | How long each may take |
 | `profile.prepare` | Optional. The commands that make a new worktree ready, in their order. `wz` runs them there once, before a session works in it. They count from the target branch |
 | `profile.prepare[].run`, `profile.prepare[].cwd` | The command as a list of words, and its folder in the worktree |
@@ -1139,6 +1139,8 @@ One file under `records/reviews/<project>/<package>/`, written by `wz review`. I
 | `review.answers.asOrdered`, `review.answers.wellBuilt` | The two questions: does it do what was asked, and is it well built. The general review answers them; a security pass only points to it, and its `review.acceptance` is empty |
 | `review.beyondScope[].what`, `review.beyondScope[].path` | What the change does that its package did not ask for and does not need, and the file or `null`. `review.beyondScope` is missing if there is nothing. It does not change the verdict |
 | `review.deviations[].kind`, `review.deviations[].ref`, `review.deviations[].what` | What the change leaves, as in the [register](#register-of-deviations-wizzedobjectivesiddeviationsjson). `review.deviations` is missing if there is nothing. The package is merged only with a record of each |
+| `review.protectedUsers[].changed`, `review.protectedUsers[].protected`, `review.protectedUsers[].steps`, `review.protectedUsers[].way` | A changed file, a protected file that uses it, over how many steps, and the files between, from the changed one on. `null` if the engine named the user but not the way. An empty list means "none seen" |
+| `review.protectedUsers.result`, `review.protectedUsers.reason` | In place of the list: `not_run`, and why nobody knows |
 | `review.notChecked` | What nobody looked at. In a security pass it begins with everything that the used text says it does not look at |
 | `review.security` | Only for the kind `security` |
 | `review.security.reasons` | Why there was a pass |

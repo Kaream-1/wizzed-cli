@@ -1,0 +1,13 @@
+# Rules of the harbour
+- **Length:** the length of a boat counts over everything, with its spar. It is calculated in metres.
+- **Space:** a boat needs 1 m more than its length and 0.6 m more than its beam.
+- **Classes:** up to 8 m is small, up to 12 m is medium, everything above is large.
+- **Crane:** it lifts boats up to 14 m and 12 t.
+- **Shed:** it has room for 260 square metres in winter.
+- **Stays:** a stay begins on the day of arrival and ends on the day of departure. The night after the departure is free again.
+- **Money back:** the deposit goes back 3 days after the departure.
+- **Reminder:** a bill has to be paid 14 days after the departure.
+- **Guests who come back:** from the third stay of a boat on, a stay costs 10 % less.
+- **Wash:** the wash takes boats that are shorter than 9 m.
+- **Order:** stays are listed in the order of their arrival.
+- **Berths:** every boat in the harbour has a berth.

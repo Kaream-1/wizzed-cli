@@ -77,6 +77,18 @@
       "properties": { "asOrdered": { "$ref": "#/$defs/text" }, "wellBuilt": { "$ref": "#/$defs/text" } }
     },
     "notChecked": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "protectedUsers": {
+      "type": ["array", "object"],
+      "items": {
+        "type": "object",
+        "required": ["changed", "protected", "steps", "way"],
+        "additionalProperties": false,
+        "properties": { "changed": { "$ref": "#/$defs/text" }, "protected": { "$ref": "#/$defs/text" }, "steps": { "type": ["integer", "null"], "minimum": 1 }, "way": { "type": ["array", "null"], "items": { "$ref": "#/$defs/text" } } }
+      },
+      "required": ["result", "reason"],
+      "additionalProperties": false,
+      "properties": { "result": { "const": "not_run" }, "reason": { "$ref": "#/$defs/text" } }
+    },
     "beyondScope": { "type": "array", "items": { "type": "object", "required": ["what", "path"], "additionalProperties": false, "properties": { "what": { "$ref": "#/$defs/text" }, "path": { "type": ["string", "null"], "pattern": "\\S" } } } },
     "deviations": { "type": "array", "items": { "type": "object", "required": ["kind", "ref", "what"], "additionalProperties": false, "properties": { "kind": { "enum": ["contract", "decision", "interface", "goal"] }, "ref": { "$ref": "#/$defs/text" }, "what": { "$ref": "#/$defs/text" } } } },
     "security": {
