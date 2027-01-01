@@ -1,5 +1,5 @@
 'use strict';
-// Loaded before wz by the tests that do not test the engines themselves: small programs take the place of the two scanners, so that
+// Loaded before wz by the tests that do not test the engines themselves: small programs take the place of the two scanners and of the verifier, so that
 // no test needs their files. The secret scanner knows one text, the weakness scanner one part. T2-11 and T2-12 also use the real ones.
 const fs = require('fs'), path = require('path');
 const SECRET = 'planted-' + 'secret';
@@ -11,7 +11,10 @@ if (require.main === module) {
   const [, , id, ...words] = process.argv, option = name => words[words.indexOf(name) + 1], way = process.env.TEST_SCANNER;
   if (way === 'ends') process.exit(9);
   if (way === 'none') process.exit(0);
-  if (id === 'secrets') {
+  if (id === 'provenance') {
+    // A proof says itself what the verifier says about it: { attestations, planted: { state, place, why } }. T2-36 also uses the real one.
+    fs.writeFileSync(words[1], JSON.stringify(JSON.parse(fs.readFileSync(words[0], 'utf8')).map(q => q.proof?.attestations.find(a => a.planted)?.planted ?? { state: 'good', place: q.place, why: null })));
+  } else if (id === 'secrets') {
     const [folder] = words, findings = [];
     if (fs.existsSync(folder)) for (const e of fs.readdirSync(folder, { recursive: true, withFileTypes: true })) if (e.isFile()) {
       const place = path.join(e.parentPath, e.name);
@@ -33,7 +36,7 @@ if (require.main === module) {
   const engines = require('../core/engines.js'), real = engines.command, off = (process.env.TEST_NO_ENGINE ?? '').split(',');
   engines.command = async (words, env) => {
     const id = words[0].startsWith(engines.PREFIX) ? words[0].slice(engines.PREFIX.length) : null;
-    return ['secrets', 'weaknesses'].includes(id) && !off.includes(id) ? { words: [process.execPath, __filename, id, ...words.slice(1)], env } : real(words, env);
+    return ['secrets', 'weaknesses', 'provenance'].includes(id) && !off.includes(id) ? { words: [process.execPath, __filename, id, ...words.slice(1)], env } : real(words, env);
   };
   const { TEST_KNOWN: known, TEST_ASKED: asked, TEST_PLACES: places } = process.env, tag = '"one"';
   globalThis.fetch = async (address, { headers = {} } = {}) => {

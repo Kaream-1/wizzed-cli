@@ -9,7 +9,7 @@ const { scratch } = require('./copy.js');
 const { git, fileAt, readObjects } = require('./git.js');
 const { probe } = require('./needs.js');
 const { matches } = require('./paths.js');
-const { partsOf } = require('./scan.js');
+const { ask, partsOf } = require('./scan.js');
 const schemaCheck = require('./schema-check.js');
 const listPlaces = require('../engines/lists.js');
 const { beside, named } = require('../engines/named.js');
@@ -127,7 +127,7 @@ const VAGUE = /^(see licen[cs]e\b.*|bsd( licen[cs]e)?)$/i;
 // What the registry says, kept on the device for a day.
 async function known({ kind, name, version }, signal) {
   // The number changes with what is kept, so an answer that an older wz kept is not taken for a whole one.
-  const file = home('state', 'parts', `${createHash('sha256').update(['3', kind, name, version].join('\0')).digest('hex')}.json`), options = { signal };
+  const file = home('state', 'parts', `${createHash('sha256').update(['4', kind, name, version].join('\0')).digest('hex')}.json`), options = { signal };
   let kept = null, from = new Date().toISOString();
   try { const { at, said } = JSON.parse(fs.readFileSync(file, 'utf8')), age = Date.now() - Date.parse(at); if (age >= 0 && age < FRESH) { kept = said; from = at; } } catch (e) { if (e.code !== 'ENOENT' && !(e instanceof SyntaxError)) throw e; }
   // Only a place of code that gave no answer is asked again.
@@ -171,8 +171,26 @@ function careFault({ unmaintained, changedAt, code }, named, file) {
 }
 const old = ({ changedAt, code }) => { const last = latest(changedAt, code?.changedAt); return Boolean(last) && Date.parse(last) < monthsAgo(MONTHS); };
 
-// What stands against one part: [{ rule, message }]
-function faultsOf(p, said, rules) {
+// What the engine says about the proofs of origin: { verified: said → [{ state, place, why, name }], stopped: why it could not, or null }. It is started once for all.
+async function verify(all, tools) {
+  const asked = all.filter(s => s?.proofs?.length), questions = asked.flatMap(s => s.proofs), verified = new Map();
+  if (!questions.length) return { verified, stopped: null };
+  const place = await scratch();
+  try {
+    const [from, to] = ['questions.json', 'answers.json'].map(f => path.join(place.root, f));
+    fs.writeFileSync(from, JSON.stringify(questions));
+    const { stopped } = await ask('provenance', [from, to], { ...tools, cwd: place.root });
+    if (stopped) return { verified, stopped };
+    let answers = null;
+    try { answers = JSON.parse(fs.readFileSync(to, 'utf8')); } catch (e) { if (e.code !== 'ENOENT' && !(e instanceof SyntaxError)) throw e; }
+    if (answers?.length !== questions.length) return { verified, stopped: { result: 'failed', reason: null, message: 'The engine "provenance" gave no whole answer' } };
+    for (const s of asked) verified.set(s, answers.splice(0, s.proofs.length).map((a, i) => ({ ...a, name: s.proofs[i].name })));
+    return { verified, stopped: null };
+  } finally { place.remove(); }
+}
+
+// What stands against one part: [{ rule, message }]. `proofs`: what the engine says about its proofs of origin.
+function faultsOf(p, said, rules, proofs = []) {
   const found = [], fault = (rule, message) => { if (message) found.push({ rule, message }); };
   if (p.elsewhere) return [{ rule: 'source', message: `the list takes it from ${p.elsewhere}, not from the usual registry, so nobody was asked about it` }];
   if (!p.kind) return [{ rule: 'source', message: 'it comes from no registry, so licence, age and care are not known' }];
@@ -182,6 +200,8 @@ function faultsOf(p, said, rules) {
   if (like) fault('name', `its name is almost that of ${like}, which is much used, and the project did not have it before. Is it the part that was meant?`);
   if (!said) return [...found, { rule: 'source', message: 'the registry does not have this version' }];
   if (said.proofBefore) fault('proof', `the registry has no proof of where it was built, but ${said.proofBefore} had one. Somebody else could have published it`);
+  const wrong = proofs.find(x => x.state === 'false');
+  if (wrong) fault('proof', `its proof of origin is not genuine (${wrong.name}): ${wrong.why}. Do not take it before its makers explain this`);
   if (said.proofMoved) fault('proof', `its proof of origin names ${said.proofMoved.to}, but that of ${said.proofMoved.version} named ${said.proofMoved.from}. Did the part move, or does somebody else publish it?`);
   if (rules.waitDays && !said.publishedAt) fault('waiting', 'the registry does not say when it was published');
   else if (Date.now() - Date.parse(said.publishedAt) < rules.waitDays * DAY) fault('waiting', `published ${since(said.publishedAt)}, the project waits ${rules.waitDays} days`);
@@ -245,19 +265,26 @@ async function compare({ root, rules, lists, paths, base, commit, copied }, { ro
     if (r.reason === 'stopped_by_person') return stopped();
     if (!r.present) (r.answered ? broken : missing).push(r.answered ? `${m.name}: ${what} is not switched on in this commit (${r.message})` : r.message);
   }
-  let fault = null;
+  let fault = null, unverified = null;
   try {
     const taken = await newParts({ root, base, commit, lists }, tools);
     if (taken.stopped) return { reason: null, ...taken.stopped, notes };
-    const queue = [...taken.parts], one = async () => {
+    const queue = [...taken.parts], asked = [], one = async () => {
       for (let p; !fault && (p = queue.shift());) {
         try {
           const said = p.elsewhere || !p.kind || !p.version || !registries.hosts(p.kind) ? null : await known(p, signal);
-          judged.push({ part: p, said, found: faultsOf(p, said, rules), note: said?.unread ? `${titled(p)}: the licence text was not read (${said.unread})` : null });
+          asked.push({ part: p, said });
         } catch (e) { fault ??= e; }
       }
     };
     await Promise.all(Array.from({ length: AT_ONCE }, one));
+    const { verified, stopped: why } = await verify(asked.map(a => a.said), tools);
+    unverified = why;
+    for (const { part: p, said } of asked) {
+      const proofs = verified.get(said) ?? [], unknown = proofs.find(x => x.state === 'unknown');
+      if (unknown) notes.push(`${titled(p)}: its proof of origin could not be verified, because ${unknown.why}`);
+      judged.push({ part: p, said, found: faultsOf(p, said, rules, proofs), note: said?.unread ? `${titled(p)}: the licence text was not read (${said.unread})` : null, places: new Set(proofs.filter(x => x.state === 'good').map(x => x.place)) });
+    }
     // Nobody could tell whether the code of these was archived, and they are no finding. That is said.
     const unsure = judged.filter(({ part: p, said, found }) => said && !found.some(f => f.rule === 'care') && (said.code ? said.code.silent : p.named === false && old(said)));
     if (unsure.length) notes.push(`Whether the code was archived is not known for ${unsure.length} ${unsure.length === 1 ? 'part' : 'parts'}: ${unsure.map(u => titled(u.part)).sort().join(', ')}`);
@@ -276,12 +303,13 @@ async function compare({ root, rules, lists, paths, base, commit, copied }, { ro
   });
   const lines = [...broken, ...findings.map(f => f.message)], ending = `${today().slice(0, 4)}-12-31`;
   const ready = [...new Map(findings.filter(f => f.version).map(f => [titled({ name: f.part, version: f.version }), f])).values()];
-  say([...parts.map(p => `${p.kind} ${titled(p)}: ${p.licence ?? 'licence not known'}, ${p.publishedAt ?? 'date not known'}, ${p.source ?? 'source not known'}`), ...lines, ...notes,
+  say([...parts.map((p, i) => `${p.kind} ${titled(p)}: ${p.licence ?? 'licence not known'}, ${p.publishedAt ?? 'date not known'}, ${p.source ?? 'source not known'}${judged[i].places?.size ? `, proof of origin verified: ${[...judged[i].places].join(', ')}` : ''}`), ...lines, ...notes,
     ...(ready.length ? [`If the owner accepts these parts, the entries for "exceptions" in ${FILE} on the target branch:`, ...ready.map(f => `  ${JSON.stringify({ part: f.part, version: f.version, reason: '', until: ending })}`)] : [])]);
   const result = { findings, parts, notes: [...lines, ...notes] };
   // What was found counts more than what could not be asked.
   if (lines.length) return { ...result, result: 'failed', reason: null, message: `${lines.length} found: ${lines.slice(0, 3).join('; ')}${lines.length > 3 ? `; and ${lines.length - 3} more` : ''}` };
   if (fault) return { ...result, result: 'not_run', reason: 'network_absent', message: `Licence, age and care of the new parts could not be asked: ${fault.cause?.code ?? fault.message}` };
+  if (unverified) return { ...result, ...unverified };
   if (missing.length) return { ...result, result: 'not_run', reason: `missing_need: ${missing[0].split(':')[0]}`, message: missing.join('; ') };
   return { ...result, result: 'passed', reason: null, message: `${parts.length} new, nothing against ${parts.length === 1 ? 'it' : 'them'}` };
 }

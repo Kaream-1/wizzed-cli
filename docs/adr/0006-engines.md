@@ -35,6 +35,7 @@ Accepted by the owner on 25 December 2026, with the two entries of `engines.json
 | `nodejs.org` | The runtime of `wz` |
 | `github.com/astral-sh/python-build-standalone` | The Python of Graphify; the plan named no maker |
 | `files.pythonhosted.org` (PyPI) | Graphify and its 30 packages |
+| `registry.npmjs.org` | Since 1 January 2027 also the library of Sigstore that verifies proofs of origin, the engine `provenance` ([0011](0011-what-comes-in.md)), with the yes of the owner for this engine |
 | `osv.dev` | Published weaknesses. It is told only the parts of our own engines, never those of a project |
 
 The yes covers the two entries now in `engines/engines.json`, `runtime` and `impact`. Another engine or another source needs a new yes.
