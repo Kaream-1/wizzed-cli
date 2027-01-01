@@ -45,6 +45,10 @@ The checks of one page in [claude-seo](https://github.com/AgriciDaniel/claude-se
 
 **So own code stays, and claude-seo is left out.** The cases are ours. Its other checks, such as those for pictures and for words in links, were not compared, and its text for sitemaps and languages needs a model. Nothing was taken from it.
 
+## Found on the way, in the shared parts
+- **The browser stays open for at least four seconds** (`packs/interface/browser.js`). On Windows, Chrome writes a warning into `debug.log` in its own folder if it is closed while it still starts, and `wz` then refuses it as damaged ([record 19](0019-review.md)). `hidden` is the first check that is quick enough for that. Measured on Windows Server 2025: the file was there after 31 of 48 quick closes, and after 0 of 48 with the four seconds.
+- **A port that no browser opens is not used** (`packs/common/product.js`). Some computers give out ports such as 6665 as free ones; the started product then seemed to give no answer.
+
 ## Limits
 - Only the site that starts on this computer is asked. Whether the one online has the same settings is a question for delivery (Phase 8).
 - A page that no link, no sitemap and no list names is not found.
