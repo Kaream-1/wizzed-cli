@@ -28,6 +28,9 @@ function resembles(name, { names, scopes }) {
   return like ? `@${like}` : null;
 }
 
+// How a registry writes a name. For Python capitals count as small, and "-", "_" and "." are the same.
+const written = (kind, name) => kind === 'PyPI' ? name.toLowerCase().replace(/[-_.]+/g, '-') : name;
+
 const read = new Map();
 function listOf(kind) {
   if (!read.has(kind)) {
@@ -37,9 +40,9 @@ function listOf(kind) {
   return read.get(kind);
 }
 // The same for a part of a registry. A name that is much used itself resembles nothing; without a list nothing is known.
-function resembled(kind, name) {
-  const list = listOf(kind), scope = scopeOf(name);
+function resembled(kind, asked) {
+  const list = listOf(kind), name = written(kind, asked), scope = scopeOf(name);
   return !list || (scope === null ? list.usual.has(name) : list.usualScopes.has(scope)) ? null : resembles(name, list);
 }
 
-module.exports = { resembled, resembles, scopeOf };
+module.exports = { resembled, resembles, scopeOf, written };

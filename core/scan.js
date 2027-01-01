@@ -181,7 +181,7 @@ async function weaknesses({ root, target, copy, lists, list = NOTHING_KNOWN }, t
 }
 
 const weakKeys = f => f.ids.map(id => `${id} ${f.name} in ${f.file}`);
-const weakText = f => `${f.name} ${f.version} in ${f.file}: ${f.ids.join(', ')}${f.severity ? ` (${f.severity} of 10)` : ''}${f.note ? `; ${f.note}` : ''}`;
+const weakText = f => `${f.name} ${f.version} in ${f.file}: ${f.ids.join(', ')}${f.ids.some(id => id.startsWith('MAL-')) ? ' (known as malicious: take it out, and look what it did)' : ''}${f.severity ? ` (${f.severity} of 10)` : ''}${f.note ? `; ${f.note}` : ''}`;
 
 // The result for these weaknesses. Those that are known do not count, as long as the target branch has them too, as often and as severe.
 async function weighed({ root, target, list, place }, all, { none, parts, exitCode = null, dataAt }, tools) {

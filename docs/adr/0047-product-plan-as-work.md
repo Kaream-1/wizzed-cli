@@ -88,6 +88,28 @@ The trial showed a fault: the task named the form of `journeys.json` without its
 
 So both repairs hold with real sessions. The review and the understanding test were not run on the plans of the pipeline and the desktop tool.
 
+**Faults between the parts of a phase.** On 31 December 2026 phase 1 of the three sample plans was read again. Each part was right alone, and five faults lay between them: a failure that no requirement asked for, an end of the phase that scope and specification named differently, an access from outside that stood only under "Entry", things that are built and that the scope did not show, and a limit that hardly fits the expected amounts. The step `phase` now holds these five pairs against each other before it answers, and the review does the same afterwards. The five faults are planted in `test/plans/crates/lessons.json`; `node Tools/try-plan.js crates lessons` tries them.
+
+| Review of the five planted faults, one session each | Found |
+|---|---|
+| Text before | 2. A third, the access from outside, only as something that no source mentions |
+| Text with the five pairs | 4, each with its right kind |
+| Text with the five pairs, planted place of the fifth fault sharpened | 5 |
+
+In the first two rows nothing found the fifth fault, what the scope does not show: the feature still stood in two other places of the scope, so the plant was weak. It was sharpened for the third row; the text before was not tried again on it.
+
+The three samples then got phase 1 written once more with the new text, from the saved architecture, one session each, valid at the first try:
+
+| Sample | Requirements, before and after | Packages, before and after | Seconds |
+|---|---|---|---|
+| pipeline | 32, 38 | 22, 19 | 549 |
+| desktop | 45, 47 | 19, 18 | 443 |
+| shop | 58, 66 | 26, 29 | 688 |
+
+An agent, not a person, read the three results against the five pairs: none of the five faults came back. It compared one row of the failure tables in full with its requirement; of the others it saw only that each names one. One session for each sample shows that the text can work, not how often it does.
+
+**The price.** The plans did not become shorter: each has more requirements, the shop also three more packages, and the part "Limits" of desktop and shop calculates more than an owner needs. A sentence that asks only for the amounts that nearly do not fit is not decided; it needs a trial of its own.
+
 ## Limits
 - **The step 9 of the workflow, the work itself, is not started by `wz` yet.** The understanding test of a later phase before it starts is a command, `wz plan --understand <phase>`, that somebody has to call.
 - **Sources have to be text.** A document in another format is named as not read.
