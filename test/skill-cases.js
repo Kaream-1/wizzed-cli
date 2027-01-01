@@ -10,7 +10,7 @@ const { filesIn } = require('../Tools/skills/text.js');
 const git = (cwd, ...words) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'core.autocrlf=false', '-c', 'maintenance.auto=false', ...words], { cwd, encoding: 'utf8' });
 
 // The folder in which a session with these changes ends. A change is [file, old text, new text] or [file, whole text].
-function left(t, CASE, start, { changes = [], message = 'done', commit = true, extra = {} } = {}) {
+function left(t, CASE, start, { changes = [], message = 'done', commit = true, extra = {}, gone = [] } = {}) {
   const at = tempFolder(t);
   const from = path.join(CASE, 'start', start);
   for (const file of filesIn(from)) { fs.mkdirSync(path.dirname(path.join(at, file)), { recursive: true }); fs.copyFileSync(path.join(from, file), path.join(at, file)); }
@@ -20,6 +20,7 @@ function left(t, CASE, start, { changes = [], message = 'done', commit = true, e
     assert.ok(to === undefined || text.includes(from), `${file} has no ${from}`);
     fs.writeFileSync(place, to === undefined ? from : text.replace(from, () => to));
   }
+  for (const file of gone) fs.rmSync(path.join(at, file));
   for (const [file, text] of Object.entries(extra)) { fs.mkdirSync(path.dirname(path.join(at, file)), { recursive: true }); fs.writeFileSync(path.join(at, file), text); }
   if (commit && (changes.length || message !== 'done')) { git(at, 'add', '--all'); git(at, 'commit', '-q', '--allow-empty', '-m', message); }
   return at;

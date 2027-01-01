@@ -40,7 +40,7 @@ if (step === 'update') {
 } else if (mode.startsWith('says ')) console.log(mode.slice(5));
 else {
   const uses = JSON.parse(fs.readFileSync(data, 'utf8')), users = [];
-  for (const of of files) { const steps = new Map([[of, 0]]); for (const f of steps.keys()) for (const u of uses[f] ?? []) if (!steps.has(u)) steps.set(u, steps.get(f) + 1); steps.delete(of); for (const [file, n] of steps) users.push({ of, file, steps: n }); }
+  for (const of of files) { const steps = new Map([[of, 0]]), from = new Map(); for (const f of steps.keys()) for (const u of uses[f] ?? []) if (!steps.has(u)) { steps.set(u, steps.get(f) + 1); from.set(u, f); } steps.delete(of); for (const [file, n] of steps) { const way = []; for (let f = from.get(file); f !== of; f = from.get(f)) way.unshift(f); users.push({ of, file, steps: n, way }); } }
   console.log(JSON.stringify({ users, unread: ['**/*.xyz'], notSeen: ['uses through a string'] }));
 }
 `;
@@ -49,7 +49,7 @@ const own = (more = {}) => ({ engine: 'own', needs: [], update: [process.execPat
 // `impact` is the field of the profile, or null for a project without an engine.
 async function impactProject(t, impact, { files = {}, change = () => {}, ...more } = {}) {
   const p = await claimed(t, [], { claim: false, files: { ...FILES, 'tool.js': TOOL, ...files }, ...more, change: (x, at) => { if (impact) x.impact = impact; change(x, at); } });
-  return { ...p, impact: (...names) => p.wz(['check', '--impact', ...names]), usersOf: (r, of) => r.data.users.filter(u => u.of === of).map(({ of: _, ...u }) => u) };
+  return { ...p, impact: (...names) => p.wz(['check', '--impact', ...names]), usersOf: (r, of) => r.data.users.filter(u => u.of === of).map(({ of: _, way: __, ...u }) => u) };
 }
 
-module.exports = { FILES, KNOWN, own, impactProject, user };
+module.exports = { TOOL, FILES, KNOWN, own, impactProject, user };

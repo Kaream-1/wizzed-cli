@@ -26,20 +26,20 @@ function read(text) {
   return { label, relations, files };
 }
 
-// How many steps lie between files, by the links in the data of the engine. It names who is a user; this only tells how far away.
-// Map(file → steps). A file that is missing here is a user by a way that no link shows.
-function distances(graph, of, relations) {
-  const fileOf = new Map(graph.nodes.map(n => [n.id, n.source_file])), users = new Map(), steps = new Map([[of, 0]]);
+// The shortest way from a file to each one that uses it, by the links in the data of the engine. It names who is a user; this only tells
+// how far away, and over which files. Map(file → the files of the way, both ends included). One that is missing here is a user by a way that no link shows.
+function ways(graph, of, relations) {
+  const fileOf = new Map(graph.nodes.map(n => [n.id, n.source_file])), users = new Map(), found = new Map([[of, [of]]]);
   for (const l of graph.links) {
     const from = fileOf.get(l.source), to = fileOf.get(l.target);
     if (from && to && from !== to && relations.includes(l.relation)) users.set(to, (users.get(to) ?? new Set()).add(from));
   }
-  for (const file of steps.keys()) for (const user of users.get(file) ?? []) if (!steps.has(user)) steps.set(user, steps.get(file) + 1);
-  return steps;
+  for (const [file, way] of found) for (const user of users.get(file) ?? []) if (!found.has(user)) found.set(user, [...way, user]);
+  return found;
 }
 
 module.exports = {
-  read, distances,
+  read, ways,
   // Where it keeps its data, and no log of the questions. What keeps it isolated stands in its entry in engines/engines.json, so that
   // every start has it.
   env: data => ({ GRAPHIFY_OUT: data, GRAPHIFY_QUERY_LOG_DISABLE: '1' }),
@@ -50,15 +50,15 @@ module.exports = {
     // It keeps the older data if the new one seems to lack something. That would be an answer for another state.
     if (r.exitCode !== 0 || /refusing to overwrite/i.test(r.stderr + r.stdout)) throw failed(words, r);
   },
-  // `all` are the files of the project. { users: [{ of, file, steps }], unread, notSeen }
+  // `all` are the files of the project. { users: [{ of, file, steps, way }], unread, notSeen }. `way`: the files between, from the changed one on.
   async ask({ run, data, files, all }) {
     const graph = JSON.parse(fs.readFileSync(path.join(data, GRAPH), 'utf8')), known = new Set(graph.nodes.map(n => n.source_file)), users = [];
     for (const of of files.filter(f => known.has(f))) {
       const words = ['affected', of, '--depth', EVERY_STEP], r = await run(words);
       if (r.exitCode !== 0) throw failed(words, r);
-      const { label, relations, files: found } = read(r.stdout), steps = distances(graph, of, relations);
+      const { label, relations, files: found } = read(r.stdout), between = ways(graph, of, relations);
       if (of !== label && !of.endsWith(`/${label}`)) throw new Error(`it answered for "${label}" instead of ${of}`);
-      for (const file of new Set(found)) if (file !== of) users.push({ of, file, steps: steps.get(file) ?? null });
+      for (const file of new Set(found)) if (file !== of) { const way = between.get(file); users.push({ of, file, steps: way ? way.length - 1 : null, way: way?.slice(1, -1) ?? null }); }
     }
     // It leaves files out without a word: those it has no reader for, and settings whose form it does not know.
     return { users, unread: all.filter(f => !known.has(f)), notSeen: NOT_SEEN };

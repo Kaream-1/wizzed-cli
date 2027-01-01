@@ -7,6 +7,7 @@ const { hash, randomBytes } = require('crypto');
 const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
 const engines = require('./engines.js');
+const { cleanCopy } = require('./copy.js');
 const { withLock } = require('./files.js');
 const { git } = require('./git.js');
 const { probe } = require('./needs.js');
@@ -15,6 +16,8 @@ const { controller } = require('./process-tree.js');
 const wrappers = require('../adapters/impact/index.js');
 
 const DATA = 'WZ_IMPACT_DATA', SHOWN = 5;
+const MOST = 30; // So many files are asked for a review: each one can be a start of the engine.
+const COPY = 'copy'; // The data for clean copies. It is kept, so that the next update has little to do.
 
 // Ends the work with the reason why there is no answer.
 class NotRun extends Error { constructor(reason, message) { super(message); this.reason = reason; } }
@@ -42,8 +45,8 @@ function adapterFor(words) {
 }
 
 // Each worktree has data of its own, because it shows another state. The data of a worktree that is gone is removed.
-function dataFor(project, root) {
-  const place = home('state', 'impact', project), key = hash('sha256', root).slice(0, 12), data = path.join(place, key);
+function dataFor(project, root, key = hash('sha256', root).slice(0, 12)) {
+  const place = home('state', 'impact', project), data = path.join(place, key);
   fs.mkdirSync(data, { recursive: true });
   fs.writeFileSync(`${data}.json`, JSON.stringify({ root }));
   for (const name of fs.readdirSync(place).filter(n => n.endsWith('.json'))) {
@@ -65,6 +68,7 @@ function checked(answer, files) {
   for (const u of answer.users) {
     if (!u || !text(u.file) || !files.includes(u.of)) wrong('each user needs "file", and "of" as one of the given files');
     if (u.steps !== null && !(Number.isInteger(u.steps) && u.steps > 0)) wrong(`steps of ${u.file} must be a number from 1 on, or null`);
+    if (u.way !== undefined && u.way !== null && !(Array.isArray(u.way) && u.way.every(text))) wrong(`way of ${u.file} must be a list of files, or null`);
   }
   return answer;
 }
@@ -121,14 +125,15 @@ function shown({ files, users, unread, notSeen }, unknown) {
 }
 
 // `at` is { root, profile }, `words` the files as they were given. Without an answer it ends with 4 and says why, never with an empty list.
-async function impactOf({ root, profile }, words, { cwd, env, signal }) {
+// `of`: the project and the key of the data, if `root` is a copy of it.
+async function impactOf({ root, profile, of = { root } }, words, { cwd, env, signal }) {
   const all = await filesHere(root), files = await named(words, all, root, cwd), { impact, project } = profile;
-  const none = { engine: impact?.engine ?? null, files, users: null, unread: null, notSeen: null };
+  const none = { engine: impact?.engine ?? null, files, users: null, unknown: null, unread: null, notSeen: null };
   const notRun = (reason, message, log = null) => ({
     exitCode: EXIT.notReady, data: { ...none, result: 'not_run', reason, log }, errors: [{ code: 'IMPACT_NOT_RUN', message: `Nobody knows what uses ${files.join(', ')}: ${message} (${reason})`, hint: log ? `Output: ${log}` : 'Search for the uses yourself' }],
   });
   if (!impact) return notRun('missing_need: impact', 'the profile names no engine for it');
-  const { key, data } = dataFor(project, root), log = home('logs', project, `${new Date().toISOString().replaceAll(':', '-')}-${randomBytes(3).toString('hex')}-impact.log`);
+  const { key, data } = dataFor(project, of.root, of.key), log = home('logs', project, `${new Date().toISOString().replaceAll(':', '-')}-${randomBytes(3).toString('hex')}-impact.log`);
   fs.mkdirSync(path.dirname(log), { recursive: true });
   fs.writeFileSync(log, '');
   let found;
@@ -138,13 +143,36 @@ async function impactOf({ root, profile }, words, { cwd, env, signal }) {
   } catch (e) { if (e instanceof NotRun) return notRun(e.reason, e.message, log); throw e; }
   const { unread, notSeen, durationMs } = found, unknown = files.filter(f => unread.some(u => u === f || matches(u, f)) && !found.users.some(u => u.of === f));
   if (unknown.length === files.length) return notRun(`missing_need: a reader for ${files.join(', ')}`, `${impact.engine} cannot read ${files.length === 1 ? 'this file' : 'these files'}`, log);
-  const users = found.users.map(({ of, file, steps, test }) => ({ of, file, steps, test: test === true || profile.tests.paths.some(p => matches(p, file)) }))
+  const users = found.users.map(({ of, file, steps, test, way }) => ({ of, file, steps, way: way ?? (steps === 1 ? [] : null), test: test === true || profile.tests.paths.some(p => matches(p, file)) }))
     .sort((a, b) => files.indexOf(a.of) - files.indexOf(b.of) || (a.steps ?? Infinity) - (b.steps ?? Infinity) || (a.file < b.file ? -1 : 1));
-  const answer = { ...none, users, unread, notSeen };
+  const answer = { ...none, users, unknown, unread, notSeen };
   return {
     data: { ...answer, result: 'answered', reason: null, log, durationMs }, text: shown(answer, unknown),
     warnings: unknown.map(f => ({ code: 'IMPACT_UNKNOWN', message: `${impact.engine} cannot read ${f}, so nobody knows what uses it`, hint: 'Search for the uses yourself' })),
   };
 }
 
-module.exports = { impactOf };
+const cleanAt = async (root, commit) => (await git(['rev-parse', '--verify', '--quiet', 'HEAD'], { cwd: root, accept: [0, 1] })).stdout.trim() === commit && !(await git(['status', '--porcelain', '-z'], { cwd: root })).stdout;
+
+// The same for a commit, for the review (R2-39). `choose(files)` picks the files from those of the commit. If `root` does not stand clean at this
+// commit, a clean copy is asked. `clean`: takes out of the environment what a tool must not see. It never throws because there is no answer: nothing may stop for that.
+// { result, reason, message, engine, files, users, unknown, notAsked, notSeen }
+async function impactAt({ root, profile, commit }, choose, { clean = env => env, signal } = {}) {
+  const said = more => ({ result: 'answered', reason: null, message: null, engine: profile.impact?.engine ?? null, files: [], users: [], unknown: [], notAsked: [], notSeen: [], ...more });
+  if (!profile.impact) return said({ result: 'not_run', reason: 'missing_need: impact', message: 'the profile names no engine for it' });
+  let copy = null;
+  try {
+    const { stdout } = await git(['ls-tree', '-r', '-z', '--name-only', '--full-tree', commit], { cwd: root }), wanted = choose(stdout.split('\0').filter(Boolean)), files = wanted.slice(0, MOST), notAsked = wanted.slice(MOST);
+    if (!files.length) return said({});
+    let place = await cleanAt(root, commit) ? root : null;
+    if (!place) { copy = await cleanCopy(root, commit, signal); place = copy.root; }
+    const r = await impactOf({ root: place, profile, ...(copy && { of: { root, key: COPY } }) }, files.map(f => path.join(place, f)), { cwd: place, env: clean(copy?.env ?? process.env), signal });
+    if (r.data.result === 'not_run') return said({ result: 'not_run', reason: r.data.reason, message: r.errors[0].message, files, notAsked });
+    return said({ files, notAsked, users: r.data.users, unknown: r.data.unknown, notSeen: r.data.notSeen });
+  } catch (e) {
+    if (!(e instanceof WzError)) throw e;
+    return said({ result: 'not_run', reason: 'blocked_by_earlier_failure', message: e.message });
+  } finally { copy?.remove(); }
+}
+
+module.exports = { impactOf, impactAt };

@@ -74,12 +74,15 @@ async function prepare(root, skill, options) {
   }
   const cases = casesOf(trial, all).filter(c => !wanted.length || wanted.includes(c.id)), left = [];
   // Round by round, so that a slow hour or a new version of the model meets all texts alike.
-  for (let round = 1; round <= trial.rounds; round++) for (const c of cases) for (const t of texts) if (!trial.runs.some(r => r.text === t.name && r.case === c.id && r.round === round)) left.push({ round, case: c, text: t });
+  for (let round = 1; round <= Math.min(trial.rounds, options.until ?? trial.rounds); round++) for (const c of cases) for (const t of texts) if (!trial.runs.some(r => r.text === t.name && r.case === c.id && r.round === round)) left.push({ round, case: c, text: t });
   return { file, folder, trial, all, texts, left, replaced, keep: options.keep && path.resolve(options.keep) };
 }
 
 // A text that leads to a program needs it for the trial, but not the one of this computer. `ready.js` beside the cases makes it, below
 // `starts`: text(folder, starts) once for each text, before(starts) ahead of each session. A check finds the place as {starts}.
+// given(draft, place, starts) adds to the start of every text, also of the one without a skill; place(name) is the folder of a skill. A text of the same
+// name then takes the place of what was given. prompt(id, text) gives a text another prompt than the one of the case. So a comparison can be about
+// something else than the skill.
 const readyIn = folder => { const file = path.join(folder, 'ready.js'); return fs.existsSync(file) ? require(file) : null; };
 
 // The folder in which all rounds of one case with one text begin. It is made once and then copied, so the start is the same to the byte.
@@ -89,8 +92,9 @@ async function startOf({ folder }, { case: c, text: t }, agent, starts) {
   const draft = `${place}.draft`;
   fs.mkdirSync(draft);
   if (c.start) copy(path.join(folder, 'start', c.start), draft);
+  readyIn(folder)?.given?.(draft, agent.place, starts);
   if (t.folder) copy(t.folder, path.join(draft, agent.place(t.called)), f => !/^(licen[cs]e|copying)/i.test(path.posix.basename(f)));
-  if (t.folder) readyIn(folder)?.text(path.join(draft, agent.place(t.called)), starts);
+  if (t.folder) readyIn(folder)?.text?.(path.join(draft, agent.place(t.called)), starts);
   await git(draft, 'init', '-q', '-b', 'main', '--template='); await git(draft, 'add', '--all', '--force'); await git(draft, 'commit', '-q', '--allow-empty', '-m', 'start');
   fs.renameSync(draft, place);
   return place;
@@ -109,11 +113,11 @@ async function one({ folder, trial, keep }, job, agent, control, base, start) {
   copy(start, work);
   const from = c.code && (await git(work, 'rev-parse', 'HEAD')).trim();
   const starts = path.dirname(start);
-  readyIn(folder)?.before(starts);
+  readyIn(folder)?.before?.(starts);
 
   // One session. With a talk it goes on after each answer of the owner, and its time counts for all of it.
   const session = c.talk ? { id: crypto.randomUUID(), goesOn: false } : undefined, talk = [], parts = [];
-  let end, durationMs = 0, prompt = c.prompt, late = false;
+  let end, durationMs = 0, prompt = readyIn(folder)?.prompt?.(c.id, t.name) ?? c.prompt, late = false;
   try {
     while (prompt !== null) {
       const one = `${log}-${parts.length}`;

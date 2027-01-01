@@ -9,6 +9,7 @@ const gapsOfPacks = require('./gaps.js');
 const packages = require('./packages.js');
 const documents = require('./documents.js');
 const { counts } = require('./review-answer.js');
+const { wayOf } = require('./review-packet.js');
 const { oneLine } = require('./packet.js');
 const { short } = require('./state.js');
 const { approvals } = require('./approval.js');
@@ -56,7 +57,7 @@ async function gather(at, claim, standing, { inside = false } = {}) {
   const own = all.packages.find(p => p.package === name && p.objective !== null) ?? null;
   return {
     package: name, title: file.title, goal: file.goal, commit, base: data.base, target: { branch: target.branch, commit: target.commit }, branch: at.branch, objective: own?.objective ?? null, changed: data.changed.length, class: data.class,
-    protectedUsers: review?.protectedUsers ?? 'not_run', ready: data.ready, review, noPass, warnings, checks: [...data.scans, ...data.checks], findings, open, unmet, acceptance, decided: given.filter(d => d.commit === commit).at(-1) ?? null, project: profile.project,
+    protectedUsers: review?.protectedUsers ?? { result: 'not_run', reason: review ? 'this review did not ask' : 'nobody has reviewed this commit' }, ready: data.ready, review, noPass, warnings, checks: [...data.scans, ...data.checks], findings, open, unmet, acceptance, decided: given.filter(d => d.commit === commit).at(-1) ?? null, project: profile.project,
   };
 }
 
@@ -71,7 +72,10 @@ function advice({ ready, review, noPass, open, unmet, warnings }) {
 }
 
 const where = f => `${f.path}${f.line ? `:${f.line}` : ''}`;
-const users = u => u === 'not_run' ? 'not looked for (not_run)' : u.length ? some(u.map(x => `${x.protected} uses ${x.changed}`)) : 'none seen';
+// Each with its way (R2-39). An index that collects many files can bring dozens, so the record holds the rest.
+const PROTECTED = 10;
+const users = u => !Array.isArray(u) ? [`Protected parts that use a changed file: not_run, ${oneLine(u.reason, LONG)}`] : !u.length ? ['Protected parts that use a changed file: none seen']
+  : ['Protected parts that use a changed file:', ...u.slice(0, PROTECTED).map(x => `  ${wayOf(x)}`), ...(u.length > PROTECTED ? [`  and ${u.length - PROTECTED} more, in the record`] : [])];
 const evidenceOf = a => a.evidence.length ? some(a.evidence.map(e => e.name ?? e.kind)) : a.proof;
 
 // The page as text. Of a package of an objective only what the milestone page takes over, without a question (E3-11).
@@ -81,7 +85,7 @@ function textOf(p) {
   return [
     `${p.package}: ${oneLine(p.title, LONG)}`, `Commit ${short(p.commit)}${p.branch ? ` on ${p.branch}` : ''}, for ${p.target.branch}, changed files: ${p.changed}`,
     ...part(1, 'What changes', [p.goal.trim() ? sentence(p.goal) : oneLine(p.title, LONG), ...(review ? [`The reviewer: ${oneLine(review.answers.asOrdered, LONG)}`] : [])]),
-    ...part(2, `Class: ${p.class.class}`, [...none(reasons.map(r => `${r.rule}: ${some(r.paths)}`), 'No rule for more care applies'), `Protected parts that use a changed file: ${users(p.protectedUsers)}`]),
+    ...part(2, `Class: ${p.class.class}`, [...none(reasons.map(r => `${r.rule}: ${some(r.paths)}`), 'No rule for more care applies'), ...users(p.protectedUsers)]),
     ...part(3, `Warnings: ${p.warnings.length}`, none([...p.warnings].sort((a, b) => b.grave - a.grave).map(w => `${w.grave ? '!' : '-'} ${w.text}`), 'None')),
     ...part(4, `Checks: ${passed.length} of ${p.checks.length} passed`, none(p.checks.map(c => `${c.state.padEnd(9)}${c.check}${c.known ? `, known and left for now: ${c.known.map(k => `${k.id} until ${k.until}`).join(', ')}` : ''}`), 'None, so no command has proven anything')),
     ...part(5, `Findings that remain: ${p.findings.length}`, none(p.findings.map(f => `${f.severity}${f.status === 'known' ? `, known as ${f.known}` : ''}, ${where(f)}: ${oneLine(f.claim, LONG)}`), review ? 'None' : 'Not known without a review')),

@@ -1,0 +1,25 @@
+{
+  "members": [
+    { "id": 1, "name": "Ana Lind", "town": "Kiel" },
+    { "id": 2, "name": "Jon Birk", "town": "Oslo" },
+    { "id": 3, "name": "Cora Webb", "town": "Hull" }
+  ],
+  "berths": [
+    { "id": "A1", "long": 10, "wide": 4, "power": true },
+    { "id": "A2", "long": 12, "wide": 4, "power": true },
+    { "id": "A3", "long": 12, "wide": 4.5, "power": false },
+    { "id": "B1", "long": 16, "wide": 5, "power": true },
+    { "id": "B2", "long": 16, "wide": 5, "power": false }
+  ],
+  "boats": [
+    { "id": 1, "name": "Swan", "owner": 1, "kind": "sail", "length": 7.5, "spar": 0.5, "beam": 2.8, "tons": 3, "berth": "A1" },
+    { "id": 2, "name": "Gull", "owner": 2, "kind": "motor", "length": 9, "beam": 3.2, "tons": 5, "berth": "A2" },
+    { "id": 3, "name": "Tern", "owner": 3, "kind": "sail", "length": 11.2, "spar": 0.8, "beam": 3.6, "tons": 8, "berth": "B1" }
+  ],
+  "stays": [
+    { "id": 1, "boat": 1, "from": "2026-05-02", "to": "2026-05-05", "paid": true },
+    { "id": 2, "boat": 2, "from": "2026-05-10", "to": "2026-05-12", "paid": false },
+    { "id": 3, "boat": 1, "from": "2026-06-01", "to": "2026-06-08", "paid": true },
+    { "id": 4, "boat": 3, "from": "2026-06-20", "to": "2026-06-21", "paid": false }
+  ]
+}

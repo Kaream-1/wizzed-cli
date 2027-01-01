@@ -69,7 +69,11 @@ const label = (check, picture) => `${check}/${picture.name}`;
 const named = paths => `${paths.slice(0, 5).join(', ')}${paths.length > 5 ? `, and ${paths.length - 5} more` : ''}`;
 const bullets = (list, none) => list.length ? list.map(l => `- ${l}`) : [`- ${none}`];
 
+// "a uses b", with the files between them if they are known.
+const wayOf = u => `${u.protected} uses ${u.changed}${u.way?.length ? ` over ${u.way.toReversed().join(', then ')}` : u.steps === 1 ? '' : ', by a way that is not known'}`;
+
 // `about`: { package, class, states, weakened, passed, rules, docs, shown, unseen, lines, previous, before, after, withheld, pictures }
+// `users`: the protected files that use a changed one, or why nobody knows (R2-39), see usersOf in core/review.js.
 // `kept`: decisions of the target branch that concern the change and that no command tests.
 // For a security pass also `reasons`: why there is one, `threats`: the file with the threat model, and `known`: the findings that the owner left for now. For its second session also `claims`: the findings that it tries to refute.
 function write(a) {
@@ -84,6 +88,8 @@ function write(a) {
     a.reasons ? 'What it should do. Another review answers these criteria:' : 'Acceptance criteria. Answer each one:', ...a.package.acceptance.map(c => `- "${c.id}": ${c.statement} (proof: ${c.proof})`), '',
     ...(a.reasons ? ['## Why this change gets a security pass', '', ...bullets(a.reasons.map(r => `${r.rule}: ${named(r.paths)}`)), ''] : []),
     `## Class: ${a.class.class}`, '', ...bullets(a.class.reasons.map(r => `${r.rule}: ${named(r.paths)}`), 'no rule for more care applies'), '',
+    ...(a.users ? ['## Protected files that use a changed file', '', 'Look whether they still do what they should. This raises no class, and the list is no proof:',
+      ...(Array.isArray(a.users.found) ? bullets([...a.users.found.map(wayOf), ...a.users.open], 'none seen') : [`- not_run: ${a.users.found.reason}`]), ''] : []),
     '## Results of the checks, at exactly this commit', '', ...bullets(a.states.map(s => `${s.check}: ${s.state}`), 'no check matches this change, so no command has proven anything'), '',
     ...(a.weakened.length ? ['Weakened tests:', ...bullets(a.weakened.map(w => w.message)), ''] : []),
     ...(a.reasons ? [] : ['## Pictures of the started product', '', ...bullets(a.passed.flatMap(r => (r.pictures ?? []).map(p => `"${label(r.check, p)}"${a.pictures ? `: ${path.join(a.pictures, label(r.check, p))}` : ''}`)), 'none'), '']),
@@ -106,4 +112,4 @@ function write(a) {
   ].join('\n');
 }
 
-module.exports = { isInstruction, isGenerated, difference, split, changedNames, documentsFor, label, write };
+module.exports = { isInstruction, isGenerated, difference, split, changedNames, documentsFor, label, wayOf, write };

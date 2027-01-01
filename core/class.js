@@ -44,4 +44,12 @@ function classify(profile, paths, weakened = [], fits = matches) {
   return { class: ORDER[level], reasons };
 }
 
-module.exports = { classify };
+// Which of these files are protected because of where they lie (R2-39): by a path of a rule, or of a fact that names its paths. A fact about the
+// whole project names no file, and a rule of a pack that looks at the change itself says nothing about a file outside of it.
+function protectedOf(profile, paths) {
+  const facts = Object.fromEntries(Object.entries(profile.facts).filter(([fact, value]) => value !== 'unknown' && profile.factPaths[fact]?.length));
+  const found = classify({ ...profile, facts, packRules: (profile.packRules ?? []).filter(r => !r.asks) }, paths).reasons.filter(r => r.class === 'protected').flatMap(r => r.paths);
+  return paths.filter(p => found.includes(p));
+}
+
+module.exports = { classify, protectedOf };

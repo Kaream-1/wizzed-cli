@@ -35,6 +35,8 @@ const { decisions } = require('./approval.js');
 const { oneLine } = require('./packet.js');
 const session = require('./session.js');
 const { classOf } = require('./failure.js');
+const { protectedOf } = require('./class.js');
+const { impactAt } = require('./impact.js');
 const shared = require('./shared-claim.js');
 
 const KIND = 'reviews', GENERAL = 'general', SECURITY = 'security', SECONDS = 1800, TRIES = 2;
@@ -109,7 +111,17 @@ async function reviewer({ project, level, author, cwd }, { all = adapters.list()
 
 // --- The packet ---
 
-async function prepare(at, claim) {
+// The protected files that use a changed one, directly or over others (R2-39): { found, open }. `found` goes into the record: a list, the nearest
+// first, or { result: "not_run", reason }. `open`: what stays unknown although there is an answer. A deleted file has no users any more to look for.
+async function usersOf({ root, profile, commit }, files, signal) {
+  const changed = new Set(files.map(f => f.path)), r = await impactAt({ root, profile, commit }, all => all.filter(f => changed.has(f)), { clean: checks.neutral, signal });
+  if (r.result === 'not_run') return { found: { result: 'not_run', reason: oneLine(`${r.message} (${r.reason})`) }, open: [] };
+  const guarded = new Set(protectedOf(profile, [...new Set(r.users.map(u => u.file))])), unknown = [...r.unknown, ...r.notAsked];
+  const found = r.users.filter(u => guarded.has(u.file)).map(u => ({ changed: u.of, protected: u.file, steps: u.steps, way: u.way })).sort((a, b) => (a.steps ?? Infinity) - (b.steps ?? Infinity));
+  return { found, open: unknown.length ? [`Whether a protected file uses ${unknown.slice(0, 5).join(', ')}${unknown.length > 5 ? ` or ${unknown.length - 5} more files` : ''}: ${r.unknown.length ? 'the impact engine cannot read all of them' : 'too many files changed to ask about each'}`] : [] };
+}
+
+async function prepare(at, claim, signal) {
   const { root, profile, target, commit } = at, state = await checks.status(at), { data } = state;
   if (!data.ready) throw new WzError(EXIT.notReady, 'NOT_READY', `${commit.slice(0, 12)} is not ready, so there is nothing to review yet`, 'wz check --final', { errors: [{ code: 'NOT_READY', message: `${commit.slice(0, 12)} is not ready, so there is nothing to review yet`, hint: 'wz check --final' }, ...state.errors] });
   const name = claim?.package ?? (data.packages.length === 1 ? data.packages[0] : null);
@@ -125,7 +137,8 @@ async function prepare(at, claim) {
   const active = decisionRegister.about(await decisionRegister.at(root, (at.against ?? target).commit, decisionRegister.settledBy(cards.all(profile.project, await decisions(profile.project)))), all.flatMap(f => [f.path, f.from]).filter(Boolean)).map(e => ({ topic: e.topic, file: e.file, chosen: e.why && oneLine(e.why, 300) }));
   const kept = design.forReview(await reviewed(root, target.commit), all.flatMap(f => [f.path, f.from]).filter(Boolean)), delicate = design.sensitive(profile), threats = before.includes(design.THREATS) ? design.THREATS : null;
   const gap = threats || !delicate.length ? [] : [`The project has no ${design.THREATS} on ${target.branch}, although ${delicate.join(' and ')}, so nobody has said what is worth protecting and from whom`];
-  const p = { name, file, docs, kept, active, passed, rules: before.filter(f => profile.rules.read.includes(f) || packet.isInstruction(f)), base: data.base, class: data.class, states: [...data.scans, ...data.checks], weakened: data.weakened, warnings: [...state.warnings, ...(list ? knownFindings.faultOf(list) : [])] };
+  const users = await usersOf(at, all, signal);
+  const p = { name, file, docs, users, kept, active, passed, rules: before.filter(f => profile.rules.read.includes(f) || packet.isInstruction(f)), base: data.base, class: data.class, states: [...data.scans, ...data.checks], weakened: data.weakened, warnings: [...state.warnings, ...(list ? knownFindings.faultOf(list) : [])] };
   return { ...p, general: { ...p, ...general }, security: secure && { ...p, ...secure, reasons, threats, gap, left, known: left.map(({ entry: { id, severity, claim, entry }, path: file, lines }) => ({ id, path: file, line: lines[0], severity, claim, entry })) } };
 }
 const changedTree = async (root, commit) => (await git(['ls-tree', '-r', '-z', '--name-only', '--full-tree', commit], { cwd: root })).stdout.split('\0').filter(Boolean);
@@ -203,7 +216,8 @@ async function store({ at, claim, p, who }, kind, { previous }, by, parts) {
 async function reviewGeneral(about) {
   const { at: { profile }, p } = about, view = p.general, criteria = p.file.acceptance;
   const said = await ask(about, { name: 'review', text: skill('review'), example: answers.EXAMPLE, view, read: (answer, lines) => answers.read(answer, { criteria, lines }) });
-  return store(about, GENERAL, view, said.session, answers.judge(said, { criteria, profile, passed: p.passed, unseen: view.unseen }));
+  const judged = answers.judge(said, { criteria, profile, passed: p.passed, unseen: view.unseen });
+  return store(about, GENERAL, view, said.session, { ...judged, notChecked: [...judged.notChecked, ...p.users.open], protectedUsers: p.users.found });
 }
 
 // These fields belong to every record. The criteria and both questions are answered by the general review.
@@ -245,6 +259,7 @@ function shown({ general: record, secure }, { again, warnings = [], proposed = [
       `Does it do what was asked? ${record.answers.asOrdered}`, `Is it well built? ${record.answers.wellBuilt}`,
       ...record.acceptance.map(a => `${a.met.padEnd(9)}${a.id}  ${a.why}`), ...found.filter(f => !answers.counts(f)).map(f => `${f.severity}${f.status === 'refuted' ? ', refuted' : f.status === 'known' ? `, known as ${f.known}` : ''}, ${placeOf(f)}: ${f.claim}`),
       ...(secure ? [`Security pass: ${secure.verdict}. Why: ${secure.security.reasons.map(r => r.rule).join(', ')}`, secure.security.looked] : []),
+      ...(Array.isArray(record.protectedUsers) ? record.protectedUsers.map(u => `Protected: ${packet.wayOf(u)}`) : record.protectedUsers ? [`Protected files that use a changed one: not_run, ${record.protectedUsers.reason}`] : []),
       ...[...record.notChecked, ...(secure?.notChecked ?? [])].map(n => `Not checked: ${n}`), ...knownFindings.proposalLines(proposed, 'These lines are on the target branch already.')].join('\n'),
   };
 }
@@ -274,7 +289,7 @@ const reviewCommand = {
     return shared.whileHeld(at, claim, () => checks.interruptible(async signal => {
       bans.required(); // Before anything is prepared, but a lost claim is told first. The session asks again.
       await recovery.ensure(at, claim);
-      const p = await prepare(at, claim), who = await reviewer({ project: at.profile.project, level: p.class.class, author: claim.agent, cwd: at.root });
+      const p = await prepare(at, claim, signal), who = await reviewer({ project: at.profile.project, level: p.class.class, author: claim.agent, cwd: at.root });
       const made = await perform(at, claim, p, who, known, { signal });
       return shown(made, { again: false, warnings: p.warnings, proposed: await proposals(at, made.secure) });
     }));

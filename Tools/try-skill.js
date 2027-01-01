@@ -9,7 +9,7 @@ const { read } = require('./skills/text.js');
 const { EXIT, WzError } = require('../core/envelope.js');
 
 const USAGE = `usage: node Tools/try-skill.js <skill> --agent <connection file> [--model <name>] [--own <folder>] [--against <name>@<commit>=<folder>]
-       [--only <id>] [--case <id>] [--rounds 3] [--record <file>] [--keep <folder>] [--root <folder>] [--go]
+       [--only <id>] [--case <id>] [--rounds 3] [--until <round>] [--record <file>] [--keep <folder>] [--root <folder>] [--go]
        node Tools/try-skill.js --show <record> [--root <folder>]`;
 const list = l => l.length ? ` (${l.join(', ')})` : '';
 
@@ -24,12 +24,12 @@ function show(trial, cases) {
 }
 
 async function main() {
-  const { values: v, positionals } = parseArgs({ allowPositionals: true, options: { agent: { type: 'string' }, model: { type: 'string' }, own: { type: 'string' }, against: { type: 'string', multiple: true }, only: { type: 'string', multiple: true }, case: { type: 'string', multiple: true }, rounds: { type: 'string' }, record: { type: 'string' }, keep: { type: 'string' }, root: { type: 'string' }, show: { type: 'string' }, go: { type: 'boolean' } } });
+  const { values: v, positionals } = parseArgs({ allowPositionals: true, options: { agent: { type: 'string' }, model: { type: 'string' }, own: { type: 'string' }, against: { type: 'string', multiple: true }, only: { type: 'string', multiple: true }, case: { type: 'string', multiple: true }, rounds: { type: 'string' }, until: { type: 'string' }, record: { type: 'string' }, keep: { type: 'string' }, root: { type: 'string' }, show: { type: 'string' }, go: { type: 'boolean' } } });
   const root = path.resolve(v.root ?? path.join(__dirname, '..')), casesOf = skill => read('cases', path.join(root, 'test', 'skills', skill, 'cases.json'), 'cases.json').cases;
   if (v.show) { const trial = read('trial', path.resolve(v.show), v.show); return console.log(show(trial, casesOf(trial.skill)).join('\n')); }
-  if (positionals.length !== 1 || !/^[a-z0-9-]+$/.test(positionals[0]) || !v.agent || (v.rounds !== undefined && !/^[1-9]$/.test(v.rounds))) throw new WzError(EXIT.wrongUse, 'WRONG_USE', USAGE);
+  if (positionals.length !== 1 || !/^[a-z0-9-]+$/.test(positionals[0]) || !v.agent || [v.rounds, v.until].some(n => n !== undefined && !/^[1-9]$/.test(n))) throw new WzError(EXIT.wrongUse, 'WRONG_USE', USAGE);
   const agent = require(path.resolve(v.agent));
-  const plan = await prepare(root, positionals[0], { agent, model: v.model, own: v.own, against: v.against, only: v.only, cases: v.case, rounds: v.rounds && +v.rounds, record: v.record, keep: v.keep });
+  const plan = await prepare(root, positionals[0], { agent, model: v.model, own: v.own, against: v.against, only: v.only, cases: v.case, rounds: v.rounds && +v.rounds, until: v.until && +v.until, record: v.record, keep: v.keep });
   for (const r of plan.replaced) console.log(`"${r.name}" changed: its ${r.runs} old runs no longer count`);
   console.log(`${plan.left.length} sessions of ${agent.name}, at most ${Math.ceil(plan.left.reduce((n, j) => n + j.case.seconds, 0) / 60)} minutes: ${plan.texts.map(t => t.name).join(', ')}`);
   if (!v.go) return console.log('Nothing was started. Add --go to start them.');
