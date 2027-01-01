@@ -1,4 +1,4 @@
-# 58. The SEO pack: found, or hidden
+# 59. The SEO pack: found, or hidden
 
 1 January 2027, work package WP6.17 (R6-31, R6-32).
 
