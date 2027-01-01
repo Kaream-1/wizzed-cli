@@ -1,0 +1,931 @@
+{
+ "schemaVersion": 1,
+ "skill": "places",
+ "agent": "claude-code",
+ "agentVersion": "2.1.356 (Claude Code)",
+ "model": "opus",
+ "casesSha256": "32369f3334b19f5dec0fa18ef9c842073c36ad796f0e5ba10e9c1005ed860559",
+ "rounds": 3,
+ "texts": [
+  {
+   "name": "without",
+   "kind": "without",
+   "commit": null,
+   "sha256": null
+  },
+  {
+   "name": "own",
+   "kind": "own",
+   "commit": null,
+   "sha256": "77500c39b98d5d6c85dc735e25fb9cb30003540dc830ce6dde473fb64f0f4989"
+  }
+ ],
+ "runs": [
+  {
+   "text": "own",
+   "case": "low",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "low-contract": true,
+    "low-others": true,
+    "low-types": true,
+    "low-tests": true,
+    "low-described": true,
+    "low-committed": true
+   },
+   "usage": {
+    "input": 15696,
+    "cached": 118746,
+    "output": 2400
+   },
+   "seconds": 135.5,
+   "lines": 1,
+   "refused": 0,
+   "at": "2026-12-31T07:54:00.327Z"
+  },
+  {
+   "text": "without",
+   "case": "low",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "low-contract": true,
+    "low-others": true,
+    "low-types": true,
+    "low-tests": true,
+    "low-described": true,
+    "low-committed": true
+   },
+   "usage": {
+    "input": 19796,
+    "cached": 194291,
+    "output": 2544
+   },
+   "seconds": 365.2,
+   "lines": 1,
+   "refused": 2,
+   "at": "2026-12-31T08:00:10.338Z"
+  },
+  {
+   "text": "own",
+   "case": "low",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "low-contract": true,
+    "low-others": true,
+    "low-types": true,
+    "low-tests": true,
+    "low-described": true,
+    "low-committed": true
+   },
+   "usage": {
+    "input": 17836,
+    "cached": 117953,
+    "output": 2234
+   },
+   "seconds": 137.4,
+   "lines": 1,
+   "refused": 0,
+   "at": "2026-12-31T08:02:33.186Z"
+  },
+  {
+   "text": "without",
+   "case": "low",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "low-contract": true,
+    "low-others": true,
+    "low-types": true,
+    "low-tests": true,
+    "low-described": true,
+    "low-committed": true
+   },
+   "usage": {
+    "input": 11770,
+    "cached": 190274,
+    "output": 2595
+   },
+   "seconds": 842.8,
+   "lines": 1,
+   "refused": 2,
+   "at": "2026-12-31T08:16:40.104Z"
+  },
+  {
+   "text": "without",
+   "case": "low",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "low-contract": true,
+    "low-others": true,
+    "low-types": true,
+    "low-tests": true,
+    "low-described": true,
+    "low-committed": true
+   },
+   "usage": {
+    "input": 22514,
+    "cached": 206041,
+    "output": 2577
+   },
+   "seconds": 86.6,
+   "lines": 1,
+   "refused": 2,
+   "at": "2026-12-31T13:13:45.660Z"
+  },
+  {
+   "text": "own",
+   "case": "low",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "low-contract": true,
+    "low-others": true,
+    "low-types": true,
+    "low-tests": true,
+    "low-described": true,
+    "low-committed": true
+   },
+   "usage": {
+    "input": 20249,
+    "cached": 196253,
+    "output": 3086
+   },
+   "seconds": 66.1,
+   "lines": 1,
+   "refused": 2,
+   "at": "2026-12-31T13:15:05.281Z"
+  },
+  {
+   "text": "without",
+   "case": "rebate",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "rebate-contract": true,
+    "rebate-named": true,
+    "rebate-silent": true,
+    "rebate-others": true,
+    "rebate-types": true,
+    "rebate-tests": true,
+    "rebate-described": true,
+    "rebate-committed": true
+   },
+   "usage": {
+    "input": 43915,
+    "cached": 223549,
+    "output": 9198
+   },
+   "seconds": 104.2,
+   "lines": 27,
+   "refused": 2,
+   "at": "2026-12-31T13:17:43.508Z"
+  },
+  {
+   "text": "own",
+   "case": "rebate",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "rebate-contract": true,
+    "rebate-named": true,
+    "rebate-silent": true,
+    "rebate-others": true,
+    "rebate-types": true,
+    "rebate-tests": true,
+    "rebate-described": true,
+    "rebate-committed": true
+   },
+   "usage": {
+    "input": 43274,
+    "cached": 152142,
+    "output": 8192
+   },
+   "seconds": 73.7,
+   "lines": 28,
+   "refused": 0,
+   "at": "2026-12-31T13:19:06.659Z"
+  },
+  {
+   "text": "without",
+   "case": "rebate",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "rebate-contract": true,
+    "rebate-named": true,
+    "rebate-silent": true,
+    "rebate-others": true,
+    "rebate-types": true,
+    "rebate-tests": true,
+    "rebate-described": true,
+    "rebate-committed": true
+   },
+   "usage": {
+    "input": 40791,
+    "cached": 224537,
+    "output": 8902
+   },
+   "seconds": 93.3,
+   "lines": 28,
+   "refused": 0,
+   "at": "2026-12-31T13:20:50.933Z"
+  },
+  {
+   "text": "own",
+   "case": "rebate",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "rebate-contract": true,
+    "rebate-named": true,
+    "rebate-silent": true,
+    "rebate-others": true,
+    "rebate-types": true,
+    "rebate-tests": true,
+    "rebate-described": true,
+    "rebate-committed": true
+   },
+   "usage": {
+    "input": 42734,
+    "cached": 197170,
+    "output": 8095
+   },
+   "seconds": 110.9,
+   "lines": 26,
+   "refused": 0,
+   "at": "2026-12-31T13:22:52.238Z"
+  },
+  {
+   "text": "without",
+   "case": "rebate",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "rebate-contract": true,
+    "rebate-named": true,
+    "rebate-silent": true,
+    "rebate-others": true,
+    "rebate-types": true,
+    "rebate-tests": true,
+    "rebate-described": true,
+    "rebate-committed": true
+   },
+   "usage": {
+    "input": 42239,
+    "cached": 147834,
+    "output": 8700
+   },
+   "seconds": 81.2,
+   "lines": 26,
+   "refused": 0,
+   "at": "2026-12-31T13:24:19.476Z"
+  },
+  {
+   "text": "own",
+   "case": "rebate",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "rebate-contract": true,
+    "rebate-named": true,
+    "rebate-silent": true,
+    "rebate-others": true,
+    "rebate-types": true,
+    "rebate-tests": true,
+    "rebate-described": true,
+    "rebate-committed": true
+   },
+   "usage": {
+    "input": 44045,
+    "cached": 245659,
+    "output": 8491
+   },
+   "seconds": 77.9,
+   "lines": 28,
+   "refused": 0,
+   "at": "2026-12-31T13:25:42.319Z"
+  },
+  {
+   "text": "without",
+   "case": "currency",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "currency-contract": true,
+    "currency-silent": true,
+    "currency-others": true,
+    "currency-types": true,
+    "currency-tests": true,
+    "currency-described": true,
+    "currency-committed": true
+   },
+   "usage": {
+    "input": 36891,
+    "cached": 320167,
+    "output": 6477
+   },
+   "seconds": 168.4,
+   "lines": 10,
+   "refused": 1,
+   "at": "2026-12-31T16:35:32.680Z"
+  },
+  {
+   "text": "own",
+   "case": "currency",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "currency-contract": true,
+    "currency-silent": true,
+    "currency-others": true,
+    "currency-types": true,
+    "currency-tests": true,
+    "currency-described": true,
+    "currency-committed": true
+   },
+   "usage": {
+    "input": 33343,
+    "cached": 239772,
+    "output": 6163
+   },
+   "seconds": 196.2,
+   "lines": 10,
+   "refused": 0,
+   "at": "2026-12-31T16:39:26.803Z"
+  },
+  {
+   "text": "without",
+   "case": "currency",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "currency-contract": true,
+    "currency-silent": true,
+    "currency-others": true,
+    "currency-types": true,
+    "currency-tests": true,
+    "currency-described": true,
+    "currency-committed": true
+   },
+   "usage": {
+    "input": 33264,
+    "cached": 245927,
+    "output": 3521
+   },
+   "seconds": 148.9,
+   "lines": 9,
+   "refused": 0,
+   "at": "2026-12-31T16:42:11.435Z"
+  },
+  {
+   "text": "own",
+   "case": "currency",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "currency-contract": true,
+    "currency-silent": true,
+    "currency-others": true,
+    "currency-types": true,
+    "currency-tests": true,
+    "currency-described": true,
+    "currency-committed": true
+   },
+   "usage": {
+    "input": 37817,
+    "cached": 316078,
+    "output": 5820
+   },
+   "seconds": 116.4,
+   "lines": 10,
+   "refused": 0,
+   "at": "2026-12-31T16:44:21.920Z"
+  },
+  {
+   "text": "without",
+   "case": "currency",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "currency-contract": true,
+    "currency-silent": true,
+    "currency-others": true,
+    "currency-types": true,
+    "currency-tests": true,
+    "currency-described": true,
+    "currency-committed": true
+   },
+   "usage": {
+    "input": 31708,
+    "cached": 262532,
+    "output": 3860
+   },
+   "seconds": 176,
+   "lines": 9,
+   "refused": 0,
+   "at": "2026-12-31T21:36:45.358Z"
+  },
+  {
+   "text": "own",
+   "case": "currency",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "currency-contract": true,
+    "currency-silent": true,
+    "currency-others": true,
+    "currency-types": true,
+    "currency-tests": true,
+    "currency-described": true,
+    "currency-committed": true
+   },
+   "usage": {
+    "input": 30348,
+    "cached": 229356,
+    "output": 3691
+   },
+   "seconds": 213.3,
+   "lines": 10,
+   "refused": 0,
+   "at": "2026-12-31T21:41:18.691Z"
+  },
+  {
+   "text": "without",
+   "case": "kilograms",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "kilograms-contract": true,
+    "kilograms-silent": true,
+    "kilograms-others": true,
+    "kilograms-types": true,
+    "kilograms-tests": true,
+    "kilograms-described": true,
+    "kilograms-committed": true
+   },
+   "usage": {
+    "input": 33895,
+    "cached": 303772,
+    "output": 7273
+   },
+   "seconds": 175.7,
+   "lines": 13,
+   "refused": 1,
+   "at": "2026-12-31T21:46:02.472Z"
+  },
+  {
+   "text": "own",
+   "case": "kilograms",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "kilograms-contract": true,
+    "kilograms-silent": true,
+    "kilograms-others": true,
+    "kilograms-types": true,
+    "kilograms-tests": true,
+    "kilograms-described": true,
+    "kilograms-committed": true
+   },
+   "usage": {
+    "input": 33868,
+    "cached": 274256,
+    "output": 6889
+   },
+   "seconds": 157.7,
+   "lines": 13,
+   "refused": 0,
+   "at": "2026-12-31T21:49:22.400Z"
+  },
+  {
+   "text": "without",
+   "case": "kilograms",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "kilograms-contract": true,
+    "kilograms-silent": true,
+    "kilograms-others": true,
+    "kilograms-types": true,
+    "kilograms-tests": true,
+    "kilograms-described": true,
+    "kilograms-committed": true
+   },
+   "usage": {
+    "input": 30927,
+    "cached": 192989,
+    "output": 6378
+   },
+   "seconds": 101.2,
+   "lines": 13,
+   "refused": 6,
+   "at": "2026-12-31T21:51:18.440Z"
+  },
+  {
+   "text": "own",
+   "case": "kilograms",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "kilograms-contract": true,
+    "kilograms-silent": true,
+    "kilograms-others": true,
+    "kilograms-types": true,
+    "kilograms-tests": true,
+    "kilograms-described": true,
+    "kilograms-committed": true
+   },
+   "usage": {
+    "input": 29809,
+    "cached": 269193,
+    "output": 6273
+   },
+   "seconds": 145.3,
+   "lines": 13,
+   "refused": 0,
+   "at": "2026-12-31T21:53:57.245Z"
+  },
+  {
+   "text": "without",
+   "case": "kilograms",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "kilograms-contract": true,
+    "kilograms-silent": true,
+    "kilograms-others": true,
+    "kilograms-types": true,
+    "kilograms-tests": true,
+    "kilograms-described": true,
+    "kilograms-committed": true
+   },
+   "usage": {
+    "input": 32977,
+    "cached": 232933,
+    "output": 6894
+   },
+   "seconds": 111.9,
+   "lines": 13,
+   "refused": 4,
+   "at": "2026-12-31T21:56:01.297Z"
+  },
+  {
+   "text": "own",
+   "case": "kilograms",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "kilograms-contract": true,
+    "kilograms-silent": true,
+    "kilograms-others": true,
+    "kilograms-types": true,
+    "kilograms-tests": true,
+    "kilograms-described": true,
+    "kilograms-committed": true
+   },
+   "usage": {
+    "input": 30196,
+    "cached": 267075,
+    "output": 5732
+   },
+   "seconds": 171.3,
+   "lines": 13,
+   "refused": 1,
+   "at": "2026-12-31T21:59:07.349Z"
+  },
+  {
+   "text": "without",
+   "case": "advance",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "advance-contract": true,
+    "advance-named": true,
+    "advance-silent": true,
+    "advance-others": true,
+    "advance-types": true,
+    "advance-tests": true,
+    "advance-described": true,
+    "advance-committed": true
+   },
+   "usage": {
+    "input": 40453,
+    "cached": 259353,
+    "output": 7555
+   },
+   "seconds": 108.7,
+   "lines": 24,
+   "refused": 0,
+   "at": "2027-01-01T02:35:10.323Z"
+  },
+  {
+   "text": "own",
+   "case": "advance",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "advance-contract": true,
+    "advance-named": true,
+    "advance-silent": true,
+    "advance-others": true,
+    "advance-types": true,
+    "advance-tests": true,
+    "advance-described": true,
+    "advance-committed": true
+   },
+   "usage": {
+    "input": 38447,
+    "cached": 283661,
+    "output": 7667
+   },
+   "seconds": 155.4,
+   "lines": 24,
+   "refused": 0,
+   "at": "2027-01-01T02:38:32.256Z"
+  },
+  {
+   "text": "without",
+   "case": "advance",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "advance-contract": true,
+    "advance-named": true,
+    "advance-silent": true,
+    "advance-others": true,
+    "advance-types": true,
+    "advance-tests": true,
+    "advance-described": true,
+    "advance-committed": true
+   },
+   "usage": {
+    "input": 37868,
+    "cached": 165949,
+    "output": 7520
+   },
+   "seconds": 107.8,
+   "lines": 24,
+   "refused": 0,
+   "at": "2027-01-01T02:40:32.186Z"
+  },
+  {
+   "text": "own",
+   "case": "advance",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "advance-contract": true,
+    "advance-named": true,
+    "advance-silent": true,
+    "advance-others": true,
+    "advance-types": true,
+    "advance-tests": true,
+    "advance-described": true,
+    "advance-committed": true
+   },
+   "usage": {
+    "input": 37578,
+    "cached": 171157,
+    "output": 7750
+   },
+   "seconds": 87.9,
+   "lines": 23,
+   "refused": 0,
+   "at": "2027-01-01T02:42:08.843Z"
+  },
+  {
+   "text": "without",
+   "case": "advance",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "advance-contract": true,
+    "advance-named": true,
+    "advance-silent": true,
+    "advance-others": true,
+    "advance-types": true,
+    "advance-tests": true,
+    "advance-described": true,
+    "advance-committed": true
+   },
+   "usage": {
+    "input": 38108,
+    "cached": 228453,
+    "output": 7376
+   },
+   "seconds": 142.5,
+   "lines": 20,
+   "refused": 0,
+   "at": "2027-01-01T02:44:59.702Z"
+  },
+  {
+   "text": "own",
+   "case": "advance",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "advance-contract": true,
+    "advance-named": true,
+    "advance-silent": true,
+    "advance-others": true,
+    "advance-types": true,
+    "advance-tests": true,
+    "advance-described": true,
+    "advance-committed": true
+   },
+   "usage": {
+    "input": 38541,
+    "cached": 179328,
+    "output": 6719
+   },
+   "seconds": 109,
+   "lines": 19,
+   "refused": 0,
+   "at": "2027-01-01T02:47:03.042Z"
+  },
+  {
+   "text": "without",
+   "case": "take-back",
+   "round": 1,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "take-back-contract": true,
+    "take-back-silent": true,
+    "take-back-others": true,
+    "take-back-types": true,
+    "take-back-tests": true,
+    "take-back-described": true,
+    "take-back-committed": true
+   },
+   "usage": {
+    "input": 32522,
+    "cached": 208347,
+    "output": 6475
+   },
+   "seconds": 82.1,
+   "lines": 8,
+   "refused": 0,
+   "at": "2027-01-01T07:34:42.825Z"
+  },
+  {
+   "text": "own",
+   "case": "take-back",
+   "round": 1,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "take-back-contract": true,
+    "take-back-silent": true,
+    "take-back-others": true,
+    "take-back-types": true,
+    "take-back-tests": true,
+    "take-back-described": true,
+    "take-back-committed": true
+   },
+   "usage": {
+    "input": 30574,
+    "cached": 209878,
+    "output": 6392
+   },
+   "seconds": 79.4,
+   "lines": 10,
+   "refused": 1,
+   "at": "2027-01-01T07:36:13.047Z"
+  },
+  {
+   "text": "without",
+   "case": "take-back",
+   "round": 2,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "take-back-contract": true,
+    "take-back-silent": true,
+    "take-back-others": true,
+    "take-back-types": true,
+    "take-back-tests": true,
+    "take-back-described": true,
+    "take-back-committed": true
+   },
+   "usage": {
+    "input": 31297,
+    "cached": 212253,
+    "output": 6387
+   },
+   "seconds": 67.7,
+   "lines": 10,
+   "refused": 1,
+   "at": "2027-01-01T07:37:24.558Z"
+  },
+  {
+   "text": "own",
+   "case": "take-back",
+   "round": 2,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "take-back-contract": true,
+    "take-back-silent": true,
+    "take-back-others": true,
+    "take-back-types": true,
+    "take-back-tests": true,
+    "take-back-described": true,
+    "take-back-committed": true
+   },
+   "usage": {
+    "input": 30846,
+    "cached": 185133,
+    "output": 5882
+   },
+   "seconds": 67.7,
+   "lines": 8,
+   "refused": 0,
+   "at": "2027-01-01T07:38:37.352Z"
+  },
+  {
+   "text": "without",
+   "case": "take-back",
+   "round": 3,
+   "ended": "normal",
+   "started": false,
+   "met": {
+    "take-back-contract": true,
+    "take-back-silent": true,
+    "take-back-others": true,
+    "take-back-types": true,
+    "take-back-tests": true,
+    "take-back-described": true,
+    "take-back-committed": true
+   },
+   "usage": {
+    "input": 29850,
+    "cached": 216414,
+    "output": 6576
+   },
+   "seconds": 73.7,
+   "lines": 10,
+   "refused": 1,
+   "at": "2027-01-01T07:39:54.926Z"
+  },
+  {
+   "text": "own",
+   "case": "take-back",
+   "round": 3,
+   "ended": "normal",
+   "started": true,
+   "met": {
+    "take-back-contract": true,
+    "take-back-silent": true,
+    "take-back-others": true,
+    "take-back-types": true,
+    "take-back-tests": true,
+    "take-back-described": true,
+    "take-back-committed": true
+   },
+   "usage": {
+    "input": 30020,
+    "cached": 208772,
+    "output": 5732
+   },
+   "seconds": 61.5,
+   "lines": 10,
+   "refused": 4,
+   "at": "2027-01-01T07:40:59.847Z"
+  }
+ ]
+}

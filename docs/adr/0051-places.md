@@ -2,7 +2,7 @@
 
 29 December 2026, work package WP2.19 (R4-66). The specification stays the source, sections 3.14 and 7.3. It stands beside [0013](0013-impact.md) and builds on [0006](0006-engines.md) and [0032](0032-early-warning.md).
 
-**The owner said yes to the engine,** TypeScript 7.1.2, on 29 December 2026. **Not decided yet:** R4-66 stays only if the comparison with real sessions shows a gain.
+**The owner said yes to the engine,** TypeScript 7.1.2, on 29 December 2026. **The comparison with real sessions showed no gain** (1 January 2027, see "Result"). By its own words R4-66 then does not stay; the owner decides what happens to it.
 
 ## Interfaces that later packages build on
 | Part | Offers | Rule |
@@ -45,6 +45,21 @@ Prepared on 31 December 2026, before any session. It lies in `test/skills/places
     node test/real-engines.js <folder>
     WZ_TEST_ENGINES=<folder> node Tools/try-skill.js places --agent adapters/skill-trials/claude.js --model <model> --own test/skills/places/texts/with --keep <folder for the sessions> --go
     node test/skills/places/report.js <record> <folder for the sessions>
+
+### Result
+31 December 2026 and 1 January 2027, 36 sessions with one model. The record is `test/skills/places/trials/2026-12-31.json`. **No gain by the rule.**
+
+| 18 sessions on each side | Without | With | Needed for a gain |
+|---|---|---|---|
+| Answers missed | 0 | 0 | None worse |
+| Type check failed | 6 of 43 | 6 of 42 | At least 3 fewer, and a fifth |
+| Usage, weighed, the middle sessions of all packages | 509992 | 492957, 3.3 % less | 10 % less |
+| Time of the middle sessions | 921 s | 744 s | Does not count |
+
+- **The help was seldom used:** 7 of the 18 sessions that had it asked at least once, 11 never did.
+- **The packages were not hard enough to show a difference in quality.** Both sides met every answer. So the comparison says that the help saves little in a small project with a fast type check. It does not say what it does in a large one, or beside a slow type check.
+- **The time proves nothing:** the internet line was bad during some sessions of the first day, and that hit one side more.
+- **39 sessions were started for these 36.** Two of the package `low` ran out of time because the line lost 20 to 30 % of its packets; they gave no usage and were repeated, one on each side. One of the package `currency` was cut off by the limit of the plan and ran again. The owner agreed to 39 starts in all. No run was left out because of its result.
 
 ## Decisions
 - **The server is closed after each question.** An open one answers at once, but needs a helper that stays, that knows when a file changed, and that ends with the session. The start time does not ask for that yet. If the comparison shows that waiting is the loss, this is the first thing to change.
