@@ -37,3 +37,9 @@ test('every other failure counts at once', async t => {
   const r = await opened(t, ['net::ERR_CONNECTION_REFUSED']);
   assert.match(r.error, /ERR_CONNECTION_REFUSED/); assert.deepEqual(r.calls, ['batch', 'close']);
 });
+
+test('a port that no browser opens is given back, and another one is taken', async () => {
+  const { EventEmitter } = require('events'), { listen } = require('../packs/common/product.js'), ports = [6665, 10080, 50123], closed = [];
+  const server = Object.assign(new EventEmitter(), { listen(_, host, done) { this.port = ports.shift(); setImmediate(done); }, address() { return { port: this.port }; }, close(done) { closed.push(this.port); done(); } });
+  assert.equal(await listen(server), 50123); assert.deepEqual(closed, [6665, 10080]);
+});

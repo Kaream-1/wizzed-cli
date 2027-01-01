@@ -73,6 +73,23 @@ ${INSTEAD}`, 'ALTER TABLE loans DROP COLUMN place;')),
   fault('command-from-the-request', 'R6-21', 'code', /server\.js \S+, line \d+: .*CWE-78/, [SERVER, ROOT, `  if (address.pathname === '/cover') return response.end(require('child_process').execSync(\`convert \${address.searchParams.get('file')} png:-\`));\n${ROOT}`]),
   fault('leads-anywhere', 'R6-21', 'code', /server\.js \S+, line \d+: .*CWE-601/, [SERVER, "{ location: '/en/' }", "{ location: address.searchParams.get('next') ?? '/en/' }"]),
   fault('token-by-chance', 'R6-21', 'code', /server\.js \S+, line \d+: .*CWE-(330|338)/, [SERVER, "const DUE = '2030-01-31';", "const DUE = '2030-01-31';\nconst resetToken = () => Math.random().toString(36).slice(2);"]),
+
+  // R6-31: ten that keep a public page from being found or read
+  fault('page-gone', 'R6-31', 'found', /\/ar\/books\/3: answers 404/, [SERVER, "BOOKS.find(b => String(b.id) === id);\n  return book", "BOOKS.find(b => String(b.id) === id && !(language === 'ar' && b.id === 3));\n  return book"]),
+  fault('one-title-for-all', 'R6-31', 'found', /\/en\/books\/1.*the same title/, [SERVER, 'return frame(language, title, `', "return frame(language, t('name'), `"]),
+  fault('no-description', 'R6-31', 'found', /\/en\/books\/1.*has no description/, [SERVER, "about: t('aboutBook', { title, count: b.pages })", "about: ''"]),
+  fault('address-of-the-start-page', 'R6-31', 'found', /\/en\/books\/1.*canonical.*\/en\//, [SERVER, '<link rel="canonical" href="${own}">', '<link rel="canonical" href="${HOME}/${language}/">']),
+  fault('broken-data', 'R6-31', 'found', /structured data.*cannot be read/, [SERVER, ".replaceAll('<', '\\\\u003c')}</script>", ".replaceAll('<', '\\\\u003c').replace('}', ',}')}</script>"]),
+  fault('text-only-by-script', 'R6-31', 'found', /\/en\/.*text.*only.*script/, [SERVER, '<main id="main">\n${body}\n</main>', '<main id="main"></main><template id="later">${body}</template>'], [JS, "'use strict';", "'use strict';\ndocument.querySelector('main').append(document.querySelector('#later').content);"]),
+  fault('robots-against-sitemap', 'R6-31', 'found', /\/ar\/books\/1.*robots file/, [SERVER, 'Disallow: /api/\\n', 'Disallow: /api/\\nDisallow: /ar/books/\\n']),
+  fault('sitemap-forgets', 'R6-31', 'found', /\/ar\/books\/2.*not in the sitemap/, [SERVER, 'LANGUAGES.flatMap(l => PLACES.map(', "['en'].flatMap(l => PLACES.map("]),
+  fault('languages-one-way', 'R6-31', 'found', /\/ar\/.*does not point back/, [SERVER, "${LANGUAGES.map(l => `<link rel=\"alternate\"", "${(language === 'ar' ? ['ar'] : LANGUAGES).map(l => `<link rel=\"alternate\""]),
+  fault('noindex-left-over', 'R6-31', 'found', /\/en\/.*closed to search.*noindex/, [SERVER, '<head><meta charset="utf-8">', '<head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">']),
+
+  // R6-32: what must not be found, and is open. The fourth case of this requirement, closed correctly, is the clean application
+  fault('copy-open', 'R6-32', 'hidden', /test copy.*\/en\/.*open to everybody/, [SERVER, 'const closed = address => COPY || ', 'const closed = address => ']),
+  fault('copy-only-robots', 'R6-32', 'hidden', /test copy.*robots file.*not enough/, [SERVER, 'const closed = address => COPY || ', 'const closed = address => '], [SERVER, 'User-agent: *\\nDisallow: /api/\\n', "User-agent: *\\nDisallow: ${COPY ? '/' : '/api/'}\\n"]),
+  fault('desk-in-sitemap', 'R6-32', 'hidden', /\/desk\/.*in the sitemap/, [SERVER, ".join('')}</urlset>", ".join('')}<url><loc>${HOME}/desk/</loc></url></urlset>"]),
 ];
 
 // Changes that every check has to let pass.

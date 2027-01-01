@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "seo",
+  "type": "practice",
+  "appliesTo": ["websites that the public finds through search engines", "websites and test copies that must not be found"],
+  "versions": null,
+  "sources": [
+    { "url": "https://developers.google.com/search/docs/appearance/structured-data/search-gallery", "platformId": null, "licence": "CC-BY-4.0", "read": "2027-01-01", "official": true },
+    { "url": "https://developers.google.com/search/docs/specialty/international/localized-versions", "platformId": null, "licence": "CC-BY-4.0", "read": "2027-01-01", "official": true },
+    { "url": "https://www.rfc-editor.org/rfc/rfc9309", "platformId": null, "licence": "IETF Trust, only linked", "read": "2027-01-01", "official": true }
+  ],
+  "licence": "own text",
+  "needs": {
+    "site": { "probe": ["wz:runtime", "{pack}/check.js", "ready", "{component}"], "match": "^a site that can be started$" }
+  },
+  "standardFor": ["public-website", "closed-website"],
+  "checks": [
+    { "id": "found", "purpose": "other", "run": ["wz:runtime", "{pack}/check.js", "found"], "cwd": ".", "when": ["**"], "needs": ["site"], "stage": "full", "timeoutSeconds": 900, "engines": ["browser"] },
+    { "id": "hidden", "purpose": "other", "run": ["wz:runtime", "{pack}/check.js", "hidden"], "cwd": ".", "when": ["**"], "needs": ["site"], "stage": "full", "timeoutSeconds": 600, "engines": ["browser"] }
+  ],
+  "riskRules": [],
+  "weakenedTestMarkers": [],
+  "engines": ["runtime", "browser"],
+  "level": 1,
+  "proof": [{ "project": "the sample application of Wizzed", "commit": "7832a6a", "result": "13 planted faults, and the clean application" }],
+  "qualifiedPerson": null
+}

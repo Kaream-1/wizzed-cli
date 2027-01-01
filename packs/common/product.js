@@ -5,7 +5,12 @@ const { start } = require('../../core/process.js');
 
 const WAIT = 60_000, HOST = '127.0.0.1';
 
-const listen = server => new Promise((resolve, reject) => { server.on('error', reject); server.listen(0, HOST, () => resolve(server.address().port)); });
+// Ports that browsers and fetch never open (https://fetch.spec.whatwg.org/#port-blocking). Some computers give them out as free ones.
+const REFUSED = new Set([1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080]);
+const once = server => new Promise((resolve, reject) => { server.on('error', reject); server.listen(0, HOST, () => resolve(server.address().port)); });
+async function listen(server) {
+  for (;;) { const port = await once(server); if (!REFUSED.has(port)) return port; await new Promise(r => server.close(r)); }
+}
 
 async function freePort() { const s = net.createServer(), port = await listen(s); await new Promise(r => s.close(r)); return port; }
 

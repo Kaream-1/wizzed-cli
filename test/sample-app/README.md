@@ -18,3 +18,4 @@ A later pack adds its own faults to the list and whatever the application still 
 | `data` | 4 of 4 planted faults, each alone, and nothing on the harmless change `column-added`. 31 December 2026 |
 | `api` | 3 of 3 planted faults, and nothing on the harmless change `field-added` and the clean application. 31 December 2026, with the real engines |
 | `security` | 5 of 5 planted weaknesses in the own code, and nothing on the clean application. 1 January 2027, before the first run on this application |
+| `seo` | 10 of 10 planted faults that keep a page from being found, 3 of 3 that leave open what must not be found, and nothing on the clean application, whose desk and test copy are closed. 1 January 2027, before any check of the pack was written |
