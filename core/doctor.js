@@ -13,6 +13,7 @@ const agentsInCi = require('./ci-agents.js');
 const adapters = require('./adapters.js');
 const bans = require('./bans.js');
 const focus = require('./focus.js');
+const learning = require('./learning.js');
 const register = require('./register.js');
 const startSkill = require('./start-skill.js');
 const guard = require('./guard-place.js');
@@ -144,19 +145,19 @@ async function projectState(cwd) {
 
 const doctorCommand = {
   usage: 'wz doctor [--agents]',
-  summary: 'Looks for faults of the installation and of the project here: engines, their published weaknesses, Git, profile, needs, waiting time for new parts, agents on this device and in the CI, usage guard, bans of the owner. With --agents only the register of agents: version, sign-in, trial, abilities, models, limits. Changes nothing',
+  summary: 'Looks for faults of the installation and of the project here: engines, their published weaknesses, Git, profile, needs, waiting time for new parts, agents on this device and in the CI, usage guard, bans of the owner. Also shows whether the project learns: failures that returned, first attempts, repairs, returns and usage. With --agents only the register of agents: version, sign-in, trial, abilities, models, limits. Changes nothing',
   words: [0, 0],
   options: { agents: { type: 'boolean' } },
   async run({ cwd, options }) {
     if (options.agents) return registerOf({ cwd });
     const sets = engines.installed().sets;
     const [git, states] = [await gitState(cwd), await engineStates(sets)];
-    const weak = await weaknessesOf(states.found), project = await projectState(cwd), ci = await ciState(cwd), agents = await agentStates(cwd), forbidden = bans.report(adapters.list()), parts = [git, states, weak, project, ci, agents, forbidden, startSkills(), guards(agents), toolServers(await repositoryRoot(cwd).catch(() => null))];
+    const weak = await weaknessesOf(states.found), project = await projectState(cwd), ci = await ciState(cwd), agents = await agentStates(cwd), forbidden = bans.report(adapters.list()), learned = learning.look(project.name), parts = [git, states, weak, project, ci, agents, forbidden, startSkills(), guards(agents), learned, toolServers(await repositoryRoot(cwd).catch(() => null))];
     const errors = parts.flatMap(p => p.errors), onlyUnknown = errors.length > 0 && errors.every(e => e.code === 'WEAKNESSES_UNKNOWN');
     return {
       exitCode: onlyUnknown ? EXIT.notReady : errors.length ? EXIT.problems : EXIT.done, errors, warnings: parts.flatMap(p => p.warnings),
-      data: { version, folder: home(), runtime: process.version, system: engines.system, git: git.version, sets, engines: states.found, project: project.name, agents: agents.found, agentsInCi: ci.agents, bans: forbidden.data },
-      text: [`wz ${version}, ${git.version ?? 'no Git'}`, ...states.found.map(e => `${e.state.padEnd(12)}${e.id}  ${e.name} ${e.version}`), ...agents.found.filter(f => f.state !== 'absent').map(agentLine), ...(errors.length ? [] : ['No fault found'])].join('\n'),
+      data: { version, folder: home(), runtime: process.version, system: engines.system, git: git.version, sets, engines: states.found, project: project.name, agents: agents.found, agentsInCi: ci.agents, bans: forbidden.data, learning: learned.data },
+      text: [`wz ${version}, ${git.version ?? 'no Git'}`, ...states.found.map(e => `${e.state.padEnd(12)}${e.id}  ${e.name} ${e.version}`), ...agents.found.filter(f => f.state !== 'absent').map(agentLine), ...learned.lines, ...(errors.length ? [] : ['No fault found'])].join('\n'),
     };
   },
 };

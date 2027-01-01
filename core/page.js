@@ -16,6 +16,7 @@ const { approvals } = require('./approval.js');
 const accepted = require('./accepted.js');
 const { ANSWERS, REASONS, chosen, person, allowed, decide } = require('./decide.js');
 const outcome = require('./outcome.js');
+const lessons = require('./lessons.js');
 
 const LONG = 150;
 const some = (list, most = 3) => list.length > most ? `${list.slice(0, most).join(', ')} and ${list.length - most} more` : list.join(', ');
@@ -123,8 +124,12 @@ async function answer(at, claim, standing, { decide: decision, reason = '', revi
   const next = { accept: `Merge it into ${p.target.branch}. wz state then shows whether exactly this arrived there`, return: `wz run ${p.package} --watch starts the next session, which gets your reason`, reject: 'The package stays closed. Its branch is left as it is' }[decision];
   // The decision stands, whatever happens now. What is missing is worked out the next time.
   const warnings = [];
-  try { await outcome.settle(at); } catch (e) { if (!(e instanceof WzError)) throw e; warnings.push({ code: 'OUTCOME_OPEN', message: `The outcome of ${p.package} was not worked out: ${e.message}`, hint: 'wz review --outcomes' }); }
-  return { data: { decision: record, file }, warnings, text: `Recorded: ${decision} for ${p.package} at ${short(p.commit)}\n${next}` };
+  let learn = '';
+  try {
+    const { added, due } = await lessons.settle(p.project, (await outcome.settle(at)).outcomes);
+    if (added.length || due.length) learn = `\nThere is something to learn from ${[...added.map(l => l.package), ...due.map(x => x.outcome.package)].join(', ')}: wz review --lessons`;
+  } catch (e) { if (!(e instanceof WzError)) throw e; warnings.push({ code: 'OUTCOME_OPEN', message: `The outcome of ${p.package} was not worked out: ${e.message}`, hint: 'wz review --outcomes' }); }
+  return { data: { decision: record, file }, warnings, text: `Recorded: ${decision} for ${p.package} at ${short(p.commit)}\n${next}${learn}` };
 }
 
 module.exports = { page, answer, textOf, gather, some, sentence, LONG };

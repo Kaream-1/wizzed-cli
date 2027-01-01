@@ -168,6 +168,75 @@
               "null"
             ],
             "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+          },
+          "at": {
+            "$ref": "#/$defs/time"
+          },
+          "repaired": {
+            "$ref": "#/$defs/commit"
+          },
+          "cause": {
+            "type": "object",
+            "required": [
+              "path",
+              "line",
+              "text",
+              "command",
+              "evidence",
+              "approach"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/text"
+              },
+              "line": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "text": {
+                "$ref": "#/$defs/text"
+              },
+              "command": {
+                "$ref": "#/$defs/text"
+              },
+              "evidence": {
+                "$ref": "#/$defs/text"
+              },
+              "approach": {
+                "$ref": "#/$defs/text"
+              },
+              "lesson": {
+                "type": "object",
+                "required": [
+                  "text",
+                  "notWhen",
+                  "form"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "text": {
+                    "$ref": "#/$defs/text"
+                  },
+                  "notWhen": {
+                    "$ref": "#/$defs/text"
+                  },
+                  "form": {
+                    "enum": [
+                      "check",
+                      "rule",
+                      "document",
+                      "skill",
+                      "pack",
+                      "none"
+                    ]
+                  }
+                }
+              }
+            }
           }
         }
       }

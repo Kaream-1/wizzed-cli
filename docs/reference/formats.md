@@ -963,6 +963,10 @@ One file under `records/milestones/<project>/<objective>/` for each last look at
 | `outcome.attempts`, `outcome.repairs` | How many sessions built, without planned changes of session, limits of the plan and sessions that never began because the agent could not go on; and how many of these followed a failed final check or a failed review |
 | `outcome.failures[].class` | `F1`: from outside, such as a limit of the plan. `F2`: the session failed or was cut off. `F3`: a check failed, or a critical or major finding, also one that a security pass left as `hypothesis`. `F4` to `F7` are not used yet |
 | `outcome.failures[].what`, `outcome.failures[].fingerprint`, `outcome.failures[].commit` | `session`, `review` or the name of the check; its fingerprint; and the commit |
+| `outcome.failures[].at`, `outcome.failures[].repaired` | Only for `F3`, and optional: when it failed, and the first commit after it that passed |
+| `outcome.failures[].cause.path`, `outcome.failures[].cause.line`, `outcome.failures[].cause.text` | The cause that a diagnose session proved, with its place. Without such a session `outcome.failures[].cause` is missing |
+| `outcome.failures[].cause.command`, `outcome.failures[].cause.evidence`, `outcome.failures[].cause.approach` | The command that showed it, what it printed, and the repair that the session proposed |
+| `outcome.failures[].cause.lesson.text`, `outcome.failures[].cause.lesson.notWhen`, `outcome.failures[].cause.lesson.form` | What the session proposes to learn from it, where that does not apply, and in which form. Optional |
 | `outcome.findings` | Confirmed findings of all reviews, each once. A `hypothesis` stands only under `failures`. `unavailable` without a review |
 | `outcome.findings[].severity`, `outcome.findings[].path`, `outcome.findings[].claim` | As in the review |
 | `outcome.findings[].fingerprint`, `outcome.findings[].commit` | Its fingerprint, and the commit at which it was found first |
@@ -978,6 +982,29 @@ One file under `records/milestones/<project>/<objective>/` for each last look at
 | `outcome.observed[].commit`, `outcome.observed[].at` | A later commit on the target branch that changed the accepted work |
 | `outcome.observed[].from` | The commit to compare it with, or `null` for a merge, which Git itself shows |
 | `outcome.observed[].files[].path`, `outcome.observed[].files[].added`, `outcome.observed[].files[].removed` | What changed, in lines. `null` if the file has none |
+
+## Lesson
+`records/lessons/<project>.jsonl`: what was learned from a package, one line for each state. Only `wz` writes it, and only adds. The last line with an `id` counts. Unlike the outcomes it cannot be made again. No session receives its text: a lesson works only through its form.
+
+| Field | Meaning |
+|---|---|
+| `lesson.schemaVersion` | 1 |
+| `lesson.id`, `lesson.project`, `lesson.package`, `lesson.at` | `l-` and a number, the project, the package it comes from, and when this line was written |
+| `lesson.status` | `candidate`: a cause is proven, a form is not. `trial`: the form is proven. `active`: the owner accepted the change with the form, and it is on the target branch. `retired` and `refused` are not used yet |
+| `lesson.trigger` | Why it was looked for: `returned` (the owner did not accept at first), `escaped` (accepted work was changed later), `same-failure`, `solved-late` (two repairs, or a diagnosis was needed) or `went-better` (right at once, where that is rare). `decision-failed` is not used yet |
+| `lesson.lesson`, `lesson.cause`, `lesson.evidence` | What to do differently, the proven cause with its place, and the command that showed it with its output |
+| `lesson.notWhen` | Where it does not apply |
+| `lesson.appliesTo.steps`, `lesson.appliesTo.paths` | The steps and the files that it is about |
+| `lesson.appliesTo.check`, `lesson.appliesTo.fingerprint` | The check that failed and the fingerprint of the failure, or `null` |
+| `lesson.appliesTo.technology`, `lesson.appliesTo.technology[].name`, `lesson.appliesTo.technology[].range`, `lesson.appliesTo.traits` | Technologies with their versions, and traits of a project. Still empty |
+| `lesson.reach` | `project`. `technology` and `process` are not used yet |
+| `lesson.form`, `lesson.formRef` | `check`, `rule`, `document`, `skill`, `pack` or `none`; and the proven form, such as `check:sum`, or `null`. `component` and `hint` are not used yet |
+| `lesson.outsideText` | Whether it rests on a text from outside. Always `false` so far |
+| `lesson.feedback` | As in the [outcome](#outcome), or `none` if the owner's answer was not the reason |
+| `lesson.replaces`, `lesson.until` | An older lesson, and a last day. Both are `null` so far |
+| `lesson.states.faulty`, `lesson.states.repaired` | The commits with and without the fault, or `null` |
+| `lesson.proof.at`, `lesson.proof.commit`, `lesson.proof.sha256` | When the form was proven, at which commit, and the checksum of the entry of the check or of the file. `lesson.proof` is missing for a candidate |
+| `lesson.proof.quiet` | On how many accepted commits the check was quiet. `null` for another form |
 
 ## Recovery record
 In `records/recovery/<project>/`. It shows what was found before a claim was given.
