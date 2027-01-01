@@ -36,6 +36,7 @@ test('the SEO pack through wz check: 13 of 13 planted faults, a quiet clean appl
   });
   real.install(p.home, 'browser');
   const done = await p.final(), of = (check, id) => done.data.results.find(r => r.check === `seo.${check}.${id}`), said = r => fs.readFileSync(r.log, 'utf8');
+  assert.deepEqual(done.data.results.filter(r => !r.log && !r.check.endsWith('.silent')).map(r => `${r.check}: ${r.reason}: ${r.message}`), [], 'each check ran');
   let found = 0;
   for (const [id, faults] of Object.entries(APPS)) for (const check of ['found', 'hidden']) {
     const own = faults.filter(f => FAULTS.find(x => x.id === f).check === check), r = of(check, id), text = said(r);
