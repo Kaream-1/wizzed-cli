@@ -90,6 +90,8 @@
   "limits": { "undecided": 3, "failedAttempts": 2 },
   "rules": { "read": [ "README.md" ], "stricter": [] },
   "priority": 50,
+  "workplace": "workplace/Dockerfile",
+  "addresses": { "install": [ "registry.example.com:443" ], "check": [ "test.example.com:443" ] },
   "prepare": [ { "run": [ "npm", "ci" ], "cwd": ".", "needs": [ "node", "registry" ], "timeoutSeconds": 600 } ],
   "journeys": "tests/journeys.json",
   "documents": [ { "kinds": [ "start", "develop", "operate" ], "components": [ "pages" ], "paths": [ "README.md" ] } ],

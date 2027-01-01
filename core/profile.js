@@ -15,6 +15,7 @@ const levels = require('./levels.js');
 const packs = require('./packs.js');
 const proof = require('./proof.js');
 const schemaCheck = require('./schema-check.js');
+const workplace = require('./workplace.js');
 
 const FILE = 'wizzed.json', OWN = 'wz.';
 
@@ -69,7 +70,8 @@ async function read(root) {
 const whole = (root, { profile, target }) => packs.applied(root, target.commit, profile, text => parse(text, `${FILE} on ${target.branch} with its packs`));
 async function load(root) {
   const found = await read(root);
-  return { ...found, profile: await whole(root, found) };
+  const profile = await whole(root, found);
+  return { ...found, profile: profile.workplace ? { ...profile, workplacePaths: await workplace.protectedPaths(root, found) } : profile };
 }
 
 // A named document that is not there is a fault of the file too (section 5.15), but it needs the files to be seen.

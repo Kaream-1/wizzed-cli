@@ -34,6 +34,16 @@
   "talking": ["--input-format", "stream-json", "--replay-user-messages"],
   "usageReader": ["-p", "--output-format", "stream-json", "--verbose", "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence", "--tools", ""],
   "signInReader": ["auth", "status"],
+  "isolation": {
+    "way": "docker-sandboxes",
+    "addresses": [
+      { "address": "api.anthropic.com:443", "leaves": "what a session sends to its model, also with the key of somebody else" },
+      { "address": "claude.ai:443", "leaves": "what the sign-in of the agent sends, and pages that anybody with an account can write" },
+      { "address": "platform.claude.com:443", "leaves": "what the sign-in of the agent sends, also to the account of somebody else" }
+    ],
+    "signIn": ["~/.claude/.credentials.json"],
+    "environment": { "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1" }
+  },
   "environment": {
     "keep": ["CLAUDE_CONFIG_DIR", "CLAUDE_CODE_GIT_BASH_PATH"],
     "set": { "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1", "DISABLE_AUTOUPDATER": "1" }

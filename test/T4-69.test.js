@@ -4,6 +4,7 @@ const test = require('node:test'), assert = require('assert');
 const fs = require('fs'), path = require('path');
 const { AGENT, reading, device, ledgerOf } = require('./budget-ledger.js');
 const { fakeAgent, REPORT } = require('./fake-agent.js');
+const { fakeIsolation } = require('./fake-isolation.js');
 const { makeProject } = require('./sample-project.js');
 const { tempFolder, wz, startWz } = require('./helpers.js');
 const budget = require('../core/budget.js');
@@ -32,7 +33,7 @@ test('T4-69 a session that the owner starts needs no focus', async t => {
 });
 
 test('T4-69 the session itself asks for its project, and starts nothing outside the focus', async t => {
-  const agent = fakeAgent(t), d = ledgerOf(agent.home, { ...OWN, coreFocus: 'other' }), alone = agent.options({ unattended: true });
+  const agent = fakeAgent(t), d = ledgerOf(agent.home, { ...OWN, coreFocus: 'other' }), wall = fakeIsolation(t, agent), alone = agent.options(wall.alone);
   await assert.rejects(run(alone), outside(/"example-tool"/));
   assert.deepEqual([agent.seen('session'), d.ledger === undefined], [[], false]);
   d.settings({ ...OWN, coreFocus: 'example-tool' });
@@ -42,7 +43,7 @@ test('T4-69 the session itself asks for its project, and starts nothing outside 
 test('T4-69 a session that runs is not ended because the owner names another project', async t => {
   const { every } = budget.LIMITS; budget.LIMITS.every = 300; t.after(() => { budget.LIMITS.every = every; });
   const report = week => { const r = REPORT(10); r.rate_limits.limits[1].percent = week; return { report: r }; };
-  const agent = fakeAgent(t, { usage: report(20), session: { hang: true, end: null } }), d = ledgerOf(agent.home, OWN), going = run(agent.options({ unattended: true }));
+  const agent = fakeAgent(t, { usage: report(20), session: { hang: true, end: null } }), d = ledgerOf(agent.home, OWN), wall = fakeIsolation(t, agent), going = run(agent.options(wall.alone));
   while (agent.seen('usage').length < 2) await new Promise(r => setTimeout(r, 50));
   d.settings({ ...OWN, coreFocus: 'other' });
   const read = agent.seen('usage').length;
