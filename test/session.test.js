@@ -48,6 +48,26 @@ test('session: rights', async t => {
   await assert.rejects(run(agent.options({ rights: 'all' })), { code: 'WRONG_USE', exitCode: 2 });
 });
 
+// Spec 00, section 3.1, row "Secrets": sample files of each group, on Windows, macOS and Linux. And what has to stay open, because work needs it.
+const CLOSED = {
+  'keys and agents': ['work/app/.env', 'work/app/.env.local', 'work/app/server.pem', 'work/app/server.key', '.ssh/config', 'keys/id_rsa', 'keys/id_ed25519', '.claude/.credentials.json', '.codex/auth.json', '.local/share/opencode/auth.json'],
+  'code platform': ['.git-credentials', '.config/git/credentials', '.config/gh/hosts.yml', 'AppData/Roaming/GitHub CLI/hosts.yml', '.config/glab-cli/config.yml', 'AppData/Local/glab-cli/config.yml'],
+  'package managers': ['.npmrc', '.yarnrc.yml', '.config/pnpm/auth.ini', '.pypirc', 'AppData/Roaming/pip/pip.ini', '.config/pip/pip.conf', '.config/pypoetry/auth.toml', '.nuget/NuGet/NuGet.Config', 'AppData/Roaming/NuGet/NuGet.Config', '.cargo/credentials.toml', '.cargo/credentials', '.m2/settings.xml', '.m2/settings-security.xml', '.gradle/gradle.properties'],
+  clouds: ['.aws/credentials', '.azure/msal_token_cache.json', '.config/gcloud/credentials.db', 'AppData/Roaming/gcloud/credentials.db', '.kube/config', '.terraformrc', '.terraform.d/credentials.tfrc.json', 'AppData/Roaming/terraform.rc', 'AppData/Roaming/terraform.d/credentials.tfrc.json', '.docker/config.json'],
+  'netrc and GnuPG': ['.netrc', '_netrc', '.gnupg/private-keys-v1.d/a.key', '.gnupg/secring.gpg', 'AppData/Roaming/gnupg/secring.gpg'],
+  'password stores': ['notes/mine.kdbx', '.password-store/shop.gpg', '.local/share/keyrings/login.keyring', 'Library/Keychains/login.keychain-db', 'AppData/Roaming/Microsoft/Credentials/A1', 'AppData/Local/Microsoft/Vault/a/b.vcrd', '.config/op/config', 'AppData/Roaming/Bitwarden CLI/data.json', 'Library/Application Support/Bitwarden CLI/data.json'],
+  browsers: ['AppData/Local/Google/Chrome/User Data/Default/Login Data', 'Library/Application Support/Google/Chrome/Default/Cookies', '.config/google-chrome/Default/Cookies', 'AppData/Local/Microsoft/Edge/User Data/Default/Login Data', 'AppData/Roaming/Mozilla/Firefox/Profiles/a.default/logins.json', 'Library/Application Support/Firefox/Profiles/a.default/logins.json', '.mozilla/firefox/a.default/logins.json', 'Library/Cookies/Cookies.binarycookies'],
+};
+const OPEN = ['work/app/.npmrc', 'work/app/src/environment.js', 'work/app/gradle.properties', '.nuget/packages/a/a.nuspec', '.cargo/registry/src/a/lib.rs', '.m2/repository/a/a.pom', '.gradle/caches/a.bin', '.gitconfig', 'AppData/Local/Temp/a/b.js', 'AppData/Local/ms-playwright/a/b.js', 'AppData/Local/Microsoft/a.txt'];
+test('session: the permission floor closes every place where sign-ins lie, and leaves open what work needs', () => {
+  const rules = adapters.list()[0].manifest.permissionFloor.flatMap(r => /^Read\((.+)\)$/.exec(r)?.[1] ?? []);
+  // "~/" is the home folder, "//" the root, "**" any folders, "*" any text without "/".
+  const closed = rules.map(r => new RegExp(`^${r.replace(/^~\//, '/home/').replace(/^\/\//, '/').split(/(\*\*\/|\*\*|\*)/).map(p => ({ '**/': '(.*/)?', '**': '.*', '*': '[^/]*' })[p] ?? p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('')}$`)), hit = f => closed.some(c => c.test(`/home/${f}`));
+  for (const [group, files] of Object.entries(CLOSED)) assert.deepEqual(files.filter(f => !hit(f)), [], `${group}: open`);
+  assert.deepEqual(OPEN.filter(hit), [], 'closed without need');
+  assert.equal(new Set(rules).size, rules.length, 'a rule stands twice');
+});
+
 test('session: settings of the user that cannot be read stop the start, because a refusal could be missing', async t => {
   const agent = fakeAgent(t);
   for (const text of ['{ "permissions": ', { permissions: { deny: 'Bash' } }]) {

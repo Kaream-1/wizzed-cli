@@ -18,7 +18,7 @@ const { nameOf } = require('../engines/licence-texts.js');
 const { resembled } = require('../engines/much-used.js');
 
 const FILE = '.wizzed/intake.json', RECORD = 'third-party.json', CHECK = 'wz.intake';
-const DAY = 24 * 60 * 60 * 1000, FRESH = DAY, AT_ONCE = 12, ASK_CODE_AFTER_MONTHS = 12, LARGEST = 10 * 1024 * 1024;
+const DAY = 24 * 60 * 60 * 1000, FRESH = DAY, AT_ONCE = 12, ASK_CODE_AFTER_MONTHS = 12, YOUNG = 30, LARGEST = 10 * 1024 * 1024;
 const defaults = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'schema', 'defaults.json'), 'utf8')), { managers: MANAGERS, limits: LIMITS, licenceFiles, unmaintainedMonths: MONTHS } = defaults.intake;
 const some = (patterns, file) => patterns.some(p => matches(p, file));
 const isLicence = file => some(licenceFiles, file.split('/').pop());
@@ -127,7 +127,7 @@ const VAGUE = /^(see licen[cs]e\b.*|bsd( licen[cs]e)?)$/i;
 // What the registry says, kept on the device for a day.
 async function known({ kind, name, version }, signal) {
   // The number changes with what is kept, so an answer that an older wz kept is not taken for a whole one.
-  const file = home('state', 'parts', `${createHash('sha256').update(['2', kind, name, version].join('\0')).digest('hex')}.json`), options = { signal };
+  const file = home('state', 'parts', `${createHash('sha256').update(['3', kind, name, version].join('\0')).digest('hex')}.json`), options = { signal };
   let kept = null, from = new Date().toISOString();
   try { const { at, said } = JSON.parse(fs.readFileSync(file, 'utf8')), age = Date.now() - Date.parse(at); if (age >= 0 && age < FRESH) { kept = said; from = at; } } catch (e) { if (e.code !== 'ENOENT' && !(e instanceof SyntaxError)) throw e; }
   // Only a place of code that gave no answer is asked again.
@@ -182,8 +182,11 @@ function faultsOf(p, said, rules) {
   if (like) fault('name', `its name is almost that of ${like}, which is much used, and the project did not have it before. Is it the part that was meant?`);
   if (!said) return [...found, { rule: 'source', message: 'the registry does not have this version' }];
   if (said.proofBefore) fault('proof', `the registry has no proof of where it was built, but ${said.proofBefore} had one. Somebody else could have published it`);
+  if (said.proofMoved) fault('proof', `its proof of origin names ${said.proofMoved.to}, but that of ${said.proofMoved.version} named ${said.proofMoved.from}. Did the part move, or does somebody else publish it?`);
   if (rules.waitDays && !said.publishedAt) fault('waiting', 'the registry does not say when it was published');
   else if (Date.now() - Date.parse(said.publishedAt) < rules.waitDays * DAY) fault('waiting', `published ${since(said.publishedAt)}, the project waits ${rules.waitDays} days`);
+  // A false part under a name of its own resembles nothing. But it is new, and most of them are known as false within days.
+  else if (p.first && said.firstAt && Date.now() - Date.parse(said.firstAt) < YOUNG * DAY) fault('young', `nobody could take it before ${said.firstAt.slice(0, 10)}, and the project did not have it before. Most false parts are found in their first ${YOUNG} days. Do you know who made it?`);
   fault('licence', licenceFault(said.licence, said.limited, rules.licencesAllowed));
   fault('care', careFault(said, p.named, p.file));
   if (said.scripts && !rules.scriptsAllowed.includes(p.name)) fault('scripts', 'it runs a script when it is installed, and scriptsAllowed does not name it');

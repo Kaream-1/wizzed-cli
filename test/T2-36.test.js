@@ -10,7 +10,7 @@ const { permitted } = require('../core/intake.js');
 const { places, direct } = require('../engines/lists.js');
 const { beside, named } = require('../engines/named.js');
 const { nameOf } = require('../engines/licence-texts.js');
-const { lostProof, versionsOf } = require('../engines/registries.js');
+const { lostProof, movedProof, placeInNpm, placeInPyPI, versionsOf } = require('../engines/registries.js');
 const { resembled, resembles } = require('../engines/much-used.js');
 const { semver, python } = require('../engines/versions.js');
 
@@ -191,6 +191,29 @@ describe('T2-36', { concurrency: 2 }, () => {
     assert.deepEqual([lostProof(versionsOf(files), '1.1.0', python), lostProof(versionsOf(files.filter(f => f.provenance)), '1.1', python)], ['1.0.post1', null]);
   });
 
+  const proofFrom = (repository, predicate = { buildDefinition: { externalParameters: { workflow: { repository, path: 'x.yml' } } } }) => ({ attestations: [{ predicateType: 'https://github.com/npm/attestation/x' }, { predicateType: 'https://slsa.dev/provenance/v1', bundle: { dsseEnvelope: { payload: Buffer.from(JSON.stringify({ predicate })).toString('base64') } } }] });
+
+  test('T2-36 a proof that names another place than before, and a part that is new altogether', async t => {
+    const p = await project(t, { [LIST]: list({ moved: '1.1.0', stayed: '1.1.0', false: '1.0.0', mine: '1.1.0', hurry: '1.0.0' }) }, { [FILE]: intake({ waitDays: 3 }), [LIST]: list({ mine: '1.0.0' }) }), proof = { attestations: {} };
+    for (const n of ['moved', 'stayed']) p.answers.part(n, '1.1.0', { before: { '1.0.0': proof }, proof });
+    for (const [n, v, place] of [['moved', '1.0.0', 'https://github.com/some/part'], ['moved', '1.1.0', 'https://github.com/else/part'], ['stayed', '1.0.0', 'https://github.com/some/part'], ['stayed', '1.1.0', 'https://github.com/Some/part.git']]) p.answers.put(`https://registry.npmjs.org/-/npm/v1/attestations/${n}@${v}`, proofFrom(place));
+    p.answers.part('false', '1.0.0', { young: true, hours: 24 * 29 }); p.answers.part('mine', '1.1.0', { young: true, hours: 24 * 29 }); p.answers.part('hurry', '1.0.0', { young: true, hours: 5 });
+    const r = await p.final();
+    // "mine" was there before. What is too new as a version is not said a second time.
+    assert.deepEqual([r.exitCode, found(r)], [1, [['false', 'young'], ['hurry', 'waiting'], ['moved', 'proof']]], JSON.stringify(r.errors));
+    assert.match(intakeOf(r).findings[2].message, /names https:\/\/github\.com\/else\/part, but that of 1\.0\.0 named https:\/\/github\.com\/some\/part\. /);
+  });
+
+  test('T2-36 the place in a proof is read in each form, and what is not understood is no finding', async () => {
+    const at = n => new Date(Date.UTC(2026, 0, n)).toISOString(), all = (...proofs) => proofs.map((proof, i) => ({ version: `1.${i}.0`, at: at(i + 1), proof })), moved = (list, version) => movedProof(list, version, semver, async x => x === 'silent' ? null : x);
+    assert.deepEqual([await moved(all('a', 'b', 'b'), '1.1.0'), await moved(all('a', 'b', 'b'), '1.2.0'), await moved(all('a', null, 'b'), '1.2.0'), await moved(all('a', 'A'), '1.1.0'), await moved(all('a', null), '1.1.0'), await moved(all(null, 'b'), '1.1.0'), await moved(all('a', 'silent'), '1.1.0'), await moved(all('silent', 'b'), '1.1.0')],
+      [{ version: '1.0.0', from: 'a', to: 'b' }, null, { version: '1.0.0', from: 'a', to: 'b' }, null, null, null, null, null]);
+    const github = 'https://github.com/some/part', old = uri => proofFrom(null, { invocation: { configSource: { uri } } });
+    assert.deepEqual([placeInNpm(proofFrom(github)), placeInNpm(old(`git+${github}@refs/heads/main`)), placeInNpm(proofFrom(null, { buildDefinition: { externalParameters: { source: `git+${github}.git` } } })), placeInNpm(proofFrom(7)), placeInNpm({ attestations: [] }), placeInNpm(null)], [github, github, github, null, null, null]);
+    const by = publisher => placeInPyPI({ attestation_bundles: [{ publisher }] });
+    assert.deepEqual([by({ kind: 'GitHub', repository: 'some/part', workflow: 'a.yml' }), by({ kind: 'Google', email: 'a@b.test' }), by({ kind: 'New' }), placeInPyPI(null)], ['GitHub some/part', 'Google a@b.test', null, null]);
+  });
+
   test('T2-36 versions stand in the order of their registry', () => {
     for (const [form, early, ...all] of [[semver, 5, '1.0.0-1', '1.0.0-alpha', '1.0.0-alpha.1', '1.0.0-alpha.beta', '1.0.0-rc.1', '1.0.0', '1.0.1', '1.2.0', '1.10.0', '2.0.0'], [python, 5, '1.0.dev1', '1.0a1', '1.0a2.dev1', '1.0a2', '1.0rc1', '1.0', '1.0.post1', '1.0.1', '1.10', '1!0.1']]) {
       const read = all.map(v => form.read(v));
@@ -206,7 +229,10 @@ describe('T2-36', { concurrency: 2 }, () => {
       ['left-pad', null], ['right-pad', null], ['left-pads-x', null], ['chkla', null], ['globe', null], ['@babel/anything', null], ['@vuer/core', null], ['@somebody/chalc', null]]) assert.equal(resembles(name, list), like, name);
     // With the list that wz brings: known traps, much used names that are close to each other, and a registry without a list.
     for (const [name, like] of [['crossenv', 'cross-env'], ['electorn', 'electron'], ['mongose', 'mongoose'], ['express', null], ['jsdoc', null], ['@types/anything', null]]) assert.equal(resembled('npm', name), like, name);
-    assert.deepEqual([resembled('PyPI', 'reqeusts'), resembled('', 'x'), resembled('../npm', 'crossenv')], [null, null, null]);
+    // Python: capitals, "-", "_" and "." make no other name.
+    for (const [name, like] of [['reqeusts', 'requests'], ['Reqeusts', 'requests'], ['djanga', 'django'], ['dateutil_python', 'python-dateutil'], ['Requests', null], ['python_dateutil', null], ['Python.DateUtil', null], ['ruamel_yaml', null], ['my-own-thing', null]]) assert.equal(resembled('PyPI', name), like, name);
+    assert.deepEqual([resembled('crates.io', 'sedre'), resembled('', 'x'), resembled('../npm', 'crossenv')], [null, null, null]);
+    for (const kind of ['npm', 'PyPI']) { const { source, version, date, licence, licenceText } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'engines', 'much-used', `${kind}.json`), 'utf8')); assert.ok(source && version && date && licence && licenceText, kind); }
   });
 
   test('T2-36 a rule with "or" and "and" is read as it is written', () => {

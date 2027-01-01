@@ -116,9 +116,13 @@ The old code gets its own clean copy. There `wz` first runs the checks with the 
 ## New parts from outside
 `wz.intake` runs in the final check if a list of dependencies or a copied component changed. It compares every new version with the rules of the project: how old it is, its licence, install scripts, and whether somebody still cares for it. Parts that are archived, withdrawn or given up are always found. Two years without a change count only for parts that your project names itself; if the list does not tell who names a part, the finding says so.
 
-Two more things are found, because they can be a sign of a stolen or false part:
+Four more things are found, because they can be a sign of a stolen or false part:
 - **The proof of origin is gone.** Earlier versions carried a proof of the registry that tells where they were built, and the new one has none. Seen for npm and PyPI. Wait, or ask its makers before you take it.
-- **The name is almost that of a much used part,** such as `crossenv` and `cross-env`, and the project did not have it before. Seen for npm. Look whether it is the part that you meant.
+- **The name is almost that of a much used part,** such as `crossenv` and `cross-env`, and the project did not have it before. Seen for npm and PyPI. Look whether it is the part that you meant.
+- **The proof of origin names another place of the code** than the version before. Look whether its makers moved. Seen for npm and PyPI.
+- **The part is new altogether:** its first version is under 30 days old, and the project did not have it before. Seen for npm and PyPI. Wait, or make sure that you know who made it.
+
+A part that is published as malicious is found by the scan `wz.weaknesses`. Take it out, and look what it did on the computers that installed it.
 
 1. Write the rules into `.wizzed/intake.json` and bring them onto the target branch. The fields are in [formats](reference/formats.md#what-a-project-takes-in-wizzedintakejson). Without the file the check does not run, and `wz` says so.
 2. Run `wz doctor`. It names package managers whose waiting time is missing, off or not possible.
@@ -175,7 +179,7 @@ The profile needs nothing for this, and the project does not need its libraries 
 "agents": { "table": [{ "step": "build", "class": "ordinary", "agent": "claude", "model": "opus" }] }
 ```
 
-A session of `wz run` does not see the credentials in your environment variables. What you forbid in the settings of the agent stays forbidden there, beside your [bans](#say-what-no-agent-may-do). Some things are forbidden to every session, whatever your settings say: reading files with keys and sign-ins, changing the settings of the agent and the records of `wz`, and pushing with force.
+A session of `wz run` does not see the credentials in your environment variables. What you forbid in the settings of the agent stays forbidden there, beside your [bans](#say-what-no-agent-may-do). Some things are forbidden to every session, whatever your settings say: reading files with keys and sign-ins (also those of the command line of GitHub and GitLab, of package managers and clouds, password stores and the profiles of browsers), changing the settings of the agent and the records of `wz`, and pushing with force.
 
 `wz doctor --agents` shows what `wz` knows of each agent on this device: its version, whether it is signed in, which trial it passed, what it can do, its models and how much of the plan is used. An agent that has not passed a trial with Wizzed gets no session.
 

@@ -45,9 +45,9 @@ function writeLists(folder) {
     return file;
   });
 }
-// The database as its maker offers it: [{ url, file, data }]
+// The database as its maker offers it, one part in it as a malicious one (MAL-): [{ url, file, data }]
 const database = () => wrapper.sources(Object.keys(LISTS).map(kind => ({ kind }))).map(({ name, ...s }) => {
-  const known = partsOf(name).map((n, i) => [`TEST-${name.replace(/\W/g, '')}-${i}`, n]);
+  const known = partsOf(name).map((n, i) => [`${n.endsWith('-deep') ? 'MAL-' : ''}TEST-${name.replace(/\W/g, '')}-${i}`, n]);
   return { ...s, data: archive(Object.fromEntries(known.map(([id, n]) => [`${id}.json`, weakness(name, n, id)]))) };
 });
 
