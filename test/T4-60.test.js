@@ -159,6 +159,23 @@ test('T4-60 wz doctor names how the file stands and what differs from the settin
   fresh(agent); assert.deepEqual(codes(), [[], ['BANS_MISSING']]);
 });
 
+test('T4-60 wz doctor names the tool servers of a session started by hand, and nothing else of their files', t => {
+  const agent = fakeAgent(t), { toolServers } = require('../core/doctor.js'), own = path.join(process.env.CLAUDE_CONFIG_DIR ?? agent.home, '.claude.json'), said = (root = agent.cwd, all) => toolServers(root, all).warnings;
+  assert.deepEqual(said(), [], 'no file, no word');
+  const secret = { command: 'x', env: { TOKEN: 'planted-secret' } };
+  fs.writeFileSync(own, JSON.stringify({ oauthAccount: { emailAddress: 'planted-person' }, mcpServers: { mail: secret }, projects: { [agent.cwd.replaceAll('\\', '/')]: { mcpServers: { shop: secret } }, '/elsewhere': { mcpServers: { foreign: secret } } } }));
+  fs.writeFileSync(path.join(agent.cwd, '.mcp.json'), JSON.stringify({ mcpServers: { 'from\u001b[31mfile': secret } }));
+  const [one, ...rest] = said();
+  assert.deepEqual([one.code, rest], ['TOOL_SERVERS', []]);
+  for (const part of ['mail (every project)', 'shop (this project)', 'from?[31mfile (the file .mcp.json of this project)']) assert.ok(one.message.includes(part), part);
+  assert.doesNotMatch(JSON.stringify(one), /planted|foreign/);
+  assert.match(said(null)[0].message, /: mail \(every project\)$/, 'outside of a project');
+  for (const odd of ['[]', 'null', '{"mcpServers":[1]}', '{"mcpServers":"a","projects":{"/x":null}}']) { fs.writeFileSync(own, odd); assert.deepEqual(said(null), [], odd); }
+  fs.writeFileSync(own, '{ "planted-secret": ');
+  const [bad] = said(); assert.equal(bad.code, 'TOOL_SERVERS_UNREADABLE'); assert.doesNotMatch(bad.message, /planted/);
+  assert.deepEqual(said(agent.cwd, [{ id: 'other' }]), [], 'an adapter may leave it out');
+});
+
 test('T4-60 a program that starts sessions by itself goes on as before until the first yes, and starts nothing when the bans do not hold', t => {
   const agent = fakeAgent(t), a = adapters.get('claude'), own = { own: true };
   fresh(agent); assert.deepEqual([bans.shut(a, own), bans.rulesFor(a)], [null, []]);

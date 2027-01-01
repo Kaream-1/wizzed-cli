@@ -83,6 +83,16 @@ async function agentStates(cwd, all = adapters.list(), known = []) {
   for (const a of all) if (register.untrue(a)) warnings.push({ code: 'ABILITY_NOT_TRUE', message: `The agent "${a.id}": ${register.notTrue(a)}`, hint: 'wz goes on with a new session, which reads the old conversation' });
   return { found, warnings, errors: [] };
 }
+// What a session that a person starts by hand gets beside the tools of its agent. Those of wz get none of it. Nothing here is a fault, and the names come from files, so no control character is passed on.
+function toolServers(root, all = adapters.list(), env = process.env) {
+  const warnings = [], clean = s => s.replace(/[\p{C}]/gu, '?').slice(0, 80);
+  for (const a of all) {
+    let list;
+    try { list = a.toolServers?.({ folder: root, env }) ?? []; } catch (e) { warnings.push({ code: 'TOOL_SERVERS_UNREADABLE', message: `The tool servers of the agent "${a.id}" are not known: ${e.message}`, hint: null }); continue; }
+    if (list.length) warnings.push({ code: 'TOOL_SERVERS', message: `A session that you start by hand with the agent "${a.id}" can also use these tool servers (MCP): ${list.map(s => `${clean(s.name)} (${s.where})`).join(', ')}`, hint: 'Sessions of wz get none of them. Remove in the agent what you do not need. Connections of your account and of plugins are not seen here' });
+  }
+  return { errors: [], warnings };
+}
 const agentLine = f => `${AGENT_STATES[f.state].padEnd(12)}${f.id}  ${f.version ?? 'version unknown'}${f.state === 'newer' ? `, tried up to ${f.maxTested}` : ''}`;
 
 // The register of agents (R4-61). It asks each agent for its sign-in and its limits too, which takes up to half a minute. None of them has to be here, so nothing in it is an error.
@@ -141,7 +151,7 @@ const doctorCommand = {
     if (options.agents) return registerOf({ cwd });
     const sets = engines.installed().sets;
     const [git, states] = [await gitState(cwd), await engineStates(sets)];
-    const weak = await weaknessesOf(states.found), project = await projectState(cwd), ci = await ciState(cwd), agents = await agentStates(cwd), forbidden = bans.report(adapters.list()), parts = [git, states, weak, project, ci, agents, forbidden, startSkills(), guards(agents)];
+    const weak = await weaknessesOf(states.found), project = await projectState(cwd), ci = await ciState(cwd), agents = await agentStates(cwd), forbidden = bans.report(adapters.list()), parts = [git, states, weak, project, ci, agents, forbidden, startSkills(), guards(agents), toolServers(await repositoryRoot(cwd).catch(() => null))];
     const errors = parts.flatMap(p => p.errors), onlyUnknown = errors.length > 0 && errors.every(e => e.code === 'WEAKNESSES_UNKNOWN');
     return {
       exitCode: onlyUnknown ? EXIT.notReady : errors.length ? EXIT.problems : EXIT.done, errors, warnings: parts.flatMap(p => p.warnings),
@@ -151,4 +161,4 @@ const doctorCommand = {
   },
 };
 
-module.exports = { agentStates, registerOf, doctorCommand };
+module.exports = { agentStates, toolServers, registerOf, doctorCommand };

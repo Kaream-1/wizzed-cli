@@ -185,7 +185,7 @@ To change it later, edit the file, raise `version` by one and type the command a
 
 - The bans hold for subagents too. Every session is also forbidden to change the file or your yes, with the same limit as every ban, see below.
 - If an agent cannot keep to one of them, it gets no session, and the message says why. Word the ban in another way, or let another agent do the step.
-- `wz` changes no setting of an agent. A session that you start by hand keeps only to those settings; `wz doctor` names what differs.
+- `wz` changes no setting of an agent. A session that you start by hand keeps only to those settings; `wz doctor` names what differs, and the tool servers (MCP) that such a session can use. It does not see the connections of your account and of plugins.
 - **It does not replace isolation.** A ban on a command looks at its text, so the same thing in another form can pass. A ban on reading holds for the tools of the agent and for commands that it recognises, not for a program that opens the file itself.
 
 ## Say how much of your plan wz may use

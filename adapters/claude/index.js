@@ -49,6 +49,16 @@ function settingsBans(env) {
   return { bans: bans.map(b => ({ ...b, partly: !forbid({ ...b, path: b.paths?.[0] }).every(whole) })), other };
 }
 
+// The tool servers (MCP) that a session started by hand gets, [{ name, where }]: for every project, for this one, or from the file of the project.
+// Only names leave this function: the same files hold addresses, keys and who is signed in. A session of wz gets none of them (--strict-mcp-config).
+function toolServers({ folder, env }) {
+  const own = path.join(env.CLAUDE_CONFIG_DIR ?? env.USERPROFILE ?? env.HOME ?? os.homedir(), '.claude.json'), same = f => path.resolve(f).replace(/\\/g, '/').replace(/^[a-z]:/, d => d.toUpperCase());
+  const read = file => { let text; try { text = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return {}; throw new Error(`${path.basename(file)} cannot be read (${e.code})`); } try { return JSON.parse(text.replace(/^\uFEFF/, '')) ?? {}; } catch { throw new Error(`${path.basename(file)} is not JSON`); } };
+  const names = (list, where) => list && typeof list === 'object' && !Array.isArray(list) ? Object.keys(list).map(name => ({ name, where })) : [], all = read(own);
+  const here = folder ? Object.entries(all.projects ?? {}).filter(([f]) => same(f) === same(folder)).flatMap(([, p]) => names(p?.mcpServers, 'this project')) : [];
+  return [...names(all.mcpServers, 'every project'), ...here, ...(folder ? names(read(path.join(folder, '.mcp.json')).mcpServers, 'the file .mcp.json of this project') : [])];
+}
+
 // What starts one session: { words, files }. The task is given over standard input, so no shell ever reads it.
 // `goesOn`: the number of a session that was cut off. This one begins with a copy of its conversation, under its own number, and the old one stays as it is.
 // `talks`: its input stays open, and each thing said to it is a line from `input`.
@@ -273,4 +283,4 @@ const guard = {
   successor: 'Start ONE new session with the tool mcp__ccd_session__start_session (ToolSearch loads it): initiation "user_asked", context "fresh", use_worktree false (leave that out if it is refused), a title, and the goal with its limits as background. Never use hand_off_to_session or the context "fork" for this: both copy this whole conversation.',
 };
 
-module.exports = { session, input, heard, conversation, sessions, forbid, settingsBans, result, usageQuery, usage, signIn, follower, startSkillFolder, early, guard };
+module.exports = { session, input, heard, conversation, sessions, forbid, settingsBans, toolServers, result, usageQuery, usage, signIn, follower, startSkillFolder, early, guard };

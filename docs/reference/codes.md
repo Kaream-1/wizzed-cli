@@ -374,6 +374,8 @@ These come from `wz release --exam`.
 | `NO_EARLY_WARNING` | The adapter of this agent offers no early warning. Nothing is lost by that: without a claim nothing can become ready |
 | `STARTED_BY_WZ` | `wz --guide` or `wz state --all` was asked by a session that `wz` started. Such a session has one task: it drives nothing and sees no other project |
 | `UNKNOWN_AGENT` | `wz` has no adapter for this agent |
+| `TOOL_SERVERS` | Warning of the doctor: the tool servers (MCP) that a session you start by hand with this agent can use beside its own tools, for every project or for this one. Only names are shown. Sessions of `wz` get none. Connections of your account and of plugins are not seen |
+| `TOOL_SERVERS_UNREADABLE` | Warning of the doctor: a file that names them cannot be read, so they are not known |
 | `AGENT_OLD` | Warning of the doctor: the agent is older than its adapter needs. Update it |
 | `AGENT_UNKNOWN` | Warning of the doctor: the agent is here but does not tell its version |
 | `AGENT_NOT_TRIED` | Exit code 4. This agent has not passed a trial with Wizzed yet, so it gets no session. As a warning of `wz doctor --agents`: the same, before one starts |
