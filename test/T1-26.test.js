@@ -19,8 +19,10 @@ test('T1-26 no command changes a project without a profile, not even inside .git
   const flags = c => [[], ...Object.entries(c.options ?? {}).filter(([, o]) => o.type === 'boolean').map(([name]) => [`--${name}`, ...given[name] ?? []])];
   const all = Object.entries(commands).flatMap(([name, c]) => flags(c).map(flag => [name, ...Array(c.words[0]).fill(first[name] ?? 'p-1'), ...always[name] ?? [], ...flag, '--json']));
   assert.ok(all.length >= Object.keys(commands).length);
+  // On a device with an isolation the trial would open a real one, so here its program cannot be found.
+  const key = Object.keys(process.env).find(k => k.toUpperCase() === 'PATH'), without = process.env[key].split(path.delimiter).filter(f => !['sbx', 'sbx.exe'].some(n => fs.existsSync(path.join(f, n)))).join(path.delimiter);
   await Promise.all(all.map(async words => {
-    const r = await startWz(words, { cwd, home, before, env: { ...words[0] !== 'release' && { WZ_SESSION: 'one' }, TEST_WEAKNESSES: '[]' } });
+    const r = await startWz(words, { cwd, home, before, env: { ...words[0] !== 'release' && { WZ_SESSION: 'one' }, TEST_WEAKNESSES: '[]', ...words.includes('--isolation') && { [key]: without } } });
     const codes = JSON.parse(r.stdout).errors.map(e => e.code), label = `${words.join(' ')}: ${codes}`;
     // The early warning and the usage guard need no profile: they print their entry, or wait for an event of the agent. T4-35 and T4-59 give them events.
     if (['early', 'guard'].includes(words[0])) return assert.deepEqual([r.exitCode, codes], words.includes('--settings') ? [0, []] : [2, ['WRONG_USE']], label);
@@ -30,6 +32,8 @@ test('T1-26 no command changes a project without a profile, not even inside .git
     if (words.includes('--budget')) return assert.deepEqual([r.exitCode, codes], [0, []], label);
     // So do the agents, and what is wrong with one of them is only a warning.
     if (words.includes('--agents')) return assert.deepEqual([r.exitCode, codes], [0, []], label);
+    // So does the isolation, and this device has none.
+    if (words.includes('--isolation')) return assert.deepEqual([r.exitCode, codes], [3, ['ISOLATION_MISSING']], label);
     // So does the look over all projects. This device names none.
     if (words[0] === 'state' && words.includes('--all')) return assert.deepEqual([r.exitCode, codes], [0, []], label);
     // An exam is held from outside, also without a profile, and none is prepared here. A session would be refused before that (T8-26).

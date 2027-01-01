@@ -49,6 +49,8 @@ test('T4-25 it is built once from its own files only, and its tools are asked fo
   const said = await isolation.tools(inside, { needs: { right: need('^tool 1\\.2', 'sh', '-c', 'echo tool 1.2.3'), old: need('^tool 2', 'sh', '-c', 'echo tool 1.2.3'), gone: need('x', 'sh', '-c', 'exit 7'), own: need('x', 'wz:impact') } });
   await inside.end();
   assert.deepEqual(said, [{ name: 'right', present: true, message: 'right: tool 1.2.3' }, { name: 'old', present: false, message: 'old: the answer "tool 1.2.3" does not match ^tool 2' }, { name: 'gone', present: false, message: 'gone: "sh -c exit 7" ended with 7' }]);
+  wall.be({ version: '9.9.9' }); const newer = await open(); await newer.end();
+  assert.notEqual(newer.image, tag, 'another version of the isolation brings another program of the agent, so it is built again');
   wall.images.clear(); wall.be({ builds: 'no such tool' });
   await assert.rejects(open(), { exitCode: 3, code: 'WORKPLACE_NOT_BUILT', message: 'The workplace from place/file could not be built: no such tool' });
 });

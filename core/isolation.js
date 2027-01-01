@@ -3,7 +3,7 @@
 // an address that is not named can be reached. The adapter of the agent names the way (adapters/isolation). Nothing here believes that way: before each
 // start markers are planted at every place where a sign-in lies, and a program inside tries to reach them. Without that proof no work starts by itself.
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
-const { randomBytes } = require('crypto');
+const { createHash, randomBytes } = require('crypto');
 const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
 const { clean } = require('./clean-env.js');
@@ -142,11 +142,11 @@ async function stateOf(adapter, { env = process.env } = {}) {
   return is('proven', null, about);
 }
 
-// Builds the workplace of a project, if it is not built yet. Returns the name of its image, or null if the project names none.
-async function imageOf(way, { root, found, env }) {
+// Builds the workplace of a project, if it is not built yet with this version of the isolation, which brings the program of the agent. Returns the name of its image, or null if the project names none.
+async function imageOf(way, { root, found, env, version }) {
   const place = await workplace.of(root, found);
   if (!place) return null;
-  const tag = `wz-workplace-${found.profile.project}:${place.sha256.slice(0, 20)}`.toLowerCase();
+  const tag = `wz-workplace-${found.profile.project}:${createHash('sha256').update(`${place.sha256} ${version}`).digest('hex').slice(0, 20)}`.toLowerCase();
   if (await way.hasImage(tag, { env })) return tag;
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'wz-workplace-'));
   try {
@@ -163,7 +163,7 @@ async function open({ adapter, purpose, root = null, found = null, env = process
   if (!way) throw refused(MISSING, `The adapter of the agent "${adapter.id}" names no isolation, so nothing of it starts by itself`, HINT);
   const { env: own } = clean(env), now = await way.state({ env: own });
   if (!now.ready) throw refused(MISSING, `The isolation is not ready: ${now.reason}`, now.hint ?? HINT);
-  const addresses = addressesOf(adapter, purpose, found?.profile), image = found?.profile.workplace ? await imageOf(way, { root, found, env: own }) : null, name = `wz-${purpose}-${randomBytes(6).toString('hex')}`;
+  const addresses = addressesOf(adapter, purpose, found?.profile), image = found?.profile.workplace ? await imageOf(way, { root, found, env: own, version: now.version }) : null, name = `wz-${purpose}-${randomBytes(6).toString('hex')}`;
   const end = async () => { try { await way.end(name, { env: own }); return null; } catch (e) { return e.message; } };
   try {
     await way.make({ name, purpose, image, addresses, env: own });

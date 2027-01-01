@@ -20,6 +20,7 @@
 - **What was not tried counts as open.** No `curl`, no answer, no end of the trial: each is a fault. An allowed address has to answer too, otherwise a refusal proves nothing.
 - **The sign-in of the agent counts only for a session.** In a check and an installation the same file is a fault.
 - **`-t` of Docker Sandboxes takes an image only,** so the workplace is a plain container file and no Dev Container file.
+- **`wz` puts the program of the agent into the built workplace.** An image of a project replaces the whole kit, and the file names the tools of the project only. The program comes out of the kit, so the version of Docker Sandboxes is part of the name of the image.
 - **The addresses that a kit of Docker Sandboxes allows by itself are refused by name,** unless `wz` named them.
 - **Five refused attempts at one address end a session.** `wz` looks every 20 seconds. In a real session two calls of `curl` counted as four, because each name was looked up twice.
 - **`wz` never starts the service of Docker Sandboxes.** It would belong to that run and end with it.

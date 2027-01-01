@@ -244,11 +244,12 @@ An isolated session has only the tools that Docker Sandboxes brings. Name a cont
 { "workplace": "workplace/Dockerfile" }
 ```
 - Each base image is named by checksum: `FROM node:24-bookworm-slim@sha256:…`. Name tools by version.
+- The base is Debian, Ubuntu or another system with glibc, because the program of the agent runs in it. `wz` puts that program in by itself; your file does not name it.
 - The image needs `git`, `curl`, `python3`, `/bin/bash` and a user `agent` with the number 1000 and the home folder `/home/agent`. End with `USER agent`.
 - Copy files by name. `COPY .`, an address without a checksum, and a secret are refused.
 - The file counts as it is on the target branch. It and what it copies are protected.
 
-`wz` builds it with Docker when it is first needed, and again only after a change. `wz doctor --isolation` also asks the tools of `needs` for their versions in it.
+`wz` builds it with Docker when it is first needed, and again only after a change of these files or an update of Docker Sandboxes. `wz doctor --isolation` also asks the tools of `needs` for their versions in it.
 
 ## Say how much of your plan wz may use
 Before each session `wz` reads how much of your plan is used, and reserves a part. No session starts if that would lead beyond 90 % of the 5-hour window or 95 % of the weekly one. While a session runs, `wz` looks again every five minutes; at a limit it saves the work and ends the session. The next run goes on from there.

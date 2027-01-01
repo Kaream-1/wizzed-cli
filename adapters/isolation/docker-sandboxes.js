@@ -2,11 +2,14 @@
 // Docker Sandboxes: each place is a small virtual machine of its own, and the filter for the network runs outside of it (docs/adr/0058). No folder of the
 // device is given to it. This file never starts the service of sbx: it would belong to the run that started it, and end with it.
 const fs = require('fs'), os = require('os'), path = require('path');
+const { randomBytes } = require('crypto');
 const { capture } = require('../../core/process.js');
 
 const HOME = '/home/agent', GATE = 'http://gateway.docker.internal:3128';
 // The kit of the agent brings its program. The other one brings no agent and no sign-in.
 const KITS = { session: 'claude', install: 'shell', check: 'shell' };
+// An image of its own takes the place of the whole kit, also of the program of the agent. So wz puts that into the image (Spec 05: the file names the tools of the project only).
+const PROGRAM = '/home/agent/.local/bin/claude', ADDED = `\n\nUSER root\nCOPY --from=wz-agent --chmod=755 program /usr/local/bin/${path.posix.basename(PROGRAM)}\nUSER agent\n`;
 const SIZE = ['--memory', '4g', '--cpus', '2'];
 
 async function sbx(words, { env, seconds = 60 }) {
@@ -53,12 +56,26 @@ async function hasImage(tag, { env }) {
   return (await sbx(['template', 'ls'], { env })).split('\n').some(l => { const [n, m] = l.trim().split(/\s+/); return n?.replace(/^docker\.io\/library\//, '') === name && m === mark; });
 }
 
+// The program as the kit brings it, out of a place that reaches nothing and is removed at once.
+async function program(folder, { env }) {
+  const name = `wz-program-${randomBytes(6).toString('hex')}`;
+  try {
+    await make({ name, purpose: 'session', image: null, addresses: [], env });
+    const real = (await capture(words(name, ['readlink', '-f', PROGRAM], {}), { cwd: os.tmpdir(), env, input: '', timeout: 60_000 })).stdout.trim();
+    if (!real.startsWith('/')) throw new Error(`the program of the agent is not at ${PROGRAM}`);
+    await sbx(['cp', `${name}:${real}`, path.join(folder, 'program')], { env, seconds: 300 });
+  } finally { await end(name, { env }).catch(() => {}); }
+}
+
 // Built by Docker on this device, and then given to the sandboxes as a file.
 async function build({ folder, file, tag, env, seconds }) {
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'wz-image-')), tar = path.join(out, 'image.tar');
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'wz-image-')), tar = path.join(out, 'image.tar'), agent = path.join(out, 'agent'), whole = path.join(out, 'whole');
   const docker = async list => { const r = await capture(['docker', ...list], { cwd: folder, env, input: '', timeout: seconds * 1000 }); if (r.exitCode !== 0) throw new Error(`"docker ${list[0]}" ended with ${r.exitCode ?? r.signal}: ${r.stderr.trim().slice(-400)}`); };
   try {
-    await docker(['build', '--quiet', '-t', tag, '-f', path.join(folder, file), folder]);
+    fs.mkdirSync(agent);
+    await program(agent, { env });
+    fs.writeFileSync(whole, fs.readFileSync(path.join(folder, file), 'utf8') + ADDED);
+    await docker(['build', '--quiet', '-t', tag, '-f', whole, '--build-context', `wz-agent=${agent}`, folder]);
     await docker(['save', '-o', tar, tag]);
     await sbx(['template', 'load', tar], { env, seconds });
   } finally { fs.rmSync(out, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); }
