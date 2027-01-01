@@ -7,9 +7,9 @@ const { claimed } = require('./claimed-project.js');
 const { component } = require('./pack-project.js');
 const { real } = require('./real-engines.js');
 const { ENGINES, lacking, missed, setIn } = require('./interface-project.js');
-const { FAULTS, sample } = require('./sample-app/faults.js');
+const { FAULTS: ALL, sample } = require('./sample-app/faults.js');
 
-const CHECKS = ['design-file', 'translations', 'accessibility', 'design-used', 'directions'], WITH_PAGES = CHECKS.slice(2);
+const CHECKS = ['design-file', 'translations', 'accessibility', 'design-used', 'directions'], FAULTS = ALL.filter(f => CHECKS.includes(f.check)), WITH_PAGES = CHECKS.slice(2);
 // A trap ends the walk with the keyboard, what moves by a script is named only where no style explains the motion, and a long text fits
 // again where another fault takes the padding of the button away. The faults of the design file, and a library that the page would fetch
 // from the network, stand where no page is opened.

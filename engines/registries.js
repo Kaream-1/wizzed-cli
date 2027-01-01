@@ -3,6 +3,7 @@
 // registry that the project gets the part from anyway, and for old parts the place of their code. Each question tells the one that is
 // asked the name of the part (docs/adr/0011). `core/` knows none of these names.
 const { entries } = require('../install/unpack.js');
+const { semver, python } = require('./versions.js');
 
 const LIMIT = 60_000, LARGEST = 30 * 1024 * 1024, GROWS_TO = 300 * 1024 * 1024;
 
@@ -20,6 +21,24 @@ async function json(url, options) {
 
 const newest = times => { const all = times.map(t => Date.parse(t)).filter(Number.isFinite); return all.length ? new Date(Math.max(...all)).toISOString() : null; };
 const time = t => newest([t]);
+
+// The newest earlier version that carried the registry's proof of origin, if this one lost it, or null. `all`: [{ version, at, proof }].
+// Earlier in order and in time: a repair of an old line does not follow the new line, and a proof that began later was not lost. A version
+// that is only tried out says nothing about a finished one. If versions without a proof have been offered for SETTLED days, its makers
+// publish in another way now.
+const SETTLED = 90;
+function lostProof(all, version, form) {
+  const mine = form.read(version), read = all.flatMap(v => { const r = form.read(v.version); return r ? [{ ...v, ...r, at: Date.parse(v.at) }] : []; });
+  const me = mine && read.find(v => !form.compare(v.key, mine.key));
+  if (!me || me.proof) return null;
+  const before = read.filter(v => (me.early || !v.early) && form.compare(v.key, me.key) < 0 && !(v.at >= me.at)).sort((a, b) => form.compare(b.key, a.key)), last = before.findIndex(v => v.proof);
+  return last < 0 || before.slice(0, last).some(v => me.at - v.at > SETTLED * 24 * 60 * 60 * 1000) ? null : before[last].version;
+}
+// The versions of a Python part out of its files. One has the proof if each of its files has it: a file can be added later.
+function versionsOf(files) {
+  const of = f => /\.(whl|egg)$/.test(f) ? f.split('-')[1] : /-([^-]+)\.(?:tar\.\w+|tgz|zip)$/.exec(f)?.[1];
+  return [...Map.groupBy(files.filter(f => of(f.filename)), f => of(f.filename))].map(([version, own]) => ({ version, at: own.map(f => f['upload-time']).sort()[0], proof: own.every(f => f.provenance) }));
+}
 const slashes = name => name.split('/').map(encodeURIComponent).join('/');
 
 // Names of licences that are not SPDX, as registries give them. "BSD" alone says too little and stays as it is.
@@ -33,7 +52,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 let crates = Promise.resolve(); // Its rule: one question a second.
 
 // Per kind: `hosts` from which its parts normally come, and `look(name, version, options)` →
-// { source, publishedAt, changedAt: the newest release of any version, licence, unmaintained: why or null, scripts, repository, archive: { url, kind } } or null
+// { source, publishedAt, changedAt: the newest release of any version, proofBefore: see lostProof, only where the registry tells it, licence, unmaintained: why or null, scripts, repository, archive: { url, kind } } or null
 const KINDS = {
   npm: {
     hosts: ['registry.npmjs.org', 'registry.yarnpkg.com'],
@@ -42,7 +61,8 @@ const KINDS = {
       if (!v) return null;
       const old = [v.license ?? v.licenses].flat().map(l => typeof l === 'string' ? l : l?.type).filter(Boolean);
       return {
-        source: v.dist.tarball, publishedAt: time(all.time[version]), changedAt: newest(Object.keys(all.versions).map(k => all.time[k])), licence: named(old.join(' OR ')),
+        source: v.dist.tarball, publishedAt: time(all.time[version]), changedAt: newest(Object.keys(all.versions).map(k => all.time[k])),
+        proofBefore: lostProof(Object.entries(all.versions).map(([k, x]) => ({ version: k, at: all.time[k], proof: Boolean(x.dist?.attestations) })), version, semver), licence: named(old.join(' OR ')),
         unmaintained: v.deprecated ? `deprecated: ${v.deprecated}` : null, scripts: Boolean(v.hasInstallScript ?? ['preinstall', 'install', 'postinstall'].some(s => v.scripts?.[s])),
         repository: v.repository?.url ?? v.repository, archive: { url: v.dist.tarball, kind: 'tar', size: v.dist.unpackedSize },
       };
@@ -57,7 +77,7 @@ const KINDS = {
       const classes = (info.classifiers ?? []).filter(c => c.startsWith('License :: ')).map(c => named(c.split(' :: ').pop()));
       return {
         // The newest file counts: one can be added to an old version.
-        source: `https://pypi.org/project/${name}/${version}/`, publishedAt: newest(urls.map(f => f.upload_time_iso_8601)), changedAt: newest(all.files.map(f => f['upload-time'])),
+        source: `https://pypi.org/project/${name}/${version}/`, publishedAt: newest(urls.map(f => f.upload_time_iso_8601)), changedAt: newest(all.files.map(f => f['upload-time'])), proofBefore: lostProof(versionsOf(all.files), version, python),
         licence: named(info.license_expression) ?? named(short) ?? (classes.length ? classes.join(' OR ') : null),
         unmaintained: state && state.status !== 'active' ? `${state.status}${state.reason ? `: ${state.reason}` : ''}` : info.classifiers?.includes('Development Status :: 7 - Inactive') ? 'its maker calls it inactive' : info.yanked ? 'this version was withdrawn' : null,
         scripts: !urls.some(wheel), repository: Object.values(info.project_urls ?? {}).find(u => /^https:\/\/github\.com\/[^/]+\/[^/]+/.test(u)),
@@ -144,4 +164,4 @@ async function codeOf(repository, options) {
   return r.status === 404 || r.status === 451 ? null : { silent: `api.github.com answered ${r.status}` };
 }
 
-module.exports = { hosts: kind => kindOf(kind)?.hosts ?? null, isOwn: (kind, name) => Boolean(kindOf(kind)?.own?.includes(name)), look: (kind, ...more) => kindOf(kind).look(...more), filesOf, codeOf };
+module.exports = { hosts: kind => kindOf(kind)?.hosts ?? null, isOwn: (kind, name) => Boolean(kindOf(kind)?.own?.includes(name)), look: (kind, ...more) => kindOf(kind).look(...more), filesOf, codeOf, lostProof, versionsOf };

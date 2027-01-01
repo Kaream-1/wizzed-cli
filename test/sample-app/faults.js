@@ -3,9 +3,15 @@
 const fs = require('fs'), path = require('path');
 const { copyTree } = require('../helpers.js');
 
-const CSS = 'site/style.css', JS = 'site/app.js', SERVER = 'server.js', DESIGN = 'DESIGN.md', AR = 'texts/ar.json';
+const CSS = 'site/style.css', JS = 'site/app.js', SERVER = 'server.js', DESIGN = 'DESIGN.md', AR = 'texts/ar.json', API = 'openapi.json';
 const end = '@media (min-width: 720px)', styled = rule => [CSS, end, `${rule}\n${end}`];
 const fault = (id, requirement, check, says, ...changes) => ({ id, requirement, check, says, changes });
+
+// The second change of the database, and its way back. A file without an old text is new.
+const change = (sql, back) => [['db/changes/002-renewed.sql', null, `${sql}\n`], ...(back === null ? [] : [['db/back/002-renewed.sql', null, `${back}\n`]])];
+const RENEWED = 'ALTER TABLE loans ADD COLUMN renewed INTEGER NOT NULL DEFAULT 0;', NOT_RENEWED = 'ALTER TABLE loans DROP COLUMN renewed;';
+const rebuilt = more => `CREATE TABLE loans_new (id INTEGER PRIMARY KEY, book INTEGER NOT NULL, member INTEGER NOT NULL REFERENCES members (id), due TEXT NOT NULL, returned TEXT${more});`;
+const INSTEAD = 'DROP TABLE loans;\nALTER TABLE loans_new RENAME TO loans;\nCREATE INDEX loans_of_member ON loans (member);';
 
 const FAULTS = [
   // R6-04: ten on the pages
@@ -43,6 +49,28 @@ const FAULTS = [
   fault('layout-not-mirrored', 'R6-30', 'directions', /not mirrored/, [CSS, '.skip { position: absolute; inset-inline-start: 16px;', '.card { flex-direction: row; direction: ltr; }\n.card > div { text-align: left; }\n.skip { position: absolute; inset-inline-start: 16px;']),
   fault('long-text-cut-off', 'R6-30', 'directions', /cut off/, styled('.borrow { width: 76px; white-space: nowrap; overflow: hidden; }')),
   fault('directions-mixed', 'R6-30', 'directions', /wrong order.*\+20 100 555 0143/, [SERVER, "phone: apart('+20 100 555 0143')", "phone: '+20 100 555 0143'"]),
+
+  // R6-28: four changes of the database
+  fault('rows-lost', 'R6-28', 'rehearsal', /loans lost rows: 30000 before, 27000 after/, ...change(`${rebuilt('')}
+INSERT INTO loans_new SELECT l.id, l.book, l.member, l.due, l.returned FROM loans l JOIN members m ON m.id = l.member AND m.email <> '';
+${INSTEAD}`, 'SELECT 1;')),
+  fault('long-lock', 'R6-28', 'rehearsal', /a long lock: nobody can write to the whole database/, ...change(`${RENEWED}
+UPDATE loans SET renewed = (WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000) SELECT count(*) FROM n WHERE i = loans.id) WHERE renewed = 0;`, NOT_RENEWED)),
+  fault('no-way-back', 'R6-28', 'rehearsal', /the way back does not work/, ...change(RENEWED, null)),
+  fault('old-version-breaks', 'R6-28', 'rehearsal', /the version before does not work on the changed data/, ...change(`${rebuilt(', place TEXT NOT NULL')}
+INSERT INTO loans_new SELECT id, book, member, due, returned, 'desk' FROM loans;
+${INSTEAD}`, 'ALTER TABLE loans DROP COLUMN place;')),
+
+  // R6-29: two changes that break users, and a service that does not do what its description says
+  fault('field-removed', 'R6-29', 'description', /pages.*\n?.*the reading list of the school/, [API, '"title",\n          "pages"', '"title"'], [API, '"type": "string"\n          },\n          "pages": {\n            "type": "integer"\n          }', '"type": "string"\n          }'], [SERVER, ', pages: b.pages });', ' });']),
+  fault('field-now-required', 'R6-29', 'description', /until.*\n?.*the desk in the library/, [API, '"book",\n          "member"\n        ],\n        "properties": {\n          "book": {\n            "type": "integer",\n            "minimum"', '"book",\n          "member",\n          "until"\n        ],\n        "properties": {\n          "book": {\n            "type": "integer",\n            "minimum"'], [SERVER, "(wish.until !== undefined && typeof wish.until !== 'string')", "typeof wish.until !== 'string'"]),
+  fault('service-differs', 'R6-29', 'service', /GET \/api\/books\b/, [SERVER, 'pages: b.pages });', 'pages: String(b.pages) });']),
+];
+
+// Changes that every check has to let pass.
+const HARMLESS = [
+  fault('column-added', 'R6-28', 'rehearsal', null, ...change(RENEWED, NOT_RENEWED)),
+  fault('field-added', 'R6-29', 'description', null, [API, '"type": "string"\n          },\n          "pages": {', '"type": "string"\n          },\n          "colour": {\n            "type": "string"\n          },\n          "pages": {'], [SERVER, ', pages: b.pages });', ', pages: b.pages, colour: b.colour });']),
 ];
 
 const once = (text, from, to, about) => { if (text.split(from).length !== 2) throw new Error(`${about}: the text to change is there ${text.split(from).length - 1} times`); return text.replace(from, () => to); };
@@ -50,12 +78,17 @@ const once = (text, from, to, about) => { if (text.split(from).length !== 2) thr
 // Writes the application with these faults into a folder and returns the folder.
 function sample(folder, ids = []) {
   copyTree(path.join(__dirname, 'clean'), folder);
+  return plant(folder, ids);
+}
+
+// The same in an application that is there already: for a pack that compares two versions.
+function plant(folder, ids) {
   for (const id of ids) {
-    const found = FAULTS.find(f => f.id === id);
+    const found = [...FAULTS, ...HARMLESS].find(f => f.id === id);
     if (!found) throw new Error(`no planted fault is called "${id}"`);
-    for (const [file, from, to] of found.changes) { const at = path.join(folder, file); fs.writeFileSync(at, once(fs.readFileSync(at, 'utf8').replaceAll('\r\n', '\n'), from, to, `${id}, ${file}`)); }
+    for (const [file, from, to] of found.changes) { const at = path.join(folder, file); if (from === null) fs.writeFileSync(at, to); else fs.writeFileSync(at, once(fs.readFileSync(at, 'utf8').replaceAll('\r\n', '\n'), from, to, `${id}, ${file}`)); }
   }
   return folder;
 }
 
-module.exports = { FAULTS, sample };
+module.exports = { FAULTS, HARMLESS, sample, plant };

@@ -32,9 +32,10 @@ function registry(file) {
   return {
     env: { TEST_PLACES: file }, put,
     // hours: since it was published. newest: since the newest version of all was.
-    part(name, version, { hours = 24 * 30, newest = null, licence = 'MIT', text = MIT, repository = 'https://github.com/some/part', ...more } = {}) {
+    // before: what stood under `dist` of earlier versions, each a day older than the next one. proof: more under `dist` of this one.
+    part(name, version, { hours = 24 * 30, newest = null, before = {}, proof = {}, licence = 'MIT', text = MIT, repository = 'https://github.com/some/part', ...more } = {}) {
       const tarball = `https://registry.npmjs.org/${name}/-/${name}-${version}.tgz`;
-      put(`https://registry.npmjs.org/${name}`, { versions: { [version]: { ...(licence && { license: licence }), dist: { tarball, unpackedSize: 1000 }, repository, ...more }, ...(newest !== null && { '99.0.0': {} }) }, time: { [version]: ago(hours), ...(newest !== null && { '99.0.0': ago(newest) }) } });
+      put(`https://registry.npmjs.org/${name}`, { versions: { ...Object.fromEntries(Object.entries(before).map(([v, dist]) => [v, { dist }])), [version]: { ...(licence && { license: licence }), dist: { tarball, unpackedSize: 1000, ...proof }, repository, ...more }, ...(newest !== null && { '99.0.0': {} }) }, time: { ...Object.fromEntries(Object.keys(before).toReversed().map((v, i) => [v, ago(hours + 24 * (i + 1))])), [version]: ago(hours), ...(newest !== null && { '99.0.0': ago(newest) }) } });
       put(tarball, tar({ 'package/index.js': 'x\n', ...(text && { 'package/LICENSE': text }), 'package/node_modules/in/LICENSE': 'Something else\n' }));
     },
     code: (name, { archived = false, hours = 24, licence = 'MIT' } = {}) => put(`https://api.github.com/repos/${name}`, { archived, pushed_at: ago(hours), license: { spdx_id: licence } }),

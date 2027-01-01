@@ -116,6 +116,10 @@ The old code gets its own clean copy. There `wz` first runs the checks with the 
 ## New parts from outside
 `wz.intake` runs in the final check if a list of dependencies or a copied component changed. It compares every new version with the rules of the project: how old it is, its licence, install scripts, and whether somebody still cares for it. Parts that are archived, withdrawn or given up are always found. Two years without a change count only for parts that your project names itself; if the list does not tell who names a part, the finding says so.
 
+Two more things are found, because they can be a sign of a stolen or false part:
+- **The proof of origin is gone.** Earlier versions carried a proof of the registry that tells where they were built, and the new one has none. Seen for npm and PyPI. Wait, or ask its makers before you take it.
+- **The name is almost that of a much used part,** such as `crossenv` and `cross-env`, and the project did not have it before. Seen for npm. Look whether it is the part that you meant.
+
 1. Write the rules into `.wizzed/intake.json` and bring them onto the target branch. The fields are in [formats](reference/formats.md#what-a-project-takes-in-wizzedintakejson). Without the file the check does not run, and `wz` says so.
 2. Run `wz doctor`. It names package managers whose waiting time is missing, off or not possible.
 3. Record copied code in `third-party.json`, with its source, version and licence.
@@ -328,6 +332,33 @@ Only you raise a level: `wz profile --level 2 --pack <pack> --reason "<what prov
 **It proves no conformance.** Programs find only a part of the faults of accessibility, and each run says so. Lines that begin with `note: a person has to look` are for a person.
 
 **What it does not look at:** states that no address opens, such as an open menu; how something looks while the pointer is on it; drawings, gradients and styles from another address; arrows that should turn round. A component outside the browser says `"runsIn": "other"`, and `wz check` then names the three checks with pages as `not_run`.
+
+### The data pack
+`data` is for a component with a database. Put a [`data.json`](reference/formats.md#what-the-data-pack-reads-datajson) into its folder:
+
+```json
+{ "schemaVersion": 1, "database": { "kind": "sqlite" }, "changes": ["db/changes/**"], "change": ["node", "db/change.js"],
+  "fill": ["node", "db/fill.js"], "works": ["node", "db/works.js"], "back": ["node", "db/back.js"], "rows": { "orders": 50000 } }
+```
+
+If a change touches one of these files, the check `rehearsal` (stage full) tries it on a copy: the version before builds the database and fills it, the new one changes it, the version before works with the result, and then it goes the way back. It finds lost rows and values, a lock that lasts too long, a missing or wrong way back, and a version before that no longer works. PostgreSQL needs Docker with Linux containers; without it the check is `not_run`. The real database is never touched.
+
+### The API pack
+`api` is for a component whose interface other programs use. Put an [`api.json`](reference/formats.md#what-the-api-pack-reads-apijson) into its folder:
+
+```json
+{ "schemaVersion": 1, "description": "openapi.json", "users": [{ "name": "the shop of a partner", "uses": ["GET /api/orders"] }],
+  "service": { "run": ["node", "server.js", "{port}"] } }
+```
+
+| Check | Stage | Finds |
+|---|---|---|
+| `description` | fast | A change of the description that breaks somebody, and which of the named users |
+| `service` | full | Answers of the running service that differ from its description: another status, type, header or field, or an error of the service |
+
+`service` sends many invented requests to the service, also those that write or delete. So let `run` start it with data for tests. A service that refuses every request, for example for want of a sign-in, does not pass: the check says that nothing was compared.
+
+A break also makes the change `protected`, and the reason names the users. An exception in `api.json` lets the check pass and leaves the class.
 
 **Findings.** What an agent found out can lie in `.wizzed/findings/`, in the form of a [finding](reference/formats.md#a-finding-wizzedfindingsidjson). `wz check` refuses one that says "confirmed" and shows nothing for it.
 

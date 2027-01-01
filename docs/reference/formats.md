@@ -94,6 +94,8 @@ A skill plus this file. A pack of the project lies in `.agents/skills/<pack>/` a
 | `pack.checks[].engines` | As in the profile, but only names that stand in `pack.engines` |
 | `pack.riskRules` | Paths that raise a change |
 | `pack.riskRules[].when`, `pack.riskRules[].class` | The patterns, and `careful` or `protected` |
+| `pack.riskRules[].asks` | Optional. A command that looks at the change itself, begun with an engine. The rule counts only if it ends with 1; its first line is the reason. 0 means no, and every other end counts as yes. `{pack}` and `{component}` as above. It runs in the folder of the project and finds `WZ_BASE`, the commit where the branch left the target, and `WZ_COMMIT` if a commit is judged and not the folder |
+| `pack.riskRules[].engines` | Engines that this command starts itself, only names that stand in `pack.engines` |
 | `pack.weakenedTestMarkers` | More texts that switch a test off |
 | `pack.engines` | [Engines](#the-list-of-engines-enginesenginesjson) of Wizzed that it uses. It cannot bring a program itself |
 | `pack.level` | 0 unknown, 1 researched, 2 demonstrated, 3 proven. More than 1 counts only with a [decision](#decision) of the owner |
@@ -116,6 +118,34 @@ It lies in the folder of the component, and the project writes it. Only the pack
 | `pages` | The addresses that are opened, each beginning with `/`, in every language |
 | `texts` | A JSON file with the texts of each language, the original first. Leave it out if there is only one |
 | `exceptions` | `{ check, finding, reason }`: a fault whose text holds `finding` becomes a note with the reason. One that is not needed any more is named |
+
+## What the data pack reads, `data.json`
+It lies in the folder of the component, and the project writes it. Each command is a list of words. It runs in the folder of the component and finds its database in the variable `WZ_DATABASE`: the path of a SQLite file, or an address `postgres://…`. `WZ_OLD` names the folder of the version before.
+
+| Field | Meaning |
+|---|---|
+| `schemaVersion` | 1 |
+| `database` | `{ "kind": "sqlite" }`, `{ "kind": "postgresql", "image": "postgres:18-alpine" }` with the version that the product uses, or `{ "kind": "other" }`, which cannot be rehearsed yet |
+| `changes` | Patterns for the files that change the database. If none of them is touched, there is no rehearsal |
+| `prepare` | Optional. What the version before needs first, such as its packages |
+| `change` | Brings the database to the state of this version |
+| `fill` | Fills it with invented data, never with a copy of real data |
+| `works` | Does what the program does with the database every day, and fails if that does not work |
+| `back` | The way back to the version before. If it is missing, that is a fault |
+| `rows` | For at least one table the number of rows that is realistic |
+| `longestLockSeconds` | Optional. How long nobody may be able to write. 1 if it is left out |
+| `exceptions` | As in `interface.json`, with the check `rehearsal` |
+
+## What the API pack reads, `api.json`
+It lies in the folder of the component, and the project writes it.
+
+| Field | Meaning |
+|---|---|
+| `schemaVersion` | 1 |
+| `description` | The OpenAPI description, in one file |
+| `users` | `{ name, uses }` for everybody who is known, with operations such as `"GET /books/{id}"`, written as in the description. Empty if nobody is known |
+| `service` | How the service starts: `{ "run" }` or `{ "run", "address" }`, as `site` in `interface.json`. Without it the running service is not compared, and `wz check` names that as `not_run` |
+| `exceptions` | As in `interface.json`, with the checks `description` and `service` |
 
 ## A finding, `.wizzed/findings/<id>.json`
 A fact that somebody found out, with its evidence. `wz check` looks at all of them; only a fault that the change brings fails.

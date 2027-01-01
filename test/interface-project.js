@@ -6,7 +6,6 @@ const fs = require('fs'), path = require('path');
 const { root, tempFolder } = require('./helpers.js');
 const { real } = require('./real-engines.js');
 const { FAULTS, sample } = require('./sample-app/faults.js');
-const engines = require('../core/engines.js');
 
 const ENGINES = ['browser', 'design-file'], CHECK = path.join(root, 'packs', 'interface', 'check.js');
 
@@ -24,11 +23,7 @@ function setIn(folder, more) {
 }
 
 async function laid(t, ids = ENGINES) {
-  const home = tempFolder(t), before = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
-  for (const id of ids) real.install(home, id);
-  let given;
-  Object.assign(process.env, { HOME: home, USERPROFILE: home });
-  try { given = await engines.forScript(ids, process.env); } finally { for (const [k, v] of Object.entries(before)) if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  const given = await real.given(t, ids);
   return (planted, check, pages) => new Promise((resolve, reject) => {
     const cwd = sample(path.join(tempFolder(t), 'app'), planted), out = [];
     if (pages) setIn(cwd, { pages });
