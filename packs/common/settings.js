@@ -5,6 +5,9 @@ const fs = require('fs'), path = require('path');
 const isText = x => typeof x === 'string' && x.trim() !== '', isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x), isList = (x, of) => Array.isArray(x) && x.length > 0 && x.every(of);
 const inside = x => isText(x) && !path.isAbsolute(x) && !/^[A-Za-z]:/.test(x) && !x.split(/[\\/]/).includes('..');
 const isSite = x => isObject(x) && Object.keys(x).every(k => ['run', 'address'].includes(k)) && isList(x.run, isText) && (x.address === undefined ? x.run.some(w => w.includes('{port}')) : /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(x.address));
+// Finished pages in a folder, or a product that is started.
+const isPages = x => isSite(x) || (isObject(x) && Object.keys(x).join() === 'folder' && inside(x.folder));
+const PAGES = 'must be { "folder" } with the finished pages, or { "run" } with the words that start the product and "{port}" among them, or { "run", "address" } with an address of this computer';
 const isException = checks => x => isObject(x) && Object.keys(x).sort().join() === 'check,finding,reason' && checks.includes(x.check) && isText(x.finding) && isText(x.reason);
 
 // { settings, faults: [text] }
@@ -34,4 +37,4 @@ function allow({ faults, notes }, exceptions, check) {
 const report = ({ faults, notes, last }) => ({ text: [...notes.map(n => `note: ${n}`), ...last ? [last] : [], ...faults.map(f => `fault: ${f}`), faults.length ? `${faults.length} ${faults.length === 1 ? 'fault' : 'faults'}` : 'no fault found'].join('\n'), code: faults.length ? 1 : 0 });
 const speak = main => main(process.argv.slice(2)).catch(e => ({ text: `The check could not finish: ${e.message}`, code: 3 })).then(({ text, code }) => process.stdout.write(`${text}\n`, () => process.exit(code)));
 
-module.exports = { isText, isObject, isList, inside, isSite, isException, judge, read, allow, report, speak };
+module.exports = { isText, isObject, isList, inside, isSite, isPages, PAGES, isException, judge, read, allow, report, speak };

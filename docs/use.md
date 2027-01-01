@@ -385,6 +385,21 @@ With sign-in, personal data or payments you choose a level, 1, 2 or 3, in [`secu
 
 **No fault found does not mean safe.** The search knows patterns in one file at a time. Who may see whose data, steps in the wrong order and the running product are not looked at. Comments in the code do not silence it. Files without rules, such as Vue or Dart, are named.
 
+### The SEO pack
+`seo` is standard for a component with the trait `public-website` or `closed-website`. Put a [`seo.json`](reference/formats.md#what-the-seo-pack-reads-seojson) into its folder:
+
+```json
+{ "schemaVersion": 1, "site": { "run": ["node", "server.js", "{port}"] }, "address": "https://www.example.com", "pages": ["/en/", "/ar/"],
+  "closed": { "pages": ["/desk/"], "signIn": "/sign-in" }, "copy": { "site": { "run": ["node", "server.js", "{port}", "test"] } } }
+```
+
+| Check | Stage | Finds |
+|---|---|---|
+| `found` | full | Public pages that do not answer, are closed to search by mistake, lack an own title, description, canonical address or valid structured data, or bring their text only by a script; a robots file and a sitemap that disagree; language versions that do not point to each other |
+| `hidden` | full | Closed pages and copies for tests that are open without a sign-in, also where only the robots file or `noindex` closes them; closed pages in the sitemap |
+
+**It promises no place in the results,** gives no score and does not measure loading speed. It asks only the site that starts on your computer, and it ends after 300 pages. A public page that need not be found, such as a cart, gets an exception with a reason.
+
 **Findings.** What an agent found out can lie in `.wizzed/findings/`, in the form of a [finding](reference/formats.md#a-finding-wizzedfindingsidjson). `wz check` refuses one that says "confirmed" and shows nothing for it.
 
 ## Agree on a larger piece of work

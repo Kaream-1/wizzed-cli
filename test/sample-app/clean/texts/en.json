@@ -18,5 +18,7 @@
   "ask": "Questions? Call {phone}",
   "cover": "Cover of {title}",
   "back": "Back to all books",
-  "overdue": "One book is overdue"
+  "overdue": "One book is overdue",
+  "about": "Shelf lends books between neighbours. See what is there, and reserve one",
+  "aboutBook": "Borrow {title} from a neighbour: {count} pages, reserved for you until Thursday"
 }

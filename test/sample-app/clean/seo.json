@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "site": {
+    "run": [
+      "node",
+      "server.js",
+      "{port}"
+    ]
+  },
+  "address": "https://shelf.example",
+  "pages": [
+    "/en/",
+    "/ar/"
+  ],
+  "closed": {
+    "pages": [
+      "/desk/"
+    ]
+  },
+  "copy": {
+    "site": {
+      "run": [
+        "node",
+        "server.js",
+        "{port}",
+        "copy"
+      ]
+    }
+  }
+}

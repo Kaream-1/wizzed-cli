@@ -157,6 +157,19 @@ It lies in the folder of the component, and the project writes it. A component t
 | `requirements` | `{ id, state }` for each requirement that somebody looked at, with an ID such as `v5.0.0-1.2.5`. `proven` needs `proof`, a file below this folder. `not-applicable` needs `reason`. `open` may have one. What is not listed counts as open |
 | `exceptions` | As in `interface.json`, with the check `code` |
 
+## What the SEO pack reads, `seo.json`
+It lies in the folder of the component, and the project writes it. It needs `pages`, `closed`, or both.
+
+| Field | Meaning |
+|---|---|
+| `schemaVersion` | 1 |
+| `site` | Where the site comes from, as in `interface.json`, with the settings that the public meets. Without it both checks are `not_run` |
+| `address` | The public address without a path, such as `https://www.example.com`. Needed with `pages` |
+| `pages` | Public pages from which all others can be reached, each beginning with `/`. Needed with the trait `public-website` |
+| `closed` | `{ pages, signIn, network }`: what nobody may find. `/desk/` means everything below it. `signIn` is the page where somebody signs in; `network` is the file below this folder that limits the network. Both can be left out. Needed with the trait `closed-website` |
+| `copy` | `{ site, signIn, network }`: how the copy for tests starts, and what protects it. Nothing of it may be open |
+| `exceptions` | As in `interface.json`, with the checks `found` and `hidden` |
+
 ## A finding, `.wizzed/findings/<id>.json`
 A fact that somebody found out, with its evidence. `wz check` looks at all of them; only a fault that the change brings fails.
 
