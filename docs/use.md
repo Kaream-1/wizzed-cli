@@ -419,6 +419,7 @@ A break also makes the change `protected`, and the reason names the users. An ex
 |---|---|---|
 | `code` | full | Weaknesses in the component's own code, such as text of a request that becomes part of a database command, a command line, a page or a path |
 | `level` | fast | How the component stands against the level of [OWASP ASVS](https://github.com/OWASP/ASVS) that you chose: proven, not applicable, open |
+| `running` | full | What the running product shows to everybody, and, if you allow it, what two accounts and an attacker reach in its test copy |
 
 With sign-in, personal data or payments you choose a level, 1, 2 or 3, in [`security.json`](reference/formats.md#what-the-security-pack-reads-securityjson). A component that is only public needs no such file, and nobody asks you:
 
@@ -427,7 +428,35 @@ With sign-in, personal data or payments you choose a level, 1, 2 or 3, in [`secu
   "exceptions": [{ "check": "code", "finding": "server.js wz-js-path", "reason": "The name comes from our own list" }] }
 ```
 
-**No fault found does not mean safe.** The search knows patterns in one file at a time. Who may see whose data, steps in the wrong order and the running product are not looked at. Comments in the code do not silence it. Files without rules, such as Vue or Dart, are named.
+**No fault found does not mean safe.** The search knows patterns in one file at a time. Steps in the wrong order are not looked at, and who may see whose data only by the attacks below. Comments in the code do not silence it. Files without rules, such as Vue or Dart, are named.
+
+#### The running product
+**Step 1 only observes.** It asks for pages as any visitor can and looks at headers, cookies, files that nobody may read, error pages and answers to foreign pages. It takes the way to start from `running` in `security.json`, otherwise from `seo.json` or `interface.json`. Without any of them it says that nobody looked, and passes.
+
+**Step 2 attacks,** and only the copy that `wz` starts itself on a free port. It does so once you describe your test accounts:
+
+```json
+{ "schemaVersion": 1, "level": 1,
+  "running": { "site": { "run": ["node", "server.js", "{port}"] }, "pages": ["/", "/sign-in"] },
+  "attacks": {
+    "signIn": { "request": "POST /sign-in", "send": { "name": "{account}", "password": "{password}" } },
+    "signOut": "POST /sign-out", "accounts": ["anna", "ben", "admin"],
+    "own": [{ "request": "GET /orders/1", "account": "anna" }, { "request": "POST /orders/1/cancel", "account": "anna" }],
+    "only": [{ "request": "GET /admin/", "accounts": ["admin"] }],
+    "inputs": ["GET /search?q={input}"] } }
+```
+
+1. **Let the product create these accounts** when it starts with the variable `WZ_TEST_PASSWORD`, with that password. It is a new one each time and stands in no file. The data has to be invented.
+2. **Allow it first, in a change of its own:** a [`target.json`](reference/formats.md#the-permission-for-a-running-product-targetjson) beside it. That change is `protected`, and the permission counts only once it is on the target branch. Without it the check refuses with 3.
+   ```json
+   { "schemaVersion": 1, "target": ".", "owner": "Example Ltd", "whyAllowed": "own product",
+     "actions": ["observe", "attack-test"], "environment": "test copy", "approvedBy": "owner" }
+   ```
+3. **Then bring `attacks`.** The requests under `own` and `only` are also sent by everybody who may not. Each refusal counts only if the right account gets through.
+
+The attacks write and spoil accounts, so the copy must not be connected to real data, to payment or to real mail. An address on the internet is only observed, and that needs a `target.json` with `observe` too.
+
+**What nobody tests here:** steps in the wrong order, chains of several weaknesses, load, and the computer and network around the product. Each report says so, and which step ran.
 
 ### The SEO pack
 `seo` is standard for a component with the trait `public-website` or `closed-website`. Put a [`seo.json`](reference/formats.md#what-the-seo-pack-reads-seojson) into its folder:

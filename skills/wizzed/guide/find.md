@@ -67,6 +67,7 @@ Where a command answers, ask the command. A file of `wz` can be out of date, hal
 | `interface` | What two components rely on | `contracts/<name>.json` | You | `wz objective --check` |
 | `intake` | Which new parts from outside may come in | `.wizzed/intake.json` | You | `wz doctor` |
 | `third-party` | Which code was copied into the project | `third-party.json` | You | `wz check --final` |
+| `target` | What may be done to a running product, for example an attack on its test copy | `target.json` in the component | You, with the owner's yes. It counts only on the target branch | `wz check --final` |
 | `pack` | What `wz` and an agent should know about a technology, a product, an industry or a practice | `.agents/skills/<pack>/pack.json` | You | `wz profile --gaps` |
 | `finding` | A fact that somebody found out, with its evidence | `.wizzed/findings/<id>.json` | You | `wz check` |
 | `known-findings` | Which old findings the owner leaves for now, and until when | `.wizzed/known-findings.json` | You, with the owner's yes for each entry | `wz review --page` |

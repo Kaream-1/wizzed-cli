@@ -157,7 +157,32 @@ It lies in the folder of the component, and the project writes it. A component t
 | `schemaVersion` | 1 |
 | `level` | 1, 2 or 3: the level of [OWASP ASVS](https://github.com/OWASP/ASVS) 5.0.0 that the owner chose. Needed with the traits `sign-in`, `personal-data` or `payments` |
 | `requirements` | `{ id, state }` for each requirement that somebody looked at, with an ID such as `v5.0.0-1.2.5`. `proven` needs `proof`, a file below this folder. `not-applicable` needs `reason`. `open` may have one. What is not listed counts as open |
-| `exceptions` | As in `interface.json`, with the check `code` |
+| `running` | `{ site, pages }`: the running product. `site` is `{ "run" }` with the words that start it and `{port}` among them, or `{ "address" }` of one that runs already. `pages` begin with `/`; without them `/` counts. Without `running`, the site of `seo.json` or `interface.json` counts |
+| `attacks` | What the attacks have to know. They need a [`target.json`](#the-permission-for-a-running-product-targetjson) |
+| `attacks.signIn` | `{ request, send, as, token }`: the request that signs in, such as `"POST /sign-in"`, and its fields with `{account}` and `{password}`. `as` is `form` or `json`. `token` names the field of a JSON answer that holds a token; without it cookies count |
+| `attacks.signOut` | The request that ends a session. Without it nobody tries whether it ends |
+| `attacks.accounts` | At least two test accounts. The last one is used for guessing a password |
+| `attacks.own` | `{ request, account }`: what belongs to one account alone |
+| `attacks.only` | `{ request, accounts }`: what only some accounts may do |
+| `attacks.inputs` | Requests with `{input}` where a visitor can write, such as `"GET /search?q={input}"` |
+| `exceptions` | As in `interface.json`, with the checks `code` and `running` |
+
+## The permission for a running product, `target.json`
+It lies in the folder of the component. It counts only as it stands on the target branch, and a change of it is `protected`.
+
+| Field | Meaning |
+|---|---|
+| `target.schemaVersion` | 1 |
+| `target.target` | `"."` for the copy that `wz` starts itself, or one address without a path, such as `https://www.example.com` |
+| `target.identity` | Optional. The name or version by which the product is known |
+| `target.owner` | Whose product it is |
+| `target.whyAllowed` | `own product` or `written permission` |
+| `target.actions` | `observe`, `read`, `create-test-data`, `change-test-data`, `delete-test-data`, `attack-test`. So far `observe` and `attack-test` are used. `attack-test` needs the environment `test copy` |
+| `target.offLimits` | Optional. Paths that are never asked, with everything below them |
+| `target.account` | Optional. The name of the test account, never its password |
+| `target.environment` | `test copy`, `trial` or `observe-only` |
+| `target.storage`, `target.deleteAfter` | Optional. Where recordings lie and on which day they are deleted. Nothing is recorded yet |
+| `target.approvedBy` | `owner` |
 
 ## What the SEO pack reads, `seo.json`
 It lies in the folder of the component, and the project writes it. It needs `pages`, `closed`, or both.

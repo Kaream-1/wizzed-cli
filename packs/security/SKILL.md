@@ -4,7 +4,7 @@ description: Use when a change touches sign-in, personal data, payments or anyth
 ---
 # Security
 
-The checks of this pack run by themselves with `wz check --final`. `code` searches the component's own code for weaknesses, `level` says how the component stands against the level of OWASP ASVS that the owner chose. This text says what to do before them and with what they find.
+The checks of this pack run by themselves with `wz check --final`. `code` searches the component's own code for weaknesses, `level` says how the component stands against the level of OWASP ASVS that the owner chose, `running` looks at the started product. This text says what to do before them and with what they find.
 
 ## Before the work
 1. Look at the traits of the component in `wizzed.json`. With sign-in, personal data or payments it needs a level. If it is only public, ask nothing: the search is enough.
@@ -23,8 +23,15 @@ The checks of this pack run by themselves with `wz check --final`. `code` search
 - "was not searched to the end": nobody looked at this file. Make it readable or smaller, or say in an exception why it does not matter.
 - `not_run` with `security.code`: nobody searched. Say so plainly.
 
+## The running product
+- Name its pages under `running` in `security.json`, also the one where somebody signs in. Step 1 only observes them.
+- With accounts, propose step 2 to the owner: `attacks` in `security.json`, and before it, in a change of its own, `target.json` with `attack-test`. Only the owner allows it. Never write the permission and its use into one change, and never point it at a product that people use.
+- Name under `own` and `only` every kind of data and every role, also one request that writes. What is not named is not tried.
+- "could not be tested": the right account was refused too. Repair the request, not the finding.
+- Never put a password into a file. The product takes it from `WZ_TEST_PASSWORD`.
+
 ## What stays for a person
-- who may see or change what: no search knows whose data a request asks for;
+- who may see or change what, as far as no request for it stands under `own` or `only`;
 - whether a step of a process can be left out, repeated or done in the wrong order;
-- the running product: its headers, its error pages, an attack on it;
+- chains of several weaknesses, and everything that the report calls not tested;
 - "no fault found" means that these rules found nothing, not that the product is safe.

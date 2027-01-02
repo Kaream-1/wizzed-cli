@@ -90,6 +90,22 @@ ${INSTEAD}`, 'ALTER TABLE loans DROP COLUMN place;')),
   fault('copy-open', 'R6-32', 'hidden', /test copy.*\/en\/.*open to everybody/, [SERVER, 'const closed = address => COPY || ', 'const closed = address => ']),
   fault('copy-only-robots', 'R6-32', 'hidden', /test copy.*robots file.*not enough/, [SERVER, 'const closed = address => COPY || ', 'const closed = address => '], [SERVER, 'User-agent: *\\nDisallow: /api/\\n', "User-agent: *\\nDisallow: ${COPY ? '/' : '/api/'}\\n"]),
   fault('desk-in-sitemap', 'R6-32', 'hidden', /\/desk\/.*in the sitemap/, [SERVER, ".join('')}</urlset>", ".join('')}<url><loc>${HOME}/desk/</loc></url></urlset>"]),
+
+  // R6-33: five that anybody sees from outside, and nine that only an attack or a second account finds
+  fault('no-protection-headers', 'R6-33', 'running', /\/en\/: has no "Content-Security-Policy"/, [SERVER, '  for (const [header, value] of Object.entries(PROTECTED)) response.setHeader(header, value);\n', '']),
+  fault('cookie-open-to-scripts', 'R6-33', 'running', /\/sign-in: the cookie "session" lacks "HttpOnly"/, [SERVER, 'Path=/; HttpOnly; Secure', 'Path=/; Secure']),
+  fault('settings-for-everybody', 'R6-33', 'running', /\/\.env: everybody can read/, [SERVER, ROOT, `  if (address.pathname === '/.env') return response.writeHead(200).end('SHELF_PASSWORD=example\\n');\n${ROOT}`]),
+  fault('error-shows-the-program', 'R6-33', 'running', /does not exist: the error page shows the lines of the program/, [SERVER, "found?.body ?? 'Not found'", "found?.body ?? new Error('Not found').stack"]),
+  fault('answers-foreign-pages', 'R6-33', 'running', /\/en\/: lets every foreign page read/, [SERVER, ROOT, `  if (request.headers.origin) { response.setHeader('access-control-allow-origin', request.headers.origin); response.setHeader('access-control-allow-credentials', 'true'); }\n${ROOT}`]),
+  fault('loan-of-another', 'R6-33', 'running', /GET \/my\/loans\/1: reader-two and desk-one get what only reader-one/, [SERVER, 'if (!loan || loan.reader !== name) return', "if (!loan || (loan.reader !== name && request.method !== 'GET')) return"]),
+  fault('return-for-another', 'R6-33', 'running', /POST \/my\/loans\/1\/return: reader-two and desk-one get/, [SERVER, 'if (!loan || loan.reader !== name) return', "if (!loan || (loan.reader !== name && request.method === 'GET')) return"]),
+  fault('desk-for-every-reader', 'R6-33', 'running', /GET \/desk\/: reader-one and reader-two get/, [SERVER, "READERS[name] === 'desk' ? 200 : 403", '200']),
+  fault('session-outlives-sign-out', 'R6-33', 'running', /POST \/sign-out: the session still works/, [SERVER, 'sessions.delete(session); return', 'return']),
+  fault('script-from-the-search', 'R6-33', 'running', /GET \/en\/\?q=\{input\}: .*cross-site scripting/, [SERVER, 'value="${safe(query)}"', 'value="${query}"']),
+  fault('session-planted', 'R6-33', 'running', /POST \/sign-in: the session from before the sign-in/, [SERVER, 'const id = crypto.randomUUID();\n', 'const id = sessionOf(request) ?? crypto.randomUUID();\n']),
+  fault('guess-without-end', 'R6-33', 'running', /POST \/sign-in: 20 wrong passwords in a row/, [SERVER, 'MOST_WRONG = 5', 'MOST_WRONG = Infinity']),
+  fault('foreign-page-writes', 'R6-33', 'running', /POST \/my\/loans\/1\/return: a foreign page can send it/, [SERVER, 'SameSite=Lax', 'SameSite=None']),
+  fault('file-that-the-visitor-names', 'R6-33', 'running', /GET \/export\?file=\{input\}: it hands out files/, [SERVER, ROOT, `  if (address.pathname === '/export') return fs.readFile(path.join(__dirname, 'texts', address.searchParams.get('file')), (e, text) => response.writeHead(e ? 404 : 200).end(text));\n${ROOT}`]),
 ];
 
 // Changes that every check has to let pass.

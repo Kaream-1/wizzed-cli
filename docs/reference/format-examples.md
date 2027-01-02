@@ -157,3 +157,9 @@ One complete example of each file. `test/schema-check.test.js` compares them wit
   { "id": "no-force-push", "kind": "command", "words": ["git", "push", "--force"], "why": "…" },
   { "id": "no-key-files", "kind": "read", "paths": ["**/*.pem"], "why": "…" } ] }
 ```
+
+### Permission for a running product, `target.json`
+```json
+{ "schemaVersion": 1, "target": ".", "owner": "Example Ltd", "whyAllowed": "own product",
+  "actions": ["observe", "attack-test"], "environment": "test copy", "approvedBy": "owner" }
+```

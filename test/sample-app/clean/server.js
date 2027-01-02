@@ -112,8 +112,45 @@ async function api(request, address) {
   return [201, { book: wish.book, member: wish.member, due: wish.until ?? DUE }];
 }
 
+// The readers of the test copy. They exist only if it was started with a password for them. Each has one loan; the desk sees all.
+const READERS = process.env.WZ_TEST_PASSWORD ? { 'reader-one': 'reader', 'reader-two': 'reader', 'desk-one': 'desk' } : {};
+const LOANS = [{ id: 1, reader: 'reader-one', book: 1 }, { id: 2, reader: 'reader-two', book: 2 }];
+const sessions = new Map(), wrong = new Map(), MOST_WRONG = 5;
+const html = { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' }, keep = id => `session=${id}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+const sessionOf = request => /(?:^|;\s*)session=([^;]+)/.exec(request.headers.cookie ?? '')?.[1];
+const same = (a, b) => crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(), crypto.createHash('sha256').update(b).digest());
+
+async function signIn(request, response) {
+  const parts = []; for await (const p of request) parts.push(p);
+  const sent = new URLSearchParams(Buffer.concat(parts).toString('utf8')), name = sent.get('name') ?? '', bad = wrong.get(name) ?? 0;
+  if (bad >= MOST_WRONG) return response.writeHead(429, html).end('Too many attempts');
+  if (!Object.hasOwn(READERS, name) || !same(sent.get('password') ?? '', process.env.WZ_TEST_PASSWORD)) { wrong.set(name, bad + 1); return response.writeHead(401, html).end('The name or the password is wrong'); }
+  const id = crypto.randomUUID();
+  sessions.set(id, name); wrong.delete(name);
+  return response.writeHead(303, { ...html, location: '/en/', 'set-cookie': keep(id) }).end();
+}
+
+// The loans of a reader: GET /my/loans/<id>, and POST /my/loans/<id>/return
+function mine(request, response, address, name) {
+  const [, , , id, what] = address.pathname.split('/'), loan = LOANS.find(l => String(l.id) === id);
+  if (!name) return response.writeHead(401, html).end('Please sign in');
+  if (!loan || loan.reader !== name) return response.writeHead(404, html).end('Not found');
+  if (what === undefined && request.method === 'GET') return response.writeHead(200, html).end(`<!doctype html><html lang="en"><title>Loan</title><h1>${safe(BOOKS[loan.book - 1].title.en)}</h1></html>`);
+  if (what === 'return' && request.method === 'POST') { loan.returned = true; return response.writeHead(200, html).end('Thank you'); }
+  return response.writeHead(404, html).end('Not found');
+}
+
+// What protects the visitor in the browser, on every answer.
+const PROTECTED = { 'content-security-policy': "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'", 'x-content-type-options': 'nosniff' };
+
 http.createServer((request, response) => {
-  const address = new URL(request.url, 'http://localhost');
+  const address = new URL(request.url, 'http://localhost'), session = sessionOf(request), name = sessions.get(session);
+  for (const [header, value] of Object.entries(PROTECTED)) response.setHeader(header, value);
+  if (address.pathname === '/sign-in' && request.method === 'POST') return signIn(request, response);
+  if (address.pathname === '/sign-in') return response.writeHead(200, { ...html, 'set-cookie': keep(crypto.randomUUID()) }).end('<!doctype html><html lang="en"><title>Sign in</title><form method="post"><label>Name <input name="name"></label><label>Password <input name="password" type="password"></label><button>Sign in</button></form></html>');
+  if (address.pathname === '/sign-out' && request.method === 'POST') { sessions.delete(session); return response.writeHead(303, { location: '/en/', 'set-cookie': 'session=; Path=/; Max-Age=0' }).end(); }
+  if (address.pathname.startsWith('/my/loans/')) return mine(request, response, address, name);
+  if (address.pathname.startsWith('/desk') && name) return response.writeHead(READERS[name] === 'desk' ? 200 : 403, html).end('<!doctype html><html lang="en"><title>Desk</title></html>');
   if (closed(address) && !known(request)) return response.writeHead(401, { 'www-authenticate': 'Basic realm="Shelf"', 'x-robots-tag': 'noindex' }).end('Only with a password');
   if (address.pathname.startsWith('/desk')) return response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' }).end('<!doctype html><html lang="en"><title>Desk</title><h1>Who has borrowed what</h1></html>');
   if (address.pathname.startsWith('/api/')) return api(request, address).then(([status, body]) => response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body)));
