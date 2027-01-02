@@ -98,9 +98,10 @@ const added = env => Object.fromEntries(Object.entries(env).filter(([name, value
 
 // Opens the place for `purpose` and returns a controller: { run, close, warnings, engines, restore, take }. `found`: { profile, target }.
 async function walled({ adapter, root, found, purpose = 'check', env = process.env }) {
-  const outer = await controller(), way = isolation.wayOf(adapter), system = way.system ?? engines.system, places = new Map();
-  let wall, net;
-  try { wall = await isolation.open({ adapter, purpose, root, found, env }); } catch (e) { await outer.close(); throw e; }
+  const way = isolation.wayOf(adapter), system = way.system ?? engines.system, places = new Map();
+  // The controller comes second: closing one after a refusal would also end what the caller does beside this, such as the clean copy.
+  const wall = await isolation.open({ adapter, purpose, root, found, env });
+  let net, outer; try { outer = await controller(); } catch (e) { await wall.end(); throw e; }
   const folder = home('state', 'isolation', randomUUID()), settings = await known(found.profile.project).catch(() => null) ?? undefined;
   fs.mkdirSync(folder, { recursive: true });
   const fill = (to, all) => wall.shell(`mkdir -p ${sh(to)} && tar -xf - -C ${sh(to)}`, { input: tarOf(all), seconds: 600 });
