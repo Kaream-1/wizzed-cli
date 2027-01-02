@@ -103,4 +103,4 @@ function unpack(data, file, folder) {
 // Every file of an archive, nothing is written. For whoever only reads: { name, data } or a link. `most`: bytes that it may grow to.
 const entries = (data, kind, most) => kind === 'zip' ? fromZip(data, most) : fromTar(zlib.gunzipSync(data, { maxOutputLength: most }));
 
-module.exports = { members, unpack, entries };
+module.exports = { members, unpack, entries, readTar: fromTar };

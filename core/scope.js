@@ -2,7 +2,7 @@
 // The comparison of the scope (Spec 03, section 3.11; R4-39): what the work has become, against the approved contract and the first plan. Code counts and compares; whether
 // something new is right, the owner and the reviewer say. Nothing here stops a package. Only growth of more than a third becomes a card.
 const { cleanCopy, atCommit } = require('./copy.js');
-const { controller } = require('./process-tree.js');
+const behind = require('./walled.js');
 const { clean } = require('./clean-env.js');
 const { home } = require('./config.js');
 const { git } = require('./git.js');
@@ -58,23 +58,24 @@ async function newParts(root, base, head, paths) {
 }
 
 // Entry points that the target branch does not have, or null with the reason if the command of the profile gives no answer.
-async function newEntryPoints({ root, profile, target }, head, signal) {
+async function newEntryPoints(at, head, signal, warnings = []) {
+  const { root, profile, target } = at;
   if (!profile.entryPoints) return { found: [], why: null };
-  const copy = await cleanCopy(root, head, signal), control = await controller(), log = home('state', 'runs', `${profile.project}-scope-${randomUUID()}.log`);
+  const control = await behind.control(at), copy = await cleanCopy(root, head, signal).catch(async e => { await control.close(); throw e; }), log = home('state', 'runs', `${profile.project}-scope-${randomUUID()}.log`);
   fs.mkdirSync(path.dirname(log), { recursive: true });
   try {
     const place = { root: copy.root, env: clean(process.env).env, control, log, signal }, now = await documents.entryPoints(profile, place), before = now.why ? now : await atCommit(copy.root, head, target.commit, () => documents.entryPoints(profile, place));
     // A target branch without any yet is no fault: everything is new then.
     return now.why ? { found: [], why: now.why } : { found: now.list.filter(n => !(before.list ?? []).includes(n)), why: null };
-  } finally { await control.close(); copy.remove(); fs.rmSync(log, { force: true }); }
+  } finally { await control.close(); warnings.push(...control.warnings); copy.remove(); fs.rmSync(log, { force: true }); }
 }
 
 // The comparison. `seen`: core/scheduler.js, see(). `reviews`: the review records of the integrated packages.
-async function compare(at, id, { contract, plan, stand }, { reviews = [], signal } = {}) {
+async function compare(at, id, { contract, plan, stand }, { reviews = [], signal, warnings } = {}) {
   const { root, target, profile } = at, head = stand.head, served = serving(plan, contract), first = await firstPlan(root, id, stand.moves), lines = await linesOf(root, stand);
   const paths = list((await git(['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', `${target.commit}...${head}`, '--'], { cwd: root })).stdout), decided = await register.at(root, head);
   const [profileText] = await objectives.blobs(root, [[head, 'wizzed.json']]), components = (() => { try { return JSON.parse(profileText).components.map(c => c.id).filter(c => !profile.components.some(x => x.id === c)); } catch { return []; } })();
-  const parts = await newParts(root, target.commit, head, paths), entries = await newEntryPoints(at, head, signal);
+  const parts = await newParts(root, target.commit, head, paths), entries = await newEntryPoints(at, head, signal, warnings);
   // The words of the contract, of the plan and of the decisions that hold. What none of them names, nobody designed.
   const records = await objectives.blobs(root, decided.filter(e => e.status === 'active').map(e => [head, e.file])), excluded = contract.exclusions.join('\n');
   const words = [JSON.stringify([contract.request, contract.outcome, contract.acceptance]), JSON.stringify(packagesOf(plan).map(p => [p.title, p.goal, p.acceptance])), ...records.filter(Boolean)], named = n => words.some(t => documents.names(t, n));

@@ -12,7 +12,7 @@ const { withLock } = require('./files.js');
 const { git } = require('./git.js');
 const { probe } = require('./needs.js');
 const { matches } = require('./paths.js');
-const { controller } = require('./process-tree.js');
+const behind = require('./walled.js');
 const wrappers = require('../adapters/impact/index.js');
 
 const DATA = 'WZ_IMPACT_DATA', SHOWN = 5;
@@ -73,9 +73,10 @@ function checked(answer, files) {
   return answer;
 }
 
-async function answerOf({ impact, needs }, { root, files, all, data, env, log, signal }) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'wz-impact-')), control = await controller(), durationMs = {};
+async function answerOf({ impact, needs }, { root, files, all, data, env, log, signal, control }) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'wz-impact-')), durationMs = {};
   try {
+    await control.enter?.(data);
     for (const name of impact.needs) {
       const need = await probe(name, needs[name], { cwd: root, control, env, signal });
       if (!need.present) throw new NotRun(need.reason === 'missing_need' ? `missing_need: ${name}` : need.reason, need.message);
@@ -84,7 +85,7 @@ async function answerOf({ impact, needs }, { root, files, all, data, env, log, s
     async function step(name, more, work) {
       const words = impact[name], began = performance.now(), adapter = adapterFor(words);
       let command;
-      try { command = await engines.command(words, env); } catch (e) {
+      try { command = await (control.engines ?? engines).command(words, env); } catch (e) {
         if (!(e instanceof WzError && e.code.startsWith('ENGINE_'))) throw e;
         throw new NotRun(`missing_need: ${words[0].slice(engines.PREFIX.length)}`, [e.message, e.errors[0].hint].filter(Boolean).join('. '));
       }
@@ -104,13 +105,14 @@ async function answerOf({ impact, needs }, { root, files, all, data, env, log, s
     const good = r => { if (r.exitCode !== 0) throw new Error(`it ended with ${r.exitCode}`); return r.stdout; };
     // Always first: an answer about an older state would be worse than none.
     await step('update', [], good);
+    await control.bring?.(data); // Its wrapper reads them here.
     const answer = await step('ask', files, r => { const said = good(r); try { return JSON.parse(said); } catch { throw new Error('it did not print JSON'); } });
     return { ...checked(answer, files), durationMs };
   } catch (e) {
     if (e instanceof NotRun) throw e;
     if (e instanceof WzError && e.code === 'COMMAND_NOT_FOUND') throw new NotRun(`missing_need: ${impact.engine}`, e.message);
     throw new NotRun('blocked_by_earlier_failure', `${impact.engine} gave no answer: ${e.message}`);
-  } finally { await control.close(); fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); }
+  } finally { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); }
 }
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -126,7 +128,8 @@ function shown({ files, users, unread, notSeen }, unknown) {
 
 // `at` is { root, profile }, `words` the files as they were given. Without an answer it ends with 4 and says why, never with an empty list.
 // `of`: the project and the key of the data, if `root` is a copy of it.
-async function impactOf({ root, profile, of = { root } }, words, { cwd, env, signal }) {
+// `quick`: a person waits for it, so the kept data on this device count more than the isolation.
+async function impactOf({ root, profile, target, unattended, of = { root } }, words, { cwd, env, signal, quick = false }) {
   const all = await filesHere(root), files = await named(words, all, root, cwd), { impact, project } = profile;
   const none = { engine: impact?.engine ?? null, files, users: null, unknown: null, unread: null, notSeen: null };
   const notRun = (reason, message, log = null) => ({
@@ -136,11 +139,12 @@ async function impactOf({ root, profile, of = { root } }, words, { cwd, env, sig
   const { key, data } = dataFor(project, of.root, of.key), log = home('logs', project, `${new Date().toISOString().replaceAll(':', '-')}-${randomBytes(3).toString('hex')}-impact.log`);
   fs.mkdirSync(path.dirname(log), { recursive: true });
   fs.writeFileSync(log, '');
+  const control = await behind.control({ root, profile, target, unattended }, { except: quick ? 'a single question about uses is answered from the data that are kept here' : null });
   let found;
   try {
     // Two at once in one worktree would write the same data. "@" never stands in the name of a project.
-    found = await withLock(`${project}@${key}`, () => answerOf(profile, { root, files, all, data, env, log, signal }), impact.timeoutSeconds * 1000);
-  } catch (e) { if (e instanceof NotRun) return notRun(e.reason, e.message, log); throw e; }
+    found = await withLock(`${project}@${key}`, () => answerOf(profile, { root, files, all, data, env, log, signal, control }), impact.timeoutSeconds * 1000);
+  } catch (e) { if (e instanceof NotRun) return { ...notRun(e.reason, e.message, log), warnings: control.warnings }; throw e; } finally { await control.close(); }
   const { unread, notSeen, durationMs } = found, unknown = files.filter(f => unread.some(u => u === f || matches(u, f)) && !found.users.some(u => u.of === f));
   if (unknown.length === files.length) return notRun(`missing_need: a reader for ${files.join(', ')}`, `${impact.engine} cannot read ${files.length === 1 ? 'this file' : 'these files'}`, log);
   const users = found.users.map(({ of, file, steps, test, way }) => ({ of, file, steps, way: way ?? (steps === 1 ? [] : null), test: test === true || profile.tests.paths.some(p => matches(p, file)) }))
@@ -148,7 +152,7 @@ async function impactOf({ root, profile, of = { root } }, words, { cwd, env, sig
   const answer = { ...none, users, unknown, unread, notSeen };
   return {
     data: { ...answer, result: 'answered', reason: null, log, durationMs }, text: shown(answer, unknown),
-    warnings: unknown.map(f => ({ code: 'IMPACT_UNKNOWN', message: `${impact.engine} cannot read ${f}, so nobody knows what uses it`, hint: 'Search for the uses yourself' })),
+    warnings: [...control.warnings, ...unknown.map(f => ({ code: 'IMPACT_UNKNOWN', message: `${impact.engine} cannot read ${f}, so nobody knows what uses it`, hint: 'Search for the uses yourself' }))],
   };
 }
 
@@ -157,7 +161,7 @@ const cleanAt = async (root, commit) => (await git(['rev-parse', '--verify', '--
 // The same for a commit, for the review (R2-39). `choose(files)` picks the files from those of the commit. If `root` does not stand clean at this
 // commit, a clean copy is asked. `clean`: takes out of the environment what a tool must not see. It never throws because there is no answer: nothing may stop for that.
 // { result, reason, message, engine, files, users, unknown, notAsked, notSeen }
-async function impactAt({ root, profile, commit }, choose, { clean = env => env, signal } = {}) {
+async function impactAt({ root, profile, target, unattended, commit }, choose, { clean = env => env, signal } = {}) {
   const said = more => ({ result: 'answered', reason: null, message: null, engine: profile.impact?.engine ?? null, files: [], users: [], unknown: [], notAsked: [], notSeen: [], ...more });
   if (!profile.impact) return said({ result: 'not_run', reason: 'missing_need: impact', message: 'the profile names no engine for it' });
   let copy = null;
@@ -166,7 +170,7 @@ async function impactAt({ root, profile, commit }, choose, { clean = env => env,
     if (!files.length) return said({});
     let place = await cleanAt(root, commit) ? root : null;
     if (!place) { copy = await cleanCopy(root, commit, signal); place = copy.root; }
-    const r = await impactOf({ root: place, profile, ...(copy && { of: { root, key: COPY } }) }, files.map(f => path.join(place, f)), { cwd: place, env: clean(copy?.env ?? process.env), signal });
+    const r = await impactOf({ root: place, profile, target, unattended, ...(copy && { of: { root, key: COPY } }) }, files.map(f => path.join(place, f)), { cwd: place, env: clean(copy?.env ?? process.env), signal });
     if (r.data.result === 'not_run') return said({ result: 'not_run', reason: r.data.reason, message: r.errors[0].message, files, notAsked });
     return said({ files, notAsked, users: r.data.users, unknown: r.data.unknown, notSeen: r.data.notSeen });
   } catch (e) {

@@ -14,6 +14,7 @@ const register = require('./register.js');
 const budget = require('./budget.js');
 const journal = require('./journal.js');
 const isolation = require('./isolation.js');
+const behind = require('./walled.js');
 const files = require('./isolation-files.js');
 const { repositoryRoot } = require('./git.js');
 const { known } = require('./git-settings.js');
@@ -61,9 +62,19 @@ async function run(asked) {
   let wall = null;
   try {
     // Before anything is reserved or read: without a proven isolation nothing starts by itself, whoever asks for it.
-    if (asked.unattended || asked.isolated) wall = await enter(asked, choice.adapter);
+    const use = await usual(asked, choice.adapter);
+    if (use.warning) control.warnings.push(use.warning);
+    if (use.adapter) wall = await enter(asked, choice.adapter);
     return await held(asked, choice, banned, control, wall);
   } finally { const left = await wall?.leave(); if (left) control.warnings.push(left); await control.close(); }
+}
+
+// While a person watches, the isolation is the usual way as soon as it was proven here (R4-89). Without it the session says so.
+async function usual({ unattended, isolated, goesOn, rights, trial, cwd, found }, adapter) {
+  if (unattended || isolated) return { adapter };
+  if (isolated === false || trial || !isolation.wayOf(adapter) || !isolation.tried(adapter)) return { adapter: null };
+  let project = found; try { project ??= await require('./profile.js').load(await repositoryRoot(cwd)); } catch (e) { if (!(e instanceof WzError)) throw e; return { adapter: null }; }
+  return behind.decide(project.profile, { adapter, except: goesOn ? 'the session goes on in the conversation of another one, which is on this device' : rights === 'use' ? 'the session uses the started product with programs of this device' : null });
 }
 
 // The isolation with a copy of the project in it. `leave` removes it and returns a warning if that failed.
@@ -84,6 +95,7 @@ async function enter({ cwd, found, goesOn, folders = [], env = process.env }, ad
     const of = async name => (await git(['config', '--get', name], { cwd: root, accept: [0, 1] })).stdout;
     await wall.put(file, fs.readFileSync(packed.bundle));
     await wall.shell(files.unpack(packed, { file, folder: wall.inside.work, name: await of('user.name'), email: await of('user.email') }));
+    if (project.profile.prepare?.length) await behind.installed({ adapter, root, found: project, env, into: { wall, folder: wall.inside.work } });
     const more = [];
     for (const [i, from] of folders.entries()) { const to = `${wall.inside.home}/read/${i}`; await copyIn(wall, from, to); more.push(to); }
     return { ...wall, leave, folders: more, async bring() { out = true; await files.takeBack(packed, { place: root, bundle: await wall.shell(files.repack(packed, { folder: wall.inside.work }), { binary: true }), settings, folder }); } };
@@ -121,7 +133,7 @@ async function held({ step, kind = null, task, cwd, rights, folders = [], second
     const talks = talk?.({ id: sessionId, log: place.log });
     try {
       other = beside?.({ adapter, log: place.log, signal: guard.signal });
-      end = await control.run(start.words, { cwd, env: start.env, ...(talks ? { talk: talks } : { input: place.task }), log: place.log, errors: place.errors, seconds, signal: other?.signal ?? guard.signal, settle: async () => { guard.settle(); await other?.settle(); } });
+      end = await control.run(start.words, { cwd, env: start.env, ...(talks ? { talk: talks } : { input: place.task }), log: place.log, errors: place.errors, seconds, signal: other?.signal ?? guard.signal, settle: async () => { guard.settle(); await outer?.rest(); await other?.settle(); } });
     } finally { await talks?.end(); over = await guard.end(); seen = await other?.end() ?? null; net = await outer?.end() ?? null; }
     // What it did comes out in any case, also after a stop. If it does not, the session has not finished, whatever it says.
     if (wall && rights === 'edit') try { await wall.bring(); } catch (e) { if (!(e instanceof WzError)) throw e; kept = e.message; }

@@ -95,7 +95,7 @@ async function pushed(at, id, run, signal, fixed = null) {
   await seenSettings(root, await journal.readAll(project), where);
   const { commit: head, branch: name } = fixed ?? { commit: (await branch.look(at, id)).head, branch: objectives.branchOf(id) }, { base } = await changes(root, target, head);
   let said;
-  try { said = await branches.push({ root, claim: { project, branch: name }, where, commit: head, base, signal }); } catch (e) {
+  try { said = await branches.push({ root, claim: { project, branch: name }, where, commit: head, base, signal, unattended: at.unattended }); } catch (e) {
     if (!(e instanceof WzError) || e.exitCode !== EXIT.outside || signal.aborted) throw e;
     return warn('PUSH_LATER', `${name} was not pushed: ${e.message}`, 'The next run pushes it');
   }
@@ -147,7 +147,7 @@ const tell = (run, card) => { if (!run.cards.includes(card.id)) { run.cards.push
 async function compared(at, id, run, signal) {
   try {
     const { seen, contract } = await lookAt(at, id), { plan } = seen.known.objectives.find(o => o.id === id), stand = seen.stands.get(id), { project } = at.profile;
-    const reviews = [...stand.packages.values()].filter(p => p.state === 'in').flatMap(p => reviewsOf(project, p.tip)), found = await scope.compare(at, id, { contract, plan, stand }, { reviews, signal });
+    const reviews = [...stand.packages.values()].filter(p => p.state === 'in').flatMap(p => reviewsOf(project, p.tip)), found = await scope.compare(at, id, { contract, plan, stand }, { reviews, signal, warnings: run.warnings });
     await scope.store(at, id, found);
     for (const l of scope.lines(found)) terminal.tell(l);
     for (const c of scope.cardsFor(project, id, found)) if (!c.answer && !seen.cards.some(x => x.id === c.id)) tell(run, c);

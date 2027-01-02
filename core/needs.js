@@ -12,7 +12,7 @@ async function probe(name, need, { cwd, control, env, signal }) {
   const absent = message => ({ name, present: false, reason: need.absent ?? 'missing_need', message: `${name}: ${message}` });
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'wz-probe-')), log = path.join(folder, 'output');
   try {
-    const { words, env: own } = await engines.command(need.probe, env ?? process.env);
+    const { words, env: own } = await (control.engines ?? engines).command(need.probe, env ?? process.env);
     const r = await control.run(words, { cwd, env: own, log, signal, seconds: LIMIT_SECONDS });
     if (r.ended === 'stopped') return { name, present: false, reason: 'stopped_by_person', message: `${name}: stopped` };
     if (r.ended === 'timeout') return absent(`"${need.probe.join(' ')}" gave no answer within ${LIMIT_SECONDS} seconds`);

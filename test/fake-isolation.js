@@ -11,8 +11,9 @@ const windows = process.platform === 'win32', posix = p => p.replaceAll('\\', '/
 function inside([folder, cwd, set, ...words]) {
   const plan = JSON.parse(fs.readFileSync(path.join(folder, 'plan.json'), 'utf8')), home = path.join(folder, 'home'), real = text => text.replaceAll('/inside', posix(home)), { bin, agent, program } = plan.here;
   const env = { PATH: [path.join(folder, 'bin'), ...(plan.tools ? [plan.tools] : []), ...bin].join(path.delimiter), HOME: home, USERPROFILE: home, TMPDIR: home, TEMP: home, TMP: home, GIT_CONFIG_NOSYSTEM: '1', STAND_IN: posix(folder), MSYS_NO_PATHCONV: '1',
-    ...(process.env.SYSTEMROOT && { SYSTEMROOT: process.env.SYSTEMROOT }), ...(plan.variable && process.env.WZ_MARKER && { LEAKED: process.env.WZ_MARKER }), ...JSON.parse(set) };
-  const [first, ...rest] = words.map(real), file = first === program ? process.execPath : first === 'sh' ? plan.here.sh : first, args = first === program ? [agent, ...rest] : rest;
+    ...(process.env.SYSTEMROOT && { SYSTEMROOT: process.env.SYSTEMROOT }), ...(plan.variable && process.env.WZ_MARKER && { LEAKED: process.env.WZ_MARKER }), ...Object.fromEntries(Object.entries(JSON.parse(set)).map(([k, v]) => [k, typeof v === 'string' ? real(v) : v])) };
+  const [first, ...rest] = words.map(real), script = windows && first.startsWith(posix(home)) && !first.endsWith('.exe'); // Windows starts no script by its first line.
+  const file = first === program ? process.execPath : first === 'sh' || script ? plan.here.sh : first, args = first === program ? [agent, ...rest] : script ? [first, ...rest] : rest;
   const trial = words.join(' ') === 'sh -s', input = trial ? shown(fs.readFileSync(0, 'utf8'), plan.shows ?? [], path.join(folder, 'seen')) : undefined;
   const r = spawnSync(file, args, { cwd: real(cwd), env, stdio: [trial ? 'pipe' : 'inherit', 'inherit', 'inherit'], input, windowsHide: true });
   if (r.error) console.error(r.error.message);

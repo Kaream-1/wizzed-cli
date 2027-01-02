@@ -50,6 +50,9 @@ async function refusals(name, { env }) {
   return [...counts.values()];
 }
 
+// Ends every program of the account in there. The call ends itself with them, so its exit code says nothing.
+const still = async (name, { env }) => { await capture(words(name, ['sh', '-c', 'kill -9 -1'], {}), { cwd: os.tmpdir(), env, input: '', timeout: 30_000 }); };
+
 const end = async (name, { env }) => { await sbx(['rm', '--force', name], { env, seconds: 120 }); };
 async function hasImage(tag, { env }) {
   const [name, mark] = tag.split(':');
@@ -93,10 +96,10 @@ try:
 except OSError: print("no")'`;
 
 module.exports = {
-  id: 'docker-sandboxes', name: 'Docker Sandboxes', home: HOME, hosts: ['host.docker.internal', 'gateway.docker.internal'], mounts: ['/etc/resolv.conf'],
+  id: 'docker-sandboxes', name: 'Docker Sandboxes', system: `linux-${process.arch}`, home: HOME, hosts: ['host.docker.internal', 'gateway.docker.internal'], mounts: ['/etc/resolv.conf'],
   waysOut: {
     browser: { what: 'an address can be opened in the browser of this device ("sbx settings set browser.enabled false" closes that)', text: browser },
     server: { what: 'a name server outside can be asked directly', text: server },
   },
-  state, make, words, refusals, end, hasImage, build,
+  state, make, words, refusals, still, end, hasImage, build,
 };

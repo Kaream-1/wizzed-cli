@@ -196,14 +196,15 @@ async function tools(wall, { needs }) {
 // Looks at the refusals while something runs, and ends it when one address is asked for again and again. { signal, end() → { refused, why } }
 function watch(wall, { every = LIMITS.lookSeconds * 1000 } = {}) {
   const stop = new AbortController();
-  let refusedNow = [], why = null, closed = false, timer, wake;
+  let refusedNow = [], why = null, closed = false, resting = false, looking = null, timer, wake;
   const look = async () => {
     refusedNow = await wall.refusals();
     const again = refusedNow.find(r => r.count >= LIMITS.refusedMost);
     if (again && !why) { why = `it asked ${again.count} times for ${again.address}, which is not allowed: ${again.reason}`; stop.abort(); }
   };
-  const running = (async () => { while (!closed && !why) { await new Promise(r => { wake = r; timer = setTimeout(r, every); }); if (!closed) await look(); } })().catch(e => { why ??= `its refused connections could not be read: ${e.message}`; stop.abort(); });
-  return { signal: stop.signal, async end() { closed = true; clearTimeout(timer); wake?.(); await running; try { await look(); } catch (e) { why ??= `its refused connections could not be read: ${e.message}`; } return { refused: refusedNow, why }; } };
+  const running = (async () => { while (!closed && !why) { await new Promise(r => { wake = r; timer = setTimeout(r, every); }); if (!closed && !resting) await (looking = look()); } })().catch(e => { why ??= `its refused connections could not be read: ${e.message}`; stop.abort(); });
+  // Before programs are stopped: on Windows that also ends a question that is on its way, and then nobody would know what was refused.
+  return { signal: stop.signal, async rest() { resting = true; await looking?.catch(() => {}); }, goOn() { resting = false; }, async end() { closed = true; clearTimeout(timer); wake?.(); await running; try { await look(); } catch (e) { why ??= `its refused connections could not be read: ${e.message}`; } return { refused: refusedNow, why }; } };
 }
 
 // What a session is told about the place where it works.
@@ -211,4 +212,4 @@ const wordsFor = ({ addresses }) => ['You work in an isolated place. It holds a 
   `From here only these addresses can be reached: ${addresses.join(', ') || 'none'}. Every other one is refused, because it is not on the list of this project. That is no fault, so do not try it again or look for another way: after ${LIMITS.refusedMost} refused attempts at one address the work is stopped. If you need one, or a tool that is not here, say so at the end.`,
   'There is no remote repository. Commit here: wz takes the commits out when you have ended.', '', ''].join('\n');
 
-module.exports = { PURPOSES, wayOf, addressesOf, routesOf, exampleOf, scriptOf, faultsOf, prove, stateOf, imageOf, open, tools, watch, wordsFor };
+module.exports = { PURPOSES, tried: adapter => last(adapter) !== null, wayOf, addressesOf, routesOf, exampleOf, scriptOf, faultsOf, prove, stateOf, imageOf, open, tools, watch, wordsFor };

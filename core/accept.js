@@ -10,7 +10,7 @@ const { runChecks } = require('./check.js');
 const { classOf } = require('./failure.js');
 const { choose } = require('./models.js');
 const { placesOf } = require('./product-plan.js');
-const { controller } = require('./process-tree.js');
+const behind = require('./walled.js');
 const { sha256 } = require('./records.js');
 const { extract } = require('./review-answer.js');
 const { isInstruction } = require('./review-packet.js');
@@ -38,17 +38,23 @@ function hiddenChecks({ profile: { project } }, contract) {
 }
 
 // Runs them in a copy of their own: [{ id, item, result, output }]. Their logs stay in the closed folder.
-const runHidden = (at, commit, contract, checks, signal) => runClosed(at, commit, checks, { folder: place(contract.id), signal });
+const runHidden = (at, commit, contract, checks, signal, warnings) => runClosed(at, commit, checks, { folder: place(contract.id), signal, warnings });
 
 // The same for any closed folder. `words`: what stands for other places in a command, such as { address }.
-async function runClosed({ root, profile }, commit, checks, { folder, signal, words = {} }) {
+async function runClosed(at, commit, checks, { folder, signal, words = {}, warnings = [] }) {
   if (!checks.length) return [];
-  const put = w => Object.entries({ ...words, hidden: folder }).reduce((t, [name, value]) => t.replaceAll(`{${name}}`, value), w), copy = await cleanCopy(root, commit, signal), held = await controller();
+  const { root, profile } = at;
+  if (words.address && at.unattended) throw new WzError(EXIT.refused, 'ISOLATION_MISSING', 'These tests ask a product that runs on this device, and the isolation does not reach it', 'Run them while a person watches');
+  const put = w => Object.entries({ ...words, hidden: folder }).reduce((t, [name, value]) => t.replaceAll(`{${name}}`, value), w), held = await behind.control(at, { except: words.address ? 'these tests ask a product that runs on this device' : null });
+  let copy = null;
   try {
+    copy = await cleanCopy(root, commit, signal);
+    fs.mkdirSync(folder, { recursive: true });
+    await held.enter?.(folder);
     const asked = checks.map(c => ({ id: c.id, purpose: 'behaves', stage: 'all', needs: [], cwd: '.', run: c.run.map(put), timeoutSeconds: c.timeoutSeconds ?? HIDDEN_SECONDS }));
     const { results } = await runChecks(profile, asked, { root: copy.root, env: copy.env, logs: path.join(folder, 'logs'), signal, held });
     return results.map((r, i) => ({ id: r.check, item: checks[i].item, result: r.result, output: `${r.message}\n${r.log && fs.existsSync(r.log) ? fs.readFileSync(r.log, 'utf8').slice(-SHOWN) : ''}`.trim() }));
-  } finally { await held.close(); copy.remove(); }
+  } finally { await held.close(); warnings.push(...held.warnings); copy?.remove(); }
 }
 
 // --- The session ---

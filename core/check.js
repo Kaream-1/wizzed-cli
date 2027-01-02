@@ -34,6 +34,7 @@ const knownFindings = require('./known-findings.js');
 const weakened = require('./weakened.js');
 const reasons = require('./reasons.js');
 const { impactOf } = require('./impact.js');
+const behind = require('./walled.js');
 const pictures = require('./pictures.js');
 
 const LAST_LINES = 20, LOG_DAYS = 30;
@@ -104,15 +105,19 @@ async function runChecks(profile, checks, { root, logs, signal, env = process.en
       return { ...about, exitCode: null, durationMs: Math.round(performance.now() - began), log: fs.existsSync(log) ? log : null, ...r };
     }
     try {
-      const { words, env: own } = await engines.command(c.run, checkEnv);
-      const script = await engines.forScript(c.engines, checkEnv), before = c.pictures && pictures.look(root, c.pictures);
+      const its = control.engines ?? engines, { words, env: own } = await its.command(c.run, checkEnv);
+      const script = await its.forScript(c.engines, checkEnv), before = c.pictures && pictures.look(root, c.pictures);
       const { ended, exitCode, durationMs } = await control.run(words, { cwd: path.join(root, c.cwd), env: { ...own, ...script }, log, seconds: c.timeoutSeconds, signal });
       if (ended === 'stopped') return { ...notRun('stopped_by_person', 'stopped'), durationMs, log };
       if (ended === 'timeout') return failed('timeout', `not finished after ${c.timeoutSeconds} seconds`, { durationMs });
       if (exitCode !== 0) return failed(null, exitCode === null ? 'was ended from outside' : `ended with ${exitCode}`, { exitCode, durationMs });
-      return { ...about, result: 'passed', reason: null, message: 'passed', exitCode, durationMs, log, ...(c.pictures && { pictures: pictures.keep(profile.project, root, c.pictures, before) }) };
+      const taken = c.pictures && await control.take?.(root, c.pictures);
+      try { return { ...about, result: 'passed', reason: null, message: 'passed', exitCode, durationMs, log, ...(c.pictures && { pictures: pictures.keep(profile.project, taken?.root ?? root, c.pictures, before) }) }; } finally { taken?.remove(); }
     } catch (e) {
       if (!(e instanceof WzError)) throw e;
+      // The place broke down, or what the project installs did: that says nothing about the change.
+      if (e.code.startsWith('ISOLATION_')) throw e;
+      if (e.code === 'PREPARE_FAILED') return notRun('missing_need: prepare', e.message);
       if (e.code.startsWith('ENGINE_')) return notRun(`missing_need: ${e.data.engine}`, `${e.message}${e.errors[0].hint ? `. ${e.errors[0].hint}` : ''}`);
       return e.code === 'COMMAND_NOT_FOUND' ? notRun(`missing_need: ${c.run[0]}`, e.message) : failed(null, e.message);
     }
@@ -189,13 +194,15 @@ function noted(at, claim, kind, run) {
 
 // Runs checks in a clean copy of a commit, and before them Wizzed's own scans: { base, scans }. `record(result)` is waited for after
 // each one; with `old`, from triesOldCode, its second value says what the new tests do on the old code. { results, warnings }, the scans first
-async function inCleanCopy({ root, profile, target }, commit, checks, record, { base, scans, old } = { scans: [] }) {
+async function inCleanCopy({ root, profile, target, unattended = false, disposable = false }, commit, checks, record, { base, scans, old } = { scans: [] }) {
   if (!checks.length && !scans.length) return { results: [], warnings: [] };
   const from = base ?? ((await git(['merge-base', target.commit, commit], { cwd: root, accept: [0, 1] })).stdout || null);
+  // The machine of a CI is itself a place that is thrown away.
+  const use = disposable ? { adapter: null, warning: null } : await behind.decide(profile, { unattended });
   return interruptible(async signal => {
     // Both take a second, so they are prepared side by side.
-    const [copying, opening] = await Promise.allSettled([cleanCopy(root, commit, signal), controller()]), copy = copying.value, held = opening.value;
-    const warnings = [], logs = home('logs', profile.project);
+    const [copying, opening] = await Promise.allSettled([cleanCopy(root, commit, signal), use.adapter ? behind.walled({ adapter: use.adapter, root, found: { profile, target } }) : controller()]), copy = copying.value, held = opening.value;
+    const warnings = use.warning ? [use.warning] : [], logs = home('logs', profile.project);
     try {
       for (const p of [copying, opening]) if (p.status === 'rejected') throw p.reason;
       const own = await scan.runScans({ root, base, commit, target }, scans, { copy: copy.root, logs, control: held, signal, after: record });
@@ -203,13 +210,14 @@ async function inCleanCopy({ root, profile, target }, commit, checks, record, { 
       const done = await runChecks(profile, checks, { root: copy.root, env: copy.env, logs, signal, held, base: from,
         async after(result) {
           await record(result, await old?.attempt(result, { logs, signal, held }));
-          const files = await copy.restore();
+          const files = [...new Set([...await copy.restore(), ...await held.restore?.(copy.root) ?? []])];
           if (files.length) warnings.push({ code: 'CHECK_CHANGED_FILES', message: `${result.check} changed files of the commit; they were put back: ${files.join(', ')}` });
         } });
-      warnings.push(...done.warnings, ...held.warnings);
+      warnings.push(...done.warnings);
       return { results: [...own.results, ...done.results], warnings };
     } finally {
       await held?.close();
+      warnings.push(...held?.warnings ?? []);
       for (const c of [copy, old]) try { c?.remove(); } catch (e) { warnings.push({ code: 'COPY_LEFT', message: `A clean copy could not be removed: ${e.message}`, hint: home('worktrees') }); }
     }
   });
@@ -223,8 +231,11 @@ async function whileWorking(at) {
   const level = classify(await packs.asked(profile, paths, { root, base }), paths, weaker);
   const takes = await intake.needed(root, target, paths, { base });
   const later = [...required(profile, paths, level.class, [], !at.objective).filter(c => !now.includes(c)), ...(paths.length ? builtIn(profile, { base }) : []), ...takes.checks, ...knownFindings.checks(paths, { root })].map(c => c.id);
-  const { results, warnings } = await recorded(at, claim, 'worktree', () => interruptible(signal => runChecks(profile, now,
-    { root, base, logs: home('logs', profile.project), signal, after: claim ? recorder(claim, at, paths, 'worktree') : undefined })));
+  // A start of the isolation takes longer than these checks, and files that Git ignores are not in it. So while a person watches they run here, and wz says so.
+  const { results, warnings } = await recorded(at, claim, 'worktree', () => interruptible(async signal => {
+    const held = now.length ? await behind.control(at, { except: 'the fast checks run on the files as they lie here. The final check uses the isolation' }) : undefined;
+    try { const done = await runChecks(profile, now, { root, base, logs: home('logs', profile.project), signal, held, after: claim ? recorder(claim, at, paths, 'worktree') : undefined }); return { ...done, warnings: [...done.warnings, ...held?.warnings ?? []] }; } finally { await held?.close(); }
+  }));
   if (paths.length && !matching.length) warnings.push(noCheck(paths));
   const given = await reasons.answered(profile.project, claim ? [claim.package] : [], weaker);
   warnings.push(...takes.warnings, ...reasons.notes(given));
@@ -327,7 +338,7 @@ async function inCi(at, wanted) {
   // The reason stands in the journal of the device that did the work, and does not come here.
   warnings.push(...reasons.notes(weaker));
   const file = wanted ?? home('records', 'ci', `${profile.project}-${commit}.jsonl`), keep = ci.keeper({ project: profile.project, name, file, at: { commit, profileCommit: target.commit } });
-  const { results: all, warnings: more } = await inCleanCopy(at, commit, checks, (r, value = null) => keep(r, { newTests: value }), { base, scans, old });
+  const { results: all, warnings: more } = await inCleanCopy({ ...at, disposable: true }, commit, checks, (r, value = null) => keep(r, { newTests: value }), { base, scans, old });
   const tried = await onOldCode(at, name ? [name] : [], tests, old.results);
   const gaps = await documents.gapsOf(root, profile, commit, changed), documented = documents.report(gaps), notNamed = documents.notNamed(profile), own = outcome(all), ready = own.exitCode === EXIT.done;
   return {
@@ -371,15 +382,16 @@ const checkCommand = {
   summary: 'Runs the fast checks that match the changed files, in the worktree. --final runs all required checks in a clean copy of the commit; --ci does the same in a CI and writes the evidence into a file; --status says whether the commit is ready; --reason notes why a test was weakened, or why a new test rightly passes on the old code; --impact names the files and tests that use the given files, as a help and never as a proof',
   words: [0, Infinity],
   options: { final: { type: 'boolean' }, ci: { type: 'boolean' }, records: { type: 'string' }, status: { type: 'boolean' }, reason: { type: 'string' }, impact: { type: 'boolean' } },
-  async run({ words, options, cwd }) {
+  // `unattended`: nobody watches, so the programs of the project run in the isolation or not at all (R4-89).
+  async run({ words, options, cwd, unattended = false }) {
     const { final, status: asked, reason, records, impact } = options, wrong = message => new WzError(EXIT.wrongUse, 'WRONG_USE', message, this.usage);
     if ([final, options.ci, asked, reason !== undefined, impact].filter(Boolean).length > 1) throw wrong('Use one of --final, --ci, --status, --reason and --impact');
     if (records !== undefined && !options.ci) throw wrong('--records belongs to --ci');
     if (impact && !words.length) throw wrong('Name at least one file');
     if (!impact && words.length !== (reason === undefined ? 0 : 1)) throw wrong(reason === undefined ? `"${words[0]}" is not expected here` : 'Give the reason as one text');
-    const at = await present(cwd);
+    const at = { ...await present(cwd), unattended };
     if (reason !== undefined) return giveReason(at, reason, words[0]);
-    if (impact) return interruptible(signal => impactOf(at, words, { cwd, env: neutral(process.env), signal }));
+    if (impact) return interruptible(signal => impactOf(at, words, { cwd, env: neutral(process.env), signal, quick: !unattended }));
     return options.final ? finalCheck(at) : options.ci ? inCi(at, records === undefined ? undefined : path.resolve(cwd, records)) : options.status ? status(at) : whileWorking(at);
   },
 };

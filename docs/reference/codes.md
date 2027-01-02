@@ -401,6 +401,8 @@ These come from `wz release --exam`.
 | `ISOLATION_FAILED` | Exit code 4 or 5. A step inside did not work, or a session was to go on there in the conversation of another one, which is not possible |
 | `ISOLATION_RETURN` | The work of a session did not come out of the isolation. The session counts as failed. The message says where the work is kept, if it came that far |
 | `ISOLATION_LEFT` | Warning: an isolation could not be removed. It holds a copy of the project. Remove it with the program that made it |
+| `ISOLATION_NOT_USED` | Warning: this device has an isolation that was tried, but programs of the project ran outside of it while a person watched. The message says why |
+| `ADDRESS_REFUSED` | Warning: a program in the isolation asked for an address that is not allowed. If a check needs it, name it in the profile under `addresses.check` |
 | `WORKPLACE_NOT_BUILT` | Exit code 3. The [workplace file](../use.md#the-workplace-of-a-project) is missing on the target branch, says something that is not safe, or cannot be built. No other tools take its place |
 
 ## What a project takes in

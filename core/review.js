@@ -115,8 +115,8 @@ async function reviewer({ project, level, author, cwd }, { all = adapters.list()
 
 // The protected files that use a changed one, directly or over others (R2-39): { found, open }. `found` goes into the record: a list, the nearest
 // first, or { result: "not_run", reason }. `open`: what stays unknown although there is an answer. A deleted file has no users any more to look for.
-async function usersOf({ root, profile, commit }, files, signal) {
-  const changed = new Set(files.map(f => f.path)), r = await impactAt({ root, profile, commit }, all => all.filter(f => changed.has(f)), { clean: checks.neutral, signal });
+async function usersOf({ root, profile, target, unattended, commit }, files, signal) {
+  const changed = new Set(files.map(f => f.path)), r = await impactAt({ root, profile, target, unattended, commit }, all => all.filter(f => changed.has(f)), { clean: checks.neutral, signal });
   if (r.result === 'not_run') return { found: { result: 'not_run', reason: oneLine(`${r.message} (${r.reason})`) }, open: [] };
   const guarded = new Set(protectedOf(profile, [...new Set(r.users.map(u => u.file))])), unknown = [...r.unknown, ...r.notAsked];
   const found = r.users.filter(u => guarded.has(u.file)).map(u => ({ changed: u.of, protected: u.file, steps: u.steps, way: u.way })).sort((a, b) => (a.steps ?? Infinity) - (b.steps ?? Infinity));
