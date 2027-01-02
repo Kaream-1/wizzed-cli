@@ -10,6 +10,7 @@ const { FILE, parse } = require('./profile.js');
 const { sha256 } = require('./records.js');
 const { rebuild } = require('./state.js');
 const checks = require('./check.js');
+const behind = require('./walled.js');
 const documents = require('./documents.js');
 const lessons = require('./lessons.js');
 const { prepares: PREPARES } = require('../schema/defaults.json').proof;
@@ -27,10 +28,10 @@ async function sumOf(root, commit, { form, rest }) {
 }
 
 // The check at one commit, with the files that the branch brings for it. What installs or builds before it in the profile runs there too.
-async function tryAt({ root, profile, check, from, files }, commit, { signal, logs, run = checks.runChecks }) {
+async function tryAt({ root, profile, check, from, files }, commit, { signal, logs, held, run = checks.runChecks }) {
   const copy = await cleanCopy(root, commit, signal, files.length ? { from, files } : undefined), before = profile.checks.slice(0, profile.checks.indexOf(check)).filter(c => PREPARES.includes(c.purpose));
   try {
-    const { results } = await run(profile, [...before, check], { root: copy.root, env: copy.env, logs, signal, after: () => copy.restore() }), stuck = results.slice(0, -1).find(r => r.result !== 'passed'), last = results.at(-1);
+    const { results } = await run(profile, [...before, check], { root: copy.root, env: copy.env, logs, signal, held, after: async () => { await copy.restore(); await held?.restore?.(copy.root); } }), stuck = results.slice(0, -1).find(r => r.result !== 'passed'), last = results.at(-1);
     if (stuck) return { result: 'not_run', message: `${stuck.check} ${stuck.message}`, log: stuck.log };
     // Only a program that ended by itself says something about the work.
     return last.result === 'failed' && last.exitCode === null ? { ...last, result: 'not_run' } : last;
@@ -52,24 +53,26 @@ async function quietOn({ root, state, check, lesson }) {
   return found;
 }
 
-async function proveCheck(at, lesson, id, { signal, run }) {
+async function proveCheck(at, lesson, id, { signal, run, warnings }) {
   const { root, target, commit } = at, { faulty, repaired } = lesson.states, { profile, check } = await checkAt(root, commit, id), logs = home('logs', at.profile.project);
   if (!check) throw new WzError(EXIT.wrongUse, 'WRONG_USE', `The profile of this commit has no check "${id}"`, 'Commit the check first, in the branch that brings it');
   if (!faulty || !repaired) throw new WzError(EXIT.notReady, 'LESSON_UNPROVABLE', `${lesson.id} has no faulty and repaired state to try a check on`, 'Another form fits it better, such as a rule');
   const { base, paths } = await checks.changes(root, target, commit), [here, old] = await Promise.all([documents.tree(root, commit), documents.tree(root, base)]);
   // Only tests and new files: the rest of the branch could repair the faulty state.
   const files = paths.filter(p => p !== FILE && here.has(p) && (!old.has(p) || (profile.tests?.paths ?? []).some(w => matches(w, p))));
-  const about = { root, profile, check, from: commit, files }, options = { signal, logs, run }, seen = r => r.log ? `Output: ${r.log}` : null;
+  const about = { root, profile, check, from: commit, files }, held = await behind.control(at), options = { signal, logs, run, held }, seen = r => r.log ? `Output: ${r.log}` : null;
   const needs = async (where, wanted, why) => {
     const r = await tryAt(about, where, options);
     if (r.result === 'not_run') throw new WzError(EXIT.notReady, 'LESSON_UNPROVABLE', `${id} could not be tried at ${where.slice(0, 12)}: ${r.message}`, seen(r));
     if (r.result !== wanted) throw refused(`${id} is no proof for ${lesson.id}: ${why}`, seen(r));
   };
-  await needs(faulty, 'failed', `it passes on the faulty state ${faulty.slice(0, 12)}`);
-  await needs(repaired, 'passed', `it fails on the repaired state ${repaired.slice(0, 12)}`);
-  const quiet = await quietOn({ root, state: await rebuild(at), check, lesson });
-  for (const c of quiet) await needs(c, 'passed', `a false alarm on ${c.slice(0, 12)}, which was accepted`);
-  return quiet.length;
+  try {
+    await needs(faulty, 'failed', `it passes on the faulty state ${faulty.slice(0, 12)}`);
+    await needs(repaired, 'passed', `it fails on the repaired state ${repaired.slice(0, 12)}`);
+    const quiet = await quietOn({ root, state: await rebuild(at), check, lesson });
+    for (const c of quiet) await needs(c, 'passed', `a false alarm on ${c.slice(0, 12)}, which was accepted`);
+    return quiet.length;
+  } finally { await held.close(); warnings.push(...held.warnings); }
 }
 
 // Puts a lesson on trial, or throws and leaves it a candidate. { lesson, warnings }
@@ -81,7 +84,7 @@ async function prove(at, id, ref, { signal, run } = {}) {
   const warnings = [];
   if (FORMS.indexOf(form.form) > FORMS.indexOf(lesson.form) && FORMS.includes(lesson.form)) warnings.push({ code: 'LESSON_WEAKER', message: `${id} was proposed as a ${lesson.form}, which is stronger than a ${form.form}`, hint: 'Take the strongest form that fits' });
   let quiet = null;
-  if (form.form === 'check') quiet = await proveCheck(at, lesson, form.rest, { signal, run });
+  if (form.form === 'check') quiet = await proveCheck(at, lesson, form.rest, { signal, run, warnings });
   else if (!(await checks.changes(root, target, commit)).paths.includes(form.rest) || await fileAt(root, commit, form.rest) === null) throw refused(`This branch does not change ${form.rest}, so nothing there can hold ${id}`);
   const proof = { at: new Date().toISOString(), commit, sha256: await sumOf(root, commit, form), quiet };
   const [now] = await lessons.add(project, there => [{ ...there.get(id), status: 'trial', form: form.form, formRef: ref, proof }]);

@@ -236,7 +236,13 @@ A refused attempt stands in the journal with its reason. After five at one addre
 
 **How the work comes out.** The session commits inside, and `wz` takes the commits and the files into the worktree. There is no shared folder and no push from inside.
 
-**What it does not do:** an allowed address stays a way out. What a session sends to its model, or to an address that you add, nobody filters. Checks, installations and engines do not run there by themselves yet.
+**What it does not do:** an allowed address stays a way out. What a session sends to its model, or to an address that you add, nobody filters.
+
+**Checks, installations and engines run there too.** What starts without you always does, or it does not start. While you watch, it is the usual way as soon as `wz doctor --isolation` said "proven" on this device and the profile names a [workplace file](#the-workplace-of-a-project). If `wz` does not use it, the warning `ISOLATION_NOT_USED` says why.
+- The final check, the scans, the hidden checks and the proof of a lesson open one place each, which takes about half a minute.
+- The fast checks of `wz check` run in your worktree while you watch, and `wz` says so.
+- What `prepare` installs comes from a place of its own. The checks themselves do not reach the addresses for installations.
+- Name every tool that your checks need in the workplace file. One that is missing there makes its check "not run".
 
 ### The workplace of a project
 An isolated session has only the tools that Docker Sandboxes brings. Name a container file in the profile if your project needs others:

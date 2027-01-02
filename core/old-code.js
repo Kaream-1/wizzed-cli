@@ -44,7 +44,7 @@ function onOldCode({ root, base, commit, tests, checks }, { run, failedBefore })
   async function look(c, options) {
     if (await failedBefore(c)) return { value: 'not_run', message: 'the old code had failed this check before', log: null };
     copy ??= await cleanCopy(root, base, options.signal, { from: commit, files: tests.map(t => t.path) });
-    const go = async list => (await run(list, { ...options, root: copy.root, env: copy.env, after: () => copy.restore() })).results;
+    const go = async list => (await run(list, { ...options, root: copy.root, env: copy.env, after: async () => { await copy.restore(); await options.held?.restore?.(copy.root); } })).results;
     await prepare(c, options, go);
     if (stuck) return stuck;
     const [r] = await go([c]);

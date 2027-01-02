@@ -51,6 +51,7 @@ const accepted = require('./accepted.js');
 const activity = require('./activity.js');
 const checkpoints = require('./checkpoint.js');
 const { makeReady, outputOf } = require('./ready.js');
+const behind = require('./walled.js');
 const watching = require('./watch.js');
 const evidence = require('./evidence.js');
 const failure = require('./failure.js');
@@ -432,8 +433,10 @@ async function round(at, plan, claim, run, { place, now, signal }) {
   if (run.next === 'session') {
     if (!run.ready) {
       await present(); // What the last session did to the settings of Git comes first.
-      if (profile.prepare?.length) terminal.tell('The worktree is made ready, if that was not done yet.');
-      try { run.warnings.push(...(await makeReady(at, claim, place, { signal })).warnings); } catch (e) { const output = outputOf(e); if (output) terminal.tell(output); throw e; }
+      // In the isolation the session gets what was installed in another one, and nothing is installed here.
+      const inside = profile.prepare?.length && (await behind.decide(profile, { adapter: plan.choice.adapter, unattended: at.unattended })).adapter;
+      if (profile.prepare?.length && !inside) terminal.tell('The worktree is made ready, if that was not done yet.');
+      if (!inside) try { run.warnings.push(...(await makeReady(at, claim, place, { signal })).warnings); } catch (e) { const output = outputOf(e); if (output) terminal.tell(output); throw e; }
       run.ready = true;
     }
     settings = run.settings = await present();
@@ -474,7 +477,7 @@ async function round(at, plan, claim, run, { place, now, signal }) {
   run.collected = true;
   if (readClaim(project, plan.name)?.claimId !== claim.claimId) return null; // `finish` says so.
   await shared.guard(at, claim);
-  try { run.push = await branches.push({ root, claim, commit, base: change.base, signal }); } catch (e) {
+  try { run.push = await branches.push({ root, claim, commit, base: change.base, signal, unattended: at.unattended }); } catch (e) {
     // The remote repository did not answer (F1).
     if (!(e instanceof WzError) || e.exitCode !== EXIT.outside) throw e;
     return stopOf(e.exitCode, e.code, e.message, null, { failure: { class: 'F1' } });
@@ -488,7 +491,7 @@ async function round(at, plan, claim, run, { place, now, signal }) {
 
   // The run before this one can have been cut off behind its final check, or only the review has to be tried again. Then the evidence is there.
   const there = (run.commit === commit && run.check?.exitCode === 0) || plan.claim && plan.entries.some(e => e.action === 'check' && e.phase === 'result' && e.key === `final@${commit}`);
-  try { run.check = await checkCommand.run({ words: [], options: there ? { status: true } : { final: true }, cwd: place }); } catch (e) {
+  try { run.check = await checkCommand.run({ words: [], options: there ? { status: true } : { final: true }, cwd: place, unattended: at.unattended }); } catch (e) {
     if (e.code !== 'REASON_MISSING') throw e;
     run.next = 'session';
     return stopOf(e.exitCode, e.code, e.message, 'The next session takes it back. Only the holder of a package can give a reason');

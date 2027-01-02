@@ -29,5 +29,5 @@
 ## Limits
 - An allowed address stays a way out: what goes to it, nobody filters. `wz doctor` names what each one leaves open.
 - Inside, the agent has all rights of its own small machine, and Docker. The wall is the machine, not the account in it.
-- Checks, installations and engines do not run in it by themselves yet: R4-89, WP5.25.
+- Checks, installations and engines: [0060](0060-behind-the-wall.md).
 - Tried on one Windows computer. The trial on a second device is open.

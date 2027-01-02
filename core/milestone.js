@@ -62,7 +62,7 @@ async function verify(at, id, m, { signal, author = null, run } = {}) {
   const mine = { ...contract, acceptance: contract.acceptance.filter(a => m.covers.includes(a.id)) };
   acceptance = acceptance.filter(a => m.covers.includes(a.id));
   if (!failed.length) {
-    hidden = await accept.runHidden(at, commit, contract, secret.filter(c => m.covers.includes(c.item)), signal);
+    hidden = await accept.runHidden(at, commit, contract, secret.filter(c => m.covers.includes(c.item)), signal, about);
     said = await accept.ask(at, { commit, contract: mine, level: needs.level.class, author, hidden, signal, ...(run && { run }) });
     acceptance = accept.judge(mine, { value: said.value, checks: results, hidden });
   }

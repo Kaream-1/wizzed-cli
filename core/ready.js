@@ -9,6 +9,7 @@ const { git } = require('./git.js');
 const { PACKET, leadingSettings, noted, changedSettings, guard, openFiles, known } = require('./git-settings.js');
 const { clean } = require('./clean-env.js');
 const { controller } = require('./process-tree.js');
+const behind = require('./walled.js');
 const { probe } = require('./needs.js');
 const { tell } = require('./last-run.js');
 const { changes, lastLines } = require('./check.js');
@@ -72,6 +73,10 @@ async function tidy(place, settings, wasClean, warnings) {
 async function makeReady(at, claim, place, { signal } = {}) {
   const { root, profile } = at, { project, branch } = claim, warnings = [];
   if (!profile.prepare?.length || isReady(await journal.readAll(project), branch)) return { ran: false, warnings };
+  // Nobody watches: what is installed goes into each isolation and never onto this device (R4-89).
+  if (at.unattended) return { ran: false, warnings };
+  const { warning } = await behind.decide(profile, { except: 'the worktree is made ready for work on this device' });
+  if (warning) warnings.push(warning);
   const where = { project, claim }, before = await known(project), wasClean = !(await openFiles(place, before)).length;
   const settings = await leadingSettings(root), commit = (await git(['rev-parse', '--verify', 'HEAD^{commit}'], { cwd: place })).stdout;
   // A library can write into the settings of Git too, so a later wz has to know how they were, as before a session.

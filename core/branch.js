@@ -4,10 +4,11 @@
 const fs = require('fs'), path = require('path');
 const { EXIT, WzError } = require('./envelope.js');
 const { home } = require('./config.js');
+const { cleanCopy } = require('./copy.js');
 const { git } = require('./git.js');
 const { guard, leadingSettings, digestOf, changedSettings } = require('./git-settings.js');
 const { matches } = require('./paths.js');
-const { controller } = require('./process-tree.js');
+const behind = require('./walled.js');
 const history = require('./history.js');
 const journal = require('./journal.js');
 const scan = require('./scan.js');
@@ -98,23 +99,26 @@ async function pushedWork(root, branch) {
 }
 
 // Nothing that holds a secret leaves this device: null, or { reason, secret } if the commits must stay here. `secret`: one was found. The final check looks once more and keeps the result.
-async function secretsIn(root, project, base, commit, signal) {
-  const { target } = await load(root), control = await controller(); // The list of known findings is read from the target branch.
+async function secretsIn(root, project, base, commit, signal, unattended) {
+  const { profile, target } = await load(root), control = await behind.control({ root, profile, target, unattended }); // The list of known findings is read from the target branch.
+  let copy = null;
   try {
-    const { results: [found] } = await scan.runScans({ root, base, commit, target }, [{ id: scan.SECRETS }], { logs: home('logs', project), control, signal, after: () => {} });
+    // Only the history of the folder that is asked goes into the isolation, so it has to stand at this commit.
+    if (control.engines) copy = await cleanCopy(root, commit, signal);
+    const { results: [found] } = await scan.runScans({ root: copy?.root ?? root, base, commit, target }, [{ id: scan.SECRETS }], { logs: home('logs', project), control, signal, after: () => {} });
     return found.result === 'passed' ? null : { reason: found.message, secret: found.result === 'failed' };
-  } finally { await control.close(); }
+  } finally { await control.close(); copy?.remove(); }
 }
 
 // Pushes one branch by its name, never more: { remote, state, reason, found }. `found`: the commit that was there before. state: "pushed", "there", "no_remote", "kept" or "foreign".
 // `claim` needs only project and branch if `where` says whose journal keeps it.
-async function push({ root, claim, where = { project: claim.project, claim }, commit, base, signal }) {
+async function push({ root, claim, where = { project: claim.project, claim }, commit, base, signal, unattended = false }) {
   const remote = await remoteOf(root), { branch, project } = claim;
   if (!remote) return { remote, state: 'no_remote', reason: null };
   const there = await remoteHead(root, remote, branch);
   if (there === commit) return { remote, state: 'there', reason: null, found: there };
   if (there && (await git(['merge-base', '--is-ancestor', there, commit], { cwd: root, accept: [0, 1, 128] })).exitCode) return { remote, state: 'foreign', reason: `${branch} on ${remote} holds ${there.slice(0, 12)}, which is not part of this work` };
-  const kept = await secretsIn(root, project, base, commit, signal);
+  const kept = await secretsIn(root, project, base, commit, signal, unattended);
   if (kept) return { remote, state: 'kept', ...kept };
   return journal.around(where, { action: 'push', key: `${branch}@${commit}`, commit }, async () => {
     await git(['push', '--quiet', '--no-follow-tags', '--recurse-submodules=no', '--', remote, `refs/heads/${branch}:refs/heads/${branch}`], { cwd: root });

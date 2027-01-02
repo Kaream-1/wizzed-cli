@@ -41,13 +41,14 @@ function answerOf(read, report, folder) {
 const incomplete = (id, why, exitCode) => ({ result: 'failed', message: `The engine "${id}" gave no complete answer: ${why}`, exitCode });
 
 // Starts an engine and returns its exit code, or the result if it did not come to an end.
-async function ask(id, words, { cwd, control, signal, log, env = {}, accept = [0] }) {
+// `reads`: more folders that it reads, for a start in the isolation.
+async function ask(id, words, { cwd, control, signal, log, env = {}, accept = [0], reads = [] }) {
   let command;
-  try { command = await engines.command([engines.PREFIX + id, ...words], process.env); } catch (e) {
+  try { command = await (control.engines ?? engines).command([engines.PREFIX + id, ...words], process.env); } catch (e) {
     if (e instanceof WzError && e.code.startsWith('ENGINE_')) return { stopped: notRun(`missing_need: ${id}`, `${e.message}${e.errors[0].hint ? `. ${e.errors[0].hint}` : ''}`) };
     throw e;
   }
-  const { ended, exitCode } = await control.run(command.words, { cwd, env: { ...command.env, ...env }, log, seconds: SECONDS, signal });
+  const { ended, exitCode } = await control.run(command.words, { cwd, env: { ...command.env, ...env }, log, seconds: SECONDS, signal, ...(control.engines && { reads }) });
   if (ended === 'stopped') return { stopped: notRun('stopped_by_person', 'stopped') };
   if (ended === 'timeout') return { stopped: { result: 'failed', reason: 'timeout', message: `not finished after ${SECONDS} seconds` } };
   return { exitCode, stopped: accept.includes(exitCode) ? null : { result: 'failed', message: `The engine "${id}" could not finish (${exitCode}): ${fs.readFileSync(log, 'utf8').trim().split(/\r?\n/).slice(-3).join(' ')}`, exitCode } };
@@ -227,7 +228,7 @@ async function compared({ copy, lists, paths, made, place }, tools) {
   fs.writeFileSync(settings, '');
   const run = async folder => {
     fs.rmSync(report, { force: true });
-    const r = await ask('weaknesses', words({ lists: paths, report, settings }), { ...tools, cwd: place.root, env: env(folder), accept });
+    const r = await ask('weaknesses', words({ lists: paths, report, settings }), { ...tools, cwd: place.root, env: env(folder), accept, reads: [copy, folder] });
     return { ...r, ...answerOf(read, report, copy) };
   };
   // First without any data: it only tells which parts are there, and so which data is needed.
@@ -255,7 +256,7 @@ async function partsOf(folder, lists, tools) {
     if (!paths.length) return more;
     const [report, settings, log] = ['report.json', 'settings', 'log'].map(n => path.join(place.root, n));
     fs.writeFileSync(settings, '');
-    const { stopped, exitCode } = await ask('weaknesses', words({ lists: paths, report, settings }), { ...tools, log, cwd: place.root, env: env(path.join(place.root, 'none')), accept });
+    const { stopped, exitCode } = await ask('weaknesses', words({ lists: paths, report, settings }), { ...tools, log, cwd: place.root, env: env(path.join(place.root, 'none')), accept, reads: [folder] });
     const { answer, fault } = answerOf((text, at) => read(text, at, made), report, folder);
     // Without data it may end with a fault, although it read every list. That it could not read one stands only in what it says.
     const broken = unread(fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : '');
