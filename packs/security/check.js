@@ -1,11 +1,12 @@
 'use strict';
-// The checks of the security pack. usage: check.js code | level, in the folder of the component
+// The checks of the security pack. usage: check.js code | level | running, in the folder of the component
 const settings = require('./settings.js');
 const { allow, report, speak } = require('../common/settings.js');
 
 const CHECKS = {
   code: folder => require('./code.js').search(folder),
   async level(folder, found) { const { stand, traitsOf } = require('./level.js'); return stand(folder, found, traitsOf(folder)); },
+  running: (folder, found) => require('./running.js').running(folder, found),
 };
 
 async function main([name]) {

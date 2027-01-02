@@ -15,9 +15,10 @@ async function listen(server) {
 async function freePort() { const s = net.createServer(), port = await listen(s); await new Promise(r => s.close(r)); return port; }
 
 // The product itself. It counts as started once it answers, whatever the answer is.
-async function run({ run: words, address }, folder, first) {
+// `more`: variables for the product alone.
+async function run({ run: words, address }, folder, first, more = {}) {
   const port = address ? null : await freePort(), at = address ?? `http://${HOST}:${port}`, said = [], { WZ_ENGINES, ...env } = process.env;
-  const child = start(words.map(w => w.replaceAll('{port}', port)), { cwd: folder, env });
+  const child = start(words.map(w => w.replaceAll('{port}', port)), { cwd: folder, env: { ...env, ...more } });
   let ended = null;
   child.on('error', e => { ended = e.message; }); child.on('exit', code => { ended ??= `ended with ${code}`; });
   for (const s of [child.stdout, child.stderr]) s.on('data', d => said.push(d));

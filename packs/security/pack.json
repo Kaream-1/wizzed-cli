@@ -14,9 +14,10 @@
   "standardFor": ["sign-in", "personal-data", "payments", "public-access", "public-website"],
   "checks": [
     { "id": "code", "purpose": "safe", "run": ["wz:runtime", "{pack}/check.js", "code"], "cwd": ".", "when": ["**"], "needs": [], "stage": "full", "timeoutSeconds": 900, "engines": ["code-weaknesses"] },
-    { "id": "level", "purpose": "other", "run": ["wz:runtime", "{pack}/check.js", "level"], "cwd": ".", "when": ["**"], "needs": [], "stage": "fast", "timeoutSeconds": 60 }
+    { "id": "level", "purpose": "other", "run": ["wz:runtime", "{pack}/check.js", "level"], "cwd": ".", "when": ["**"], "needs": [], "stage": "fast", "timeoutSeconds": 60 },
+    { "id": "running", "purpose": "other", "run": ["wz:runtime", "{pack}/check.js", "running"], "cwd": ".", "when": ["**"], "needs": [], "stage": "full", "timeoutSeconds": 600 }
   ],
-  "riskRules": [],
+  "riskRules": [{ "when": ["target.json"], "class": "protected" }],
   "weakenedTestMarkers": [],
   "engines": ["runtime", "code-weaknesses"],
   "level": 1,
